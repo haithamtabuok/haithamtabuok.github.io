@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#071c31" />
-    <meta name="rased-build" content="settings-nav-v28-20261222" />
+    <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
+         The in-app updater compares it against the live copy so the
+         home-screen app can update itself without Safari. -->
+    <meta name="rased-build" content="202612222330" />
     <!-- rased seamless-top v10 2026-12-22: sampled from the installed screenshot, the iOS home-screen status-bar band is exactly #071c31 and the page below it was #0c2a46, so a seam showed where the page starts under the reserved band. theme-color and the manifest colours are #071c31, the top stays flat #071c31 from the very top through the whole header (190px), then blends through #0c2a46 into the existing #143d63 navy by 460px, so no seam shows in either mode. Manifest link kept as-is. After publishing, delete and re-add the home-screen icon so iOS re-reads theme/manifest. -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -481,6 +484,29 @@ Error generating stack: `+a.message+`
       .set-nav .set-row.danger .tool-ico{background:var(--red-soft);
         border-color:var(--red-line)}
       .set-nav .set-row.danger .tool-ico svg{stroke:var(--red)}
+      /* In-app update banner: a slim glass pill floating at the top,
+         shown only when a newer build is live. */
+      .upd-banner{position:fixed;top:calc(var(--sat) + 10px);left:14px;right:14px;
+        z-index:80;max-width:520px;margin:0 auto;display:flex;align-items:center;
+        gap:10px;padding:9px 10px 9px 14px;border-radius:18px;
+        background:linear-gradient(170deg,#1b4066f2,#0a2240f5);
+        border:1px solid var(--line2);
+        backdrop-filter:blur(22px)saturate(160%);
+        -webkit-backdrop-filter:blur(22px)saturate(160%);
+        box-shadow:0 14px 38px #00000073;
+        animation:upd-in .34s cubic-bezier(.32,.72,.24,1)}
+      .upd-banner .upd-txt{flex:1;min-width:0;font-size:14px;font-weight:700;
+        color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .upd-banner .upd-go{flex:none;border:0;cursor:pointer;font:inherit;
+        font-size:13.5px;font-weight:800;color:#eaf6ff;padding:8px 16px;
+        border-radius:12px;background:linear-gradient(180deg,#2b8fd9,#1c6fb4);
+        box-shadow:0 6px 16px #1c6fb455}
+      .upd-banner .upd-x{flex:none;border:0;cursor:pointer;background:none;
+        color:var(--ink2);width:30px;height:30px;display:grid;place-items:center;
+        border-radius:10px;padding:0}
+      .upd-banner .upd-x svg{width:15px;height:15px;stroke:currentColor}
+      @keyframes upd-in{from{transform:translateY(-130%);opacity:0}to{transform:none;opacity:1}}
+      @media (prefers-reduced-motion:reduce){.upd-banner{animation:none}}
       .set-scrim{touch-action:none}
       section[aria-label="الإعدادات"] .card.set-sheet-open{
         position:fixed;left:0;right:0;bottom:0;z-index:61;
@@ -4676,6 +4702,8 @@ Error generating stack: `+a.message+`
       function buildSettingsNav() {
         var nav = document.createElement("div");
         nav.className = "card set-nav";
+        var buildMeta = document.querySelector('meta[name="rased-build"]');
+        var buildNo = buildMeta ? buildMeta.getAttribute("content") : "";
         nav.innerHTML =
           '<button type="button" class="tool-row set-row" data-set-kind="key" ' +
             'aria-label="مفتاح الفحص الذكي">' +
@@ -4695,6 +4723,16 @@ Error generating stack: `+a.message+`
             '<span class="tool-hint" id="set-hint-backup">تصدير واسترجاع والنسخ السحابي التلقائي</span></span>' +
             CHEV +
           "</button>" +
+          '<button type="button" class="tool-row set-row" data-set-kind="update" ' +
+            'aria-label="تحديث التطبيق">' +
+            '<span class="tool-ico" aria-hidden="true">' +
+              icon("M20 12a8 8 0 1 1-2.34-5.66M20 3v4h-4") +
+            "</span>" +
+            '<span class="tool-txt"><span class="tool-label">تحديث التطبيق</span>' +
+            '<span class="tool-hint">الإصدار الحالي ' + buildNo +
+            ' \u00b7 اضغط لجلب أحدث نسخة</span></span>' +
+            CHEV +
+          "</button>" +
           '<button type="button" class="tool-row set-row danger" data-set-kind="data" ' +
             'aria-label="البيانات المحفوظة والحذف">' +
             '<span class="tool-ico" aria-hidden="true">' +
@@ -4706,6 +4744,11 @@ Error generating stack: `+a.message+`
           "</button>";
         nav.querySelectorAll(".set-row").forEach(function (row) {
           row.addEventListener("click", function () {
+            if (row.getAttribute("data-set-kind") === "update") {
+              if (window.rasedReloadFresh) window.rasedReloadFresh();
+              else location.replace(location.pathname + "?u=" + Date.now());
+              return;
+            }
             openSettingsSheet(row.getAttribute("data-set-kind"), row);
           });
         });
@@ -4846,6 +4889,78 @@ Error generating stack: `+a.message+`
             keepY = null; clearTimers();
           }
         }, { passive: true, capture: true });
+      });
+    })();
+    </script>
+
+    <script>
+    /* In-app updater: iOS caches the home-screen copy hard, so the app
+       quietly compares its build stamp (meta rased-build) with the live
+       copy and, only when a newer build exists, offers a slim banner.
+       Updating reloads with a cache-busting query inside the same
+       home-screen app — no Safari trip. Data, keys and sync are
+       untouched: a reload keeps everything exactly as it was. Any
+       failure (offline, odd host) is silent. */
+    (function () {
+      var meta = document.querySelector('meta[name="rased-build"]');
+      var BUILD = meta ? parseInt(meta.getAttribute("content"), 10) : 0;
+      if (!BUILD || !/^https?:$/.test(location.protocol)) return;
+      var lastCheck = 0, checking = false, dismissedBuild = 0, banner = null;
+
+      window.rasedReloadFresh = function () {
+        try {
+          var active = document.querySelector("section.view.active");
+          var label = active ? active.getAttribute("aria-label") : "";
+          if (label) sessionStorage.setItem("rased-open-tab", label);
+        } catch (e) { /* ignore */ }
+        location.replace(location.pathname + "?u=" + Date.now() + location.hash);
+      };
+
+      function hideBanner() {
+        if (banner) { banner.remove(); banner = null; }
+      }
+      function showBanner(newBuild) {
+        if (banner || dismissedBuild === newBuild) return;
+        banner = document.createElement("div");
+        banner.className = "upd-banner";
+        banner.setAttribute("role", "status");
+        banner.innerHTML =
+          '<span class="upd-txt">يتوفر تحديث للراصد</span>' +
+          '<button type="button" class="upd-go">تحديث الآن</button>' +
+          '<button type="button" class="upd-x" aria-label="إغلاق">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" ' +
+            'stroke-linecap="round" aria-hidden="true">' +
+            '<path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+        banner.querySelector(".upd-go").addEventListener("click", function () {
+          window.rasedReloadFresh();
+        });
+        banner.querySelector(".upd-x").addEventListener("click", function () {
+          dismissedBuild = newBuild;
+          hideBanner();
+        });
+        document.body.appendChild(banner);
+      }
+
+      function check() {
+        if (checking) return;
+        checking = true;
+        lastCheck = Date.now();
+        fetch(location.pathname + "?v=" + lastCheck, {
+          cache: "no-store", credentials: "same-origin"
+        }).then(function (res) {
+          return res.ok ? res.text() : "";
+        }).then(function (text) {
+          var m = text.match(/name="rased-build"\s+content="(\d+)"/);
+          var live = m ? parseInt(m[1], 10) : 0;
+          if (live > BUILD) showBanner(live);
+        }).catch(function () { /* offline: stay silent */ })
+          .then(function () { checking = false; });
+      }
+
+      setTimeout(check, 2500);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible" &&
+            Date.now() - lastCheck > 5 * 60 * 1000) check();
       });
     })();
     </script>
