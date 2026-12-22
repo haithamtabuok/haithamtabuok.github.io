@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#071c31" />
-    <meta name="rased-build" content="cloud-backup-v21-20261222" />
+    <meta name="rased-build" content="cloud-backup-v22-chunked-20261222" />
     <!-- rased seamless-top v10 2026-12-22: sampled from the installed screenshot, the iOS home-screen status-bar band is exactly #071c31 and the page below it was #0c2a46, so a seam showed where the page starts under the reserved band. theme-color and the manifest colours are #071c31, the top stays flat #071c31 from the very top through the whole header (190px), then blends through #0c2a46 into the existing #143d63 navy by 460px, so no seam shows in either mode. Manifest link kept as-is. After publishing, delete and re-add the home-screen icon so iOS re-reads theme/manifest. -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1174,10 +1174,18 @@ Error generating stack: `+a.message+`
          (Contents: read/write on that repo only) lives in its own kv
          key on this device — never inside the backup file, exactly
          like the Groq key. The backup JSON is gzipped when the
-         browser supports it (bulk history is far past the Contents
-         API's 1MB comfort zone) and committed through the Git Data
-         API (blob -> tree -> commit -> ref), alongside a tiny meta
-         file so conflict checks never download the whole backup.
+         browser supports it, then split into 1MiB parts
+         (rased-backup.json.gz.part-0000, .part-0001, ...) that are
+         uploaded as separate blobs and committed together through
+         the Git Data API (blobs -> tree -> commit -> ref), alongside
+         a tiny meta file listing the parts so conflict checks never
+         download the whole backup. One giant blob request for the
+         whole compressed backup (thousands of bulk manifests) meant
+         one huge base64 string + JSON body in iPhone Safari memory
+         and a single oversized GitHub request — that is what failed.
+         Restore reassembles the parts in order; a legacy single-file
+         backup (rased-backup.json[.gz], meta version 2) still
+         restores as before.
          Any write the app makes to its state/bulk keys marks the
          data dirty and schedules a debounced upload; hiding the app
          or coming back online retries. On open, a newer cloud copy
@@ -1188,6 +1196,8 @@ Error generating stack: `+a.message+`
       var GH_API = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO;
       var CLOUD_FILE_GZ = "rased-backup.json.gz", CLOUD_FILE_JSON = "rased-backup.json";
       var CLOUD_META_FILE = "rased-backup-meta.json";
+      var CLOUD_PART_BYTES = 1024 * 1024;
+      var CLOUD_PART_RE = /^rased-backup\.json(\.gz)?\.part-\d+$/;
       var cloudMeta = null, cloudSyncing = false, cloudTimer = null;
       var cloudStatus = "", cloudPromptOpen = false;
 
@@ -1271,12 +1281,46 @@ Error generating stack: `+a.message+`
           });
         });
       }
+      /* The real failure, for the status line/toast: HTTP status +
+         GitHub's own message when there is one, otherwise the
+         network error's message (e.g. "Load failed"). Never the
+         token — neither source can contain it. */
+      function ghErrorDetail(err) {
+        if (err && err.status) {
+          var msg = err.ghMessage ? String(err.ghMessage).slice(0, 90) : "";
+          return " (رمز الخطأ " + err.status + (msg ? ": " + msg : "") + ")";
+        }
+        var m = err && err.message ? String(err.message).slice(0, 90) : "";
+        return m ? " (" + m + ")" : "";
+      }
       function ghErrorText(err) {
-        if (err && err.status === 401) return "مفتاح GitHub غير صحيح أو منتهٍ — استبدله في الإعدادات";
-        if (err && err.status === 403) return "المفتاح لا يملك صلاحية الكتابة على المستودع (Contents: Read and write)";
-        if (err && err.status === 404) return "المستودع الخاص rased-backup غير موجود أو المفتاح لا يصله";
-        if (err && err.status === 422) return "تعارض في المستودع — أعد المحاولة";
-        return "تعذّرت المزامنة السحابية — ستُعاد تلقائيًا عند عودة الاتصال";
+        var detail = ghErrorDetail(err);
+        if (err && err.status === 401) return "مفتاح GitHub غير صحيح أو منتهٍ — استبدله في الإعدادات" + detail;
+        if (err && err.status === 403) return "المفتاح لا يملك صلاحية الكتابة على المستودع (Contents: Read and write)" + detail;
+        if (err && err.status === 404) return "المستودع الخاص rased-backup غير موجود أو المفتاح لا يصله" + detail;
+        if (err && err.status === 409) return "تعارض في المستودع — أعد المحاولة" + detail;
+        if (err && err.status === 413) return "حجم الرفع أكبر مما يقبله GitHub" + detail;
+        if (err && err.status === 422) return "تعارض في المستودع — أعد المحاولة" + detail;
+        return "تعذّرت المزامنة السحابية" + detail + " — ستُعاد تلقائيًا عند عودة الاتصال";
+      }
+      /* One part/blob request, retried on transient failures
+         (network drop, 429, 5xx) so a single hiccup among many
+         parts does not abort the whole sync. Auth/permission/
+         not-found failures are final and surface immediately. */
+      function ghFetchRetry(path, opts) {
+        var attempt = 0;
+        function go() {
+          attempt++;
+          return ghFetch(path, opts).catch(function (err) {
+            var s = err && err.status;
+            var transient = !s || s === 429 || s >= 500;
+            if (!transient || attempt >= 3) throw err;
+            return new Promise(function (resolve) {
+              setTimeout(resolve, attempt * 1500);
+            }).then(go);
+          });
+        }
+        return go();
       }
 
       function bytesToBase64(bytes) {
@@ -1350,41 +1394,99 @@ Error generating stack: `+a.message+`
         });
       }
 
+      function cloudPartPath(base, i) {
+        var n = String(i);
+        while (n.length < 4) n = "0" + n;
+        return base + ".part-" + n;
+      }
+      /* Part paths of the cloud backup, in order: from the meta
+         file when it lists them, else discovered in the tree
+         (meta unreadable), else [] for a legacy single file. */
+      function cloudPartPaths(head) {
+        var meta = head.meta || {};
+        if (Array.isArray(meta.parts) && meta.parts.length &&
+            meta.parts.every(function (p) {
+              return typeof p === "string" && head.files[p];
+            })) {
+          return meta.parts.slice();
+        }
+        return Object.keys(head.files || {})
+          .filter(function (p) { return CLOUD_PART_RE.test(p); })
+          .sort();
+      }
+      function cloudHasBackupFile(head) {
+        return cloudPartPaths(head).length > 0 ||
+          !!(head.files[CLOUD_FILE_GZ] || head.files[CLOUD_FILE_JSON]);
+      }
+
+      /* Upload: gzip (when supported), split the compressed bytes
+         into 1MiB parts, upload each part as its own blob —
+         sequentially, so only one small base64 body exists in
+         memory at a time — then commit all parts + meta in one
+         tree/commit. Stale part files and any legacy single file
+         are deleted in the same commit. */
       function uploadCloud(head, built, exportedAt) {
         var blob = new Blob(built.parts, { type: "application/json" });
+        /* The hash was already taken from the parts by the caller;
+           dropping them lets the giant JSON strings be collected
+           while the upload runs. */
+        built.parts = null;
         return gzipBlob(blob).then(function (gz) {
-          var fileName = gz ? CLOUD_FILE_GZ : CLOUD_FILE_JSON;
+          var base = gz ? CLOUD_FILE_GZ : CLOUD_FILE_JSON;
           var bytesPromise = gz ? Promise.resolve(gz)
             : blob.arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
           return bytesPromise.then(function (bytes) {
-            var metaObj = {
-              app: "rased", type: "rased-cloud-backup", version: 2,
-              exportedAt: exportedAt, file: fileName, gzipped: !!gz,
-              counts: {
-                manifests: built.state.manifests.length,
-                containerNotes: built.state.containerNotes.length,
-                bulkManifests: built.nBulk
-              }
-            };
-            return ghFetch("/git/blobs", {
-              method: "POST",
-              body: { content: bytesToBase64(bytes), encoding: "base64" }
-            }).then(function (blobRes) {
-              return ghFetch("/git/blobs", {
+            blob = null;
+            var nParts = Math.max(1, Math.ceil(bytes.length / CLOUD_PART_BYTES));
+            var partPaths = [], tree = [];
+            for (var i = 0; i < nParts; i++) partPaths.push(cloudPartPath(base, i));
+            var chain = Promise.resolve();
+            partPaths.forEach(function (path, idx) {
+              chain = chain.then(function () {
+                if (nParts > 1) {
+                  setCloudStatus("جارٍ الرفع إلى مستودعك الخاص… (جزء " +
+                    (idx + 1) + " من " + nParts + ")");
+                }
+                var slice = bytes.subarray(
+                  idx * CLOUD_PART_BYTES,
+                  Math.min(bytes.length, (idx + 1) * CLOUD_PART_BYTES));
+                return ghFetchRetry("/git/blobs", {
+                  method: "POST",
+                  body: { content: bytesToBase64(slice), encoding: "base64" }
+                }).then(function (res) {
+                  tree.push({ path: path, mode: "100644", type: "blob", sha: res.sha });
+                });
+              });
+            });
+            return chain.then(function () {
+              var metaObj = {
+                app: "rased", type: "rased-cloud-backup", version: 3,
+                exportedAt: exportedAt, gzipped: !!gz,
+                parts: partPaths, partBytes: CLOUD_PART_BYTES,
+                totalBytes: bytes.length,
+                counts: {
+                  manifests: built.state.manifests.length,
+                  containerNotes: built.state.containerNotes.length,
+                  bulkManifests: built.nBulk
+                }
+              };
+              return ghFetchRetry("/git/blobs", {
                 method: "POST",
                 body: {
                   content: bytesToBase64(new TextEncoder().encode(JSON.stringify(metaObj))),
                   encoding: "base64"
                 }
               }).then(function (metaRes) {
-                var tree = [
-                  { path: fileName, mode: "100644", type: "blob", sha: blobRes.sha },
-                  { path: CLOUD_META_FILE, mode: "100644", type: "blob", sha: metaRes.sha }
-                ];
-                var other = gz ? CLOUD_FILE_JSON : CLOUD_FILE_GZ;
-                if (head.files && head.files[other]) {
-                  tree.push({ path: other, mode: "100644", type: "blob", sha: null });
-                }
+                tree.push({ path: CLOUD_META_FILE, mode: "100644", type: "blob", sha: metaRes.sha });
+                /* Delete the legacy single file and any stale parts
+                   (e.g. the backup shrank) in the same commit. */
+                Object.keys(head.files || {}).forEach(function (path) {
+                  if (partPaths.indexOf(path) !== -1) return;
+                  if (path === CLOUD_FILE_GZ || path === CLOUD_FILE_JSON ||
+                      CLOUD_PART_RE.test(path)) {
+                    tree.push({ path: path, mode: "100644", type: "blob", sha: null });
+                  }
+                });
                 var treeBody = { tree: tree };
                 if (head.treeSha) treeBody.base_tree = head.treeSha;
                 return ghFetch("/git/trees", { method: "POST", body: treeBody })
@@ -1415,17 +1517,55 @@ Error generating stack: `+a.message+`
         });
       }
 
+      /* Download: parts are fetched one by one and copied into a
+         single preallocated buffer in order, then gunzipped.
+         A legacy single-file backup (meta version 2) downloads
+         exactly as before. */
       function downloadCloudBackup(head) {
         var meta = head.meta || {};
-        var fileName = meta.file && head.files[meta.file] ? meta.file
-          : (head.files[CLOUD_FILE_GZ] ? CLOUD_FILE_GZ : CLOUD_FILE_JSON);
-        var entry = head.files[fileName];
-        if (!entry) return Promise.reject(new Error("no cloud file"));
-        return ghFetch("/git/blobs/" + entry.sha, {}).then(function (blob) {
-          var bytes = base64ToBytes(blob.content);
-          var isGz = fileName === CLOUD_FILE_GZ || meta.gzipped;
-          var textPromise = isGz ? gunzipToText(bytes)
-            : Promise.resolve(new TextDecoder().decode(bytes));
+        var parts = cloudPartPaths(head);
+        if (!parts.length) {
+          var fileName = meta.file && head.files[meta.file] ? meta.file
+            : (head.files[CLOUD_FILE_GZ] ? CLOUD_FILE_GZ : CLOUD_FILE_JSON);
+          var entry = head.files[fileName];
+          if (!entry) return Promise.reject(new Error("no cloud file"));
+          return ghFetchRetry("/git/blobs/" + entry.sha, {}).then(function (blob) {
+            var bytes = base64ToBytes(blob.content);
+            var isGz = fileName === CLOUD_FILE_GZ || meta.gzipped;
+            var textPromise = isGz ? gunzipToText(bytes)
+              : Promise.resolve(new TextDecoder().decode(bytes));
+            return textPromise.then(function (text) { return parseBackup(text); });
+          });
+        }
+        var isGzParts = meta.gzipped || parts[0].indexOf(".gz.part-") !== -1;
+        var total = 0;
+        parts.forEach(function (p) { total += head.files[p].size || 0; });
+        if (meta.totalBytes && meta.totalBytes !== total) total = meta.totalBytes;
+        var bytes = new Uint8Array(total), offset = 0;
+        var chain = Promise.resolve();
+        parts.forEach(function (path) {
+          chain = chain.then(function () {
+            return ghFetchRetry("/git/blobs/" + head.files[path].sha, {})
+              .then(function (blob) {
+                var chunk = base64ToBytes(blob.content);
+                if (offset + chunk.length > bytes.length) {
+                  var grown = new Uint8Array(offset + chunk.length);
+                  grown.set(bytes.subarray(0, offset));
+                  bytes = grown;
+                }
+                bytes.set(chunk, offset);
+                offset += chunk.length;
+              });
+          });
+        });
+        return chain.then(function () {
+          if (meta.totalBytes && offset !== meta.totalBytes) {
+            throw new Error("cloud backup incomplete: " + offset +
+              " of " + meta.totalBytes + " bytes");
+          }
+          var whole = offset === bytes.length ? bytes : bytes.subarray(0, offset);
+          var textPromise = isGzParts ? gunzipToText(whole)
+            : Promise.resolve(new TextDecoder().decode(whole));
           return textPromise.then(function (text) { return parseBackup(text); });
         });
       }
@@ -1507,7 +1647,7 @@ Error generating stack: `+a.message+`
           });
           return null;
         }).catch(function (err) {
-          toast(err && err.status ? ghErrorText(err) : "تعذّر تنزيل النسخة السحابية — بياناتك لم تتغير");
+          toast("تعذّر تنزيل النسخة السحابية — بياناتك لم تتغير" + ghErrorDetail(err));
         });
       }
 
@@ -1675,7 +1815,7 @@ Error generating stack: `+a.message+`
             cloudSyncing = false;
             setCloudStatus("");
             var meta = head.meta;
-            if (!meta || !(head.files[CLOUD_FILE_GZ] || head.files[CLOUD_FILE_JSON])) {
+            if (!meta || !cloudHasBackupFile(head)) {
               toast("لا نسخة سحابية بعد في مستودعك الخاص");
               refreshCloudUI();
               return;
