@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#071c31" />
-    <meta name="rased-build" content="cloud-backup-v23-streamed-20261222" />
+    <meta name="rased-build" content="cloud-backup-v24-isolated-reads-20261222" />
     <!-- rased seamless-top v10 2026-12-22: sampled from the installed screenshot, the iOS home-screen status-bar band is exactly #071c31 and the page below it was #0c2a46, so a seam showed where the page starts under the reserved band. theme-color and the manifest colours are #071c31, the top stays flat #071c31 from the very top through the whole header (190px), then blends through #0c2a46 into the existing #143d63 navy by 460px, so no seam shows in either mode. Manifest link kept as-is. After publishing, delete and re-add the home-screen icon so iOS re-reads theme/manifest. -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -414,6 +414,7 @@ Error generating stack: `+a.message+`
          it — loading thousands of manifests at splash crashed iOS. */
       var bulkMeta = null, bulkLegacyPending = false;
       var bulkCountsLoaded = false, bulkCountsPromise = null, bulkMigratePromise = null;
+      var bulkCountsError = null;
       var bulkCompanies = null, bulkHistoryIndex = null;
       var bulkRegistryPromise = null, bulkSmartPromise = null;
       var bulkCard = null, backupCard = null;
@@ -424,7 +425,7 @@ Error generating stack: `+a.message+`
          of live connections during bulk import + sync, which is when
          iOS Safari starts failing reads with "The I/O read operation
          failed". */
-      var dbPromise = null;
+      var dbPromise = null, dbInstance = null;
       function openDb() {
         if (dbPromise) return dbPromise;
         dbPromise = new Promise(function (resolve, reject) {
@@ -434,9 +435,10 @@ Error generating stack: `+a.message+`
           };
           req.onsuccess = function () {
             var db = req.result;
-            db.onversionchange = function () {
-              try { db.close(); } catch (e) { /* ignore */ }
-              dbPromise = null;
+            dbInstance = db;
+            db.onversionchange = function () { resetDbConnection(); };
+            db.onclose = function () {
+              if (dbInstance === db) { dbInstance = null; dbPromise = null; }
             };
             resolve(db);
           };
@@ -444,29 +446,93 @@ Error generating stack: `+a.message+`
         });
         return dbPromise;
       }
-      function idbGet(key) {
+      /* WebKit "The I/O read operation failed" often sticks to the
+         connection that first hit it: drop the cached connection so
+         the next read opens a fresh one instead of retrying on the
+         same broken handle. Only our connection is closed; the app
+         bundle keeps its own. */
+      function resetDbConnection() {
+        var db = dbInstance;
+        dbInstance = null;
+        dbPromise = null;
+        if (db) { try { db.close(); } catch (e) { /* ignore */ } }
+      }
+      /* Every read failure names the part and the exact key, so the
+         status line shows which read failed instead of a bare
+         "The I/O read operation failed". */
+      function labelIdbError(err, key, label) {
+        var msg = err && err.message ? String(err.message)
+          : String(err || "IndexedDB read failed");
+        var out = new Error((label || "قراءة البيانات المحفوظة") +
+          " [" + key + "]: " + msg);
+        out.rasedKey = key;
+        out.rasedLabel = label || "";
+        out.cause = err;
+        return out;
+      }
+      function idbReadOnce(key, mode) {
         return openDb().then(function (db) {
           return new Promise(function (resolve, reject) {
-            var req = db.transaction(STORE).objectStore(STORE).get(key);
-            req.onsuccess = function () { resolve(req.result); };
-            req.onerror = function () { reject(req.error); };
+            var tx, req;
+            try {
+              tx = db.transaction(STORE);
+              var store = tx.objectStore(STORE);
+              if (mode === "cursor" && store.openCursor) {
+                req = store.openCursor(IDBKeyRange.only(key));
+              } else if (mode === "getAll" && store.getAll) {
+                req = store.getAll(IDBKeyRange.only(key), 1);
+              } else if (mode === "getKey") {
+                if (!store.getKey) { resolve(undefined); return; }
+                req = store.getKey(key);
+              } else {
+                req = store.get(key);
+              }
+            } catch (e) { reject(e); return; }
+            var settled = false;
+            function fail(e) {
+              if (!settled) { settled = true; reject(e || req.error || tx.error); }
+            }
+            req.onsuccess = function () {
+              if (settled) return;
+              settled = true;
+              if (mode === "cursor") resolve(req.result ? req.result.value : undefined);
+              else if (mode === "getAll") {
+                resolve(req.result && req.result.length ? req.result[0] : undefined);
+              } else resolve(req.result);
+            };
+            req.onerror = function () { fail(req.error); };
+            tx.onerror = function () { fail(tx.error); };
+            tx.onabort = function () { fail(tx.error); };
           });
         });
       }
-      /* Chunk reads retry transient WebKit I/O failures instead of
-         aborting a whole backup/sync on the first hiccup. */
-      function idbGetRetry(key) {
+      function idbGet(key, label) {
+        return idbReadOnce(key, "get").catch(function (err) {
+          throw labelIdbError(err, key, label);
+        });
+      }
+      /* Isolated read with recovery, per part: plain get, then a
+         fresh-connection get, then cursor and getAll — different,
+         smaller read paths through WebKit. A single IndexedDB value
+         cannot be read partially, so these alternate paths (plus
+         per-manifest salvage by the caller once a chunk does read)
+         are the recovery ladder before a part is declared failed. */
+      function idbReadRetry(key, label, modes) {
         var attempt = 0;
         function go() {
-          attempt++;
-          return idbGet(key).catch(function (err) {
-            if (attempt >= 3) throw err;
+          var mode = modes[attempt++];
+          return idbReadOnce(key, mode).catch(function (err) {
+            if (attempt >= modes.length) throw labelIdbError(err, key, label);
+            resetDbConnection();
             return new Promise(function (resolve) {
               setTimeout(resolve, attempt * 400);
             }).then(go);
           });
         }
         return go();
+      }
+      function idbGetRetry(key, label) {
+        return idbReadRetry(key, label, ["get", "get", "cursor", "getAll"]);
       }
       function idbPut(key, value) {
         return openDb().then(function (db) {
@@ -490,17 +556,9 @@ Error generating stack: `+a.message+`
           });
         });
       }
-      function idbGetKey(key) {
+      function idbGetKey(key, label) {
         /* Existence check only: returns the key, never the (huge) value. */
-        return openDb().then(function (db) {
-          return new Promise(function (resolve, reject) {
-            var store = db.transaction(STORE).objectStore(STORE);
-            if (!store.getKey) { resolve(undefined); return; }
-            var req = store.getKey(key);
-            req.onsuccess = function () { resolve(req.result); };
-            req.onerror = function () { reject(req.error); };
-          });
-        });
+        return idbReadRetry(key, label, ["getKey", "getKey", "getKey"]);
       }
       function idbDelete(key) {
         return openDb().then(function (db) {
@@ -594,9 +652,11 @@ Error generating stack: `+a.message+`
           containerNotes: asArray(s.containerNotes)
         };
       }
-      function readState() { return idbGet(STATE_KEY).then(normState); }
+      function readState() {
+        return idbGetRetry(STATE_KEY, "المانيفستات والاستهدافات المحفوظة").then(normState);
+      }
       function readMeta() {
-        return idbGet(META_KEY).then(function (m) {
+        return idbGetRetry(META_KEY, "بيانات النسخة الاحتياطية").then(function (m) {
           return m && typeof m === "object" ? m : {};
         }).catch(function () { return {}; });
       }
@@ -628,16 +688,30 @@ Error generating stack: `+a.message+`
          a legacy single-blob history exists, without loading its value. */
       function readBulkCounts() {
         if (bulkCountsLoaded) {
-          return Promise.resolve({ count: bulkCount(), pending: bulkLegacyPending && !bulkMeta });
+          return Promise.resolve({ count: bulkCount(), pending: bulkLegacyPending && !bulkMeta, error: bulkCountsError });
         }
         if (bulkCountsPromise) return bulkCountsPromise;
+        var metaErr = null, legacyErr = null;
         bulkCountsPromise = Promise.all([
-          idbGet(BULK_META_KEY).catch(function () { return null; }),
-          idbGetKey(BULK_KEY).catch(function () { return undefined; })
+          idbGetRetry(BULK_META_KEY, "بيانات التاريخ الجماعي")
+            .catch(function (e) { metaErr = e; return null; }),
+          idbGetKey(BULK_KEY, "التاريخ الجماعي القديم")
+            .catch(function (e) { legacyErr = e; return undefined; })
         ]).then(function (res) {
-          bulkMeta = validBulkMeta(res[0]);
+          var meta = validBulkMeta(res[0]);
+          if (res[0] && !meta && !metaErr) {
+            metaErr = labelIdbError(new Error("سجل غير صالح"),
+              BULK_META_KEY, "بيانات التاريخ الجماعي");
+          }
+          /* A failed read is "unknown", never "empty": keep any meta
+             already known, and surface the error so sync aborts with
+             a diagnosis instead of uploading an empty history over
+             the cloud copy. */
+          if (meta) bulkMeta = meta;
+          else if (!metaErr) bulkMeta = null;
           bulkLegacyPending = res[1] !== undefined && res[1] !== null;
-          bulkCountsLoaded = true;
+          bulkCountsError = metaErr || legacyErr || null;
+          bulkCountsLoaded = !!bulkMeta || (!metaErr && !legacyErr);
           bulkCountsPromise = null;
           if (bulkMeta && bulkLegacyPending) {
             /* Chunks are the source of truth; drop the migrated blob. */
@@ -645,10 +719,10 @@ Error generating stack: `+a.message+`
             idbDelete(BULK_KEY).catch(function () {});
           }
           publishBulkCounts();
-          return { count: bulkCount(), pending: bulkLegacyPending && !bulkMeta };
+          return { count: bulkCount(), pending: bulkLegacyPending && !bulkMeta, error: bulkCountsError };
         }).catch(function () {
           bulkCountsPromise = null;
-          return { count: bulkCount(), pending: false };
+          return { count: bulkCount(), pending: false, error: bulkCountsError };
         });
         return bulkCountsPromise;
       }
@@ -705,10 +779,10 @@ Error generating stack: `+a.message+`
         }
         bulkMigratePromise = readBulkCounts().then(function (counts) {
           if (bulkMeta || !counts.pending) return { streamed: false };
-          return idbGetRetry(BULK_KEY).then(function (raw) {
+          return idbGetRetry(BULK_KEY, "التاريخ الجماعي القديم").then(function (raw) {
             if (!raw || typeof raw !== "object" || !raw.files ||
                 typeof raw.files !== "object" || Array.isArray(raw.files)) {
-              throw new Error("bulk legacy unreadable");
+              throw labelIdbError(new Error("محتوى غير قابل للقراءة"), BULK_KEY, "التاريخ الجماعي القديم");
             }
             var gen = newBulkGen(), fps = Object.keys(raw.files);
             return idbDeleteRange(CHUNK_PREFIX).catch(function () {}).then(function () {
@@ -744,26 +818,53 @@ Error generating stack: `+a.message+`
         });
         return bulkMigratePromise;
       }
-      /* Streams every bulk file to onFile, one chunk at a time. */
-      function iterateBulkFiles(onFile) {
-        return migrateLegacyBulk(onFile).then(function (res) {
-          if (res.streamed || !bulkMeta) return null;
+      /* Streams every bulk file to onFile, one chunk at a time.
+         With opts.isolate, a chunk that still cannot be read after
+         the recovery ladder is recorded in failures and the rest
+         stream on; inside a readable chunk, manifests are salvaged
+         one by one and only the unreadable ones are counted. */
+      function iterateBulkFiles(onFile, opts) {
+        var isolate = !!(opts && opts.isolate);
+        var failures = [], delivered = 0;
+        function deliver(fp, f) { delivered++; onFile(fp, f); }
+        return migrateLegacyBulk(deliver).then(function (res) {
+          if (res.streamed || !bulkMeta) {
+            return { failures: failures, files: delivered };
+          }
           var i = 0;
           function step() {
-            if (i >= bulkMeta.chunks) return Promise.resolve();
-            var idx = i++;
-            return idbGetRetry(chunkKey(bulkMeta.gen, idx)).then(function (chunk) {
+            if (i >= bulkMeta.chunks) {
+              return Promise.resolve({ failures: failures, files: delivered });
+            }
+            var idx = i++, key = chunkKey(bulkMeta.gen, idx);
+            var label = "جزء التاريخ الجماعي " + (idx + 1) + " من " + bulkMeta.chunks;
+            return idbGetRetry(key, label).then(function (chunk) {
               if (!chunk || typeof chunk !== "object" || !chunk.files ||
-                  typeof chunk.files !== "object") {
-                throw new Error("bulk chunk missing");
+                  typeof chunk.files !== "object" || Array.isArray(chunk.files)) {
+                throw labelIdbError(new Error("محتوى غير قابل للقراءة"), key, label);
               }
+              var skipped = 0;
               Object.keys(chunk.files).forEach(function (fp) {
                 var f = chunk.files[fp];
-                if (f && Array.isArray(f.tuples)) onFile(fp, f);
+                if (f && Array.isArray(f.tuples)) deliver(fp, f);
+                else skipped++;
               });
+              if (skipped && isolate) {
+                failures.push({ part: label, key: key,
+                  error: "تعذّرت قراءة " + skipped + " مانيفست داخل هذا الجزء" });
+              }
+            }).catch(function (err) {
+              if (!isolate) throw err;
+              failures.push({ part: label, key: key,
+                error: err && err.message ? String(err.message) : String(err) });
             }).then(yieldTurn).then(step);
           }
           return step();
+        }, function (err) {
+          if (!isolate) throw err;
+          failures.push({ part: "التاريخ الجماعي القديم", key: BULK_KEY,
+            error: err && err.message ? String(err.message) : String(err) });
+          return { failures: failures, files: delivered };
         });
       }
       function savedCompanyKeys() {
@@ -811,6 +912,15 @@ Error generating stack: `+a.message+`
         if (n === 1) return "مانيفست واحد بالتاريخ الجماعي";
         if (n === 2) return "مانيفستان بالتاريخ الجماعي";
         return num(n) + " مانيفست بالتاريخ الجماعي";
+      }
+      function failedPartsText(failures) {
+        if (!failures || !failures.length) return "";
+        var f = failures[0];
+        var text = "تعذّرت قراءة " + f.part + " [" + f.key + "]";
+        if (failures.length > 1) {
+          text += " و" + (failures.length - 1) + " أجزاء أخرى";
+        }
+        return text;
       }
       function countsText(state, bulkCount, bulkPending) {
         var text = manifestsWord(state.manifests.length) + " · " + notesWord(state.containerNotes.length);
@@ -911,6 +1021,7 @@ Error generating stack: `+a.message+`
         return readState().then(function (state) {
           var bulkBlob = new Blob([], { type: "application/json" });
           var firstBulk = true, buf = [], bufLen = 0;
+          var bulkFailures = [];
           return iterateBulkFiles(function (fp, f) {
             /* Batch ~1MB of JSON per Blob append: one append per file
                would nest thousands of Blobs inside each other. */
@@ -924,11 +1035,12 @@ Error generating stack: `+a.message+`
               buf = [];
               bufLen = 0;
             }
-          }).then(function () {
+          }, { isolate: true }).then(function (res) {
+            bulkFailures = res.failures || [];
             if (buf.length) bulkBlob = new Blob([bulkBlob, buf.join("")]);
             buf = [];
-            var nBulk = bulkCount();
-            if (!state.manifests.length && !state.containerNotes.length && !nBulk) return null;
+            var nBulk = res.files;
+            if (!state.manifests.length && !state.containerNotes.length && !nBulk && !bulkFailures.length) return null;
             var settings = state.settings.map(function (row) {
               var copy = {};
               Object.keys(row || {}).forEach(function (k) {
@@ -944,6 +1056,9 @@ Error generating stack: `+a.message+`
                 containerNotes: state.containerNotes.length,
                 bulkManifests: nBulk
               }) +
+              (bulkFailures.length
+                ? ',"partial":true,"failedParts":' + JSON.stringify(bulkFailures)
+                : "") +
               ',"data":{"settings":' + JSON.stringify(settings) +
               ',"manifests":' + JSON.stringify(state.manifests) +
               ',"containerNotes":' + JSON.stringify(state.containerNotes) +
@@ -951,7 +1066,8 @@ Error generating stack: `+a.message+`
             return {
               blob: new Blob([head, bulkBlob, "}}}}"], { type: "application/json" }),
               state: state,
-              nBulk: nBulk
+              nBulk: nBulk,
+              failures: bulkFailures
             };
           });
         });
@@ -972,22 +1088,22 @@ Error generating stack: `+a.message+`
           if (isIOS() && file && navigator.canShare && navigator.canShare({ files: [file] })) {
             return navigator.share({ files: [file], title: "نسخة احتياطية — الراصد" }).then(function () {
               return recordBackup(card).then(function () {
-                toast("تم تجهيز النسخة الاحتياطية — احفظها في ملفاتك");
+                toast("تم تجهيز النسخة الاحتياطية — احفظها في ملفاتك" + (built.failures && built.failures.length ? " (" + failedPartsText(built.failures) + ")" : ""));
               });
             }).catch(function (err) {
               if (err && err.name === "AbortError") { toast("أُلغي التصدير"); return null; }
               downloadBlob(blob, filename);
               return recordBackup(card).then(function () {
-                toast("تم تنزيل النسخة الاحتياطية");
+                toast("تم تنزيل النسخة الاحتياطية" + (built.failures && built.failures.length ? " (" + failedPartsText(built.failures) + ")" : ""));
               });
             });
           }
           downloadBlob(blob, filename);
           return recordBackup(card).then(function () {
-            toast("تم تنزيل النسخة الاحتياطية — احفظ الملف عندك");
+            toast("تم تنزيل النسخة الاحتياطية — احفظ الملف عندك" + (built.failures && built.failures.length ? " (" + failedPartsText(built.failures) + ")" : ""));
           });
-        }).catch(function () {
-          toast("تعذّر تجهيز النسخة الاحتياطية");
+        }).catch(function (err) {
+          toast("تعذّر تجهيز النسخة الاحتياطية" + ghErrorDetail(err));
         }).then(function () { setBusy(card, false); });
       }
 
@@ -1320,7 +1436,7 @@ Error generating stack: `+a.message+`
 
       function readCloudMeta() {
         if (cloudMeta) return Promise.resolve(cloudMeta);
-        return idbGet(CLOUD_KEY).then(function (m) {
+        return idbGetRetry(CLOUD_KEY, "بيانات النسخ السحابي").then(function (m) {
           cloudMeta = m && typeof m === "object" ? m : {};
           return cloudMeta;
         }).catch(function () { cloudMeta = {}; return cloudMeta; });
@@ -1568,13 +1684,35 @@ Error generating stack: `+a.message+`
          then reads the next. Core + meta go last; everything commits
          in one tree/commit/ref update. Resolves null when there is
          nothing to back up, {unchanged:true, hash} when the repo
-         already holds exactly this backup. */
+         already holds exactly this backup.
+         Each part is isolated: a chunk that still cannot be read
+         after the recovery ladder (fresh connection, cursor, getAll)
+         does not sink the sync — the rest uploads, the failed part
+         is named in the result/meta/status, previous cloud chunk
+         files are preserved (never deleted on a partial pass), and
+         pending stays set so the part is retried automatically.
+         Network/GitHub upload failures still abort the whole pass,
+         so a broken connection never commits a partial tree over a
+         good backup. Nothing local is ever deleted here. */
       function uploadCloudStreamed(head, exportedAt) {
-        return readBulkCounts().then(function () {
-          return migrateLegacyBulk(null);
+        var failedParts = [];
+        return readBulkCounts().then(function (countsRes) {
+          /* Bulk state unknown (meta unreadable, no legacy marker):
+             abort with the diagnosis rather than uploading an empty
+             history and deleting the cloud chunks. */
+          if (countsRes.error && !bulkMeta && !countsRes.pending) {
+            throw countsRes.error;
+          }
+          return migrateLegacyBulk(null).catch(function (err) {
+            failedParts.push({ part: "التاريخ الجماعي القديم", key: BULK_KEY,
+              error: err && err.message ? String(err.message) : String(err) });
+            return { streamed: false, failed: true };
+          });
         }).then(readState).then(function (state) {
           var nBulk = bulkCount();
-          if (!state.manifests.length && !state.containerNotes.length && !nBulk) {
+          var bulkFailed = failedParts.length > 0;
+          if (!state.manifests.length && !state.containerNotes.length &&
+              !nBulk && !bulkFailed) {
             return null;
           }
           var settings = state.settings.map(function (row) {
@@ -1587,7 +1725,7 @@ Error generating stack: `+a.message+`
           var counts = {
             manifests: state.manifests.length,
             containerNotes: state.containerNotes.length,
-            bulkManifests: nBulk
+            bulkManifests: 0
           };
           var coreObj = {
             app: "rased", type: "rased-cloud-core", version: 4,
@@ -1613,24 +1751,30 @@ Error generating stack: `+a.message+`
               return res;
             });
           }
-          var totalChunks = bulkMeta ? bulkMeta.chunks : 0;
+          var totalChunks = (!bulkFailed && bulkMeta) ? bulkMeta.chunks : 0;
+          var uploadedBulk = 0;
           var chain = Promise.resolve();
           function makeStep(idx) {
             return function () {
+              var key = chunkKey(bulkMeta.gen, idx);
+              var label = "جزء التاريخ الجماعي " + (idx + 1) + " من " + totalChunks;
               if (totalChunks > 1) {
                 setCloudStatus("جارٍ الرفع إلى مستودعك الخاص… (جزء " +
                   (idx + 1) + " من " + totalChunks + ")");
               }
-              return idbGetRetry(chunkKey(bulkMeta.gen, idx)).then(function (chunk) {
+              return idbGetRetry(key, label).then(function (chunk) {
                 if (!chunk || typeof chunk !== "object" || !chunk.files ||
                     typeof chunk.files !== "object" || Array.isArray(chunk.files)) {
-                  throw new Error("جزء التاريخ الجماعي " + (idx + 1) + " غير قابل للقراءة");
+                  throw labelIdbError(new Error("محتوى غير قابل للقراءة"), key, label);
                 }
-                /* Split this IDB chunk into file-sized groups of
-                   whole manifests, each group one repo file. */
-                var groups = [], cur = [], curLen = 12;
+                /* Salvage manifest by manifest inside the chunk, then
+                   split into file-sized groups of whole manifests,
+                   each group one repo file. */
+                var groups = [], cur = [], curLen = 12, skipped = 0;
                 Object.keys(chunk.files).forEach(function (fp) {
-                  var entry = JSON.stringify(fp) + ":" + JSON.stringify(chunk.files[fp]);
+                  var f = chunk.files[fp];
+                  if (!f || !Array.isArray(f.tuples)) { skipped++; return; }
+                  var entry = JSON.stringify(fp) + ":" + JSON.stringify(f);
                   if (cur.length && curLen + entry.length > CLOUD_CHUNK_MAX_CHARS) {
                     groups.push(cur);
                     cur = [];
@@ -1638,7 +1782,12 @@ Error generating stack: `+a.message+`
                   }
                   cur.push(entry);
                   curLen += entry.length + 1;
+                  uploadedBulk++;
                 });
+                if (skipped) {
+                  failedParts.push({ part: label, key: key,
+                    error: "تعذّرت قراءة " + skipped + " مانيفست داخل هذا الجزء" });
+                }
                 if (cur.length || !groups.length) groups.push(cur);
                 chunk = null;
                 var sub = Promise.resolve();
@@ -1656,24 +1805,42 @@ Error generating stack: `+a.message+`
                   });
                 });
                 return sub;
+              }).catch(function (err) {
+                /* Only this part's IndexedDB read/shape failure is
+                   isolated; anything else (network, GitHub) aborts. */
+                if (err && err.rasedKey === key) {
+                  failedParts.push({ part: label, key: key,
+                    error: err.message ? String(err.message) : String(err) });
+                  return null;
+                }
+                throw err;
               }).then(yieldTurn);
             };
           }
           for (var i = 0; i < totalChunks; i++) chain = chain.then(makeStep(i));
           return chain.then(function () {
+            counts.bulkManifests = uploadedBulk;
             return pushFile(CLOUD_CORE_FILE, JSON.stringify(coreObj));
           }).then(function (coreRes) {
+            var partial = failedParts.length > 0;
             var hash = counts.manifests + "/" + counts.containerNotes + "/" +
               counts.bulkManifests + ":" + chunkInfos.length + ":" +
-              (hashAcc >>> 0).toString(36);
+              (hashAcc >>> 0).toString(36) + ":" +
+              (partial
+                ? "partial:" + failedParts.map(function (f) { return f.key; }).join(",")
+                : "full");
             if (head.meta && head.meta.version === 4 && head.meta.hash === hash) {
-              return { unchanged: true, hash: hash, counts: counts };
+              return { unchanged: true, hash: hash, counts: counts,
+                partial: partial, failedParts: failedParts,
+                uploadedBulk: uploadedBulk, totalBulk: nBulk };
             }
             var metaObj = {
               app: "rased", type: "rased-cloud-backup", version: 4,
               exportedAt: exportedAt, hash: hash, counts: counts,
+              partial: partial, failedParts: failedParts,
               core: { path: CLOUD_CORE_FILE, sha: coreRes.sha, bytes: coreRes.bytes },
-              bulk: { manifestCount: nBulk, chunks: chunkInfos }
+              bulk: { manifestCount: uploadedBulk, totalManifestCount: nBulk,
+                chunks: chunkInfos, failedChunks: failedParts }
             };
             return uploadBlobIfChanged(head, CLOUD_META_FILE, JSON.stringify(metaObj))
               .then(function (metaRes) {
@@ -1681,17 +1848,21 @@ Error generating stack: `+a.message+`
                   path: CLOUD_META_FILE, mode: "100644", type: "blob", sha: metaRes.sha
                 });
                 /* Delete legacy files and stale chunk/part files
-                   (e.g. the backup shrank) in the same commit. */
-                var keep = {};
-                tree.forEach(function (e) { keep[e.path] = true; });
-                Object.keys(head.files || {}).forEach(function (path) {
-                  if (keep[path]) return;
-                  if (path === CLOUD_FILE_GZ || path === CLOUD_FILE_JSON ||
-                      path === CLOUD_CORE_FILE || CLOUD_PART_RE.test(path) ||
-                      CLOUD_CHUNK_RE.test(path)) {
-                    tree.push({ path: path, mode: "100644", type: "blob", sha: null });
-                  }
-                });
+                   (e.g. the backup shrank) in the same commit — but
+                   never on a partial pass: the previous cloud chunk
+                   files stay in the repo until every part reads. */
+                if (!partial) {
+                  var keep = {};
+                  tree.forEach(function (e) { keep[e.path] = true; });
+                  Object.keys(head.files || {}).forEach(function (path) {
+                    if (keep[path]) return;
+                    if (path === CLOUD_FILE_GZ || path === CLOUD_FILE_JSON ||
+                        path === CLOUD_CORE_FILE || CLOUD_PART_RE.test(path) ||
+                        CLOUD_CHUNK_RE.test(path)) {
+                      tree.push({ path: path, mode: "100644", type: "blob", sha: null });
+                    }
+                  });
+                }
                 var treeBody = { tree: tree };
                 if (head.treeSha) treeBody.base_tree = head.treeSha;
                 return ghFetchRetry("/git/trees", { method: "POST", body: treeBody })
@@ -1718,7 +1889,9 @@ Error generating stack: `+a.message+`
                     });
                   })
                   .then(function () {
-                    return { unchanged: false, hash: hash, counts: counts, meta: metaObj };
+                    return { unchanged: false, hash: hash, counts: counts, meta: metaObj,
+                      partial: partial, failedParts: failedParts,
+                      uploadedBulk: uploadedBulk, totalBulk: nBulk };
                   });
               });
           });
@@ -1832,16 +2005,31 @@ Error generating stack: `+a.message+`
         cloudStatus = text || "";
         refreshCloudUI();
       }
-      function finishSync(exportedAt, hash) {
+      function partialSyncText(res) {
+        return "تمت المزامنة جزئيًا — " + failedPartsText(res.failedParts) +
+          "، رُفع الباقي وستُعاد محاولة الجزء المتعذّر تلقائيًا";
+      }
+      function finishSync(exportedAt, hash, res) {
         return readCloudMeta().then(function (m) {
           m.lastSyncAt = new Date().toISOString();
           if (exportedAt) m.lastSyncedExportedAt = exportedAt;
           if (hash) m.lastHash = hash;
-          m.pending = false;
+          if (res && res.partial) {
+            /* Keep pending so the failed part retries on its own. */
+            m.pending = true;
+            m.lastPartialAt = new Date().toISOString();
+            m.lastPartialParts = res.failedParts.map(function (f) {
+              return { part: f.part, key: f.key };
+            });
+          } else {
+            m.pending = false;
+            delete m.lastPartialAt;
+            delete m.lastPartialParts;
+          }
           delete m.dismissedCloudAt;
           return saveCloudMeta();
         }).then(function () {
-          setCloudStatus("");
+          setCloudStatus(res && res.partial ? partialSyncText(res) : "");
           refreshCloudUI();
         });
       }
@@ -1948,8 +2136,9 @@ Error generating stack: `+a.message+`
         var exportedAt = (cloudMeta && cloudMeta.localUpdatedAt) || new Date().toISOString();
         return uploadCloudStreamed(head, exportedAt).then(function (res) {
           if (!res) { toast("لا بيانات بعد لرفعها — استورد مانيفست أولًا"); return null; }
-          return finishSync(exportedAt, res.hash).then(function () {
-            toast(res.unchanged
+          return finishSync(exportedAt, res.hash, res).then(function () {
+            toast(res.partial ? partialSyncText(res)
+              : res.unchanged
               ? "بياناتك محدّثة — لا جديد للمزامنة"
               : "تمت المزامنة — نسختك محفوظة في مستودعك الخاص");
           });
@@ -2020,9 +2209,10 @@ Error generating stack: `+a.message+`
               cloudSyncing = false;
               if (!res) { setCloudStatus(""); return null; }
               return finishSync(res.unchanged ? (cloudAt || exportedAt) : exportedAt,
-                res.hash).then(function () {
+                res.hash, res).then(function () {
                 if (manual) {
-                  toast(res.unchanged
+                  toast(res.partial ? partialSyncText(res)
+                    : res.unchanged
                     ? "بياناتك محدّثة — لا جديد للمزامنة"
                     : "تمت المزامنة — نسختك محفوظة في مستودعك الخاص");
                 }
@@ -2082,7 +2272,9 @@ Error generating stack: `+a.message+`
             if (cloudStatus) statusEl.textContent = cloudStatus;
             else if (has && m.lastSyncAt) {
               statusEl.innerHTML = "آخر مزامنة: <b>" + fmtDate(m.lastSyncAt) + "</b>" +
-                (m.pending ? " · فيه تغييرات بانتظار الرفع" : "");
+                (m.pending && m.lastPartialParts && m.lastPartialParts.length
+                  ? " · " + failedPartsText(m.lastPartialParts) + " — ستُعاد محاولته تلقائيًا"
+                  : m.pending ? " · فيه تغييرات بانتظار الرفع" : "");
             } else if (has) statusEl.textContent = "لم تتم أول مزامنة بعد";
             else statusEl.textContent = "غير مفعّل بعد";
           }
