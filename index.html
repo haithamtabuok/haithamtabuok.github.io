@@ -489,6 +489,54 @@ Error generating stack: `+a.message+`
       .rased-watch-meta{flex-basis:100%;color:var(--ink2);font-size:12.5px;
         line-height:1.7}
 
+      /* Registry tidy: one compact row per company (name + one small
+         line + watch badge + chevron). Goods chips and the appearance
+         list live only inside the expanded company, cleaned up. */
+      .sheet[aria-label="سجل الشركات"] .co-intro{margin-bottom:0}
+      .sheet[aria-label="سجل الشركات"] .note-list{gap:8px}
+      .sheet[aria-label="سجل الشركات"] .co-open{padding:11px 13px;gap:3px}
+      .sheet[aria-label="سجل الشركات"] .co-name{font-size:14.5px}
+      .sheet[aria-label="سجل الشركات"] .co-meta{display:none}
+      .sheet[aria-label="سجل الشركات"] .co-goods{display:none}
+      .rased-co-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+        color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;
+        line-height:1.6}
+      .rased-co-line .sep{opacity:.55}
+      .rased-co-line .role{font-weight:600}
+      .rased-co-line .role.shipper{color:var(--blue-d)}
+      .rased-co-line .role.consignee{color:var(--teal)}
+      .sheet[aria-label="سجل الشركات"] .co-history{gap:10px;
+        padding:2px 13px 13px}
+      .rased-co-detail{display:flex;flex-direction:column;gap:8px}
+      .rased-co-goods-label{color:var(--muted);font-size:11.5px;
+        font-weight:700}
+      .rased-co-goods{display:flex;flex-wrap:wrap;gap:6px}
+      .rased-co-chip{color:var(--ink2);border:1px solid var(--line);
+        background:#ffffff0f;border-radius:99px;max-width:100%;
+        padding:3px 11px;font-size:12px;line-height:1.6;
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .rased-co-summary{color:var(--ink2);font-size:12.5px;line-height:1.75;
+        margin:0}
+      .rased-co-summary b{color:var(--ink);font-variant-numeric:tabular-nums}
+      .rased-co-summary .vessel{color:var(--teal);font-weight:700;
+        font-variant-numeric:tabular-nums;white-space:nowrap}
+      .rased-co-more{align-self:flex-start;font:inherit;font-size:12.5px;
+        font-weight:700;cursor:pointer;color:var(--blue-d);
+        background:var(--blue-soft);border:1px solid #5db9ec4d;
+        border-radius:99px;padding:6px 14px}
+      .sheet[aria-label="سجل الشركات"] .co-history:not(.rased-show-apps)
+        .co-appearance{display:none}
+      .sheet[aria-label="سجل الشركات"] .co-appearance{align-items:center;
+        padding:7px 0;border-bottom:1px solid #ffffff10}
+      .sheet[aria-label="سجل الشركات"] .co-appearance:last-child{
+        border-bottom:none}
+      /* Stats: short ordered rows — name + count only. */
+      .rased-stat-row{padding:7px 2px}
+      .rased-stat-main{gap:0}
+      .rased-stat-value{flex:none;color:var(--blue-d);font-size:12.5px;
+        font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .rased-eye-btn{width:30px;height:30px}
+
     </style>
     <script>
     (function () {
@@ -3826,16 +3874,82 @@ Error generating stack: `+a.message+`
         });
       }
 
-      function statRow(rank, name, meta, value, max, key) {
-        var pct = max > 0 ? Math.max(3, Math.round(value / max * 100)) : 0;
+      /* One short, clean goods label: keep the dominant script run
+         (Arabic preferred when it is substantial), drop junk tokens,
+         and cut at a word boundary — never a long mixed translation. */
+      function cleanGoodsLabel(raw) {
+        var text = String(raw || "").replace(/\s+/g, " ").trim()
+          .replace(/[.\u2026]+$/g, "").trim()
+          .replace(/([\u0600-\u06FF])([A-Za-z])/g, "$1 $2")
+          .replace(/([A-Za-z])([\u0600-\u06FF])/g, "$1 $2");
+        if (!text || /^#[A-Z_]+$/i.test(text)) return "";
+        var words = text.split(" ").filter(function (w) {
+          return w && !/^#[A-Z_]+$/i.test(w);
+        });
+        function scriptOf(w) {
+          if (/[\u0600-\u06FF]/.test(w)) return "ar";
+          if (/[A-Za-z]/.test(w)) return "en";
+          return "";
+        }
+        var runs = [], cur = null;
+        words.forEach(function (w) {
+          var sc = scriptOf(w);
+          if (!sc) { if (cur) cur.words.push(w); return; }
+          if (!cur || cur.script !== sc) {
+            cur = { script: sc, words: [w], letters: 0 };
+            runs.push(cur);
+          } else cur.words.push(w);
+          cur.letters += w.replace(/[^\p{L}]/gu, "").length;
+        });
+        if (!runs.length) return "";
+        var best = runs[0];
+        runs.forEach(function (r) { if (r.letters > best.letters) best = r; });
+        var arabic = null;
+        runs.forEach(function (r) {
+          if (r.script === "ar" && (!arabic || r.letters > arabic.letters)) {
+            arabic = r;
+          }
+        });
+        if (arabic && arabic.letters >= best.letters * 0.7) best = arabic;
+        var label = best.words.join(" ")
+          .replace(/\s*\([^)]*$/g, "")
+          .replace(/^[\s\u2026.,;:()\[\]{}"'-]+/g, "")
+          .replace(/[\s\u2026.,;:()\[\]{}"'-]+$/g, "")
+          .replace(/\s+\u0648$/g, "").trim();
+        /* Drop dangling one-letter fragments at the edges. */
+        label = label.replace(/^[A-Za-z\u0600-\u06FF]\s+/g, "")
+          .replace(/\s+[A-Za-z]$/g, "").trim();
+        if (label.replace(/[^\p{L}]/gu, "").length < 3) return "";
+        if (label.length > 38) {
+          var cut = label.slice(0, 38);
+          var at = cut.lastIndexOf(" ");
+          label = (at > 14 ? cut.slice(0, at) : cut).trim() + "\u2026";
+        }
+        return label;
+      }
+      function topGoodsLabels(texts, limit) {
+        var seen = {}, out = [];
+        texts.forEach(function (t) {
+          if (out.length >= limit) return;
+          var label = cleanGoodsLabel(t);
+          var k = label.toLowerCase().replace(/\u2026$/, "");
+          if (!label || seen[k]) return;
+          seen[k] = true;
+          out.push(label);
+        });
+        return out;
+      }
+
+      /* Stats row: rank + name + count, nothing else. */
+      function statRow(rank, name, unit, value, key) {
         var watched = key && intel.watch.has(key);
         return '<div class="rased-stat-row">' +
           '<span class="rased-stat-rank">' + num(rank) + "</span>" +
           '<span class="rased-stat-main">' +
             '<span class="rased-stat-name" dir="auto">' + esc(name) + "</span>" +
-            '<span class="rased-stat-bar"><i style="width:' + pct + '%"></i></span>' +
-            '<span class="rased-stat-meta">' + esc(meta) + "</span>" +
           "</span>" +
+          '<span class="rased-stat-value">' + num(value) + " " + esc(unit) +
+            "</span>" +
           (key
             ? '<button type="button" class="rased-eye-btn' + (watched ? " on" : "") +
               '" data-watch-key="' + esc(key) + '" data-watch-name="' + esc(name) +
@@ -3857,21 +3971,17 @@ Error generating stack: `+a.message+`
         var goods = stats.goods.filter(function (g) {
           return !q || g.name.toLowerCase().indexOf(q) !== -1;
         }).sort(function (a, b) { return b.count - a.count; }).slice(0, 30);
-        var maxCo = companies.length
-          ? (statsSort === "items" ? companies[0].totalItems : companies[0].manifestCount)
-          : 0;
-        var maxGoods = goods.length ? goods[0].count : 0;
         panel.querySelector('[data-list="companies"]').innerHTML = companies.length
           ? companies.map(function (c, i) {
               return statRow(i + 1, c.name,
-                "في " + num(c.manifestCount) + " مانيفست · مصدّرة " +
-                num(c.shipperItems) + " بند · مستوردة " + num(c.consigneeItems) + " بند",
-                statsSort === "items" ? c.totalItems : c.manifestCount, maxCo, c.key);
+                statsSort === "items" ? "بند" : "مانيفست",
+                statsSort === "items" ? c.totalItems : c.manifestCount, c.key);
             }).join("")
           : '<p class="rased-stats-empty">لا شركة تطابق بحثك.</p>';
         panel.querySelector('[data-list="goods"]').innerHTML = goods.length
           ? goods.map(function (g, i) {
-              return statRow(i + 1, g.name, num(g.count) + " بند", g.count, maxGoods, "");
+              return statRow(i + 1, cleanGoodsLabel(g.name) || g.name,
+                "بند", g.count, "");
             }).join("")
           : '<p class="rased-stats-empty">لا بضاعة تطابق بحثك.</p>';
         var watchBox = panel.querySelector(".rased-watch-box");
@@ -3907,9 +4017,8 @@ Error generating stack: `+a.message+`
           '<div class="rased-stat-list" data-list="companies"></div>' +
           "<h4>أكثر البضائع تكرارًا</h4>" +
           '<div class="rased-stat-list" data-list="goods"></div>' +
-          '<p class="rased-stats-note">محسوبة من تاريخك كله: المانيفستات المحفوظة + ' +
-          "تاريخ الاستيراد الجماعي. البضائع بالبنود، وعين المراقبة تضيف الشركة " +
-          "إلى قائمة المراقبة.</p>";
+          '<p class="rased-stats-note">محسوبة من تاريخك كله. ' +
+          "العين تضيف الشركة إلى قائمة المراقبة.</p>";
         var input = panel.querySelector("input");
         input.addEventListener("input", function () {
           statsQ = input.value;
@@ -3959,6 +4068,12 @@ Error generating stack: `+a.message+`
         if (!sheet) { statsView = false; return; }
         var body = sheet.querySelector(".sheet-body");
         if (!body) return;
+        var introEl = body.querySelector(".co-intro");
+        if (introEl && introEl.dataset.rasedShort !== "1") {
+          introEl.dataset.rasedShort = "1";
+          introEl.textContent = "اضغط أي شركة لعرض أكثر بضائعها وآخر ظهور لها، " +
+            "والفحص الذكي يقارن بهذا السجل.";
+        }
         var seg = body.querySelector(".rased-seg");
         var panel = body.querySelector(".rased-stats");
         if (!seg) {
@@ -4018,6 +4133,51 @@ Error generating stack: `+a.message+`
           } else if (!watched && badge) {
             badge.remove();
           }
+          /* Compact line under the name: role + items + manifests,
+             one small line. The bundle's pills and goods chips are
+             hidden by CSS; risk counts move into the expanded summary. */
+          var meta = item.querySelector(".co-meta");
+          var risks = [];
+          if (meta) {
+            meta.querySelectorAll(".co-risk").forEach(function (r) {
+              var t = r.textContent.trim();
+              if (t) risks.push(t);
+            });
+            var roleParts = [];
+            [[".co-role.shipper", "shipper", "مصدّرة"],
+             [".co-role.consignee", "consignee", "مستوردة"]].forEach(function (cfg) {
+              var pill = meta.querySelector(cfg[0]);
+              if (!pill) return;
+              var m = pill.textContent.match(/[\d,]+/);
+              if (m) roleParts.push({ cls: cfg[1], word: cfg[2], n: m[0] });
+            });
+            var countEl = meta.querySelector(".co-count");
+            var countMatch = countEl
+              ? countEl.textContent.match(/[\d,]+/) : null;
+            var manifestN = countMatch
+              ? parseInt(countMatch[0].replace(/,/g, ""), 10) : 0;
+            var lineParts = roleParts.map(function (r, i) {
+              return '<span class="role ' + r.cls + '">' + r.word + " " + r.n +
+                (i === roleParts.length - 1 ? " بند" : "") + "</span>";
+            });
+            if (manifestN) {
+              lineParts.push("<span>في " + (manifestN === 2 ? "مانيفستين" : manifestsWord(manifestN)) + "</span>");
+            }
+            var lineHtml = lineParts.join('<span class="sep">·</span>');
+            var openBtn = item.querySelector(".co-open");
+            var line = item.querySelector(".rased-co-line");
+            if (openBtn && lineHtml) {
+              if (!line) {
+                line = document.createElement("span");
+                line.className = "rased-co-line";
+                openBtn.appendChild(line);
+              }
+              if (line.dataset.sig !== lineHtml) {
+                line.dataset.sig = lineHtml;
+                line.innerHTML = lineHtml;
+              }
+            }
+          }
           var history = item.querySelector(".co-history");
           if (!history) return;
           var row = history.querySelector(".rased-watch-row");
@@ -4036,6 +4196,70 @@ Error generating stack: `+a.message+`
             btn.dataset.label = label;
             btn.classList.toggle("on", watched);
             btn.innerHTML = icon(EYE_PATH) + "<span>" + label + "</span>";
+          }
+          /* Expanded company, cleaned: top 3 goods as short chips and
+             one appearance summary line. The full appearance list
+             stays hidden behind «إظهار كل الظهورات», each row trimmed
+             to vessel + role counts (no goods text). */
+          var appearances = history.querySelectorAll(".co-appearance");
+          appearances.forEach(function (app) {
+            var txt = app.querySelector(".co-appearance-txt");
+            if (!txt) return;
+            var cutAt = txt.textContent.indexOf(" \u2014 ");
+            if (cutAt > 0) txt.textContent = txt.textContent.slice(0, cutAt);
+          });
+          var chipTexts = [];
+          item.querySelectorAll(".co-goods .co-chip:not(.more)")
+            .forEach(function (chip) { chipTexts.push(chip.textContent); });
+          var goods = topGoodsLabels(chipTexts, 3);
+          var firstApp = appearances.length ? appearances[0] : null;
+          var firstLabelEl = firstApp
+            ? firstApp.querySelector(".x-manifest") : null;
+          var firstLabel = firstLabelEl
+            ? firstLabelEl.textContent.trim() : "";
+          var showAll = history.classList.contains("rased-show-apps");
+          var detailSig = [goods.join("|"), manifestN, firstLabel,
+            risks.join("|"), showAll ? "1" : "0", appearances.length]
+            .join("~");
+          var detail = history.querySelector(".rased-co-detail");
+          if (!detail || detail.dataset.sig !== detailSig) {
+            var html = "";
+            if (goods.length) {
+              html += '<span class="rased-co-goods-label">أكثر بضائعها</span>' +
+                '<span class="rased-co-goods">' + goods.map(function (g) {
+                  return '<span class="rased-co-chip" dir="auto">' +
+                    esc(g) + "</span>";
+                }).join("") + "</span>";
+            }
+            var summary = "ظهرت في <b>" +
+              esc(manifestN ? (manifestN === 2 ? "مانيفستين" : manifestsWord(manifestN))
+                : num(appearances.length) + " مانيفست") + "</b>";
+            if (firstLabel && firstLabel !== "مانيفست") {
+              summary += ' · آخر ظهور <span class="vessel" dir="auto">' +
+                esc(firstLabel) + "</span>";
+            }
+            if (risks.length) summary += " · " + esc(risks.join(" · "));
+            html += '<p class="rased-co-summary">' + summary + "</p>";
+            if (appearances.length > 1) {
+              html += '<button type="button" class="rased-co-more">' +
+                (showAll ? "إخفاء الظهورات"
+                  : "إظهار كل الظهورات (" + num(appearances.length) + ")") +
+                "</button>";
+            }
+            if (!detail) {
+              detail = document.createElement("div");
+              detail.className = "rased-co-detail";
+              history.insertBefore(detail, row.nextSibling);
+            }
+            detail.dataset.sig = detailSig;
+            detail.innerHTML = html;
+            var moreBtn = detail.querySelector(".rased-co-more");
+            if (moreBtn) {
+              moreBtn.addEventListener("click", function () {
+                history.classList.toggle("rased-show-apps");
+                applyRegistry();
+              });
+            }
           }
         });
       }
@@ -4125,5 +4349,6 @@ Error generating stack: `+a.message+`
       ensureCards();
     })();
     </script>
-  </body>
+  
+</body>
 </html>
