@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#071c31" />
-    <meta name="rased-build" content="bulk-v17-20261222" />
+    <meta name="rased-build" content="bulk-v18-zip-20261222" />
     <!-- rased seamless-top v10 2026-12-22: sampled from the installed screenshot, the iOS home-screen status-bar band is exactly #071c31 and the page below it was #0c2a46, so a seam showed where the page starts under the reserved band. theme-color and the manifest colours are #071c31, the top stays flat #071c31 from the very top through the whole header (190px), then blends through #0c2a46 into the existing #143d63 navy by 460px, so no seam shows in either mode. Manifest link kept as-is. After publishing, delete and re-add the home-screen icon so iOS re-reads theme/manifest. -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -862,20 +862,23 @@ Error generating stack: `+a.message+`
         if (hint && !importing) {
           hint.textContent = n
             ? "في السجل: " + num(n) + " مانيفست — المكرر يُتخطى"
-            : "ملفات كثيرة مرة وحدة — لسجل الشركات فقط";
+            : "ZIP واحد أو ملفات كثيرة — لسجل الشركات فقط";
         }
         if (foot) foot.style.display = n && !importing ? "" : "none";
       }
-      function setProgress(done, total, stats) {
+      function setProgress(done, total, stats, title) {
         if (!bulkCard) return;
         var box = bulkCard.querySelector("#bulk-progress");
         if (!box) return;
         box.style.display = "";
+        var titleEl = bulkCard.querySelector("#bulk-title");
+        if (titleEl && title) titleEl.textContent = title;
         bulkCard.querySelector("#bulk-count").textContent = num(done) + " من " + num(total);
         bulkCard.querySelector("#bulk-fill").style.width =
           (total ? Math.round((done / total) * 100) : 0) + "%";
         bulkCard.querySelector("#bulk-stats").textContent =
           "أُضيف " + num(stats.added) + " · تُخطي المكرر " + num(stats.skipped) +
+          (stats.ignored ? " · غير مدعوم " + num(stats.ignored) : "") +
           (stats.failed ? " · تعذّرت قراءة " + num(stats.failed) : "");
       }
       function hideProgress() {
@@ -888,6 +891,176 @@ Error generating stack: `+a.message+`
         setTimeout(function () { window.location.reload(); }, 1500);
       }
 
+
+      /* ---- ZIP support: user compresses the whole manifests folder and
+         picks one .zip. Parsed by hand from the central directory and
+         inflated with the native DecompressionStream, entry by entry via
+         Blob slices, so a 1,000-file archive never sits decompressed in
+         memory. Only xlsx/xls/csv inside (incl. subfolders and nested
+         zips) are imported; PDF/Word/anything else is skipped+counted. */
+      function fileExt(name) {
+        var m = /\.([^.\/\\]+)$/.exec(String(name || "").trim());
+        return m ? m[1].toLowerCase() : "";
+      }
+      function baseName(path) {
+        var parts = String(path || "").split(/[\\/]/);
+        return parts[parts.length - 1] || "";
+      }
+      function isManifestExt(ext) {
+        return ext === "xlsx" || ext === "xls" || ext === "csv";
+      }
+      function dosToMs(date, time) {
+        if (!date) return 0;
+        var ms = new Date(
+          ((date >> 9) & 0x7f) + 1980, ((date >> 5) & 0x0f) - 1, date & 0x1f,
+          (time >> 11) & 0x1f, (time >> 5) & 0x3f, (time & 0x1f) * 2
+        ).getTime();
+        return isFinite(ms) ? ms : 0;
+      }
+      function readSlice(blob, start, length) {
+        return blob.slice(start, start + length).arrayBuffer();
+      }
+      function zipEntries(blob) {
+        var tailLen = Math.min(blob.size, 65557);
+        return readSlice(blob, blob.size - tailLen, tailLen).then(function (tail) {
+          var dv = new DataView(tail), eocd = -1;
+          for (var i = tail.byteLength - 22; i >= 0; i--) {
+            if (dv.getUint32(i, true) === 0x06054b50 &&
+                i + 22 + dv.getUint16(i + 20, true) === tail.byteLength) { eocd = i; break; }
+          }
+          if (eocd < 0) throw new Error("not a zip");
+          var count = dv.getUint16(eocd + 10, true);
+          var cdSize = dv.getUint32(eocd + 12, true);
+          var cdOffset = dv.getUint32(eocd + 16, true);
+          var head = Promise.resolve({ count: count, cdSize: cdSize, cdOffset: cdOffset });
+          if ((count === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) &&
+              eocd >= 20 && dv.getUint32(eocd - 20, true) === 0x07064b50) {
+            var z64Off = Number(dv.getBigUint64(eocd - 20 + 8, true));
+            head = readSlice(blob, z64Off, 56).then(function (rec) {
+              var r = new DataView(rec);
+              if (r.getUint32(0, true) !== 0x06064b50) throw new Error("bad zip64");
+              return {
+                count: Number(r.getBigUint64(32, true)),
+                cdSize: Number(r.getBigUint64(40, true)),
+                cdOffset: Number(r.getBigUint64(48, true))
+              };
+            });
+          }
+          return head.then(function (h) {
+            var eocdPos = blob.size - tailLen + eocd;
+            var shift = eocdPos - h.cdSize - h.cdOffset;
+            if (shift < 0) shift = 0;
+            return readSlice(blob, h.cdOffset + shift, h.cdSize).then(function (cd) {
+              var v = new DataView(cd), pos = 0, out = [];
+              var decoder = typeof TextDecoder !== "undefined" ? new TextDecoder("utf-8") : null;
+              while (pos + 46 <= cd.byteLength && out.length < h.count) {
+                if (v.getUint32(pos, true) !== 0x02014b50) break;
+                var nameLen = v.getUint16(pos + 28, true);
+                var extraLen = v.getUint16(pos + 30, true);
+                var commentLen = v.getUint16(pos + 32, true);
+                var entry = {
+                  blob: blob,
+                  flags: v.getUint16(pos + 8, true),
+                  method: v.getUint16(pos + 10, true),
+                  lastModified: dosToMs(v.getUint16(pos + 14, true), v.getUint16(pos + 12, true)),
+                  compSize: v.getUint32(pos + 20, true),
+                  uncompSize: v.getUint32(pos + 24, true),
+                  localOffset: v.getUint32(pos + 42, true),
+                  name: ""
+                };
+                var nameBytes = new Uint8Array(cd, pos + 46, nameLen);
+                entry.name = decoder ? decoder.decode(nameBytes)
+                  : String.fromCharCode.apply(null, Array.prototype.slice.call(nameBytes));
+                var ex = pos + 46 + nameLen, exEnd = ex + extraLen;
+                while (ex + 4 <= exEnd) {
+                  var id = v.getUint16(ex, true), len = v.getUint16(ex + 2, true), q = ex + 4;
+                  if (id === 0x0001) {
+                    if (entry.uncompSize === 0xffffffff) { entry.uncompSize = Number(v.getBigUint64(q, true)); q += 8; }
+                    if (entry.compSize === 0xffffffff) { entry.compSize = Number(v.getBigUint64(q, true)); q += 8; }
+                    if (entry.localOffset === 0xffffffff) { entry.localOffset = Number(v.getBigUint64(q, true)); q += 8; }
+                  }
+                  ex += 4 + len;
+                }
+                entry.localOffset += shift;
+                out.push(entry);
+                pos += 46 + nameLen + extraLen + commentLen;
+              }
+              if (!out.length && h.count) throw new Error("bad zip directory");
+              return out;
+            });
+          });
+        });
+      }
+      function zipEntryBuffer(entry) {
+        if (entry.flags & 0x1) return Promise.reject(new Error("encrypted zip entry"));
+        return readSlice(entry.blob, entry.localOffset, 30).then(function (head) {
+          var v = new DataView(head);
+          if (head.byteLength < 30 || v.getUint32(0, true) !== 0x04034b50) {
+            throw new Error("bad zip entry");
+          }
+          var dataStart = entry.localOffset + 30 +
+            v.getUint16(26, true) + v.getUint16(28, true);
+          var comp = entry.blob.slice(dataStart, dataStart + entry.compSize);
+          if (entry.method === 0) return comp.arrayBuffer();
+          if (entry.method !== 8 || typeof DecompressionStream === "undefined") {
+            throw new Error("unsupported zip compression");
+          }
+          var stream = comp.stream().pipeThrough(new DecompressionStream("deflate-raw"));
+          return new Response(stream).arrayBuffer();
+        });
+      }
+      function expandZip(blob, depth, stats, out) {
+        return zipEntries(blob).then(function (entries) {
+          var chain = Promise.resolve();
+          entries.forEach(function (entry) {
+            chain = chain.then(function () {
+              if (stopImport) return null;
+              var name = entry.name.replace(/\\/g, "/");
+              var base = baseName(name);
+              if (!base || /\/$/.test(name) ||
+                  name.indexOf("__MACOSX/") === 0 || base === ".DS_Store") return null;
+              var ext = fileExt(base);
+              if (base.indexOf("~$") === 0 || base.charAt(0) === ".") { stats.ignored++; return null; }
+              if (isManifestExt(ext)) {
+                out.push({
+                  name: base, lastModified: entry.lastModified,
+                  load: function () { return zipEntryBuffer(entry); }
+                });
+                return null;
+              }
+              if (ext === "zip" && depth < 2) {
+                return zipEntryBuffer(entry).then(function (buf) {
+                  return expandZip(new Blob([buf]), depth + 1, stats, out);
+                }).catch(function () { stats.failed++; });
+              }
+              stats.ignored++;
+              return null;
+            });
+          });
+          return chain;
+        }).catch(function () { stats.failed++; });
+      }
+      function expandBulkFiles(files, stats) {
+        var out = [], chain = Promise.resolve();
+        files.forEach(function (file) {
+          chain = chain.then(function () {
+            if (stopImport) return null;
+            var ext = fileExt(file.name);
+            if (isManifestExt(ext)) {
+              out.push({
+                name: file.name, lastModified: file.lastModified,
+                load: function () { return file.arrayBuffer(); }
+              });
+              return null;
+            }
+            if (ext === "zip") return expandZip(file, 0, stats, out);
+            stats.ignored++;
+            return null;
+          });
+        });
+        return chain.then(function () { return out; });
+      }
+
       function runBulkImport(files) {
         if (importing || !files.length) return;
         importing = true;
@@ -896,16 +1069,24 @@ Error generating stack: `+a.message+`
         var pickRow = bulkCard && bulkCard.querySelector("#bulk-pick");
         if (pickRow) pickRow.disabled = true;
         refreshBulkCard();
-        var stats = { added: 0, skipped: 0, failed: 0 };
-        var total = files.length, done = 0, sinceSave = 0;
-        setProgress(0, total, stats);
+        var stats = { added: 0, skipped: 0, failed: 0, ignored: 0 };
+        var total = 0, done = 0, sinceSave = 0;
+        var stopBtn = bulkCard && bulkCard.querySelector("#bulk-stop");
+        if (stopBtn) { stopBtn.disabled = false; stopBtn.textContent = "إيقاف"; }
+        var hasZip = files.some(function (f) { return fileExt(f.name) === "zip"; });
+        setProgress(0, 0, stats, hasZip ? "جارٍ فتح الملف المضغوط…" : "جارٍ الاستيراد");
         var ready = bulkData ? Promise.resolve() : loadBulk();
-        ready.then(savedFingerprints).then(function (savedFps) {
+        ready.then(function () {
+          return expandBulkFiles(files, stats);
+        }).then(function (entries) {
+          total = entries.length;
+          setProgress(0, total, stats, "جارٍ الاستيراد");
+          return savedFingerprints().then(function (savedFps) {
           var chain = Promise.resolve();
-          files.forEach(function (file) {
+          entries.forEach(function (file) {
             chain = chain.then(function () {
               if (stopImport) return null;
-              return file.arrayBuffer().then(function (buf) {
+              return file.load().then(function (buf) {
                 var items = window.__rasedBulkParse ? window.__rasedBulkParse(buf) : null;
                 if (!items || !items.length) { stats.failed++; return null; }
                 var fp = fingerprint(items);
@@ -931,6 +1112,7 @@ Error generating stack: `+a.message+`
             });
           });
           return chain;
+          });
         }).then(function () {
           return saveBulk().catch(function () { /* summary still shown */ });
         }).then(function () {
@@ -941,10 +1123,14 @@ Error generating stack: `+a.message+`
           var parts = [];
           if (stats.added) parts.push("أُضيف " + num(stats.added) + " مانيفست لسجل الشركات");
           if (stats.skipped) parts.push("تُخطي " + num(stats.skipped) + " مكرر");
+          if (stats.ignored) parts.push("تُخطي " + num(stats.ignored) + " ملف غير مدعوم");
           if (stats.failed) parts.push("تعذّرت قراءة " + num(stats.failed));
-          lastRun = (stopImport ? "توقف الاستيراد — " : "اكتمل الاستيراد — ") +
-            (parts.length ? parts.join(" · ") : "لا جديد") +
-            (stopImport ? ". اختر الملفات من جديد لتكمل، والمكرر يُتخطى." : "");
+          lastRun = !total && !stopImport
+            ? "لا ملفات إكسل أو CSV في الاختيار" +
+              (stats.ignored ? " — تُخطي " + num(stats.ignored) + " ملف غير مدعوم (PDF وWord وغيرها)" : "")
+            : (stopImport ? "توقف الاستيراد — " : "اكتمل الاستيراد — ") +
+              (parts.length ? parts.join(" · ") : "لا جديد") +
+              (stopImport ? ". اختر الملف من جديد لتكمل، والمكرر يُتخطى." : "");
           refreshBulkCard();
           toast(lastRun);
           if (stats.added) reloadToAnalysis();
@@ -961,8 +1147,8 @@ Error generating stack: `+a.message+`
         var input = document.createElement("input");
         input.type = "file";
         input.multiple = true;
-        input.accept = ".xlsx,.xls,.csv";
-        input.setAttribute("aria-label", "اختيار ملفات المانيفستات للاستيراد الجماعي");
+        input.accept = ".xlsx,.xls,.csv,.zip";
+        input.setAttribute("aria-label", "اختيار ملف ZIP أو ملفات المانيفستات للاستيراد الجماعي");
         input.style.display = "none";
         document.body.appendChild(input);
         input.addEventListener("change", function () {
@@ -1008,13 +1194,13 @@ Error generating stack: `+a.message+`
         card.className = "bulk-wrap";
         card.id = "rased-bulk-card";
         card.innerHTML =
-          '<button type="button" class="tool-row" id="bulk-pick" aria-label="استيراد جماعي — اختيار ملفات المانيفستات">' +
+          '<button type="button" class="tool-row" id="bulk-pick" aria-label="استيراد جماعي — اختيار ملف ZIP أو ملفات المانيفستات">' +
             '<span class="tool-ico" aria-hidden="true">' + icon("M12 3 3 8l9 5 9-5-9-5z|m3 13 9 5 9-5") + "</span>" +
             '<span class="tool-txt"><span class="tool-label">استيراد جماعي</span>' +
-            '<span class="tool-hint" id="bulk-hint">ملفات كثيرة مرة وحدة — لسجل الشركات فقط</span></span>' + CHEV +
+            '<span class="tool-hint" id="bulk-hint">ZIP واحد أو ملفات كثيرة — لسجل الشركات فقط</span></span>' + CHEV +
           "</button>" +
           '<div id="bulk-progress" style="display:none">' +
-            '<div class="bulk-prog-head"><span>جارٍ الاستيراد</span>' +
+            '<div class="bulk-prog-head"><span id="bulk-title">جارٍ الاستيراد</span>' +
             '<span class="bulk-count" id="bulk-count">0 من 0</span></div>' +
             '<div class="bulk-bar" role="progressbar" aria-label="تقدم الاستيراد الجماعي">' +
             '<div class="bulk-fill" id="bulk-fill"></div></div>' +
