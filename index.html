@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#071c31" />
-    <meta name="rased-build" content="backup-bulk-v19-20261222" />
+    <meta name="rased-build" content="cloud-backup-v21-20261222" />
     <!-- rased seamless-top v10 2026-12-22: sampled from the installed screenshot, the iOS home-screen status-bar band is exactly #071c31 and the page below it was #0c2a46, so a seam showed where the page starts under the reserved band. theme-color and the manifest colours are #071c31, the top stays flat #071c31 from the very top through the whole header (190px), then blends through #0c2a46 into the existing #143d63 navy by 460px, so no seam shows in either mode. Manifest link kept as-is. After publishing, delete and re-add the home-screen icon so iOS re-reads theme/manifest. -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -385,6 +385,21 @@ Error generating stack: `+a.message+`
       .bulk-foot{padding:8px 2px 7px}
       .bulk-clear{margin-inline-start:auto;flex:none;font:inherit;font-size:12px;font-weight:600;
         color:#ff9d94;background:none;border:none;cursor:pointer;padding:4px 2px}
+      /* Cloud auto-backup section inside the backup card, same rows. */
+      .cloud-section{border-top:1px solid #ffffff14;margin-top:2px;padding:12px 2px 2px}
+      .cloud-head{display:flex;align-items:center;gap:12px}
+      .cloud-head .tool-hint{white-space:normal;line-height:1.65}
+      .cloud-section .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:7px}
+      .cloud-section .field input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;
+        color:var(--ink);background:#030e1a73;border:1px solid var(--line);border-radius:13px;
+        padding:11px 13px;outline:none}
+      .cloud-section .field input:focus{border-color:#43d6c580}
+      .cloud-section .btn{cursor:pointer;font:inherit;min-height:46px;font-size:14px}
+      .cloud-section .btn[disabled]{opacity:.5;pointer-events:none}
+      .cloud-note{margin:9px 2px 0;color:var(--muted);font-size:12px;line-height:1.7}
+      .cloud-remove{display:block;margin:9px auto 0;font:inherit;font-size:12px;font-weight:600;
+        color:#ff9d94;background:none;border:none;cursor:pointer;padding:4px 6px}
+      .cloud-last{border-top:none;margin-top:4px;padding-bottom:2px}
     </style>
     <script>
     (function () {
@@ -829,6 +844,7 @@ Error generating stack: `+a.message+`
               : "لم تُصدّر نسخة احتياطية بعد";
           }
         }).catch(function () { /* hints stay generic */ });
+        refreshCloudUI();
       }
 
       function recordBackup(card) {
@@ -855,33 +871,31 @@ Error generating stack: `+a.message+`
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
       }
 
-      function exportBackup(card) {
-        if (busy) return;
-        setBusy(card, true);
-        /* Bulk history is streamed chunk by chunk into JSON parts so the
-           whole history never sits in memory as one object plus one
-           giant string. The file format is unchanged. */
+      /* Builds the backup JSON as parts (bulk history streamed chunk by
+         chunk, never one giant object). exportedAt is the data-version
+         timestamp: "now" for a file export, the last-change time for a
+         cloud upload so an unchanged dataset hashes identically.
+         Resolves null when there is nothing to back up. The Groq key —
+         and any GitHub token — never enter the file. */
+      function buildBackup(exportedAt) {
         var bulkParts = [], firstBulk = true;
-        Promise.all([readState(), iterateBulkFiles(function (fp, f) {
+        return Promise.all([readState(), iterateBulkFiles(function (fp, f) {
           bulkParts.push((firstBulk ? "" : ",") + JSON.stringify(fp) + ":" + JSON.stringify(f));
           firstBulk = false;
         })]).then(function (res) {
           var state = res[0];
           var nBulk = bulkCount();
-          if (!state.manifests.length && !state.containerNotes.length && !nBulk) {
-            toast("لا بيانات بعد لتصديرها — استورد مانيفست أولًا");
-            return null;
-          }
+          if (!state.manifests.length && !state.containerNotes.length && !nBulk) return null;
           var settings = state.settings.map(function (row) {
             var copy = {};
             Object.keys(row || {}).forEach(function (k) {
-              if (k !== "groqKey") copy[k] = row[k];
+              if (k !== "groqKey" && k !== "githubToken" && k !== "cloudToken") copy[k] = row[k];
             });
             return copy;
           });
           var head = '{"app":"rased","type":"rased-backup","version":2,"exportedAt":' +
-            JSON.stringify(new Date().toISOString()) +
-            ',"note":' + JSON.stringify("نسخة احتياطية من الراصد: المانيفستات ونتائج الفحص الذكي والاستهدافات وتاريخ الاستيراد الجماعي والإعدادات (وسجل الشركات يُبنى منها). مفتاح Groq غير مشمول عمدًا.") +
+            JSON.stringify(exportedAt) +
+            ',"note":' + JSON.stringify("نسخة احتياطية من الراصد: المانيفستات ونتائج الفحص الذكي والاستهدافات وتاريخ الاستيراد الجماعي والإعدادات (وسجل الشركات يُبنى منها). مفتاح Groq ومفتاح GitHub غير مشمولين عمدًا.") +
             ',"counts":' + JSON.stringify({
               manifests: state.manifests.length,
               containerNotes: state.containerNotes.length,
@@ -891,9 +905,24 @@ Error generating stack: `+a.message+`
             ',"manifests":' + JSON.stringify(state.manifests) +
             ',"containerNotes":' + JSON.stringify(state.containerNotes) +
             ',"bulkHistory":{"files":{';
+          return {
+            parts: [head].concat(bulkParts, ["}}}}"]),
+            state: state,
+            nBulk: nBulk
+          };
+        });
+      }
+
+      function exportBackup(card) {
+        if (busy) return;
+        setBusy(card, true);
+        buildBackup(new Date().toISOString()).then(function (built) {
+          if (!built) {
+            toast("لا بيانات بعد لتصديرها — استورد مانيفست أولًا");
+            return null;
+          }
           var filename = "rased-backup-" + fileStamp(new Date()) + ".json";
-          var blob = new Blob([head].concat(bulkParts, ["}}}}"]), { type: "application/json" });
-          bulkParts = [];
+          var blob = new Blob(built.parts, { type: "application/json" });
           var file = null;
           try { file = new File([blob], filename, { type: "application/json" }); } catch (e) { file = null; }
           if (isIOS() && file && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -979,7 +1008,8 @@ Error generating stack: `+a.message+`
 
       function closeModal(overlay) { if (overlay && overlay.parentNode) overlay.remove(); }
 
-      function confirmRestore(card, backup, fileName) {
+      function confirmRestore(card, backup, fileName, opts) {
+        opts = opts || {};
         Promise.all([readState(), readBulkCounts()]).then(function (res) {
           var current = res[0], currentBulk = res[1];
           var overlay = document.createElement("div");
@@ -988,9 +1018,9 @@ Error generating stack: `+a.message+`
           overlay.innerHTML =
             '<div class="bk-modal" role="dialog" aria-modal="true" aria-label="تأكيد استرجاع النسخة الاحتياطية">' +
               "<h3>استرجاع النسخة الاحتياطية؟</h3>" +
-              "<p>ستُستبدل بيانات الراصد الحالية بالكامل بما في الملف. مفتاح Groq المحفوظ على هذا الجهاز يبقى كما هو — لا يأتي من الملف. إن أردت الرجوع للحالية، صدّر نسخة منها أولًا ثم استرجع.</p>" +
+              "<p>" + (opts.intro || "ستُستبدل بيانات الراصد الحالية بالكامل بما في الملف. مفتاح Groq المحفوظ على هذا الجهاز يبقى كما هو — لا يأتي من الملف. إن أردت الرجوع للحالية، صدّر نسخة منها أولًا ثم استرجع.") + "</p>" +
               '<div class="bk-lines">' +
-                '<div class="bk-line"><span class="k">في الملف</span><span class="v">' +
+                '<div class="bk-line"><span class="k">' + (opts.sourceLabel || "في الملف") + '</span><span class="v">' +
                   countsText(backup, backup.bulkHistory ? bulkFileCount(backup.bulkHistory) : 0) + "</span></div>" +
                 '<div class="bk-line"><span class="k">الحالية</span><span class="v">' +
                   countsText(current, currentBulk.count, currentBulk.pending) + "</span></div>" +
@@ -1011,6 +1041,8 @@ Error generating stack: `+a.message+`
             cancelBtn.disabled = true;
             confirmBtn.textContent = "جارٍ الاسترجاع…";
             doRestore(current, backup).then(function () {
+              return opts.onRestored ? opts.onRestored() : null;
+            }).then(function () {
               confirmBtn.textContent = "تم الاسترجاع ✓";
               var p = overlay.querySelector("p");
               if (p) p.textContent = "رجعت بياناتك من النسخة الاحتياطية. جارٍ إعادة فتح الراصد…";
@@ -1131,7 +1163,663 @@ Error generating stack: `+a.message+`
             '<span id="bk-last-text">لم تُصدّر نسخة احتياطية بعد</span></div>';
         card.querySelector("#bk-export").addEventListener("click", function () { exportBackup(card); });
         card.querySelector("#bk-import").addEventListener("click", function () { pickRestoreFile(card); });
+        var lastLine = card.querySelector(".backup-last");
+        card.insertBefore(buildCloudSection(), lastLine);
         return card;
+      }
+
+
+      /* ---- cloud auto-backup: private GitHub repo ----
+         haithamtabuok/rased-backup (private). The fine-grained token
+         (Contents: read/write on that repo only) lives in its own kv
+         key on this device — never inside the backup file, exactly
+         like the Groq key. The backup JSON is gzipped when the
+         browser supports it (bulk history is far past the Contents
+         API's 1MB comfort zone) and committed through the Git Data
+         API (blob -> tree -> commit -> ref), alongside a tiny meta
+         file so conflict checks never download the whole backup.
+         Any write the app makes to its state/bulk keys marks the
+         data dirty and schedules a debounced upload; hiding the app
+         or coming back online retries. On open, a newer cloud copy
+         prompts to restore — it never overwrites silently when both
+         sides changed. */
+      var CLOUD_KEY = "cloud-meta";
+      var GH_OWNER = "haithamtabuok", GH_REPO = "rased-backup";
+      var GH_API = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO;
+      var CLOUD_FILE_GZ = "rased-backup.json.gz", CLOUD_FILE_JSON = "rased-backup.json";
+      var CLOUD_META_FILE = "rased-backup-meta.json";
+      var cloudMeta = null, cloudSyncing = false, cloudTimer = null;
+      var cloudStatus = "", cloudPromptOpen = false;
+
+      function readCloudMeta() {
+        if (cloudMeta) return Promise.resolve(cloudMeta);
+        return idbGet(CLOUD_KEY).then(function (m) {
+          cloudMeta = m && typeof m === "object" ? m : {};
+          return cloudMeta;
+        }).catch(function () { cloudMeta = {}; return cloudMeta; });
+      }
+      function saveCloudMeta() {
+        if (!cloudMeta) return Promise.resolve();
+        return idbPut(CLOUD_KEY, cloudMeta).catch(function () {});
+      }
+      function cloudToken() {
+        return cloudMeta && typeof cloudMeta.token === "string" && cloudMeta.token
+          ? cloudMeta.token : "";
+      }
+
+      /* Watch the app's own IndexedDB writes: state + bulk chunks are
+         the data; our meta keys are not. */
+      (function watchWrites() {
+        try {
+          var proto = window.IDBObjectStore && IDBObjectStore.prototype;
+          if (!proto || proto.__rasedCloudWatch) return;
+          var origPut = proto.put;
+          proto.put = function (value, key) {
+            if (typeof key === "string" &&
+                (key === STATE_KEY || key === BULK_KEY || key === BULK_META_KEY ||
+                 key.indexOf(CHUNK_PREFIX) === 0)) {
+              markCloudDirty();
+            }
+            return origPut.apply(this, arguments);
+          };
+          proto.__rasedCloudWatch = true;
+        } catch (e) { /* sync still runs on open/hide/manual */ }
+      })();
+
+      function markCloudDirty() {
+        readCloudMeta().then(function (m) {
+          if (m.suppressDirtyUntil && Date.now() < m.suppressDirtyUntil) return;
+          m.localUpdatedAt = new Date().toISOString();
+          m.pending = true;
+          saveCloudMeta();
+          if (cloudToken()) scheduleCloudSync(10000);
+        });
+      }
+      function scheduleCloudSync(ms) {
+        if (cloudTimer) clearTimeout(cloudTimer);
+        cloudTimer = setTimeout(function () {
+          cloudTimer = null;
+          syncCloud(false);
+        }, ms);
+      }
+
+      function ghFetch(path, opts) {
+        opts = opts || {};
+        var headers = {
+          "Authorization": "Bearer " + cloudToken(),
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        };
+        if (opts.body) headers["Content-Type"] = "application/json";
+        return fetch(GH_API + path, {
+          method: opts.method || "GET",
+          headers: headers,
+          body: opts.body ? JSON.stringify(opts.body) : undefined,
+          cache: "no-store"
+        }).then(function (res) {
+          if (res.status === 404 && opts.allow404) return null;
+          return res.text().then(function (text) {
+            var data = null;
+            try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+            if (!res.ok) {
+              var err = new Error("github " + res.status);
+              err.status = res.status;
+              err.ghMessage = data && data.message ? data.message : "";
+              throw err;
+            }
+            return data;
+          });
+        });
+      }
+      function ghErrorText(err) {
+        if (err && err.status === 401) return "مفتاح GitHub غير صحيح أو منتهٍ — استبدله في الإعدادات";
+        if (err && err.status === 403) return "المفتاح لا يملك صلاحية الكتابة على المستودع (Contents: Read and write)";
+        if (err && err.status === 404) return "المستودع الخاص rased-backup غير موجود أو المفتاح لا يصله";
+        if (err && err.status === 422) return "تعارض في المستودع — أعد المحاولة";
+        return "تعذّرت المزامنة السحابية — ستُعاد تلقائيًا عند عودة الاتصال";
+      }
+
+      function bytesToBase64(bytes) {
+        var out = "", CH = 0x8000;
+        for (var i = 0; i < bytes.length; i += CH) {
+          out += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+        }
+        return btoa(out);
+      }
+      function base64ToBytes(b64) {
+        var bin = atob(String(b64 || "").replace(/\s/g, ""));
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+      function hashParts(parts) {
+        var h = 5381, len = 0;
+        parts.forEach(function (p) {
+          len += p.length;
+          for (var i = 0; i < p.length; i++) h = ((h << 5) + h + p.charCodeAt(i)) | 0;
+        });
+        return len + ":" + (h >>> 0).toString(36);
+      }
+      function gzipBlob(blob) {
+        if (typeof CompressionStream === "undefined" || !blob.stream) return Promise.resolve(null);
+        try {
+          var stream = blob.stream().pipeThrough(new CompressionStream("gzip"));
+          return new Response(stream).arrayBuffer().then(function (buf) {
+            return new Uint8Array(buf);
+          }).catch(function () { return null; });
+        } catch (e) { return Promise.resolve(null); }
+      }
+      function gunzipToText(bytes) {
+        var stream = new Blob([bytes]).stream()
+          .pipeThrough(new DecompressionStream("gzip"));
+        return new Response(stream).text();
+      }
+
+      /* Current cloud head + meta, without downloading the backup.
+         Resolves null when the repo is empty / has no backup yet. */
+      function fetchCloudHead() {
+        return ghFetch("", {}).then(function (repo) {
+          var branch = repo && repo.default_branch ? repo.default_branch : "main";
+          return ghFetch("/git/ref/heads/" + encodeURIComponent(branch), { allow404: true })
+            .then(function (ref) {
+              if (!ref || !ref.object || !ref.object.sha) {
+                return { branch: branch, commitSha: null, treeSha: null, meta: null, files: {} };
+              }
+              var commitSha = ref.object.sha;
+              return ghFetch("/git/commits/" + commitSha, {}).then(function (commit) {
+                var treeSha = commit && commit.tree ? commit.tree.sha : null;
+                if (!treeSha) return { branch: branch, commitSha: commitSha, treeSha: null, meta: null, files: {} };
+                return ghFetch("/git/trees/" + treeSha, {}).then(function (tree) {
+                  var files = {};
+                  asArray(tree && tree.tree).forEach(function (e) {
+                    if (e && e.type === "blob") files[e.path] = e;
+                  });
+                  var head = { branch: branch, commitSha: commitSha, treeSha: treeSha, meta: null, files: files };
+                  var metaEntry = files[CLOUD_META_FILE];
+                  if (!metaEntry) return head;
+                  return ghFetch("/git/blobs/" + metaEntry.sha, {}).then(function (blob) {
+                    try {
+                      var text = new TextDecoder().decode(base64ToBytes(blob.content));
+                      head.meta = JSON.parse(text);
+                    } catch (e) { head.meta = null; }
+                    return head;
+                  }).catch(function () { return head; });
+                });
+              });
+            });
+        });
+      }
+
+      function uploadCloud(head, built, exportedAt) {
+        var blob = new Blob(built.parts, { type: "application/json" });
+        return gzipBlob(blob).then(function (gz) {
+          var fileName = gz ? CLOUD_FILE_GZ : CLOUD_FILE_JSON;
+          var bytesPromise = gz ? Promise.resolve(gz)
+            : blob.arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
+          return bytesPromise.then(function (bytes) {
+            var metaObj = {
+              app: "rased", type: "rased-cloud-backup", version: 2,
+              exportedAt: exportedAt, file: fileName, gzipped: !!gz,
+              counts: {
+                manifests: built.state.manifests.length,
+                containerNotes: built.state.containerNotes.length,
+                bulkManifests: built.nBulk
+              }
+            };
+            return ghFetch("/git/blobs", {
+              method: "POST",
+              body: { content: bytesToBase64(bytes), encoding: "base64" }
+            }).then(function (blobRes) {
+              return ghFetch("/git/blobs", {
+                method: "POST",
+                body: {
+                  content: bytesToBase64(new TextEncoder().encode(JSON.stringify(metaObj))),
+                  encoding: "base64"
+                }
+              }).then(function (metaRes) {
+                var tree = [
+                  { path: fileName, mode: "100644", type: "blob", sha: blobRes.sha },
+                  { path: CLOUD_META_FILE, mode: "100644", type: "blob", sha: metaRes.sha }
+                ];
+                var other = gz ? CLOUD_FILE_JSON : CLOUD_FILE_GZ;
+                if (head.files && head.files[other]) {
+                  tree.push({ path: other, mode: "100644", type: "blob", sha: null });
+                }
+                var treeBody = { tree: tree };
+                if (head.treeSha) treeBody.base_tree = head.treeSha;
+                return ghFetch("/git/trees", { method: "POST", body: treeBody })
+                  .then(function (treeRes) {
+                    var commitBody = {
+                      message: "نسخة احتياطية — الراصد " + exportedAt,
+                      tree: treeRes.sha,
+                      parents: head.commitSha ? [head.commitSha] : []
+                    };
+                    return ghFetch("/git/commits", { method: "POST", body: commitBody });
+                  })
+                  .then(function (commitRes) {
+                    if (!head.commitSha) {
+                      return ghFetch("/git/refs", {
+                        method: "POST",
+                        body: { ref: "refs/heads/" + head.branch, sha: commitRes.sha }
+                      });
+                    }
+                    return ghFetch("/git/refs/heads/" + encodeURIComponent(head.branch), {
+                      method: "PATCH",
+                      body: { sha: commitRes.sha, force: false }
+                    });
+                  })
+                  .then(function () { return metaObj; });
+              });
+            });
+          });
+        });
+      }
+
+      function downloadCloudBackup(head) {
+        var meta = head.meta || {};
+        var fileName = meta.file && head.files[meta.file] ? meta.file
+          : (head.files[CLOUD_FILE_GZ] ? CLOUD_FILE_GZ : CLOUD_FILE_JSON);
+        var entry = head.files[fileName];
+        if (!entry) return Promise.reject(new Error("no cloud file"));
+        return ghFetch("/git/blobs/" + entry.sha, {}).then(function (blob) {
+          var bytes = base64ToBytes(blob.content);
+          var isGz = fileName === CLOUD_FILE_GZ || meta.gzipped;
+          var textPromise = isGz ? gunzipToText(bytes)
+            : Promise.resolve(new TextDecoder().decode(bytes));
+          return textPromise.then(function (text) { return parseBackup(text); });
+        });
+      }
+
+      function localCounts() {
+        return Promise.all([readState(), readBulkCounts()]).then(function (res) {
+          var state = res[0], bulk = res[1];
+          return {
+            state: state,
+            manifests: state.manifests.length,
+            containerNotes: state.containerNotes.length,
+            bulkManifests: bulk.count,
+            bulkPending: bulk.pending,
+            empty: !state.manifests.length && !state.containerNotes.length &&
+                   !bulk.count && !bulk.pending
+          };
+        });
+      }
+      function countsEqual(a, b) {
+        return a && b && a.manifests === b.manifests &&
+          a.containerNotes === b.containerNotes &&
+          a.bulkManifests === b.bulkManifests;
+      }
+      function cloudCountsText(meta) {
+        var c = meta && meta.counts ? meta.counts : {};
+        return manifestsWord(c.manifests || 0) + " · " + notesWord(c.containerNotes || 0) +
+          (c.bulkManifests ? " · " + bulkWord(c.bulkManifests) : "");
+      }
+
+      function setCloudStatus(text) {
+        cloudStatus = text || "";
+        refreshCloudUI();
+      }
+      function finishSync(exportedAt, hash) {
+        return readCloudMeta().then(function (m) {
+          m.lastSyncAt = new Date().toISOString();
+          if (exportedAt) m.lastSyncedExportedAt = exportedAt;
+          if (hash) m.lastHash = hash;
+          m.pending = false;
+          delete m.dismissedCloudAt;
+          return saveCloudMeta();
+        }).then(function () {
+          setCloudStatus("");
+          refreshCloudUI();
+        });
+      }
+
+      /* Restore from cloud: download, then the same confirm modal as a
+         file restore (skipped when the user already confirmed in the
+         cloud prompt). Token + Groq key stay on this device. */
+      function restoreFromCloud(head, alreadyConfirmed) {
+        toast("جارٍ تنزيل النسخة السحابية…");
+        return downloadCloudBackup(head).then(function (backup) {
+          var exportedAt = head.meta && head.meta.exportedAt ? head.meta.exportedAt : backup.exportedAt;
+          function onRestored() {
+            return readCloudMeta().then(function (m) {
+              m.lastSyncAt = new Date().toISOString();
+              m.lastSyncedExportedAt = exportedAt;
+              m.localUpdatedAt = exportedAt;
+              m.pending = false;
+              m.lastHash = "";
+              m.suppressDirtyUntil = Date.now() + 20000;
+              delete m.dismissedCloudAt;
+              return saveCloudMeta();
+            });
+          }
+          if (alreadyConfirmed) {
+            return readState().then(function (current) {
+              return doRestore(current, backup);
+            }).then(onRestored).then(function () {
+              toast("رجعت بياناتك من السحابة — جارٍ إعادة فتح الراصد…");
+              setTimeout(function () { window.location.reload(); }, 900);
+            });
+          }
+          confirmRestore(backupCard, backup, "السحابة", {
+            sourceLabel: "في السحابة",
+            intro: "ستُستبدل بيانات الراصد الحالية بالكامل بالنسخة المحفوظة في مستودعك الخاص على GitHub. مفتاح Groq ومفتاح GitHub يبقيان على هذا الجهاز.",
+            onRestored: onRestored
+          });
+          return null;
+        }).catch(function (err) {
+          toast(err && err.status ? ghErrorText(err) : "تعذّر تنزيل النسخة السحابية — بياناتك لم تتغير");
+        });
+      }
+
+      function cloudPrompt(head, local, mode, manual) {
+        if (cloudPromptOpen) return;
+        var meta = head.meta || {};
+        if (!manual && cloudMeta && cloudMeta.dismissedCloudAt === meta.exportedAt) return;
+        cloudPromptOpen = true;
+        var overlay = document.createElement("div");
+        overlay.className = "bk-overlay";
+        var title = mode === "empty" ? "وجدنا نسختك السحابية"
+          : mode === "conflict" ? "نسختان مختلفتان — أيّهما تعتمد؟"
+          : "في السحابة نسخة أحدث";
+        var body = mode === "empty"
+          ? "هذا الجهاز فارغ، وفي مستودعك الخاص على GitHub نسخة محفوظة من بياناتك. استرجعها وترجع كل بياناتك كما كانت."
+          : mode === "conflict"
+          ? "تغيّرت البيانات على هذا الجهاز، وفي السحابة نسخة مختلفة أيضًا. اختر أيّهما تبقى — الأخرى ستُستبدل."
+          : "النسخة المحفوظة في مستودعك الخاص أحدث من بيانات هذا الجهاز. استرجعها لتصل لآخر حالة.";
+        overlay.innerHTML =
+          '<div class="bk-modal" role="dialog" aria-modal="true" aria-label="' + title + '">' +
+            "<h3>" + title + "</h3><p>" + body + "</p>" +
+            '<div class="bk-lines">' +
+              '<div class="bk-line"><span class="k">في السحابة</span><span class="v">' +
+                cloudCountsText(meta) + "</span></div>" +
+              (mode === "empty" ? "" :
+                '<div class="bk-line"><span class="k">على هذا الجهاز</span><span class="v">' +
+                countsText(local.state, local.bulkManifests, local.bulkPending) + "</span></div>") +
+              (meta.exportedAt
+                ? '<div class="bk-line"><span class="k">تاريخ النسخة السحابية</span><span class="v">' +
+                  fmtDate(meta.exportedAt) + "</span></div>" : "") +
+            "</div>" +
+            '<div class="btn-row">' +
+              '<button type="button" class="btn primary" id="cloud-restore">استرجاع السحابية</button>' +
+              (mode === "conflict"
+                ? '<button type="button" class="btn ghost" id="cloud-keep-local">رفع الحالية</button>' : "") +
+              '<button type="button" class="btn ghost" id="cloud-later" style="flex:0 0 96px">ليس الآن</button>' +
+            "</div>" +
+          "</div>";
+        document.body.appendChild(overlay);
+        function close() { cloudPromptOpen = false; closeModal(overlay); }
+        overlay.querySelector("#cloud-later").addEventListener("click", function () {
+          readCloudMeta().then(function (m) {
+            m.dismissedCloudAt = meta.exportedAt || "";
+            return saveCloudMeta();
+          });
+          close();
+        });
+        overlay.querySelector("#cloud-restore").addEventListener("click", function () {
+          close();
+          restoreFromCloud(head, true);
+        });
+        var keepBtn = overlay.querySelector("#cloud-keep-local");
+        if (keepBtn) keepBtn.addEventListener("click", function () {
+          close();
+          forceUploadCloud(head);
+        });
+      }
+
+      function forceUploadCloud(head) {
+        if (cloudSyncing) return Promise.resolve();
+        cloudSyncing = true;
+        setCloudStatus("جارٍ الرفع إلى مستودعك الخاص…");
+        var exportedAt = (cloudMeta && cloudMeta.localUpdatedAt) || new Date().toISOString();
+        return buildBackup(exportedAt).then(function (built) {
+          if (!built) { toast("لا بيانات بعد لرفعها — استورد مانيفست أولًا"); return null; }
+          var hash = hashParts(built.parts);
+          return uploadCloud(head, built, exportedAt).then(function () {
+            return finishSync(exportedAt, hash);
+          }).then(function () { toast("تمت المزامنة — نسختك محفوظة في مستودعك الخاص"); });
+        }).catch(function (err) {
+          setCloudStatus(ghErrorText(err));
+          toast(ghErrorText(err));
+        }).then(function () { cloudSyncing = false; refreshCloudUI(); });
+      }
+
+      /* One sync pass. manual=true toasts + always prompts on conflict. */
+      function syncCloud(manual) {
+        return readCloudMeta().then(function (m) {
+          if (!cloudToken() || cloudSyncing) return null;
+          cloudSyncing = true;
+          setCloudStatus("جارٍ التحقق من النسخة السحابية…");
+          return Promise.all([fetchCloudHead(), localCounts()]).then(function (res) {
+            var head = res[0], local = res[1];
+            var meta = head.meta;
+            var cloudHas = !!(meta && meta.counts &&
+              (meta.counts.manifests || meta.counts.containerNotes || meta.counts.bulkManifests));
+            if (local.empty) {
+              cloudSyncing = false;
+              setCloudStatus("");
+              if (cloudHas) cloudPrompt(head, local, "empty", manual);
+              else if (manual) toast("لا بيانات بعد — استورد مانيفست أولًا، ولا نسخة في السحابة");
+              refreshCloudUI();
+              return null;
+            }
+            if (!cloudHas) {
+              cloudSyncing = false;
+              return forceUploadCloud(head);
+            }
+            var cloudAt = meta.exportedAt || "";
+            var lastSynced = m.lastSyncedExportedAt || "";
+            var localChanged = !!m.pending ||
+              (m.localUpdatedAt && lastSynced && m.localUpdatedAt > lastSynced);
+            if (cloudAt && cloudAt !== lastSynced) {
+              /* Cloud moved since our last sync (or first connect). */
+              if (!lastSynced || localChanged) {
+                if (countsEqual(meta.counts, local) && lastSynced) {
+                  cloudSyncing = false;
+                  return finishSync(cloudAt, m.lastHash).then(function () {
+                    if (manual) toast("بياناتك محدّثة — لا جديد للمزامنة");
+                  });
+                }
+                cloudSyncing = false;
+                setCloudStatus("في السحابة نسخة مختلفة — بانتظار اختيارك");
+                cloudPrompt(head, local, "conflict", manual);
+                refreshCloudUI();
+                return null;
+              }
+              cloudSyncing = false;
+              setCloudStatus("");
+              cloudPrompt(head, local, "newer", manual);
+              refreshCloudUI();
+              return null;
+            }
+            /* Cloud is the version we last synced: upload if local moved. */
+            if (!localChanged && !manual) {
+              cloudSyncing = false;
+              setCloudStatus("");
+              refreshCloudUI();
+              return null;
+            }
+            var exportedAt = m.localUpdatedAt || new Date().toISOString();
+            return buildBackup(exportedAt).then(function (built) {
+              if (!built) { cloudSyncing = false; setCloudStatus(""); return null; }
+              var hash = hashParts(built.parts);
+              if (hash === m.lastHash) {
+                cloudSyncing = false;
+                return finishSync(cloudAt || exportedAt, hash).then(function () {
+                  if (manual) toast("بياناتك محدّثة — لا جديد للمزامنة");
+                });
+              }
+              setCloudStatus("جارٍ الرفع إلى مستودعك الخاص…");
+              return uploadCloud(head, built, exportedAt).then(function () {
+                cloudSyncing = false;
+                return finishSync(exportedAt, hash);
+              }).then(function () {
+                if (manual) toast("تمت المزامنة — نسختك محفوظة في مستودعك الخاص");
+              });
+            });
+          }).catch(function (err) {
+            cloudSyncing = false;
+            setCloudStatus(ghErrorText(err));
+            if (manual) toast(ghErrorText(err));
+            refreshCloudUI();
+          });
+        });
+      }
+
+      function manualCloudRestore() {
+        readCloudMeta().then(function (m) {
+          if (!cloudToken()) { toast("أدخل مفتاح GitHub أولًا"); return; }
+          if (cloudSyncing) return;
+          cloudSyncing = true;
+          setCloudStatus("جارٍ التحقق من النسخة السحابية…");
+          fetchCloudHead().then(function (head) {
+            cloudSyncing = false;
+            setCloudStatus("");
+            var meta = head.meta;
+            if (!meta || !(head.files[CLOUD_FILE_GZ] || head.files[CLOUD_FILE_JSON])) {
+              toast("لا نسخة سحابية بعد في مستودعك الخاص");
+              refreshCloudUI();
+              return;
+            }
+            restoreFromCloud(head, false);
+          }).catch(function (err) {
+            cloudSyncing = false;
+            setCloudStatus(ghErrorText(err));
+            toast(ghErrorText(err));
+            refreshCloudUI();
+          });
+        });
+      }
+
+      function refreshCloudUI() {
+        var host = backupCard && backupCard.querySelector("#cloud-section");
+        if (!host) return;
+        readCloudMeta().then(function (m) {
+          var has = !!cloudToken();
+          var statusEl = host.querySelector("#cloud-status");
+          var formEl = host.querySelector("#cloud-form");
+          var actionsEl = host.querySelector("#cloud-actions");
+          var hintEl = host.querySelector("#cloud-hint");
+          if (formEl) formEl.style.display = has ? "none" : "";
+          if (actionsEl) actionsEl.style.display = has ? "" : "none";
+          if (hintEl) {
+            hintEl.textContent = has
+              ? "مفعّل — يُرفع تلقائيًا إلى مستودعك الخاص rased-backup بعد كل تغيير"
+              : "ينحفظ في مستودعك الخاص على GitHub، ويرجع لجهازك لو حذفت الأيقونة أو غيّرت التلفون";
+          }
+          if (statusEl) {
+            if (cloudStatus) statusEl.textContent = cloudStatus;
+            else if (has && m.lastSyncAt) {
+              statusEl.innerHTML = "آخر مزامنة: <b>" + fmtDate(m.lastSyncAt) + "</b>" +
+                (m.pending ? " · فيه تغييرات بانتظار الرفع" : "");
+            } else if (has) statusEl.textContent = "لم تتم أول مزامنة بعد";
+            else statusEl.textContent = "غير مفعّل بعد";
+          }
+          var syncBtn = host.querySelector("#cloud-sync");
+          var restoreBtn = host.querySelector("#cloud-restore-btn");
+          if (syncBtn) syncBtn.disabled = cloudSyncing;
+          if (restoreBtn) restoreBtn.disabled = cloudSyncing;
+        });
+      }
+
+      function buildCloudSection() {
+        var div = document.createElement("div");
+        div.className = "cloud-section";
+        div.id = "cloud-section";
+        div.innerHTML =
+          '<div class="cloud-head">' +
+            '<span class="tool-ico" aria-hidden="true">' +
+              icon("M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19.3 11 3.8 3.8 0 0 1 18 18z|M12 12v7m0-7-2.5 2.5M12 12l2.5 2.5") +
+            "</span>" +
+            '<span class="tool-txt"><span class="tool-label">النسخ السحابي التلقائي</span>' +
+            '<span class="tool-hint" id="cloud-hint"></span></span>' +
+          "</div>" +
+          '<div id="cloud-form">' +
+            '<div class="field" style="margin-top:10px">' +
+              '<label for="cloud-token-input">مفتاح GitHub للمستودع الخاص</label>' +
+              '<div class="key-row">' +
+                '<input id="cloud-token-input" type="password" class="ltr" dir="ltr" ' +
+                  'placeholder="github_pat_..." autocomplete="off" autocapitalize="off" spellcheck="false" ' +
+                  'aria-label="مفتاح GitHub للمستودع الخاص rased-backup" />' +
+              "</div>" +
+            "</div>" +
+            '<div class="btn-row" style="margin-top:10px">' +
+              '<button type="button" class="btn primary" id="cloud-save-token">حفظ المفتاح وتفعيل النسخ</button>' +
+            "</div>" +
+            '<p class="cloud-note">المفتاح يُحفظ على هذا الجهاز فقط، ولا يدخل النسخة الاحتياطية أبدًا — مثل مفتاح Groq.</p>' +
+          "</div>" +
+          '<div id="cloud-actions" style="display:none">' +
+            '<div class="btn-row" style="margin-top:10px">' +
+              '<button type="button" class="btn primary" id="cloud-sync">مزامنة الآن</button>' +
+              '<button type="button" class="btn ghost" id="cloud-restore-btn">استرجاع من السحابة</button>' +
+            "</div>" +
+            '<button type="button" class="cloud-remove" id="cloud-remove-token">حذف مفتاح GitHub من هذا الجهاز</button>' +
+          "</div>" +
+          '<div class="backup-last cloud-last">' +
+            icon("M12 8v4.5l3 1.8|M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z") +
+            '<span id="cloud-status">غير مفعّل بعد</span></div>';
+        div.querySelector("#cloud-save-token").addEventListener("click", function () {
+          var input = div.querySelector("#cloud-token-input");
+          var token = input.value.trim();
+          if (!token) { toast("الصق مفتاح GitHub أولًا"); return; }
+          readCloudMeta().then(function (m) {
+            m.token = token;
+            return saveCloudMeta();
+          }).then(function () {
+            input.value = "";
+            toast("حُفظ المفتاح — جارٍ التحقق من مستودعك الخاص");
+            refreshCloudUI();
+            syncCloud(true);
+          });
+        });
+        div.querySelector("#cloud-sync").addEventListener("click", function () { syncCloud(true); });
+        div.querySelector("#cloud-restore-btn").addEventListener("click", manualCloudRestore);
+        var removeBtn = div.querySelector("#cloud-remove-token");
+        removeBtn.addEventListener("click", function () {
+          if (removeBtn.dataset.armed !== "1") {
+            removeBtn.dataset.armed = "1";
+            removeBtn.textContent = "تأكيد حذف المفتاح؟ النسخة السحابية تبقى في مستودعك";
+            setTimeout(function () {
+              removeBtn.dataset.armed = "";
+              removeBtn.textContent = "حذف مفتاح GitHub من هذا الجهاز";
+            }, 3500);
+            return;
+          }
+          readCloudMeta().then(function (m) {
+            delete m.token;
+            m.pending = false;
+            return saveCloudMeta();
+          }).then(function () {
+            removeBtn.dataset.armed = "";
+            removeBtn.textContent = "حذف مفتاح GitHub من هذا الجهاز";
+            setCloudStatus("");
+            toast("حُذف المفتاح من هذا الجهاز — النسخة السحابية باقية في مستودعك");
+            refreshCloudUI();
+          });
+        });
+        return div;
+      }
+
+      function initCloud() {
+        readCloudMeta().then(function (m) {
+          refreshCloudUI();
+          if (!cloudToken()) return;
+          /* Let the splash finish and the app settle first. */
+          setTimeout(function () { syncCloud(false); }, 3000);
+        });
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState !== "hidden") return;
+          readCloudMeta().then(function (m) {
+            if (cloudToken() && m.pending && !cloudSyncing) syncCloud(false);
+          });
+        });
+        window.addEventListener("pagehide", function () {
+          if (cloudMeta && cloudToken() && cloudMeta.pending && !cloudSyncing) syncCloud(false);
+        });
+        window.addEventListener("online", function () {
+          readCloudMeta().then(function (m) {
+            if (cloudToken() && m.pending) scheduleCloudSync(1500);
+          });
+        });
       }
 
       /* ---- bulk import: company-history only, التحليل tab ----
@@ -1977,6 +2665,7 @@ Error generating stack: `+a.message+`
         if (backupCard) refreshCard(backupCard);
       });
       restoreTab();
+      initCloud();
       new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
       ensureCards();
     })();
