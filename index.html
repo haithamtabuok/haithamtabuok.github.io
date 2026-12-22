@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#071c31" />
-    <meta name="rased-build" content="settings-tidy-v27-20261222" />
+    <meta name="rased-build" content="settings-nav-v28-20261222" />
     <!-- rased seamless-top v10 2026-12-22: sampled from the installed screenshot, the iOS home-screen status-bar band is exactly #071c31 and the page below it was #0c2a46, so a seam showed where the page starts under the reserved band. theme-color and the manifest colours are #071c31, the top stays flat #071c31 from the very top through the whole header (190px), then blends through #0c2a46 into the existing #143d63 navy by 460px, so no seam shows in either mode. Manifest link kept as-is. After publishing, delete and re-add the home-screen icon so iOS re-reads theme/manifest. -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -426,6 +426,48 @@ Error generating stack: `+a.message+`
       .data-card h3{margin-bottom:2px}
       .data-card .danger-row{min-height:44px;padding:6px 2px}
       .data-card .danger-pill{padding:3px 12px;font-size:11.5px}
+
+      /* Settings nav v28: الإعدادات opens as three rows only — مفتاح
+         الفحص الذكي، النسخ الاحتياطي، البيانات المحفوظة والحذف — and
+         each row lifts its existing card up as a bottom sheet in the
+         same overlay/sheet glass as سجل الشركات. The cards stay in
+         place in the section, hidden until opened, so every control
+         keeps its real handlers and state. */
+      section[aria-label="الإعدادات"].set-nav-on>.key-card:not(.set-sheet-open),
+      section[aria-label="الإعدادات"].set-nav-on>.backup-card:not(.set-sheet-open),
+      section[aria-label="الإعدادات"].set-nav-on>.data-card:not(.set-sheet-open){display:none}
+      section[aria-label="الإعدادات"] .set-nav{padding:5px 16px}
+      .set-nav .set-row{min-height:64px;padding:10px 0;cursor:pointer;
+        font:inherit;color:inherit}
+      .set-nav .tool-ico{flex-basis:40px;width:40px;height:40px;border-radius:13px}
+      .set-nav .tool-ico svg{width:20px;height:20px}
+      .set-nav .tool-label{font-size:15.5px}
+      .set-nav .tool-hint{font-size:12px}
+      .set-nav .set-row.danger .tool-ico{background:var(--red-soft);
+        border-color:var(--red-line)}
+      .set-nav .set-row.danger .tool-ico svg{stroke:var(--red)}
+      .set-scrim{touch-action:none}
+      section[aria-label="الإعدادات"] .card.set-sheet-open{
+        position:fixed;left:0;right:0;bottom:0;z-index:61;
+        max-width:560px;max-height:92dvh;margin:0 auto;overflow-y:auto;
+        overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+        border-radius:26px 26px 0 0;border-top:1px solid var(--line2);
+        background:linear-gradient(170deg,#183652f2,#061322f7);
+        backdrop-filter:blur(26px)saturate(160%);
+        -webkit-backdrop-filter:blur(26px)saturate(160%);
+        box-shadow:0 -16px 48px #0000008c;
+        padding:16px 18px calc(18px + var(--sab));
+        animation:set-sheet-in .28s cubic-bezier(.32,.72,.24,1)}
+      .card.set-sheet-open::before{content:"";display:block;width:44px;height:5px;
+        border-radius:99px;background:#ffffff47;margin:0 auto 14px}
+      .card.set-sheet-open.set-sheet-closing{transform:translateY(105%);
+        transition:transform .26s cubic-bezier(.32,.72,.24,1)}
+      @keyframes set-sheet-in{from{transform:translateY(105%)}to{transform:none}}
+      .set-sheet-close{position:absolute;top:26px;inset-inline-end:14px;
+        cursor:pointer;color:inherit}
+      @media (prefers-reduced-motion:reduce){
+        section[aria-label="الإعدادات"] .card.set-sheet-open{animation:none}
+        .card.set-sheet-open.set-sheet-closing{transition:none}}
       /* Company intelligence: new/watch badges, registry stats, alerts.
          Same glass palette as the app — amber for a first appearance,
          teal for a watched company. */
@@ -4331,6 +4373,204 @@ Error generating stack: `+a.message+`
         } catch (e) { /* intelligence must never break the app */ }
       }
 
+      /* Settings nav v28: الإعدادات shows three rows only; each row
+         opens its existing card as a bottom sheet. The card node is
+         never moved out of the section (only lifted with CSS), so
+         React state, the Groq/GitHub keys, sync and delete flows all
+         keep working exactly as before. Row hints mirror the real
+         status already shown inside each card. */
+      var settingsNav = null, settingsSheet = null, settingsScrim = null,
+          settingsCloseTimer = null, settingsLastRow = null,
+          settingsHintRefreshAt = 0;
+      var SET_TITLES = { key: "مفتاح الفحص الذكي", backup: "النسخ الاحتياطي",
+        data: "البيانات المحفوظة والحذف" };
+
+      function setHintText(id, text) {
+        if (!settingsNav) return;
+        var el = settingsNav.querySelector("#" + id);
+        if (el && el.textContent !== text) el.textContent = text;
+      }
+      function settingsHints(section) {
+        var slim = section.querySelector(".key-card .key-slim-row");
+        if (slim) {
+          var kh = slim.querySelector(".key-slim-hint");
+          setHintText("set-hint-key", "محفوظ \u2713" +
+            (kh && kh.textContent.trim() ? " \u00b7 " + kh.textContent.trim() : ""));
+        } else if (section.querySelector(".key-card .warn-badge")) {
+          setHintText("set-hint-key", "غير محفوظ بعد");
+        } else {
+          setHintText("set-hint-key", "مفتاح Groq والفاصل بين الدفعات");
+        }
+        var cloudHint = backupCard && backupCard.querySelector("#cloud-hint");
+        var bkSub = backupCard && backupCard.querySelector("#bk-sub");
+        var bkStatus = (cloudHint && cloudHint.textContent.trim()) ||
+          (bkSub && bkSub.textContent.trim()) ||
+          "تصدير واسترجاع والنسخ السحابي التلقائي";
+        if (bkStatus.indexOf("غير مفعّل") === 0) {
+          bkStatus = "النسخ السحابي غير مفعّل";
+        } else {
+          bkStatus = bkStatus.replace(/^مفعّل \u00b7 /, "")
+            .replace(/، \d{4}،/, "،");
+        }
+        setHintText("set-hint-backup", bkStatus);
+        var counts = backupCard && backupCard.querySelector("#bk-export-hint");
+        var savedCounts = counts ? counts.textContent.trim()
+          .replace(" بالتاريخ الجماعي", " بالتاريخ") : "";
+        setHintText("set-hint-data",
+          savedCounts && savedCounts !== "حفظ ملف في ملفاتك"
+            ? savedCounts
+            : "حذف المانيفست الحالي أو مسح كل شيء");
+      }
+      function renameSettingsHeads(section) {
+        [[".key-card > h3", "الفحص الذكي", SET_TITLES.key],
+         [".data-card > h3", "البيانات المحفوظة", SET_TITLES.data]
+        ].forEach(function (spec) {
+          var head = section.querySelector(spec[0]);
+          if (!head) return;
+          for (var i = 0; i < head.childNodes.length; i++) {
+            var node = head.childNodes[i];
+            if (node.nodeType === 3 && node.textContent.trim() === spec[1]) {
+              node.textContent = spec[2];
+            }
+          }
+        });
+      }
+      function cleanupSettingsSheet() {
+        var hadSheet = !!settingsSheet;
+        if (settingsCloseTimer) {
+          clearTimeout(settingsCloseTimer);
+          settingsCloseTimer = null;
+        }
+        if (settingsSheet) {
+          settingsSheet.classList.remove("set-sheet-open", "set-sheet-closing");
+          settingsSheet.removeAttribute("role");
+          settingsSheet.removeAttribute("aria-modal");
+          settingsSheet.removeAttribute("aria-label");
+          var btn = settingsSheet.querySelector(".set-sheet-close");
+          if (btn) btn.remove();
+          settingsSheet = null;
+        }
+        if (settingsScrim) { settingsScrim.remove(); settingsScrim = null; }
+        if (hadSheet && backupCard) refreshCard(backupCard);
+      }
+      function closeSettingsSheet(immediate, restoreFocus) {
+        if (!settingsSheet) { cleanupSettingsSheet(); return; }
+        var row = settingsLastRow;
+        function done() {
+          cleanupSettingsSheet();
+          if (restoreFocus && row && row.isConnected) {
+            try { row.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+          }
+        }
+        if (immediate ||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          done();
+          return;
+        }
+        if (settingsSheet.classList.contains("set-sheet-closing")) return;
+        settingsSheet.classList.add("set-sheet-closing");
+        if (settingsScrim) {
+          settingsScrim.classList.remove("show");
+          settingsScrim.classList.add("fading");
+        }
+        settingsCloseTimer = setTimeout(done, 270);
+      }
+      function openSettingsSheet(kind, row) {
+        var section = document.querySelector(
+          'section.view.active[aria-label="الإعدادات"]');
+        if (!section) return;
+        var card = kind === "key" ? section.querySelector(".key-card")
+          : kind === "data" ? section.querySelector(".data-card")
+          : (backupCard || section.querySelector(".backup-card"));
+        if (!card) return;
+        cleanupSettingsSheet();
+        settingsLastRow = row || null;
+        settingsSheet = card;
+        settingsScrim = document.createElement("div");
+        settingsScrim.className = "overlay show set-scrim";
+        settingsScrim.setAttribute("aria-hidden", "true");
+        settingsScrim.addEventListener("click", function () {
+          closeSettingsSheet(false, true);
+        });
+        document.body.appendChild(settingsScrim);
+        card.classList.add("set-sheet-open");
+        card.setAttribute("role", "dialog");
+        card.setAttribute("aria-modal", "true");
+        card.setAttribute("aria-label", SET_TITLES[kind]);
+        var closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "sheet-close set-sheet-close";
+        closeBtn.setAttribute("aria-label", "إغلاق " + SET_TITLES[kind]);
+        closeBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" ' +
+          'stroke-width="2.2" stroke-linecap="round" aria-hidden="true">' +
+          '<path d="M6 6l12 12M18 6L6 18"/></svg>';
+        closeBtn.addEventListener("click", function () {
+          closeSettingsSheet(false, true);
+        });
+        card.appendChild(closeBtn);
+        if (kind === "backup" && backupCard) refreshCard(backupCard);
+        try { closeBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+      }
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && settingsSheet) closeSettingsSheet(false, true);
+      });
+      function buildSettingsNav() {
+        var nav = document.createElement("div");
+        nav.className = "card set-nav";
+        nav.innerHTML =
+          '<button type="button" class="tool-row set-row" data-set-kind="key" ' +
+            'aria-label="مفتاح الفحص الذكي">' +
+            '<span class="tool-ico" aria-hidden="true">' +
+              icon("M8 10.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z|m11.2 11.8 8.3-8.3M17 6l3 3M14 9l2.5 2.5") +
+            "</span>" +
+            '<span class="tool-txt"><span class="tool-label">مفتاح الفحص الذكي</span>' +
+            '<span class="tool-hint" id="set-hint-key">مفتاح Groq والفاصل بين الدفعات</span></span>' +
+            CHEV +
+          "</button>" +
+          '<button type="button" class="tool-row set-row" data-set-kind="backup" ' +
+            'aria-label="النسخ الاحتياطي">' +
+            '<span class="tool-ico" aria-hidden="true">' +
+              icon("M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z|M9.5 12l2 2 3.5-4") +
+            "</span>" +
+            '<span class="tool-txt"><span class="tool-label">النسخ الاحتياطي</span>' +
+            '<span class="tool-hint" id="set-hint-backup">تصدير واسترجاع والنسخ السحابي التلقائي</span></span>' +
+            CHEV +
+          "</button>" +
+          '<button type="button" class="tool-row set-row danger" data-set-kind="data" ' +
+            'aria-label="البيانات المحفوظة والحذف">' +
+            '<span class="tool-ico" aria-hidden="true">' +
+              icon("M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7|M10 11v6M14 11v6") +
+            "</span>" +
+            '<span class="tool-txt"><span class="tool-label">البيانات المحفوظة والحذف</span>' +
+            '<span class="tool-hint" id="set-hint-data">حذف المانيفست الحالي أو مسح كل شيء</span></span>' +
+            CHEV +
+          "</button>";
+        nav.querySelectorAll(".set-row").forEach(function (row) {
+          row.addEventListener("click", function () {
+            openSettingsSheet(row.getAttribute("data-set-kind"), row);
+          });
+        });
+        return nav;
+      }
+      function ensureSettingsNav(section) {
+        if (!settingsNav) settingsNav = buildSettingsNav();
+        if (settingsNav.parentNode !== section) {
+          section.insertBefore(settingsNav, section.firstChild);
+        }
+        section.classList.add("set-nav-on");
+        renameSettingsHeads(section);
+        settingsHints(section);
+        if (backupCard && Date.now() - settingsHintRefreshAt > 4000) {
+          settingsHintRefreshAt = Date.now();
+          refreshCard(backupCard);
+        }
+      }
+      function detachSettingsNav(section) {
+        closeSettingsSheet(true, false);
+        if (settingsNav && settingsNav.parentNode) settingsNav.remove();
+        if (section) section.classList.remove("set-nav-on");
+      }
+
       /* Cards live only on their own tab. React reuses the section node
          across tabs and leaves foreign nodes in place, so detach on switch. */
       function ensureCards() {
@@ -4344,8 +4584,10 @@ Error generating stack: `+a.message+`
             else section.appendChild(backupCard);
             refreshCard(backupCard);
           }
-        } else if (backupCard && backupCard.parentNode) {
-          backupCard.remove();
+          ensureSettingsNav(section);
+        } else {
+          detachSettingsNav(section);
+          if (backupCard && backupCard.parentNode) backupCard.remove();
         }
         if (label === "التحليل" && section) {
           if (!bulkCard) bulkCard = buildBulkRow();
