@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612231845" />
+    <meta name="rased-build" content="202612231849" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -6188,8 +6188,9 @@ Error generating stack: `+a.message+`
          between the status-bar area and the header. It is built
          from two adjoining pieces with the identical recipe
          (backdrop blur + saturate under a light translucent
-         tint): header.top::after, starting where the status-bar
-         area ends, above the wave (header.top::before) and
+         tint): header.top::after, covering the wave's exact box
+         from the header's very top, above the wave
+         (header.top::before) and
          below .wrap, so the name and the bell stay crisp on top
          of the glass. The header piece is the wave's own
          width/height and its mask holds the glass solid through
@@ -6217,8 +6218,8 @@ Error generating stack: `+a.message+`
         backdrop-filter:blur(16px) saturate(1.55) brightness(1.03);
         pointer-events:none;background-image:var(--glass-bg);
         /* The tint gradient is sized to the full glass height
-           (status area + header) and offset by --sat, so its
-           colour at the join matches the strip above it. */
+           (status area + header), so its colour at the top
+           matches the strip above it. */
         background-size:100% calc(142px + var(--sat,0px));
         background-repeat:no-repeat}
       /* Status-bar strip: opaque (never translucent — iOS paints
@@ -6237,18 +6238,27 @@ Error generating stack: `+a.message+`
           #e0f7ff 30%,#bfe9ff 35%,#a4dcff 40%,#82ceff 50%,
           #6dc3fe 60%,#58b9fe 70%,#4ab0f8 80%,#3ea8f4 90%,
           #35a3f0 100%)}
+      /* The glass covers the wave's exact box (top:0, same height),
+         so wave + glass + name + bell move as ONE piece with the
+         page when scrolling or pulling down (overscroll). It used
+         to start at top:var(--sat), assuming the header sat at
+         y=0 under the fixed status strip; pulling the page down
+         then exposed the unfrosted wave above the glass as a
+         separate band with a gap. At rest the opaque fixed
+         .sky-strip still covers the glass's top --sat, so the
+         status area looks exactly as before. */
       html[data-theme] header.top::after{content:"";position:absolute;
-        top:var(--sat,0px);left:50%;transform:translateX(-50%);
-        width:min(100%,680px);height:142px;z-index:0;
-        background-position:0 calc(var(--sat,0px) * -1);
-        -webkit-mask-image:linear-gradient(180deg,#000 74px,transparent 96px);
-        mask-image:linear-gradient(180deg,#000 74px,transparent 96px)}
+        top:0;left:50%;transform:translateX(-50%);
+        width:min(100%,680px);height:calc(142px + var(--sat,0px));z-index:0;
+        background-position:0 0;
+        -webkit-mask-image:linear-gradient(180deg,#000 calc(var(--sat,0px) + 74px),transparent calc(var(--sat,0px) + 96px));
+        mask-image:linear-gradient(180deg,#000 calc(var(--sat,0px) + 74px),transparent calc(var(--sat,0px) + 96px))}
       @media(min-width:700px){
         html[data-theme] header.top::after{
-          -webkit-mask-image:linear-gradient(180deg,#000 74px,transparent 96px),
+          -webkit-mask-image:linear-gradient(180deg,#000 calc(var(--sat,0px) + 74px),transparent calc(var(--sat,0px) + 96px)),
             linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
           -webkit-mask-composite:source-in;
-          mask-image:linear-gradient(180deg,#000 74px,transparent 96px),
+          mask-image:linear-gradient(180deg,#000 calc(var(--sat,0px) + 74px),transparent calc(var(--sat,0px) + 96px)),
             linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
           mask-composite:intersect}
       }
