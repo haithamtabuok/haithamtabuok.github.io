@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612231618" />
+    <meta name="rased-build" content="202612231823" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -6120,10 +6120,16 @@ Error generating stack: `+a.message+`
          spaced beside it, the subtitle white beneath; the bell is
          a white circle on the left over the pale area. Dark keeps
          the identical shape in deeper blue dissolving into navy.
-         The status-bar strip above it is a plain horizontal
-         gradient in the wave's own top colours (no image: iOS
-         distorted the wave image painted in that strip), so the
-         top reads as one piece with the header. Nothing below the header
+         The wave itself starts at the very top of the screen:
+         header.top sits at y=0 under the transparent status bar
+         and its ::before is top:0 with height 142px + --sat, so
+         the same drawing runs unbroken through the status-bar
+         area (blue top-right corner behind the clock, curve
+         descending left and dissolving) with no cut and no seam.
+         The old .sky-strip overlay painted a different horizontal
+         gradient over that top slice and left a visible dividing
+         line under the status bar, so it no longer paints at all
+         (display:none below) in either style. Nothing below the header
          changes: the brand row keeps its 70px height, so the
          manifest line and everything under it stay in place. */
       header.top{position:relative;z-index:2}
@@ -6173,22 +6179,20 @@ Error generating stack: `+a.message+`
       html[data-theme] header.top .bell-btn svg{width:22px;height:22px;
         stroke:#14507f}
       html[data-theme] header.top .bell-dot{border-color:#ffffff}
-      /* Status-bar strip: a simple horizontal gradient, NO image
-         (iOS distorted the wave image painted in this strip into
-         dark shapes). Its stops are the wave's own colours along
-         the strip's lower edge — very pale at the left dissolving
-         to sky blue at the right in light, navy to deeper blue
-         in dark — so it meets the wave below with no seam and no
-         foreign band. The flat band behind the header
-         (html::before) likewise stays the plain page top colour
-         the wave dissolves into, in both styles. */
+      /* No status-bar strip painting over the wave: the wave
+         drawing itself (header.top::before, top:0, height
+         142px + --sat) already covers the status-bar area as
+         one unbroken piece from the top of the screen, in both
+         styles. Any separate strip colour on top of it — however
+         closely matched — cuts the wave at the strip's lower
+         edge and shows a dividing line under the clock, which
+         is exactly what Haitham flagged. So .sky-strip paints
+         nothing. The flat band behind the header (html::before,
+         below header.top's stacking context) stays the plain
+         page top colour the wave dissolves into on the left. */
       html[data-theme]::before,
       html.standalone[data-theme]::before{background:var(--top-band)}
-      .sky-strip{left:50%;right:auto;transform:translateX(-50%);
-        width:min(100%,680px);background-color:transparent;
-        background-image:linear-gradient(90deg,#071c31 0,#071c31 24%,#0c3353 33%,#10436d 48%,#124c7c 68%,#14558c 85%,#155d96 100%)}
-      html[data-theme="light"] .sky-strip{
-        background-image:linear-gradient(90deg,#eef6fc 0,#eef6fc 24%,#b7d8f1 33%,#84bce4 48%,#60a5d6 68%,#4a94c9 85%,#3d8ac0 100%)}
+      .sky-strip{display:none}
       @media print{
         header.top::before{display:none}
         html[data-theme] header.top h1 .brand-name{background:none;
