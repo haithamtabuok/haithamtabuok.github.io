@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232045" />
+    <meta name="rased-build" content="202612232050" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -6575,6 +6575,70 @@ Error generating stack: `+a.message+`
         border-color:var(--amber);background:var(--amber-soft)}
       .sheet-title .score-ring.green{color:var(--green);
         border-color:var(--green);background:var(--green-soft)}
+    </style>
+    <style>
+      /* ===== One continuous top surface (both themes) =====
+         The old stack — sky strip + wave drawing + frosted glass
+         + fade masks + a competing html/body gradient — each
+         ended in a different colour, so a visible step showed
+         under the status bar and again at the vessel line.
+         Now there is a single gradient function, painted by
+         header.top::before from the very top of the screen to
+         exactly the vessel line (95px + --sat: header pad 8 +
+         brand row 56 + chip margin 18 + half the chip 13), and
+         by the fixed .sky-strip over the status-bar slice with
+         the identical background size and position, so the two
+         render pixel-for-pixel the same colours where they meet
+         and no boundary can show. The function itself is one
+         surface: sky blue at the top-right dissolving to pale
+         at the bell side, with a smoothstep vertical dissolve
+         (58%→100%) into the exact page colour, so its bottom
+         edge at the vessel line is already the page colour
+         across the whole width — no line, no step. The wave,
+         the glass, the masks and the html/body top gradient
+         are all switched off below; html/body are the flat
+         page colour and body::before keeps that same colour
+         flat through the header zone before blending down.
+         Brand, RASED, subtitle, bell and vessel line unchanged.
+         Dark is the same surface in navy. The sheet-open rules
+         after this block still repaint the strip to the sheet
+         colour while a sheet is open. */
+      html[data-theme]{--top-surface:
+        linear-gradient(180deg,rgba(7,28,49,0) 0,rgba(7,28,49,0) 58%,
+          rgba(7,28,49,.07) 65%,rgba(7,28,49,.26) 72%,
+          rgba(7,28,49,.5) 79%,rgba(7,28,49,.74) 86%,
+          rgba(7,28,49,.93) 93%,#071c31 100%),
+        linear-gradient(90deg,#0b2742 0,#0e3355 22%,#124a78 45%,
+          #17639f 68%,#1a6cab 85%,#1d74b8 100%)}
+      html[data-theme="light"]{--top-surface:
+        linear-gradient(180deg,rgba(238,246,252,0) 0,
+          rgba(238,246,252,0) 58%,rgba(238,246,252,.07) 65%,
+          rgba(238,246,252,.26) 72%,rgba(238,246,252,.5) 79%,
+          rgba(238,246,252,.74) 86%,rgba(238,246,252,.93) 93%,
+          #eef6fc 100%),
+        linear-gradient(90deg,#f6fcff 0,#e3f4fc 16%,#b9e0f5 30%,
+          #7cc0ea 45%,#4aa6de 62%,#2f93d4 80%,#2788c9 100%)}
+      html[data-theme],html[data-theme] body{background:#071c31}
+      html[data-theme="light"],html[data-theme="light"] body{
+        background:#eef6fc}
+      html[data-theme]::before{display:none}
+      html[data-theme] header.top::before{content:"";position:absolute;
+        top:0;left:0;right:0;transform:none;width:100%;
+        height:calc(95px + var(--sat,0px));z-index:0;pointer-events:none;
+        background-image:var(--top-surface);
+        background-size:100% calc(95px + var(--sat,0px));
+        background-position:0 0;background-repeat:no-repeat;
+        -webkit-mask-image:none;mask-image:none}
+      html[data-theme] header.top::after{display:none}
+      html[data-theme] .sky-strip{height:var(--sat,0px);width:100%;
+        left:0;right:0;transform:none;
+        background-image:var(--top-surface);
+        background-size:100% calc(95px + var(--sat,0px));
+        background-position:0 0;background-repeat:no-repeat;
+        -webkit-mask-image:none;mask-image:none;
+        -webkit-backdrop-filter:none;backdrop-filter:none}
+      @media print{
+        html[data-theme] header.top::before{display:none}}
     </style>
     <style>
       /* One top surface while any sheet/window is open. The sky
