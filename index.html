@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240316" />
+    <meta name="rased-build" content="202612240323" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -8855,7 +8855,8 @@ Error generating stack: `+a.message+`
         }
         var list = document.createElement("div");
         list.className = "mf-pick-list";
-        var currentRow = null, currentIndex = 0, rows = [], spacers = [];
+        var currentRow = null, currentIndex = 0, rows = [], spacers = [],
+          suppressVeilClick = false;
         if (drop) {
           /* Wheel spacers: two capsule pitches of empty room at
              each end so the first and last manifest can also sit
@@ -8914,8 +8915,11 @@ Error generating stack: `+a.message+`
         card.appendChild(list);
         veil.appendChild(card);
         /* No close button: tapping anywhere outside a capsule
-           (backdrop, title, gaps) dismisses the picker. */
+           (backdrop, title, gaps) dismisses the picker. A drag
+           that moved the wheel (from anywhere on the page) is
+           not a tap, so its trailing click never dismisses. */
         veil.addEventListener("click", function (e) {
+          if (suppressVeilClick) { suppressVeilClick = false; return; }
           if (!e.target.closest(".mf-pick-row")) close();
         });
         document.body.appendChild(veil);
@@ -9021,6 +9025,136 @@ Error generating stack: `+a.message+`
             suppressRowClick = false;
             e.preventDefault(); e.stopPropagation();
           }, true);
+          /* Touch and drag from ANYWHERE on the page move the
+             wheel, not only from the capsules themselves: a
+             vertical drag that starts outside the list drives
+             the same scroll position, with the same rubber-band
+             ends, flick inertia and snap onto the centre
+             capsule. Drags that start on the capsules keep the
+             native scrolling above, untouched. A tap on a
+             capsule still picks it; a tap outside without
+             dragging still closes (the veil click handler);
+             a drag's trailing click is swallowed either way. */
+          var veilDrag = null, inertiaRaf = 0, wheelSettleTimer = null;
+          var maxScroll = function () {
+            return Math.max(0, (rows.length - 1) * 50);
+          };
+          var stopInertia = function () {
+            if (inertiaRaf) {
+              cancelAnimationFrame(inertiaRaf); inertiaRaf = 0;
+            }
+            if (wheelSettleTimer) {
+              clearTimeout(wheelSettleTimer); wheelSettleTimer = null;
+            }
+            list.style.scrollSnapType = "";
+          };
+          var settleWheel = function (vel) {
+            stopInertia();
+            list.style.scrollSnapType = "none";
+            var max = maxScroll(), pos = list.scrollTop;
+            var reduced = window.matchMedia &&
+              window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches;
+            if (reduced) vel = 0;
+            var last = performance.now(), snapFrom = null,
+              snapTo = null, snapStart = 0;
+            var step = function (now) {
+              var dt = Math.min(32, Math.max(1, now - last));
+              last = now;
+              if (snapTo === null) {
+                pos += vel * dt;
+                vel *= Math.pow(0.998, dt);
+                if (pos <= 0) { pos = 0; vel = 0; }
+                if (pos >= max) { pos = max; vel = 0; }
+                list.scrollTop = pos;
+                if (Math.abs(vel) > 0.03 && pos > 0 && pos < max) {
+                  inertiaRaf = requestAnimationFrame(step);
+                  return;
+                }
+                snapFrom = pos;
+                snapTo = Math.max(0, Math.min(max,
+                  Math.round(pos / 50) * 50));
+                snapStart = now;
+                if (snapFrom === snapTo) {
+                  list.style.scrollSnapType = "";
+                  inertiaRaf = 0;
+                  return;
+                }
+              }
+              var t = Math.min(1, (now - snapStart) / 180);
+              var ease = 1 - Math.pow(1 - t, 3);
+              list.scrollTop = snapFrom + (snapTo - snapFrom) * ease;
+              if (t < 1) {
+                inertiaRaf = requestAnimationFrame(step);
+              } else {
+                list.scrollTop = snapTo;
+                list.style.scrollSnapType = "";
+                inertiaRaf = 0;
+              }
+            };
+            inertiaRaf = requestAnimationFrame(step);
+          };
+          veil.addEventListener("pointerdown", function (e) {
+            stopInertia();
+            if (e.target.closest(".mf-pick-list")) return;
+            veilDrag = { id: e.pointerId, startY: e.clientY,
+              startScroll: list.scrollTop, lastScroll: list.scrollTop,
+              lastT: performance.now(), vel: 0, moved: false };
+            try { veil.setPointerCapture(e.pointerId); } catch (err) {}
+          }, { passive: true });
+          veil.addEventListener("pointermove", function (e) {
+            if (!veilDrag || e.pointerId !== veilDrag.id) return;
+            var dy = e.clientY - veilDrag.startY;
+            if (!veilDrag.moved && Math.abs(dy) > 8) {
+              veilDrag.moved = true;
+              suppressVeilClick = true;
+              list.style.scrollSnapType = "none";
+            }
+            if (!veilDrag.moved) return;
+            var max = maxScroll();
+            var target = veilDrag.startScroll - dy;
+            if (target < 0) target *= 0.35;
+            else if (target > max) {
+              target = max + (target - max) * 0.35;
+            }
+            list.scrollTop = target;
+            var now = performance.now();
+            var dt = now - veilDrag.lastT;
+            if (dt > 0) {
+              var inst = (list.scrollTop - veilDrag.lastScroll) / dt;
+              veilDrag.vel = veilDrag.vel * 0.7 + inst * 0.3;
+              veilDrag.lastScroll = list.scrollTop;
+              veilDrag.lastT = now;
+            }
+          }, { passive: true });
+          var veilDragEnd = function (e) {
+            if (!veilDrag || e.pointerId !== veilDrag.id) return;
+            var drag = veilDrag;
+            veilDrag = null;
+            if (!drag.moved) return;
+            /* Swallow the click this drag ends with; if no click
+               follows (finger lifted off-window), clear the flag
+               so the next genuine tap still closes. */
+            setTimeout(function () { suppressVeilClick = false; }, 400);
+            var stale = performance.now() - drag.lastT > 80;
+            settleWheel(stale ? 0 : drag.vel);
+          };
+          veil.addEventListener("pointerup", veilDragEnd,
+            { passive: true });
+          veil.addEventListener("pointercancel", veilDragEnd,
+            { passive: true });
+          /* Mouse wheel anywhere on the page turns the wheel too. */
+          veil.addEventListener("wheel", function (e) {
+            if (e.target.closest(".mf-pick-list")) return;
+            e.preventDefault();
+            stopInertia();
+            list.style.scrollSnapType = "none";
+            list.scrollTop = Math.max(0, Math.min(maxScroll(),
+              list.scrollTop + e.deltaY));
+            wheelSettleTimer = setTimeout(function () {
+              wheelSettleTimer = null; settleWheel(0);
+            }, 140);
+          }, { passive: false });
           list.addEventListener("keydown", function (e) {
             suppressRowClick = false;
             if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -9541,11 +9675,27 @@ Error generating stack: `+a.message+`
          in both styles. Comparison / report pickers keep the
          centred card. */
       .mf-pick-veil.mf-pick-drop{display:flex;align-items:center;
-        justify-content:center;padding:0;
+        justify-content:center;padding:0;z-index:1000000;cursor:grab;
         background:rgba(4,20,38,.30);
         -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
       html[data-theme="light"] .mf-pick-veil.mf-pick-drop{
         background:rgba(21,74,117,.18)}
+      /* One continuous shading over the WHOLE screen, status bar
+         included: the wheel veil sits ABOVE the fixed sky strip
+         (z-index 999999), so its dim + blur wash over the strip
+         exactly as over everything below it. The strip therefore
+         keeps its plain top surface while the wheel is open —
+         the extra dim layer the other windows paint on it would
+         double-dim the top slice and draw the hard line Haitham
+         saw under the status bar. Same in both styles: the
+         surface gradient already follows the theme. */
+      html:has(.mf-pick-veil.mf-pick-drop) .sky-strip,
+      html[data-theme="light"]:has(.mf-pick-veil.mf-pick-drop)
+        .sky-strip{
+        background-image:var(--top-surface);
+        background-size:100% calc(95px + var(--sat,0px));
+        background-position:0 0;background-repeat:no-repeat;
+        transition:none}
       .mf-pick-drop .mf-pick{position:relative;
         transform:translateY(10px) scale(.98);
         transform-origin:50% 50%}
