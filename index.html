@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240018" />
+    <meta name="rased-build" content="202612240023" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -2758,6 +2758,30 @@ Error generating stack: `+a.message+`
       }
 
       var toastEl = null, toastTimer = null, toastTouchY = null;
+      var toastAnchored = false;
+      function targetCard() {
+        return document.querySelector('.sheet[aria-label="تفاصيل الحاوية"] .note-card') ||
+          document.querySelector(".note-card");
+      }
+      /* The targeting notices sit directly above the targeting box
+         itself (not the top of the screen, not the bottom pill):
+         place the pill over the card's top edge and keep it there
+         while the sheet scrolls or the card folds after saving. */
+      function placeToast() {
+        if (!toastEl || !toastAnchored) return;
+        var card = targetCard();
+        if (!card) return;
+        var r = card.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        var top = r.top - toastEl.offsetHeight - 10;
+        var head = document.querySelector(
+          '.sheet[aria-label="تفاصيل الحاوية"] .sheet-head');
+        var minTop = head
+          ? Math.max(10, head.getBoundingClientRect().bottom + 6)
+          : 10;
+        toastEl.style.top = Math.max(minTop, top) + "px";
+        toastEl.style.left = (r.left + r.width / 2) + "px";
+      }
       function toastKind(msg) {
         if (/^(تم|تمت|حُفظ|حُذف|مُسح|أُضيفت|أُزيلت|اكتمل|بياناتك محدّثة|رجعت بياناتك)/.test(msg)) return "ok";
         if (/^(تعذّر|تعذّرت|لم أجد|لا |المانيفست لم|أُلغي|توقف|هذا الملف ليس)/.test(msg)) return "err";
@@ -2766,6 +2790,7 @@ Error generating stack: `+a.message+`
       }
       function hideToast() {
         if (toastTimer) clearTimeout(toastTimer);
+        toastAnchored = false;
         if (toastEl) toastEl.classList.remove("show");
       }
       function toast(msg) {
@@ -2780,13 +2805,21 @@ Error generating stack: `+a.message+`
           toastEl.addEventListener("touchmove", function (e) {
             if (toastTouchY !== null && toastTouchY - e.touches[0].clientY > 26) hideToast();
           }, { passive: true });
+          window.addEventListener("scroll", placeToast, true);
+          window.addEventListener("resize", placeToast);
           document.body.appendChild(toastEl);
         }
         var kind = toastKind(msg);
         var prep = String(msg).indexOf("جارٍ تهيئة منظومة الراصد للتحليل") === 0;
+        var targetMsg = /^تم استهداف الحاوية /.test(msg) ||
+          msg === "تم إلغاء الاستهداف";
+        var card = targetMsg ? targetCard() : null;
+        var anchored = !!(card && card.getBoundingClientRect().height);
+        toastAnchored = anchored;
+        if (!anchored) { toastEl.style.top = ""; toastEl.style.left = ""; }
         var lines = String(msg).split("\n");
         var wasShown = toastEl.classList.contains("show");
-        toastEl.className = "toast bk-toast" + (kind ? " " + kind : "") + (prep ? " prep" : "") + (wasShown ? " show" : "");
+        toastEl.className = "toast bk-toast" + (kind ? " " + kind : "") + (prep ? " prep" : "") + (anchored ? " above-target" : "") + (wasShown ? " show" : "");
         toastEl.textContent = "";
         var ico = document.createElement("span");
         ico.className = "toast-ico";
@@ -2817,9 +2850,16 @@ Error generating stack: `+a.message+`
           bar.appendChild(document.createElement("i"));
           toastEl.appendChild(bar);
         }
+        if (anchored) placeToast();
         if (!wasShown) {
           void toastEl.offsetWidth;
           toastEl.classList.add("show");
+        }
+        if (anchored) {
+          /* The card folds and the sheet settles right after saving
+             or cancelling; re-place once that motion lands. */
+          setTimeout(placeToast, 90);
+          setTimeout(placeToast, 450);
         }
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(hideToast, 3400);
@@ -7873,7 +7913,10 @@ Error generating stack: `+a.message+`
       }
       /* Toasts: a small pill at the bottom instead of a wide banner
          over the sheet header, so it never covers the container
-         number. The prep notice keeps its top bar. */
+         number. The prep notice keeps its top bar. Only the two
+         targeting notices («تم استهداف الحاوية…» / «تم إلغاء
+         الاستهداف») sit directly above the targeting box itself;
+         their top/left are set from the card's position in JS. */
       .toast:not(.prep){top:auto;
         bottom:calc(max(env(safe-area-inset-bottom,0px),
           var(--bottom-padding,0px)) + 18px);
@@ -7886,10 +7929,17 @@ Error generating stack: `+a.message+`
       .toast:not(.prep) .toast-ico svg{width:13px;height:13px}
       .toast:not(.prep) .toast-title{font-size:12.5px;line-height:1.45}
       .toast:not(.prep) .toast-sub{font-size:11px;line-height:1.45}
+      .toast:not(.prep).above-target{bottom:auto;
+        transform:translate(-50%,10px) scale(.97)}
+      .toast:not(.prep).above-target.show{
+        transform:translate(-50%,0) scale(1)}
       @media (prefers-reduced-motion:reduce){
         .toast:not(.prep){transition:opacity .15s;
           transform:translate(-50%,0)}
         .toast:not(.prep).show{transform:translate(-50%,0)}
+        .toast:not(.prep).above-target,
+        .toast:not(.prep).above-target.show{
+          transform:translate(-50%,0)}
       }
     </style>
 </body>
