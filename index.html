@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612231836" />
+    <meta name="rased-build" content="202612231842" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -6181,42 +6181,66 @@ Error generating stack: `+a.message+`
       html[data-theme] header.top .bell-btn svg{width:22px;height:22px;
         stroke:#14507f}
       html[data-theme] header.top .bell-dot{border-color:#ffffff}
-      /* Status-bar strip, restored: with it hidden iOS painted
-         the status bar navy even in the light style. It is
-         exactly the safe-area height (var(--sat), no minimum,
-         so it never overlaps the header below the status bar
-         and is 0px in a browser tab) and the same width as the
-         wave drawing (min(100%,680px), centred), so its lower
-         edge meets the wave at y = --sat across the full width.
-         Its horizontal gradient stops are the wave's own
-         colours sampled along that meeting row (SVG y ~51 of
-         175 at --sat 59px; the row barely shifts at other
-         insets): flat page-top colour until the wave's left
-         edge (~29%), then the edge colour, then the diagonal
-         gradient's colours at 40/50/65/80/100% across. Light:
-         very pale left to sky blue right; dark: navy left to
-         the wave's deeper blue right. Colour-continuous with
-         the wave underneath at the join, so no dividing line.
-         The flat band behind the header (html::before, below
-         header.top's stacking context) stays the plain page
-         top colour the wave dissolves into on the left. */
+      /* Frosted-glass header (Haitham: the whole header glassy):
+         ONE glass layer over the wave drawing, from the very top
+         of the screen through the brand row, so the wave and its
+         lines show through softly blurred and there is no seam
+         between the status-bar area and the header. It is built
+         from two adjoining pieces with the identical recipe
+         (backdrop blur + saturate under a light translucent
+         tint): .sky-strip, fixed, exactly --sat tall, covering
+         the status-bar area (and staying frosted over content
+         scrolling beneath the clock), and header.top::after
+         starting where the strip ends, above the wave
+         (header.top::before) and below .wrap, so the name and
+         the bell stay crisp on top of the glass. The header
+         piece is the wave's own width/height and its mask holds
+         the glass solid through the brand row, then dissolves
+         it by 96px — above the manifest line, so nothing below
+         the header is blurred or changed. Light: pale white-blue
+         glass; dark: navy glass. The old opaque sampled-gradient
+         strip is gone: the status area is now the same glass as
+         the header, one piece with no dividing line. */
       html[data-theme]::before,
       html.standalone[data-theme]::before{background:var(--top-band)}
+      html[data-theme]{--glass-bg:linear-gradient(160deg,
+        rgba(125,195,245,.16),rgba(16,58,94,.14) 45%,rgba(7,28,49,.30))}
+      html[data-theme="light"]{--glass-bg:linear-gradient(160deg,
+        rgba(255,255,255,.26),rgba(255,255,255,.10) 42%,
+        rgba(147,201,238,.14))}
+      html[data-theme] .sky-strip,
+      html[data-theme] header.top::after{
+        -webkit-backdrop-filter:blur(16px) saturate(1.55) brightness(1.03);
+        backdrop-filter:blur(16px) saturate(1.55) brightness(1.03);
+        pointer-events:none;background-image:var(--glass-bg);
+        /* One continuous tint across both pieces: the gradient is
+           sized to the full glass height (status area + header)
+           and the header piece is offset by --sat, so the colour
+           flows across the join with no step. */
+        background-size:100% calc(142px + var(--sat,0px));
+        background-repeat:no-repeat}
       html[data-theme] .sky-strip{
         height:var(--sat,0px);width:min(100%,680px);
         left:50%;right:auto;transform:translateX(-50%);
         -webkit-mask-image:none;mask-image:none;
-        background-color:#0f4069;
-        background-image:linear-gradient(90deg,
-          #071c31 0,#071c31 28.5%,#0c3353 30%,#0e3b61 40%,
-          #10436d 50%,#114b7b 65%,#135488 80%,#16609a 100%)}
-      html[data-theme="light"] .sky-strip{
-        background-color:#5da3d4;
-        background-image:linear-gradient(90deg,
-          #eef6fc 0,#eef6fc 28.5%,#b6d8f0 30%,#9ac9ea 40%,
-          #82bae3 50%,#67a9d8 65%,#529bce 80%,#3b89c1 100%)}
+        background-position:0 0}
+      html[data-theme] header.top::after{content:"";position:absolute;
+        top:var(--sat,0px);left:50%;transform:translateX(-50%);
+        width:min(100%,680px);height:142px;z-index:0;
+        background-position:0 calc(var(--sat,0px) * -1);
+        -webkit-mask-image:linear-gradient(180deg,#000 74px,transparent 96px);
+        mask-image:linear-gradient(180deg,#000 74px,transparent 96px)}
+      @media(min-width:700px){
+        html[data-theme] header.top::after{
+          -webkit-mask-image:linear-gradient(180deg,#000 74px,transparent 96px),
+            linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+          -webkit-mask-composite:source-in;
+          mask-image:linear-gradient(180deg,#000 74px,transparent 96px),
+            linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+          mask-composite:intersect}
+      }
       @media print{
-        header.top::before{display:none}
+        header.top::before,header.top::after{display:none}
         html[data-theme] header.top h1 .brand-name{background:none;
           -webkit-text-fill-color:#0c2a46;color:#0c2a46;filter:none}
         html[data-theme] header.top h1 .en,
