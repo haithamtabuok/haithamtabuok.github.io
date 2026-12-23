@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232206" />
+    <meta name="rased-build" content="202612232211" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -436,6 +436,23 @@
          animation under the splash: the page behind the blur is
          already final and still when the fade begins. */
       html.rased-booting .view.active{animation:none}
+      /* Bottom bar + its backdrop strip never paint under the
+         restore screen: on the phone the bar still rode up and
+         clipped at the bottom during the update reload, visible
+         through the transparent screen despite the screen-height
+         pin. So while booting neither is drawn at all — no bar,
+         no strip, no foreign band along the bottom, only the
+         page background — and both fade in once, already in
+         their final place, together with the restore screen's
+         own fade (rased-bar-off is lifted in the same frame the
+         screen starts leaving). */
+      html.rased-bar-off nav.bottom,
+      html.rased-bar-off body::after{
+        opacity:0!important;visibility:hidden!important;
+        pointer-events:none!important}
+      nav.bottom,body::after{transition:opacity .45s ease}
+      @media (prefers-reduced-motion:reduce){
+        nav.bottom,body::after{transition:opacity .12s ease}}
       @media (prefers-reduced-motion:reduce){
         .pre-splash{transition:opacity .12s ease}}
       /* No status-bar overlay while the restore screen is up:
@@ -534,7 +551,8 @@
            the restored tab starts at its top, under the splash,
            so the page cannot jump when the splash lifts. */
         try { history.scrollRestoration = "manual"; } catch (e) {}
-        document.documentElement.classList.add("rased-booting");
+        document.documentElement.classList.add("rased-booting",
+          "rased-bar-off");
         /* Save the tab the user is on right now, for the reload
            that follows. Used by every update/reload path. */
         window.__rasedSaveTab = function () {
@@ -640,6 +658,8 @@
           clearInterval(poll);
           guardOnce();
           splash.classList.add("leaving");
+          /* Bar + strip fade in with the screen, in place. */
+          document.documentElement.classList.remove("rased-bar-off");
           /* Locked with !important so no later class/style change
              in this load can un-fade or re-show it. */
           splash.style.setProperty("opacity", "0", "important");
@@ -647,7 +667,8 @@
             "important");
           setTimeout(function () {
             if (splash.parentNode) splash.remove();
-            document.documentElement.classList.remove("rased-booting");
+            document.documentElement.classList.remove("rased-booting",
+              "rased-bar-off");
           }, 520);
         }
         function stable() {
