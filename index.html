@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612231842" />
+    <meta name="rased-build" content="202612231845" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -6188,19 +6188,23 @@ Error generating stack: `+a.message+`
          between the status-bar area and the header. It is built
          from two adjoining pieces with the identical recipe
          (backdrop blur + saturate under a light translucent
-         tint): .sky-strip, fixed, exactly --sat tall, covering
-         the status-bar area (and staying frosted over content
-         scrolling beneath the clock), and header.top::after
-         starting where the strip ends, above the wave
-         (header.top::before) and below .wrap, so the name and
-         the bell stay crisp on top of the glass. The header
-         piece is the wave's own width/height and its mask holds
-         the glass solid through the brand row, then dissolves
-         it by 96px — above the manifest line, so nothing below
-         the header is blurred or changed. Light: pale white-blue
-         glass; dark: navy glass. The old opaque sampled-gradient
-         strip is gone: the status area is now the same glass as
-         the header, one piece with no dividing line. */
+         tint): header.top::after, starting where the status-bar
+         area ends, above the wave (header.top::before) and
+         below .wrap, so the name and the bell stay crisp on top
+         of the glass. The header piece is the wave's own
+         width/height and its mask holds the glass solid through
+         the brand row, then dissolves it by 96px — above the
+         manifest line, so nothing below the header is blurred
+         or changed. Light: pale white-blue glass; dark: navy
+         glass. The status-bar strip (.sky-strip, fixed, exactly
+         --sat tall) is NOT glass: a translucent strip made iOS
+         paint the status area dark navy, separate from the
+         header. Instead the strip is opaque, a horizontal
+         gradient sampled from the header's own top row after
+         the frosting (very pale at the left dissolving into
+         the foggy wave blue at the right in light; glassy navy
+         into deeper blue in dark), so it reads as the top of
+         the same glass piece with no dividing line. */
       html[data-theme]::before,
       html.standalone[data-theme]::before{background:var(--top-band)}
       html[data-theme]{--glass-bg:linear-gradient(160deg,
@@ -6208,22 +6212,31 @@ Error generating stack: `+a.message+`
       html[data-theme="light"]{--glass-bg:linear-gradient(160deg,
         rgba(255,255,255,.26),rgba(255,255,255,.10) 42%,
         rgba(147,201,238,.14))}
-      html[data-theme] .sky-strip,
       html[data-theme] header.top::after{
         -webkit-backdrop-filter:blur(16px) saturate(1.55) brightness(1.03);
         backdrop-filter:blur(16px) saturate(1.55) brightness(1.03);
         pointer-events:none;background-image:var(--glass-bg);
-        /* One continuous tint across both pieces: the gradient is
-           sized to the full glass height (status area + header)
-           and the header piece is offset by --sat, so the colour
-           flows across the join with no step. */
+        /* The tint gradient is sized to the full glass height
+           (status area + header) and offset by --sat, so its
+           colour at the join matches the strip above it. */
         background-size:100% calc(142px + var(--sat,0px));
         background-repeat:no-repeat}
+      /* Status-bar strip: opaque (never translucent — iOS paints
+         a translucent strip dark navy), exactly --sat tall, with
+         a horizontal gradient matching the frosted header's top
+         row, so the two read as one glass piece. */
       html[data-theme] .sky-strip{
         height:var(--sat,0px);width:min(100%,680px);
         left:50%;right:auto;transform:translateX(-50%);
         -webkit-mask-image:none;mask-image:none;
-        background-position:0 0}
+        -webkit-backdrop-filter:none;backdrop-filter:none;
+        background:linear-gradient(90deg,#0a243d 0%,#0a243d 22%,
+          #0f3a5f 40%,#14507f 65%,#17639f 88%,#1a6cab 100%)}
+      html[data-theme="light"] .sky-strip{
+        background:linear-gradient(90deg,#f3feff 0%,#f3feff 22%,
+          #e0f7ff 30%,#bfe9ff 35%,#a4dcff 40%,#82ceff 50%,
+          #6dc3fe 60%,#58b9fe 70%,#4ab0f8 80%,#3ea8f4 90%,
+          #35a3f0 100%)}
       html[data-theme] header.top::after{content:"";position:absolute;
         top:var(--sat,0px);left:50%;transform:translateX(-50%);
         width:min(100%,680px);height:142px;z-index:0;
