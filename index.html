@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240311" />
+    <meta name="rased-build" content="202612240316" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -8813,14 +8813,13 @@ Error generating stack: `+a.message+`
        same event the native menu would have produced. */
     (function () {
       var IDS = { manifestSelect: 1, compareA: 1, compareB: 1, reportManifest: 1 };
-      var veil = null, suppressClickUntil = 0, settleTimer = null;
+      var veil = null, suppressClickUntil = 0;
 
       function targetOf(e) {
         var el = e.target;
         return el && el.tagName === "SELECT" && IDS[el.id] ? el : null;
       }
       function close() {
-        if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
         if (!veil) return;
         var v = veil; veil = null;
         v.classList.remove("show");
@@ -8921,26 +8920,19 @@ Error generating stack: `+a.message+`
         });
         document.body.appendChild(veil);
         if (drop) {
-          /* Anchored under the vessel line itself: the capsules
-             descend from just below the name, centred on it. */
-          var chip = document.querySelector(".manifest-chip");
-          var r = chip ? chip.getBoundingClientRect() : null;
+          /* The wheel sits in the exact middle of the screen:
+             the veil is a full-screen flex box that centres the
+             card vertically and horizontally (see the drop CSS
+             below), so no anchor offsets are set here. */
           var w = Math.min(298, window.innerWidth - 44);
-          var top = r ? r.bottom + 10 : 120;
           card.style.width = w + "px";
-          card.style.left = Math.max(22,
-            Math.min(window.innerWidth - w - 22,
-              (r ? r.left + r.width / 2 : window.innerWidth / 2)
-                - w / 2)) + "px";
-          card.style.top = top + "px";
-          card.style.maxHeight = Math.min(440,
-            Math.max(160, window.innerHeight - top - 24)) + "px";
           /* The wheel window: exactly five capsules tall (5×44 +
              4×6 gap = 244) unless the screen is too short, with
              the spacers sized so the centred capsule sits in the
              middle of whatever height remains. */
           var wheelH = Math.min(244,
-            Math.max(140, window.innerHeight - top - 24));
+            Math.max(140, window.innerHeight - 48));
+          card.style.maxHeight = wheelH + "px";
           list.style.height = wheelH + "px";
           spacers.forEach(function (sp) {
             sp.style.height =
@@ -8949,14 +8941,13 @@ Error generating stack: `+a.message+`
         }
         if (drop) {
           /* Smooth wheel: five capsules in view, the one in the
-             centre is the chosen one — larger, filled blue with
-             its ✓ — and the ones toward the edges shrink and fade
-             by distance, under a fade at the top and bottom of
-             the window. Tapping any capsule picks it at once;
-             scrolling and stopping on a capsule in the centre
-             fixes it as the choice. */
-          var myVeil = veil, interacted = false, finalizing = false,
-            wheelRaf = 0;
+             centre is marked out — larger, filled blue with its
+             ✓ — and the ones toward the edges shrink and fade by
+             distance, under a fade at the top and bottom of the
+             window. Scrolling and stopping only browse: nothing
+             is opened or chosen until a capsule is tapped. */
+          var wheelRaf = 0, pressY = null,
+            suppressRowClick = false, suppressTimer = null;
           var updateWheel = function () {
             var pos = list.scrollTop / 50;
             var nearest = Math.max(0,
@@ -8977,56 +8968,67 @@ Error generating stack: `+a.message+`
               row.classList.toggle("current", i === nearest);
             });
           };
-          var settleWheel = function () {
-            settleTimer = null;
-            if (veil !== myVeil || !rows.length) return;
-            var idx = Math.max(0, Math.min(rows.length - 1,
-              Math.round(list.scrollTop / 50)));
-            if (Math.abs(list.scrollTop - idx * 50) > 1) {
-              /* Snap the last few pixels onto the centre capsule,
-                 then fix it as the choice. */
-              finalizing = true;
-              var reduced = window.matchMedia &&
-                window.matchMedia("(prefers-reduced-motion: reduce)")
-                  .matches;
-              list.scrollTo({ top: idx * 50,
-                behavior: reduced ? "auto" : "smooth" });
-              settleTimer = setTimeout(function () {
-                settleTimer = null;
-                if (veil === myVeil) pick(sel, rows[idx].dataset.value);
-              }, reduced ? 30 : 280);
-              return;
-            }
-            pick(sel, rows[idx].dataset.value);
-          };
-          var armSettle = function () {
-            if (!interacted || finalizing) return;
-            if (settleTimer) clearTimeout(settleTimer);
-            settleTimer = setTimeout(settleWheel, 240);
-          };
           list.addEventListener("scroll", function () {
             if (!wheelRaf) {
               wheelRaf = requestAnimationFrame(function () {
                 wheelRaf = 0; updateWheel();
               });
             }
-            armSettle();
           }, { passive: true });
-          ["pointerdown", "touchstart", "wheel"].forEach(
-            function (type) {
-              list.addEventListener(type, function () {
-                interacted = true;
-              }, { passive: true });
-            });
+          /* A drag that scrolls the wheel must not end as a tap
+             on the capsule under the finger: if the press moved,
+             the click that follows it is swallowed. A fresh tap
+             afterwards picks as usual. */
+          var pressStart = function (y) {
+            if (suppressTimer) {
+              clearTimeout(suppressTimer); suppressTimer = null;
+            }
+            pressY = y; suppressRowClick = false;
+          };
+          var pressMove = function (y) {
+            if (pressY !== null && Math.abs(y - pressY) > 8) {
+              suppressRowClick = true;
+            }
+          };
+          var pressEnd = function () {
+            pressY = null;
+            if (suppressRowClick && !suppressTimer) {
+              suppressTimer = setTimeout(function () {
+                suppressTimer = null; suppressRowClick = false;
+              }, 400);
+            }
+          };
+          list.addEventListener("pointerdown", function (e) {
+            pressStart(e.clientY);
+          }, { passive: true });
+          list.addEventListener("pointermove", function (e) {
+            pressMove(e.clientY);
+          }, { passive: true });
+          ["pointerup", "pointercancel"].forEach(function (type) {
+            list.addEventListener(type, pressEnd, { passive: true });
+          });
+          list.addEventListener("touchstart", function (e) {
+            if (e.touches[0]) pressStart(e.touches[0].clientY);
+          }, { passive: true });
+          list.addEventListener("touchmove", function (e) {
+            if (e.touches[0]) pressMove(e.touches[0].clientY);
+          }, { passive: true });
+          ["touchend", "touchcancel"].forEach(function (type) {
+            list.addEventListener(type, pressEnd, { passive: true });
+          });
+          list.addEventListener("click", function (e) {
+            if (!suppressRowClick) return;
+            suppressRowClick = false;
+            e.preventDefault(); e.stopPropagation();
+          }, true);
           list.addEventListener("keydown", function (e) {
+            suppressRowClick = false;
             if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
             e.preventDefault();
-            interacted = true;
             list.scrollBy({ top: e.key === "ArrowDown" ? 50 : -50,
               behavior: "smooth" });
           });
-          /* Open with the current manifest already in the centre;
-             no interaction yet, so nothing auto-picks. */
+          /* Open with the current manifest already in the centre. */
           list.scrollTop = currentIndex * 50;
           updateWheel();
         } else {
@@ -9516,8 +9518,8 @@ Error generating stack: `+a.message+`
          Manifest choice lives on the vessel name above alone:
          the name keeps its exact current look (no rectangle, no
          extra word or icon), an invisible select overlays the
-         line, and tapping it drops the manifest capsules down
-         from just under the name. Works in every check state —
+         line, and tapping it opens the manifest wheel in the
+         exact middle of the screen. Works in every check state —
          running, waiting, paused — and returning to a manifest
          finds its check exactly where it was. Both styles ride
          the shared palette; capsule rows keep their own light /
@@ -9533,27 +9535,29 @@ Error generating stack: `+a.message+`
       .manifest-chip:has(.mf-switch:focus-visible) b{
         outline:2px solid var(--blue);outline-offset:4px;
         border-radius:6px}
-      /* Dropdown variant of the picker, anchored under the
-         vessel line: lighter blurred veil so the name stays
-         readable above its capsules, no title, capsules
-         descending from the name. Comparison / report pickers
-         keep the centred card. */
-      .mf-pick-veil.mf-pick-drop{display:block;padding:0;
+      /* Wheel variant of the picker, centred on the screen:
+         lighter blurred veil, no title, the five-capsule wheel
+         exactly in the middle — vertically and horizontally —
+         in both styles. Comparison / report pickers keep the
+         centred card. */
+      .mf-pick-veil.mf-pick-drop{display:flex;align-items:center;
+        justify-content:center;padding:0;
         background:rgba(4,20,38,.30);
         -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
       html[data-theme="light"] .mf-pick-veil.mf-pick-drop{
         background:rgba(21,74,117,.18)}
-      .mf-pick-drop .mf-pick{position:fixed;
-        transform:translateY(-8px) scale(.985);
-        transform-origin:50% 0}
+      .mf-pick-drop .mf-pick{position:relative;
+        transform:translateY(10px) scale(.98);
+        transform-origin:50% 50%}
       .mf-pick-veil.mf-pick-drop.show .mf-pick{transform:none}
-      /* The dropdown is a smooth wheel: a fixed five-capsule
+      /* The wheel is a smooth wheel: a fixed five-capsule
          window (height set in JS) with scroll snapping onto the
          centre capsule, a fade at the top and bottom edges, and
          each capsule scaled/faded by its distance from the centre
          (--wheel-scale and opacity set in JS as it moves). The
-         centre capsule keeps the filled-blue current look with
-         its ✓ in both styles; side padding leaves room for its
+         centre capsule keeps the filled-blue marked look with
+         its ✓ in both styles while browsing — it is only chosen
+         when tapped; side padding leaves room for its
          larger scale and shadow. */
       .mf-pick-drop .mf-pick-list{flex:none;min-height:0;height:244px;
         padding:0 10px;scroll-snap-type:y mandatory;
