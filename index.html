@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240023" />
+    <meta name="rased-build" content="202612240027" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -2864,6 +2864,94 @@ Error generating stack: `+a.message+`
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(hideToast, 3400);
       }
+
+      /* The targeting notices are shown by the app's own toast
+         (React), not the backup toast above, so anchor that element
+         too: watch it, and while it carries a targeting notice pin
+         it fully above the targeting box's top edge, with a small
+         gap and no overlap, following the box as the form folds
+         after saving or cancelling and as the sheet scrolls. */
+      var appToast = null, appToastAnchored = false;
+      var appToastFollowUntil = 0, appToastFollowing = false;
+      function placeAppToast() {
+        if (!appToast || !appToastAnchored) return;
+        var card = targetCard();
+        if (!card) return;
+        var r = card.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        var h = appToast.offsetHeight;
+        if (!h) return;
+        var head = document.querySelector(
+          '.sheet[aria-label="تفاصيل الحاوية"] .sheet-head');
+        var minTop = head
+          ? Math.max(10, head.getBoundingClientRect().bottom + 6)
+          : 10;
+        appToast.style.top = Math.max(minTop, r.top - h - 10) + "px";
+        appToast.style.left = (r.left + r.width / 2) + "px";
+      }
+      function followAppToast() {
+        if (appToastFollowing) return;
+        appToastFollowing = true;
+        (function step() {
+          placeAppToast();
+          if (appToastAnchored && Date.now() < appToastFollowUntil) {
+            requestAnimationFrame(step);
+          } else {
+            appToastFollowing = false;
+          }
+        })();
+      }
+      function syncAppToast() {
+        var el = appToast;
+        if (!el || !el.isConnected) {
+          el = document.querySelector(".toast:not(.bk-toast)");
+          appToast = el;
+        }
+        if (!el) { appToastAnchored = false; return; }
+        var title = el.querySelector(".toast-title");
+        var msg = title ? title.textContent : "";
+        var targetMsg = /^تم استهداف الحاوية /.test(msg) ||
+          msg === "تم إلغاء الاستهداف";
+        var card = targetMsg ? targetCard() : null;
+        var anchored = !!(targetMsg && card &&
+          card.getBoundingClientRect().height);
+        if (anchored) {
+          var wasAnchored = appToastAnchored;
+          appToastAnchored = true;
+          if (!el.classList.contains("above-target")) {
+            el.classList.add("above-target");
+          }
+          placeAppToast();
+          if (!wasAnchored || el.classList.contains("show")) {
+            appToastFollowUntil = Date.now() + 800;
+            followAppToast();
+          }
+        } else if (appToastAnchored ||
+            el.classList.contains("above-target")) {
+          appToastAnchored = false;
+          el.classList.remove("above-target");
+          el.style.top = "";
+          el.style.left = "";
+        }
+      }
+      (function watchAppToast() {
+        var tries = 0;
+        (function find() {
+          var el = document.querySelector(".toast:not(.bk-toast)");
+          if (!el) {
+            if (++tries < 60) setTimeout(find, 300);
+            return;
+          }
+          appToast = el;
+          new MutationObserver(syncAppToast).observe(el, {
+            attributes: true, attributeFilter: ["class"],
+            childList: true, subtree: true, characterData: true
+          });
+          window.addEventListener("scroll", placeAppToast, true);
+          window.addEventListener("resize", placeAppToast);
+          syncAppToast();
+        })();
+      })();
 
       function icon(paths) {
         var inner = paths.split("|").map(function (d) {
