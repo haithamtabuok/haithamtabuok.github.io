@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240329" />
+    <meta name="rased-build" content="202612240336" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -7813,6 +7813,7 @@ Error generating stack: `+a.message+`
         d.el.style.transform = "";
         d.el.style.transition = "";
         d.el.style.opacity = "";
+        d.el.style.visibility = "";
         if (d.overlay) {
           d.overlay.classList.remove("rased-swipe-veil");
           d.overlay.style.opacity = "";
@@ -7925,6 +7926,12 @@ Error generating stack: `+a.message+`
            moving from rest under the finger — no jump, no lag. */
         var shown = dx - Math.sign(dx) * Math.min(adx, 4);
         drag.el.style.transform = transformFor(drag, shown);
+        /* The window itself fades gradually as the finger pulls
+           it sideways, in step with its backdrop dim below. */
+        if (!reduced) {
+          var fade = Math.min(1, adx / (drag.width * 0.9));
+          drag.el.style.opacity = String(1 - fade * 0.55);
+        }
         if (drag.overlay) {
           drag.overlay.style.opacity = String(Math.max(0.04,
             1 - Math.min(1, adx / (drag.width * 0.9)) * 0.92));
@@ -7981,15 +7988,33 @@ Error generating stack: `+a.message+`
               "ms ease";
           d.el.style.transform =
             transformFor(d, dir * (d.width + 48));
-          d.el.style.opacity = "0.94";
+          d.el.style.opacity = "0";
           if (d.overlay) {
             d.overlay.style.transition = reduced ? "none"
               : "opacity " + dur + "ms ease";
             d.overlay.style.opacity = "0";
           }
           setTimeout(function () {
+            /* Sheets whose own close path slides them down
+               (notifications, settings) must not reappear from
+               below after the sideways throw — that slide-down
+               used to replay visibly once the throw handed over
+               to it. Hide the surface first: it is already
+               off-screen and faded out, so nothing visibly
+               changes and the close is simply final. */
+            if (d.kind === "sheet") {
+              d.el.style.visibility = "hidden";
+              d.el.classList.remove("rased-swipe-live");
+            }
             closeThroughOwnPath(d);
-            setTimeout(function () { clearInline(d); }, 480);
+            setTimeout(function () {
+              /* The notifications sheet unmounts itself 320ms
+                 after its close starts; clearing its inline
+                 styles before that would resurrect it. */
+              if (d.el.isConnected &&
+                  d.el.classList.contains("closing")) return;
+              clearInline(d);
+            }, 340);
           }, Math.max(0, dur - 30));
         } else {
           var back = reduced ? 0 : Math.round(
@@ -9893,6 +9918,101 @@ Error generating stack: `+a.message+`
         transform:scale(calc(var(--wheel-scale,1)*.985))}
       @media (prefers-reduced-motion:reduce){
         .mf-pick-drop .mf-pick-row{transition:none}}
+    </style>
+    <style>
+      /* Clean window motion, every window, both themes: a window's
+         own surface never goes semi-transparent while it opens or
+         closes, so its text can never be read over the page's text
+         behind it. Motion is transform only — sheets slide, centred
+         dialogs settle from a slight scale — while the backdrop dim
+         (which carries no text) is the only thing that fades. The
+         notifications sheet used to fade in from 40% and out to 55%
+         with its cards staggering up over each other, which is the
+         messy overlap Haitham filmed; its cards now ride the sheet
+         as one piece, present from the first frame. The one fade
+         that remains is the sideways swipe itself, where the window
+         fades gradually under the finger (see the swipe script).
+         Sizes, colours and places are untouched. */
+      .notif-sheet{
+        animation:rased-notif-in .36s cubic-bezier(.32,.72,.24,1)
+          backwards;
+        transition:transform .30s cubic-bezier(.32,.72,.24,1)}
+      @keyframes rased-notif-in{
+        from{transform:translateY(112%)}to{transform:none}}
+      .notif-sheet.closing{opacity:1}
+      .notif-sheet .notif-item,.notif-sheet .notif-empty{
+        animation:none}
+      /* A sheet reopened after a swipe-throw is never left hidden
+         by the throw's hand-over guard. */
+      .notif-sheet.show:not(.closing),
+      .card.set-sheet-open:not(.set-sheet-closing){
+        visibility:visible!important}
+      .notif-sheet.show:not(.closing):not(.rased-swipe-live),
+      .card.set-sheet-open:not(.set-sheet-closing):not(.rased-swipe-live){
+        opacity:1!important}
+      /* The other sheets (container detail, comparison, registry,
+         import, report) used to pop in instantly; they now slide
+         up like the notifications and settings sheets, opaque. */
+      .sheet.show:not(.notif-sheet){
+        animation:rased-sheet-in .32s cubic-bezier(.32,.72,.24,1)
+          backwards}
+      @keyframes rased-sheet-in{
+        from{transform:translateY(105%)}to{transform:none}}
+      /* Centred confirmations settle without fading; their dim
+         fades on its own behind them. */
+      .modal.show{
+        animation:rased-modal-in .30s cubic-bezier(.32,.72,.24,1)}
+      @keyframes rased-modal-in{
+        from{transform:translateY(-47.5%) scale(.965)}
+        to{transform:translateY(-50%) scale(1)}}
+      .bk-overlay{animation:rased-dim-in .25s ease backwards}
+      @keyframes rased-dim-in{from{background-color:transparent}}
+      .bk-modal{
+        animation:rased-dialog-in .30s cubic-bezier(.32,.72,.24,1)
+          backwards}
+      @keyframes rased-dialog-in{
+        from{transform:translateY(8px) scale(.98)}
+        to{transform:none}}
+      /* Manifest picker: the veil's dim fades, the capsules never
+         do — they only settle into place, and on close they sink
+         slightly while the dim clears. */
+      .mf-pick-veil{opacity:1;background-color:transparent;
+        transition:background-color .18s ease}
+      .mf-pick-veil.show{background-color:rgba(2,8,16,.62)}
+      html[data-theme="light"] .mf-pick-veil.show{
+        background-color:rgba(13,47,79,.42)}
+      .mf-pick-veil.mf-pick-drop.show{
+        background-color:rgba(4,20,38,.30)}
+      html[data-theme="light"] .mf-pick-veil.mf-pick-drop.show{
+        background-color:rgba(21,74,117,.18)}
+      .mf-pick-veil:not(.show) .mf-pick{
+        transform:translateY(16px) scale(.97)}
+      /* Update capsule and summary banner slide in opaque. */
+      .upd-banner{
+        animation:rased-upd-in .34s cubic-bezier(.32,.72,.24,1)}
+      @keyframes rased-upd-in{
+        from{transform:translate(-50%,-160%)}
+        to{transform:translate(-50%,0)}}
+      .notify-banner{
+        animation:rased-notify-in .6s cubic-bezier(.22,1,.36,1)}
+      @keyframes rased-notify-in{
+        from{transform:translateY(-14px) scale(.96)}
+        to{transform:none}}
+      /* Toast pill: scale only, shown/hidden by visibility so its
+         text never fades over the page. */
+      .toast{opacity:1;visibility:hidden;
+        transition:transform .22s cubic-bezier(.32,.72,.24,1),
+          visibility .22s}
+      .toast.show{opacity:1;visibility:visible}
+      @media (prefers-reduced-motion:reduce){
+        .notif-sheet,.sheet.show:not(.notif-sheet),.modal.show,
+        .bk-overlay,.bk-modal,.upd-banner,.notify-banner{
+          animation:none}
+        .notif-sheet{transition:none}
+        .mf-pick-veil{transition:none}
+        .toast{transition:visibility .15s}}
+      @media print{
+        .sheet.show,.notif-sheet{animation:none!important}}
     </style>
 </body>
 </html>
