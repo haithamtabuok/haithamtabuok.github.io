@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612230256" />
+    <meta name="rased-build" content="202612231406" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -108,6 +108,23 @@
     <style>
       html,body{background:#071c31;margin:0}
       html[data-theme="light"],html[data-theme="light"] body{background:#eef6fc}
+      /* Sky strip experiment: a REAL fixed element at the very top
+         (not a pseudo-element), full width, topmost layer, so iOS
+         can sample its colour for the status bar. Colour follows
+         the theme through html[data-theme], which the head script
+         sets from the saved rased-theme before first paint (no
+         flash) and __rasedSetTheme flips instantly on switching
+         in الإعدادات (no reload). Dark stays navy #071c31 — never
+         white; light is the sky gradient already used for the
+         light status area, fading into the pale page colour.
+         Height covers the status-bar inset when installed, and
+         is at least 14px everywhere else. */
+      .sky-strip{position:fixed;top:0;left:0;right:0;
+        height:max(14px,var(--sat,0px));z-index:999999;
+        pointer-events:none;background:#071c31}
+      html[data-theme="light"] .sky-strip{
+        background:linear-gradient(180deg,#4a8fc4 0,#7fb3dc 52%,#c3dff2 82%,#eef6fc 100%)}
+      @media print{.sky-strip{display:none}}
       .pre-splash{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;
         align-items:center;justify-content:center;padding:24px 24px 11vh;text-align:center;
         background:linear-gradient(180deg,#071c31 0,#071c31 190px,rgba(7,28,49,.82) 285px,rgba(7,28,49,.45) 375px,rgba(7,28,49,0) 460px),
@@ -328,6 +345,7 @@
     <script>if(window.navigator.standalone)document.documentElement.classList.add("standalone")</script>
   </head>
   <body>
+    <div class="sky-strip" aria-hidden="true"></div>
     <div data-generated-space-root="">
       <div class="pre-splash" aria-hidden="true">
         <div class="pre-radar">
