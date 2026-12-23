@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240304" />
+    <meta name="rased-build" content="202612240311" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -8632,7 +8632,8 @@ Error generating stack: `+a.message+`
     </style>
     <style>
       /* Scroll lock while any window/sheet is open (notifications,
-         container detail, settings sheets, modals, backup dialog):
+         container detail, settings sheets, modals, backup dialog,
+         manifest picker dropdown from any page):
          the page behind must not move at all, and closing must
          land exactly where the user was — no jump. The script
          below pins the body in place at the saved scroll offset
@@ -8653,7 +8654,7 @@ Error generating stack: `+a.message+`
     <script>
       (function () {
         var OPEN = ".sheet.show,.modal.show,.card.set-sheet-open," +
-          ".bk-overlay,.overlay.show,.overlay.fading";
+          ".bk-overlay,.overlay.show,.overlay.fading,.mf-pick-veil";
         var locked = false, savedX = 0, savedY = 0;
         function lock() {
           if (locked || !document.body) return;
@@ -8748,6 +8749,7 @@ Error generating stack: `+a.message+`
          Longer lists scroll inside the same capped height. */
       .mf-pick-veil{position:fixed;inset:0;z-index:200;
         display:flex;align-items:center;justify-content:center;
+        overflow:hidden;overscroll-behavior:contain;touch-action:none;
         padding:24px 38px;background:rgba(4,20,38,.46);
         -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
         opacity:0;transition:opacity .18s ease}
@@ -8762,6 +8764,7 @@ Error generating stack: `+a.message+`
         text-shadow:0 2px 14px rgba(2,16,32,.55)}
       .mf-pick-list{display:flex;flex-direction:column;gap:6px;
         overflow-y:auto;-webkit-overflow-scrolling:touch;
+        overscroll-behavior:contain;touch-action:pan-y;
         padding:3px 3px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
       .mf-pick-row{display:flex;align-items:center;gap:6px;width:100%;
         direction:ltr;
@@ -8810,13 +8813,14 @@ Error generating stack: `+a.message+`
        same event the native menu would have produced. */
     (function () {
       var IDS = { manifestSelect: 1, compareA: 1, compareB: 1, reportManifest: 1 };
-      var veil = null, suppressClickUntil = 0;
+      var veil = null, suppressClickUntil = 0, settleTimer = null;
 
       function targetOf(e) {
         var el = e.target;
         return el && el.tagName === "SELECT" && IDS[el.id] ? el : null;
       }
       function close() {
+        if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
         if (!veil) return;
         var v = veil; veil = null;
         v.classList.remove("show");
@@ -8852,8 +8856,18 @@ Error generating stack: `+a.message+`
         }
         var list = document.createElement("div");
         list.className = "mf-pick-list";
-        var currentRow = null;
-        Array.prototype.forEach.call(sel.options, function (opt) {
+        var currentRow = null, currentIndex = 0, rows = [], spacers = [];
+        if (drop) {
+          /* Wheel spacers: two capsule pitches of empty room at
+             each end so the first and last manifest can also sit
+             in the centre of the five-capsule window. */
+          var spacerTop = document.createElement("div");
+          spacerTop.className = "mf-wheel-spacer";
+          spacerTop.setAttribute("aria-hidden", "true");
+          spacers.push(spacerTop);
+          list.appendChild(spacerTop);
+        }
+        Array.prototype.forEach.call(sel.options, function (opt, idx) {
           var label = (opt.textContent || "").trim();
           var cut = label.lastIndexOf(" · ");
           var name = cut > 0 ? label.slice(0, cut) : label;
@@ -8861,7 +8875,11 @@ Error generating stack: `+a.message+`
           var row = document.createElement("button");
           row.type = "button";
           row.className = "mf-pick-row" + (opt.value === sel.value ? " current" : "");
-          if (opt.value === sel.value) currentRow = row;
+          row.dataset.value = opt.value;
+          if (opt.value === sel.value) {
+            currentRow = row; currentIndex = idx;
+          }
+          rows.push(row);
           /* Long names shrink a step before they ever ellipsise;
              the voyage keeps its size and its line. */
           row.style.fontSize = label.length > 30 ? "12px"
@@ -8887,6 +8905,13 @@ Error generating stack: `+a.message+`
           row.addEventListener("click", function () { pick(sel, opt.value); });
           list.appendChild(row);
         });
+        if (drop) {
+          var spacerBottom = document.createElement("div");
+          spacerBottom.className = "mf-wheel-spacer";
+          spacerBottom.setAttribute("aria-hidden", "true");
+          spacers.push(spacerBottom);
+          list.appendChild(spacerBottom);
+        }
         card.appendChild(list);
         veil.appendChild(card);
         /* No close button: tapping anywhere outside a capsule
@@ -8910,10 +8935,136 @@ Error generating stack: `+a.message+`
           card.style.top = top + "px";
           card.style.maxHeight = Math.min(440,
             Math.max(160, window.innerHeight - top - 24)) + "px";
+          /* The wheel window: exactly five capsules tall (5×44 +
+             4×6 gap = 244) unless the screen is too short, with
+             the spacers sized so the centred capsule sits in the
+             middle of whatever height remains. */
+          var wheelH = Math.min(244,
+            Math.max(140, window.innerHeight - top - 24));
+          list.style.height = wheelH + "px";
+          spacers.forEach(function (sp) {
+            sp.style.height =
+              Math.max(0, (wheelH - 44) / 2 - 6) + "px";
+          });
+        }
+        if (drop) {
+          /* Smooth wheel: five capsules in view, the one in the
+             centre is the chosen one — larger, filled blue with
+             its ✓ — and the ones toward the edges shrink and fade
+             by distance, under a fade at the top and bottom of
+             the window. Tapping any capsule picks it at once;
+             scrolling and stopping on a capsule in the centre
+             fixes it as the choice. */
+          var myVeil = veil, interacted = false, finalizing = false,
+            wheelRaf = 0;
+          var updateWheel = function () {
+            var pos = list.scrollTop / 50;
+            var nearest = Math.max(0,
+              Math.min(rows.length - 1, Math.round(pos)));
+            rows.forEach(function (row, i) {
+              var d = Math.min(Math.abs(i - pos), 3), scale, opacity;
+              if (d <= 1) {
+                scale = 1.05 - 0.08 * d; opacity = 1 - 0.28 * d;
+              } else if (d <= 2) {
+                scale = 0.97 - 0.07 * (d - 1);
+                opacity = 0.72 - 0.30 * (d - 1);
+              } else {
+                scale = 0.90 - 0.04 * (d - 2);
+                opacity = 0.42 - 0.24 * (d - 2);
+              }
+              row.style.setProperty("--wheel-scale", scale.toFixed(3));
+              row.style.opacity = opacity.toFixed(3);
+              row.classList.toggle("current", i === nearest);
+            });
+          };
+          var settleWheel = function () {
+            settleTimer = null;
+            if (veil !== myVeil || !rows.length) return;
+            var idx = Math.max(0, Math.min(rows.length - 1,
+              Math.round(list.scrollTop / 50)));
+            if (Math.abs(list.scrollTop - idx * 50) > 1) {
+              /* Snap the last few pixels onto the centre capsule,
+                 then fix it as the choice. */
+              finalizing = true;
+              var reduced = window.matchMedia &&
+                window.matchMedia("(prefers-reduced-motion: reduce)")
+                  .matches;
+              list.scrollTo({ top: idx * 50,
+                behavior: reduced ? "auto" : "smooth" });
+              settleTimer = setTimeout(function () {
+                settleTimer = null;
+                if (veil === myVeil) pick(sel, rows[idx].dataset.value);
+              }, reduced ? 30 : 280);
+              return;
+            }
+            pick(sel, rows[idx].dataset.value);
+          };
+          var armSettle = function () {
+            if (!interacted || finalizing) return;
+            if (settleTimer) clearTimeout(settleTimer);
+            settleTimer = setTimeout(settleWheel, 240);
+          };
+          list.addEventListener("scroll", function () {
+            if (!wheelRaf) {
+              wheelRaf = requestAnimationFrame(function () {
+                wheelRaf = 0; updateWheel();
+              });
+            }
+            armSettle();
+          }, { passive: true });
+          ["pointerdown", "touchstart", "wheel"].forEach(
+            function (type) {
+              list.addEventListener(type, function () {
+                interacted = true;
+              }, { passive: true });
+            });
+          list.addEventListener("keydown", function (e) {
+            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+            e.preventDefault();
+            interacted = true;
+            list.scrollBy({ top: e.key === "ArrowDown" ? 50 : -50,
+              behavior: "smooth" });
+          });
+          /* Open with the current manifest already in the centre;
+             no interaction yet, so nothing auto-picks. */
+          list.scrollTop = currentIndex * 50;
+          updateWheel();
+        } else {
+          /* If the capsules overflow the capped height by no more
+             than one capsule, grow the card by just that much (when
+             the screen has room) so every capsule fits whole — no
+             scroll offset nudging the first one half out of view. */
+          var overflow = list.scrollHeight - list.clientHeight;
+          if (overflow > 0 && overflow <= 50) {
+            var roomBelow = window.innerHeight - 24 -
+              card.getBoundingClientRect().bottom;
+            if (overflow <= roomBelow * 2) {
+              card.style.maxHeight =
+                (card.offsetHeight + overflow) + "px";
+            }
+          }
         }
         requestAnimationFrame(function () {
           veil.classList.add("show");
-          if (currentRow) currentRow.scrollIntoView({ block: "center" });
+          if (drop || !currentRow) return;
+          /* Centre the current capsule by scrolling the list
+             itself (scrollIntoView also moved the page behind).
+             The offset snaps to a whole capsule pitch (44 + 6 gap)
+             and a nudge smaller than one pitch stays at the very
+             beginning, so the topmost capsule always opens whole,
+             never clipped. */
+          var maxScroll = list.scrollHeight - list.clientHeight;
+          if (maxScroll <= 0) { list.scrollTop = 0; return; }
+          var rowTop = currentRow.getBoundingClientRect().top -
+            list.getBoundingClientRect().top + list.scrollTop;
+          /* Already fully in view from the beginning: stay there. */
+          if (rowTop >= 0 && rowTop + currentRow.offsetHeight <=
+              list.clientHeight) { list.scrollTop = 0; return; }
+          var target = rowTop -
+            (list.clientHeight - currentRow.offsetHeight) / 2;
+          target = Math.round(target / 50) * 50;
+          if (target < 50) target = 0;
+          list.scrollTop = Math.max(0, Math.min(maxScroll, target));
         });
       }
 
@@ -9396,7 +9547,30 @@ Error generating stack: `+a.message+`
         transform:translateY(-8px) scale(.985);
         transform-origin:50% 0}
       .mf-pick-veil.mf-pick-drop.show .mf-pick{transform:none}
-      .mf-pick-drop .mf-pick-list{min-height:0;padding-bottom:3px}
+      /* The dropdown is a smooth wheel: a fixed five-capsule
+         window (height set in JS) with scroll snapping onto the
+         centre capsule, a fade at the top and bottom edges, and
+         each capsule scaled/faded by its distance from the centre
+         (--wheel-scale and opacity set in JS as it moves). The
+         centre capsule keeps the filled-blue current look with
+         its ✓ in both styles; side padding leaves room for its
+         larger scale and shadow. */
+      .mf-pick-drop .mf-pick-list{flex:none;min-height:0;height:244px;
+        padding:0 10px;scroll-snap-type:y mandatory;
+        scrollbar-width:none;
+        -webkit-mask-image:linear-gradient(to bottom,transparent 0,
+          #000 10%,#000 90%,transparent 100%);
+        mask-image:linear-gradient(to bottom,transparent 0,
+          #000 10%,#000 90%,transparent 100%)}
+      .mf-pick-drop .mf-pick-list::-webkit-scrollbar{display:none}
+      .mf-wheel-spacer{flex:none;height:94px}
+      .mf-pick-drop .mf-pick-row{scroll-snap-align:center;
+        transform:scale(var(--wheel-scale,1));
+        transition:background .15s ease,color .15s ease}
+      .mf-pick-drop .mf-pick-row:active{
+        transform:scale(calc(var(--wheel-scale,1)*.985))}
+      @media (prefers-reduced-motion:reduce){
+        .mf-pick-drop .mf-pick-row{transition:none}}
     </style>
 </body>
 </html>
