@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240206" />
+    <meta name="rased-build" content="202612240211" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -2952,7 +2952,7 @@ Error generating stack: `+a.message+`
         if (!anchored) { toastEl.style.top = ""; toastEl.style.left = ""; }
         var lines = String(msg).split("\n");
         var wasShown = toastEl.classList.contains("show");
-        toastEl.className = "toast bk-toast" + (kind ? " " + kind : "") + (prep ? " prep" : "") + (anchored ? " above-target" : "") + (wasShown ? " show" : "");
+        toastEl.className = "toast bk-toast" + (kind ? " " + kind : "") + (prep ? " prep" : "") + (anchored ? " above-target" : "") + (lines[0] === "لم يُستورد الملف" ? " dup-cancel" : "") + (wasShown ? " show" : "");
         toastEl.textContent = "";
         var ico = document.createElement("span");
         ico.className = "toast-ico";
@@ -3043,6 +3043,9 @@ Error generating stack: `+a.message+`
         if (!el) { appToastAnchored = false; return; }
         var title = el.querySelector(".toast-title");
         var msg = title ? title.textContent : "";
+        /* The duplicate-manifest cancel notice sits in the middle
+           of the screen, not in the bottom pill. */
+        el.classList.toggle("dup-cancel", msg === "لم يُستورد الملف");
         var targetMsg = /^تم استهداف الحاوية /.test(msg) ||
           msg === "تم إلغاء الاستهداف";
         var card = targetMsg ? targetCard() : null;
@@ -3436,7 +3439,7 @@ Error generating stack: `+a.message+`
           var overlay = document.createElement("div");
           overlay.className = "bk-overlay";
           overlay.innerHTML =
-            '<div class="bk-modal" role="dialog" aria-modal="true" aria-label="المانيفست موجود">' +
+            '<div class="bk-modal dup-modal" role="dialog" aria-modal="true" aria-label="المانيفست موجود">' +
               "<h3>المانيفست موجود</h3>" +
               '<p><span dir="auto">' + esc(info.label) +
                 "</span> موجود في الراصد من قبل.</p>" +
@@ -8969,6 +8972,29 @@ Error generating stack: `+a.message+`
       /* Small confirmations: exactly centred, both axes. */
       .modal.show{top:50%;transform:translateY(-50%)}
       .bk-overlay{display:grid;place-items:center}
+      /* Duplicate-manifest dialog: three choices in one row at the
+         same slim height as the other confirmations (46px), each
+         label on a single line — the wide side padding of the
+         shared .btn wrapped «فتح الموجود» onto two lines and
+         stretched all three buttons tall. The primary takes a
+         little extra width; colours follow the shared rules in
+         both styles. */
+      .dup-modal .btn-row{gap:8px}
+      .dup-modal .btn-row .btn{flex:1 1 0;min-width:0;min-height:46px;
+        padding:6px 6px;font-size:13.5px;line-height:1.4;
+        white-space:nowrap;overflow-wrap:normal}
+      .dup-modal .btn-row .btn.primary{flex:1.35 1 0}
+      /* Cancelling the duplicate import: the «لم يُستورد الملف»
+         notice sits in the middle of the screen instead of the
+         bottom pill; every other toast keeps its place. */
+      .toast:not(.prep).dup-cancel{top:50%;bottom:auto;left:50%;
+        transform:translate(-50%,-50%) scale(.97)}
+      .toast:not(.prep).dup-cancel.show{
+        transform:translate(-50%,-50%) scale(1)}
+      @media (prefers-reduced-motion:reduce){
+        .toast:not(.prep).dup-cancel,
+        .toast:not(.prep).dup-cancel.show{
+          transform:translate(-50%,-50%)}}
     </style>
 </body>
 </html>
