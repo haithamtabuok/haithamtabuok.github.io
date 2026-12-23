@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232124" />
+    <meta name="rased-build" content="202612232130" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -6851,5 +6851,75 @@ Error generating stack: `+a.message+`
       html[data-theme="light"] .sheet[aria-label="تفاصيل الحاوية"] .sheet-head>div:last-child:not(.sheet-title)::before{
         background:#1f9bd8}
     </style>
+    <style>
+      /* Scroll lock while any window/sheet is open (notifications,
+         container detail, settings sheets, modals, backup dialog):
+         the page behind must not move at all, and closing must
+         land exactly where the user was — no jump. The script
+         below pins the body in place at the saved scroll offset
+         for as long as a window is open (including its closing
+         fade) and restores that offset on close. Scrolling
+         inside the window itself stays native; overscroll is
+         contained so it never chains to the page behind. */
+      html.rased-scroll-locked,
+      html.rased-scroll-locked body{overscroll-behavior:none}
+      .overlay,.bk-overlay{overscroll-behavior:contain}
+      .sheet.show,.sheet.show .sheet-body,
+      .card.set-sheet-open,.modal.show,.bk-modal{
+        overscroll-behavior:contain}
+      @media print{
+        html.rased-scroll-locked body{position:static!important;
+          top:auto!important;overflow:visible!important}}
+    </style>
+    <script>
+      (function () {
+        var OPEN = ".sheet.show,.modal.show,.card.set-sheet-open," +
+          ".bk-overlay,.overlay.show,.overlay.fading";
+        var locked = false, savedX = 0, savedY = 0;
+        function lock() {
+          if (locked || !document.body) return;
+          locked = true;
+          savedX = window.scrollX || window.pageXOffset || 0;
+          savedY = window.scrollY || window.pageYOffset || 0;
+          var b = document.body;
+          b.style.position = "fixed";
+          b.style.top = (-savedY) + "px";
+          b.style.left = "0";
+          b.style.right = "0";
+          b.style.width = "100%";
+          b.style.overflow = "hidden";
+          document.documentElement.classList
+            .add("rased-scroll-locked");
+        }
+        function unlock() {
+          if (!locked) return;
+          locked = false;
+          var b = document.body;
+          b.style.position = "";
+          b.style.top = "";
+          b.style.left = "";
+          b.style.right = "";
+          b.style.width = "";
+          b.style.overflow = "";
+          document.documentElement.classList
+            .remove("rased-scroll-locked");
+          try {
+            window.scrollTo({ top: savedY, left: savedX,
+              behavior: "instant" });
+          } catch (e) { window.scrollTo(savedX, savedY); }
+        }
+        function sync() {
+          if (document.querySelector(OPEN)) lock();
+          else unlock();
+        }
+        var mo = new MutationObserver(sync);
+        if (document.body) {
+          mo.observe(document.body, { subtree: true,
+            childList: true, attributes: true,
+            attributeFilter: ["class"] });
+        }
+        sync();
+      })();
+    </script>
 </body>
 </html>
