@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232318" />
+    <meta name="rased-build" content="202612232323" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -7576,52 +7576,52 @@ Error generating stack: `+a.message+`
     <style>
       /* Custom manifest picker: replaces the grey native iOS select
          menu (which wrapped vessel name and voyage onto two lines)
-         with a RASED glass card. Every manifest is exactly one
-         line — vessel name (ellipsised if long) + voyage number,
-         which never wraps. Colours come from the theme variables,
-         so light (white glass) and dark (navy glass) both hold. */
+         with separate floating capsules — one glass capsule per
+         manifest (white in light, navy in dark), each with its own
+         soft shadow. The current manifest's capsule is filled with
+         the blue gradient, white text and a plain ✓; no empty
+         circles, no close button — tapping outside the capsules or
+         picking one closes it. Every manifest is exactly one line:
+         vessel name (ellipsised if long) + voyage, which never wraps. */
       .mf-pick-veil{position:fixed;inset:0;z-index:200;
         display:flex;align-items:center;justify-content:center;
-        padding:18px;background:rgba(4,20,38,.42);
-        -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+        padding:18px;background:rgba(4,20,38,.46);
+        -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
         opacity:0;transition:opacity .18s ease}
       .mf-pick-veil.show{opacity:1}
-      .mf-pick{width:min(400px,100%);max-height:min(72dvh,560px);
-        display:flex;flex-direction:column;overflow:hidden;
-        border-radius:24px;border:1px solid var(--line2);
-        background:linear-gradient(160deg,rgba(16,52,86,.96),rgba(8,32,56,.96));
-        box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);
+      .mf-pick{width:min(400px,100%);max-height:min(78dvh,600px);
+        display:flex;flex-direction:column;
         transform:translateY(10px) scale(.98);
         transition:transform .2s cubic-bezier(.2,.9,.3,1.15)}
-      html[data-theme="light"] .mf-pick{
-        background:linear-gradient(160deg,rgba(255,255,255,.97),rgba(240,248,253,.97));
-        box-shadow:0 24px 60px rgba(21,74,117,.28),inset 0 1px 0 #fff}
       .mf-pick-veil.show .mf-pick{transform:none}
-      .mf-pick-head{display:flex;align-items:center;gap:10px;
-        padding:16px 18px 12px}
-      .mf-pick-title{flex:1;font-size:17px;font-weight:800;color:var(--ink)}
-      .mf-pick-x{flex:none;width:32px;height:32px;border-radius:50%;
-        border:1px solid var(--line);background:var(--blue-soft);
-        color:var(--ink2);font-size:14px;line-height:1;cursor:pointer;
-        display:flex;align-items:center;justify-content:center}
-      .mf-pick-list{overflow-y:auto;-webkit-overflow-scrolling:touch;
-        padding:2px 10px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+      .mf-pick-head{padding:0 12px 14px}
+      .mf-pick-title{font-size:18px;font-weight:800;color:#fff;
+        text-shadow:0 2px 14px rgba(2,16,32,.55)}
+      .mf-pick-list{display:flex;flex-direction:column;gap:10px;
+        overflow-y:auto;-webkit-overflow-scrolling:touch;
+        padding:4px 6px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
       .mf-pick-row{display:flex;align-items:center;gap:10px;width:100%;
-        padding:13px 12px;border:0;border-radius:14px;background:none;
+        flex:none;padding:15px 20px;border-radius:999px;
+        border:1px solid rgba(255,255,255,.16);
+        background:linear-gradient(160deg,rgba(22,60,96,.93),rgba(10,36,62,.93));
+        box-shadow:0 10px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.15);
+        -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
         cursor:pointer;text-align:start;font:inherit;color:var(--ink);
-        white-space:nowrap}
-      .mf-pick-row+.mf-pick-row{border-top:1px solid var(--line)}
-      .mf-pick-row:active{background:var(--blue-soft)}
-      .mf-pick-row.current{background:var(--blue-soft);
-        box-shadow:inset 0 0 0 1px var(--line2)}
-      .mf-pick-row.current+.mf-pick-row{border-top-color:transparent}
-      .mf-pick-check{flex:none;width:24px;height:24px;border-radius:50%;
-        border:1.5px solid var(--line2);color:transparent;
+        white-space:nowrap;transition:transform .12s ease}
+      html[data-theme="light"] .mf-pick-row{
+        border-color:rgba(255,255,255,.85);
+        background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(240,248,253,.94));
+        box-shadow:0 10px 26px rgba(21,74,117,.22),inset 0 1px 0 #fff}
+      .mf-pick-row:active{transform:scale(.985)}
+      .mf-pick-row.current{color:#fff;border-color:rgba(255,255,255,.38);
+        background:linear-gradient(135deg,#2198d8 0%,#1779b8 48%,#0f6cab 100%);
+        box-shadow:0 12px 30px rgba(15,108,171,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+      .mf-pick-check{flex:none;width:20px;visibility:hidden;
         display:flex;align-items:center;justify-content:center;
-        font-size:13px;font-weight:800}
-      .mf-pick-row.current .mf-pick-check{background:var(--blue);
-        border-color:var(--blue);color:#fff}
-      html[data-theme="light"] .mf-pick-row.current .mf-pick-check{color:#fff}
+        font-size:15px;font-weight:800;color:#fff}
+      .mf-pick-row.current .mf-pick-check{visibility:visible}
+      .mf-pick-row.current .mf-pick-dot{color:rgba(255,255,255,.65)}
+      .mf-pick-row.current .mf-pick-voyage{color:#fff}
       .mf-pick-label{flex:1;min-width:0;display:flex;align-items:baseline;
         gap:6px;white-space:nowrap;overflow:hidden}
       .mf-pick-name{min-width:0;overflow:hidden;text-overflow:ellipsis;
@@ -7630,12 +7630,12 @@ Error generating stack: `+a.message+`
       .mf-pick-voyage{flex:none;white-space:nowrap;font-weight:800;
         color:var(--blue-d)}
       @media (prefers-reduced-motion:reduce){
-        .mf-pick-veil,.mf-pick{transition:none}}
+        .mf-pick-veil,.mf-pick,.mf-pick-row{transition:none}}
     </style>
     <script>
     /* Custom manifest picker for every manifest <select> in the app
        (main switcher, comparison A/B, report): tapping one opens
-       the RASED glass card above instead of the native grey menu,
+       the RASED capsules above instead of the native grey menu,
        so vessel name and voyage always stay on one tidy line.
        Picking a row writes the value back through the native
        setter and fires input/change, so React sees exactly the
@@ -7677,12 +7677,7 @@ Error generating stack: `+a.message+`
         var title = document.createElement("div");
         title.className = "mf-pick-title";
         title.textContent = "اختيار المانيفست";
-        var x = document.createElement("button");
-        x.type = "button"; x.className = "mf-pick-x";
-        x.setAttribute("aria-label", "إغلاق");
-        x.textContent = "✕";
-        x.addEventListener("click", close);
-        head.appendChild(title); head.appendChild(x);
+        head.appendChild(title);
         card.appendChild(head);
         var list = document.createElement("div");
         list.className = "mf-pick-list";
@@ -7723,8 +7718,10 @@ Error generating stack: `+a.message+`
         });
         card.appendChild(list);
         veil.appendChild(card);
+        /* No close button: tapping anywhere outside a capsule
+           (backdrop, title, gaps) dismisses the picker. */
         veil.addEventListener("click", function (e) {
-          if (e.target === veil) close();
+          if (!e.target.closest(".mf-pick-row")) close();
         });
         document.body.appendChild(veil);
         requestAnimationFrame(function () {
