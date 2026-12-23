@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232257" />
+    <meta name="rased-build" content="202612232301" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -286,16 +286,19 @@
         --sab:var(--bottom-padding,0px);
         --sal:0px;--sar:0px;
         /* Bottom bar's distance above the layout viewport's bottom
-           edge: 16px, the lowest it can sit — its bottom edge
-           rests 3px above the home indicator (which occupies the
-           bottom 13px), clear of the home gesture and never
-           clipped. In the installed app the head geometry script
-           rewrites this inline only if iOS has shrunk the
-           viewport (see that script); updates no longer reload,
-           so the viewport stays full-height and the bar stays
-           down. --bottom-padding keeps it clear of a host shell's
-           own bottom bar where one exists. */
-        --bar-offset:calc(16px + var(--bottom-padding,0px));
+           edge: 30px. Haitham approved shape 1 (the slim capsule,
+           size unchanged) and asked for it raised until it starts
+           at the sky backdrop's colour line: the capsule is 56px
+           tall, so at 30px its top edge (86px up) sits exactly
+           where the body::after sky strip turns solid. Still
+           clear of the home indicator and never clipped. In the
+           installed app the head geometry script rewrites this
+           inline only if iOS has shrunk the viewport (see that
+           script); updates no longer reload, so the viewport
+           stays full-height and the bar never moves after an
+           update. --bottom-padding keeps it clear of a host
+           shell's own bottom bar where one exists. */
+        --bar-offset:calc(30px + var(--bottom-padding,0px));
         /* Colour behind the transparent status bar: navy in dark,
            pale in light (overridden in the light palette below).
            Every top layer paints this, so the strip under the
@@ -313,11 +316,11 @@
           --sat:env(safe-area-inset-top,0px);
           --sab:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
           --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
-          /* Installed: no host shell below, so the bar's 16px is
+          /* Installed: no host shell below, so the bar's 30px is
              measured from the screen's own bottom edge. The head
              geometry script overrides inline if the viewport has
              shrunk, so the bar is never clipped. */
-          --bar-offset:16px;
+          --bar-offset:30px;
         }
       }
       html.standalone{
@@ -441,10 +444,12 @@
          tab holds its icon beside its word; the active tab is
          a sky capsule inside the bar. Colours unchanged:
          translucent navy glass here, white glass in light, sky
-         active capsule. Place unchanged: the capsule's bottom
-         edge sits at var(--bar-offset) — the lowest fixed spot,
-         16px above the screen's bottom edge in the installed
-         app, clear of the home indicator, and it never rises. */
+         active capsule. Size unchanged; only its place rose at
+         Haitham's request: the capsule's bottom edge sits at
+         var(--bar-offset) — 30px above the screen's bottom edge
+         in the installed app — so its top edge starts exactly
+         at the sky backdrop's colour line below, and it never
+         moves after an update. */
       nav.bottom{
         left:0;
         right:0;
@@ -498,7 +503,7 @@
         nav.bottom .nav-btn{transition:none}}
       body::after{
         content:"";position:fixed;left:0;right:0;bottom:0;z-index:38;
-        height:calc(var(--bar-offset) + 86px);pointer-events:none;
+        height:calc(var(--bar-offset) + 72px);pointer-events:none;
         background:linear-gradient(180deg,rgba(14,47,77,0) 0,#0e2f4d 16px,#081e33 100%);
       }
       .to-top{bottom:calc(var(--bar-offset) + 90px)}
@@ -514,15 +519,15 @@
          raised. The real fix removes the shrink: updates (and
          the restore/import reopens) now swap the fresh copy in
          place instead of reloading, so the viewport stays
-         full-height and the bar can sit at its lowest possible
-         place, 16px above the screen's bottom edge — 3px clear
-         of the home indicator, out of the home gesture's way,
-         fully painted. The head geometry script only guards the
-         rare already-shrunk session (e.g. the one reload that
-         installs this build): there the offset clamps to 2px so
-         the bar is never clipped, and it drops to 16px on the
-         next fresh launch and stays there through every
-         in-place update after that. */
+         full-height and the bar sits at its chosen place, 30px
+         above the screen's bottom edge, its top edge starting
+         at the sky backdrop's colour line, out of the home
+         gesture's way, fully painted. The head geometry script
+         only guards the rare already-shrunk session (e.g. the
+         one reload that installs this build): there the offset
+         clamps to 2px so the bar is never clipped, and it
+         settles to 30px on the next fresh launch and stays
+         there through every in-place update after that. */
       .smart-card{scroll-margin-bottom:calc(var(--bar-offset) + 88px)}
       .sheet-body{padding-bottom:calc(16px + var(--sab))}
       .notif-body{padding-bottom:calc(13px + var(--sab))}
@@ -737,9 +742,10 @@
       /* Standalone flag before first paint, so the safe-area
          insets (--sat/--sab) apply from the very first frame in
          the installed app.
-         Bar geometry: the bar sits at the lowest place it can —
-         16px above the screen's bottom edge, 3px clear of the
-         home indicator, out of the home gesture's way. That is
+         Bar geometry: the bar sits 30px above the screen's
+         bottom edge, its top edge starting at the sky
+         backdrop's colour line, out of the home gesture's way.
+         That is
          only possible while the layout viewport is full-height:
          after a reload iOS shrinks the standalone viewport by
          the status-bar inset (measured on Haitham's iPhone:
@@ -748,17 +754,17 @@
          shrink used to pin the bar 64px up. Updates therefore
          swap the fresh copy in place without reloading (see the
          updater), the viewport never shrinks, and the bar stays
-         at 16px through every update. This script is only the
+         at 30px through every update. This script is only the
          guard for a session that is already shrunk (the single
          reload that installs this build, or any other reload):
          it measures the shrink (screen height - innerHeight)
          and clamps the offset so the bar is never clipped —
-         offset = max(2, 16 - shrink). Fully shrunk that is the
+         offset = max(2, 30 - shrink). Fully shrunk that is the
          same 2px layout offset as before (64px physical, no
          rise, no clip); on the next fresh launch shrink is 0
-         and the bar drops to 16px for good. It re-runs on
+         and the bar settles at 30px for good. It re-runs on
          resize, so if iOS recovers the full height mid-session
-         the bar settles back down to 16px by itself.
+         the bar settles back to 30px by itself.
          The generation token keeps a previous in-place copy's
          resize listeners (window listeners survive the swap)
          from fighting this copy's geometry. */
@@ -771,7 +777,7 @@
         root.classList.add("standalone");
         var gen = (window.__rasedBarGen =
           (window.__rasedBarGen || 0) + 1);
-        var GAP = 16;
+        var GAP = 30;
         function update() {
           if (gen !== window.__rasedBarGen) return;
           var portrait = window.innerHeight >= window.innerWidth;
