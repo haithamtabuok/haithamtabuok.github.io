@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232019" />
+    <meta name="rased-build" content="202612232026" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -6552,5 +6552,81 @@ Error generating stack: `+a.message+`
       .sheet-title .score-ring.green{color:var(--green);
         border-color:var(--green);background:var(--green-soft)}
     </style>
+    <style>
+      /* One top surface while any sheet/window is open. The sky
+         strip sits ABOVE the overlay, so an open sheet used to
+         show three stacked bands: the blue status strip, the
+         dark dimmed header under it (plus the sheet's upward
+         shadow), then the sheet itself. Now, whenever a sheet,
+         modal, settings sheet or backup dialog is open — and
+         while it fades out — the status strip, the area above
+         the sheet and the sheet's own top edge are the SAME
+         surface colour in each style: white in light, the
+         sheet's navy in dark (never white). The upward shadow
+         and top border that drew the dark separator line are
+         gone while open; the grabber and content are unchanged,
+         and normal pages keep the wave/glass header exactly as
+         before because every rule is scoped to the open state. */
+      html[data-theme]{--sheet-top:#183652;--sheet-bottom:#061322;
+        --sheet-under:#0a2038}
+      html[data-theme="light"]{--sheet-top:#ffffff;
+        --sheet-bottom:#f2f8fc;--sheet-under:#f2f8fc}
+      .sky-strip{transition:background-image .3s ease}
+      html:has(.sheet.show,.modal.show,.card.set-sheet-open,
+          .bk-overlay,.overlay.fading) .sky-strip{
+        width:100%;left:0;right:0;transform:none;
+        background-image:linear-gradient(180deg,
+          var(--sheet-top),var(--sheet-top))}
+      html:has(.sheet.show,.modal.show,.card.set-sheet-open,
+          .bk-overlay,.overlay.fading) .overlay,
+      html:has(.bk-overlay) .bk-overlay{
+        background:linear-gradient(180deg,var(--sheet-top) 0,
+          var(--sheet-top) 46%,var(--sheet-under) 100%);
+        backdrop-filter:none;-webkit-backdrop-filter:none}
+      html[data-theme] .sheet.show:not(.notif-sheet),
+      html[data-theme] section[aria-label="الإعدادات"]
+        .card.set-sheet-open{
+        background:linear-gradient(180deg,var(--sheet-top) 0,
+          var(--sheet-top) 140px,var(--sheet-bottom) 100%);
+        border-top-color:transparent;box-shadow:none}
+      .sheet[aria-label="تفاصيل الحاوية"] .sheet-head{
+        background:linear-gradient(180deg,
+          var(--sheet-top),var(--sheet-top))}
+      html[data-theme] .modal.show,html[data-theme] .bk-modal{
+        background:linear-gradient(180deg,var(--sheet-top) 0,
+          var(--sheet-bottom) 100%)}
+      @media (prefers-reduced-motion:reduce){
+        .sky-strip{transition:none}}
+    </style>
+    <script>
+      /* Keep Safari's toolbar tint on the same surface: while a
+         sheet/window is open the theme-color matches the sheet
+         top (white in light, sheet navy in dark); closed, it
+         returns to the header colour each style already used. */
+      (function () {
+        var OPEN = ".sheet.show,.modal.show,.card.set-sheet-open," +
+          ".bk-overlay,.overlay.fading";
+        function sync() {
+          var tc = document.querySelector('meta[name="theme-color"]');
+          if (!tc) return;
+          var light = document.documentElement
+            .getAttribute("data-theme") === "light";
+          var open = !!document.querySelector(OPEN);
+          var want = open ? (light ? "#ffffff" : "#183652")
+            : (light ? "#4a8fc4" : "#071c31");
+          if (tc.getAttribute("content") !== want)
+            tc.setAttribute("content", want);
+        }
+        var mo = new MutationObserver(sync);
+        mo.observe(document.documentElement,
+          { attributes: true, attributeFilter: ["data-theme"] });
+        if (document.body) {
+          mo.observe(document.body, { subtree: true,
+            childList: true, attributes: true,
+            attributeFilter: ["class"] });
+        }
+        sync();
+      })();
+    </script>
 </body>
 </html>
