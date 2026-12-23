@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240211" />
+    <meta name="rased-build" content="202612240219" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -4406,17 +4406,77 @@ Error generating stack: `+a.message+`
         var overlay = document.createElement("div");
         overlay.className = "bk-overlay";
         var title = mode === "empty" ? "وجدنا نسختك السحابية"
-          : mode === "conflict" ? "نسختان مختلفتان — أيّهما تعتمد؟"
+          : mode === "conflict" ? "نسختان مختلفتان"
           : "في السحابة نسخة أحدث";
         var body = mode === "empty"
           ? "هذا الجهاز فارغ، وفي مستودعك الخاص على GitHub نسخة محفوظة من بياناتك. استرجعها وترجع كل بياناتك كما كانت."
           : mode === "conflict"
-          ? "تغيّرت البيانات على هذا الجهاز، وفي السحابة نسخة مختلفة أيضًا. اختر أيّهما تبقى — الأخرى ستُستبدل."
+          ? "اختر النسخة التي تبقى، والأخرى تُستبدل."
           : "النسخة المحفوظة في مستودعك الخاص أحدث من بيانات هذا الجهاز. استرجعها لتصل لآخر حالة.";
+        /* Conflict: two side-by-side cards for a direct comparison —
+           this device (right, first in RTL) against the cloud, each
+           with its manifest count large, the rest of its counts and
+           date beneath, and its own blue action inside the card.
+           The newer copy takes the blue frame; with no usable dates
+           (or equal ones) the larger copy does. */
+        var conflictHtml = "";
+        if (mode === "conflict") {
+          var cc = meta.counts || {};
+          var localAt = (cloudMeta && cloudMeta.localUpdatedAt) || "";
+          var localTime = Date.parse(localAt), cloudTime = Date.parse(meta.exportedAt || "");
+          var localTotal = (local.manifests || 0) + (local.bulkManifests || 0) +
+            (local.containerNotes || 0) + (local.watchlist || 0);
+          var cloudTotal = (cc.manifests || 0) + (cc.bulkManifests || 0) +
+            (cc.containerNotes || 0) + (cc.watchlist || 0);
+          var highlight = "";
+          if (isFinite(localTime) && isFinite(cloudTime) && localTime !== cloudTime) {
+            highlight = localTime > cloudTime ? "local" : "cloud";
+          } else if (localTotal !== cloudTotal) {
+            highlight = localTotal > cloudTotal ? "local" : "cloud";
+          }
+          var detailLines = function (notes, bulk, bulkPending) {
+            var lines = "<span>" + notesWord(notes || 0) + "</span>";
+            if (bulk) {
+              lines += "<span>" + (bulk > 2 ? num(bulk) + " بالتاريخ الجماعي"
+                : bulkWord(bulk)) + "</span>";
+            } else if (bulkPending) {
+              lines += "<span>تاريخ جماعي محفوظ</span>";
+            }
+            return lines;
+          };
+          var compareCard = function (side, label, icon, manifests, details, at, btnId, btnText) {
+            return '<div class="conflict-card' +
+              (highlight === side ? " is-highlighted" : "") + '">' +
+              '<div class="conflict-card-label"><span aria-hidden="true">' + icon +
+              "</span>" + label + "</div>" +
+              '<div class="conflict-card-count">' + num(manifests || 0) + "</div>" +
+              '<div class="conflict-card-unit">' +
+                (manifests === 2 ? "مانيفستان" : "مانيفست") + "</div>" +
+              '<div class="conflict-card-details">' + details + "</div>" +
+              '<div class="conflict-card-date">' +
+                (at ? fmtDate(at) : "") + "</div>" +
+              '<button type="button" class="btn primary" id="' + btnId + '">' +
+                btnText + "</button></div>";
+          };
+          var phoneIcon = '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>';
+          var cloudIcon = '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 6.8 8.6 4.5 4.5 0 0 0 7 18z"/></svg>';
+          conflictHtml =
+            '<div class="conflict-cards">' +
+              compareCard("local", "هذا الجهاز", phoneIcon, local.manifests,
+                detailLines(local.containerNotes, local.bulkManifests, local.bulkPending),
+                localAt, "cloud-keep-local", "رفع الحالية") +
+              compareCard("cloud", "السحابة", cloudIcon, cc.manifests,
+                detailLines(cc.containerNotes, cc.bulkManifests, false),
+                meta.exportedAt, "cloud-restore", "استرجاع السحابية") +
+            "</div>" +
+            '<button type="button" class="conflict-later" id="cloud-later">ليس الآن</button>';
+        }
         overlay.innerHTML =
-          '<div class="bk-modal" role="dialog" aria-modal="true" aria-label="' + title + '">' +
+          '<div class="bk-modal' + (mode === "conflict" ? " conflict-modal" : "") +
+            '" role="dialog" aria-modal="true" aria-label="' + title + '">' +
             '<div class="modal-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 6.8 8.6 4.5 4.5 0 0 0 7 18z"/></svg></div>' +
             "<h3>" + title + "</h3><p>" + body + "</p>" +
+            (mode === "conflict" ? conflictHtml :
             '<div class="bk-lines">' +
               '<div class="bk-line"><span class="k">في السحابة</span><span class="v">' +
                 cloudCountsText(meta) + "</span></div>" +
@@ -4429,10 +4489,8 @@ Error generating stack: `+a.message+`
             "</div>" +
             '<div class="btn-row">' +
               '<button type="button" class="btn primary" id="cloud-restore">استرجاع السحابية</button>' +
-              (mode === "conflict"
-                ? '<button type="button" class="btn ghost" id="cloud-keep-local">رفع الحالية</button>' : "") +
               '<button type="button" class="btn ghost" id="cloud-later" style="flex:0 0 96px">ليس الآن</button>' +
-            "</div>" +
+            "</div>") +
           "</div>";
         document.body.appendChild(overlay);
         function close() { cloudPromptOpen = false; closeModal(overlay); }
@@ -8984,6 +9042,45 @@ Error generating stack: `+a.message+`
         padding:6px 6px;font-size:13.5px;line-height:1.4;
         white-space:nowrap;overflow-wrap:normal}
       .dup-modal .btn-row .btn.primary{flex:1.35 1 0}
+      /* Cloud-conflict dialog: two comparison cards side by side —
+         this device against the cloud — each with its manifest
+         count large and its own blue action inside the card, and
+         «ليس الآن» as a small text button underneath. The newer
+         (or larger) copy carries the blue frame. Compact in both
+         styles; colours ride the shared palette variables. */
+      .conflict-modal{padding:16px 16px 10px}
+      .conflict-modal h3{font-size:17px;margin-bottom:3px}
+      .conflict-modal p{font-size:13px}
+      .conflict-cards{display:grid;grid-template-columns:1fr 1fr;
+        gap:10px;margin-top:13px;text-align:center}
+      .conflict-card{display:flex;flex-direction:column;align-items:center;
+        min-width:0;padding:12px 10px 10px;border-radius:16px;
+        border:1px solid var(--line);background:#ffffff08}
+      .conflict-card.is-highlighted{border-color:var(--blue);
+        background:var(--blue-soft);
+        box-shadow:0 0 0 1px var(--blue),0 8px 20px #0d4a7326}
+      html[data-theme="light"] .conflict-card{background:#f2f8fc}
+      html[data-theme="light"] .conflict-card.is-highlighted{
+        background:var(--blue-soft);
+        box-shadow:0 0 0 1px var(--blue),0 8px 20px rgba(21,74,117,.16)}
+      .conflict-card-label{display:flex;align-items:center;gap:6px;
+        font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap}
+      .conflict-card-label svg{display:block;width:17px;height:17px;
+        stroke:var(--blue)}
+      .conflict-card-count{margin-top:7px;font-size:34px;font-weight:800;
+        line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+      .conflict-card-unit{font-size:12px;color:var(--muted)}
+      .conflict-card-details{display:flex;flex-direction:column;gap:1px;
+        margin-top:8px;min-height:36px;font-size:11.5px;line-height:1.55;
+        color:var(--muted);overflow-wrap:anywhere}
+      .conflict-card-date{margin-top:5px;min-height:17px;font-size:11px;
+        line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+      .conflict-card .btn{width:100%;min-width:0;min-height:42px;
+        margin-top:10px;padding:6px 4px;border-radius:12px;
+        font-size:13px;line-height:1.4;white-space:nowrap;overflow-wrap:normal}
+      .conflict-later{display:block;margin:4px auto 0;padding:8px 16px;
+        border:0;background:none;font:inherit;font-size:13px;
+        color:var(--muted);cursor:pointer}
       /* Cancelling the duplicate import: the «لم يُستورد الملف»
          notice sits in the middle of the screen instead of the
          bottom pill; every other toast keeps its place. */
