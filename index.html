@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612231502" />
+    <meta name="rased-build" content="202612231512" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -1054,7 +1054,7 @@ Error generating stack: `+a.message+`
       .sheet[aria-label="تفاصيل الحاوية"]{
         --lvl:#a5dcf8;--lvl-soft:rgba(93,185,236,.14);
         --lvl-line:rgba(125,211,252,.38);--lvl-glow:rgba(93,185,236,.45);
-        border-top-color:var(--lvl-line)}
+        border-top-color:var(--lvl-line);overflow:hidden}
       .sheet[aria-label="تفاصيل الحاوية"]:has(.sheet-title .pill.red){
         --lvl:#ff8a80;--lvl-soft:rgba(255,107,97,.15);
         --lvl-line:rgba(255,138,128,.42);--lvl-glow:rgba(255,107,97,.5)}
@@ -1064,8 +1064,14 @@ Error generating stack: `+a.message+`
       .sheet[aria-label="تفاصيل الحاوية"]:has(.sheet-title .pill.green){
         --lvl:#5eeaa0;--lvl-soft:rgba(94,234,160,.13);
         --lvl-line:rgba(94,234,160,.4);--lvl-glow:rgba(94,234,160,.45)}
+      /* The header is a fixed, opaque layer above the scrolling
+         body: it never shrinks, and the body (min-height:0, its own
+         scroll) can never grow over it or hide the close button,
+         however far «المزيد» / «كل الحقول» are expanded. */
       .sheet[aria-label="تفاصيل الحاوية"] .sheet-head{
-        position:relative;overflow:hidden;border-bottom:none;
+        position:relative;z-index:5;flex:0 0 auto;
+        overflow:hidden;border-bottom:none;
+        background:linear-gradient(170deg,#1a3a5c,#142f4d);
         padding:12px 20px 17px}
       .sheet[aria-label="تفاصيل الحاوية"] .sheet-head::before{
         content:"";position:absolute;z-index:0;width:340px;height:340px;
@@ -1105,6 +1111,8 @@ Error generating stack: `+a.message+`
         font-size:12.5px!important;color:#9dbcd6!important;
         margin-top:7px!important}
       .sheet[aria-label="تفاصيل الحاوية"] .sheet-body{
+        position:relative;z-index:0;flex:1 1 auto;min-height:0;
+        overflow-y:auto;
         padding:16px 16px calc(18px + var(--sab))}
       .sheet[aria-label="تفاصيل الحاوية"] .d-card{
         padding:18px 18px 14px;border-radius:22px;margin-bottom:13px;
@@ -1547,6 +1555,8 @@ Error generating stack: `+a.message+`
       html[data-theme="light"] .sheet[aria-label="تفاصيل الحاوية"]:has(.sheet-title .pill.green){
         --lvl:#12805c;--lvl-soft:rgba(18,128,92,.10);
         --lvl-line:rgba(18,128,92,.38);--lvl-glow:rgba(18,128,92,.25)}
+      html[data-theme="light"] .sheet[aria-label="تفاصيل الحاوية"] .sheet-head{
+        background:linear-gradient(170deg,#ffffff,#f7fbfe)}
       html[data-theme="light"] .sheet[aria-label="تفاصيل الحاوية"] .sheet-head::before{
         background:repeating-radial-gradient(circle at 50% 50%,transparent 0,transparent 27px,rgba(23,121,184,.13) 27px,rgba(23,121,184,.13) 28px),
           repeating-conic-gradient(from -90deg at 50% 50%,rgba(23,121,184,.09) 0deg,rgba(23,121,184,.09) .5deg,transparent .5deg,transparent 30deg)}
@@ -5850,5 +5860,169 @@ Error generating stack: `+a.message+`
       .row.green::before{background:var(--green);opacity:1}
       .row .pill{display:none}
     </style>
+    <style>
+      /* Swipe-to-throw sheets: horizontal drags are delivered to the
+         page (pan-y keeps vertical scrolling native), text fields
+         keep their own gestures, and while dragging the sheet has
+         no transition so it follows the finger exactly. */
+      .sheet.show,.sheet.show *,.card.set-sheet-open,
+      .card.set-sheet-open *{touch-action:pan-y}
+      .sheet.show,.card.set-sheet-open{overscroll-behavior-x:none}
+      .sheet.show textarea,.sheet.show input,.sheet.show select,
+      .sheet.show [contenteditable],
+      .card.set-sheet-open textarea,.card.set-sheet-open input,
+      .card.set-sheet-open select{touch-action:auto}
+      .rased-swipe-drag{transition:none!important;will-change:transform;
+        user-select:none;-webkit-user-select:none}
+    </style>
+    <script>
+    /* Swipe-to-throw: drag any open sheet sideways — from the left
+       edge or anywhere that does not fight vertical scrolling — and
+       it follows the finger. Past a third of its width, or with
+       enough velocity, it is thrown off and closed through its own
+       close button; short of that it springs back. Vertical
+       scrolling and writing the targeting note are untouched:
+       direction locks to whichever axis wins first, and gestures
+       starting in a text field are ignored. */
+    (function () {
+      var drag = null, suppressClickUntil = 0;
+      var reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)").matches;
+
+      function sheetOf(target) {
+        if (!target || !target.closest) return null;
+        if (target.closest("textarea,input,select,[contenteditable]")) {
+          return null;
+        }
+        var sheet = target.closest(".sheet.show,.card.set-sheet-open");
+        if (!sheet) return null;
+        /* Leave horizontally scrollable content to itself. */
+        var el = target;
+        while (el && el !== sheet) {
+          if (el.scrollWidth > el.clientWidth + 4) {
+            var ox = getComputedStyle(el).overflowX;
+            if (ox === "auto" || ox === "scroll") return null;
+          }
+          el = el.parentElement;
+        }
+        return sheet;
+      }
+      function overlayOf() {
+        var list = document.querySelectorAll(".overlay.show");
+        return list.length ? list[list.length - 1] : null;
+      }
+      function clearInline(sheet, overlay) {
+        sheet.classList.remove("rased-swipe-drag");
+        sheet.style.transform = "";
+        sheet.style.transition = "";
+        sheet.style.opacity = "";
+        if (overlay) overlay.style.opacity = "";
+      }
+
+      document.addEventListener("pointerdown", function (e) {
+        if (drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+        var sheet = sheetOf(e.target);
+        if (!sheet) return;
+        drag = {
+          id: e.pointerId, sheet: sheet, overlay: overlayOf(),
+          x0: e.clientX, y0: e.clientY, dx: 0, locked: false,
+          width: sheet.getBoundingClientRect().width || window.innerWidth,
+          samples: [{ x: e.clientX, t: performance.now() }]
+        };
+      }, { passive: true });
+
+      document.addEventListener("pointermove", function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+        if (!drag.locked) {
+          if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {
+            drag = null; /* vertical: the sheet scrolls as usual */
+            return;
+          }
+          if (Math.abs(dx) <= 12 || Math.abs(dx) < Math.abs(dy) * 1.4) {
+            return;
+          }
+          drag.locked = true;
+          drag.sheet.classList.add("rased-swipe-drag");
+          try { drag.sheet.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        e.preventDefault();
+        drag.dx = dx;
+        var now = performance.now();
+        drag.samples.push({ x: e.clientX, t: now });
+        while (drag.samples.length > 2 &&
+               now - drag.samples[0].t > 120) drag.samples.shift();
+        drag.sheet.style.transform = "translateX(" + dx + "px)";
+        if (drag.overlay) {
+          drag.overlay.style.opacity =
+            String(Math.max(0, 1 - Math.abs(dx) / drag.width * 0.85));
+        }
+      }, { passive: false });
+
+      function finish(e, cancelled) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var d = drag; drag = null;
+        if (!d.locked) return;
+        suppressClickUntil = performance.now() + 350;
+        var first = d.samples[0], last = d.samples[d.samples.length - 1];
+        var dt = Math.max(1, last.t - first.t);
+        var velocity = performance.now() - last.t > 80 ? 0
+          : (last.x - first.x) / dt; /* px per ms */
+        var thrown = !cancelled &&
+          (Math.abs(d.dx) > d.width / 3 ||
+           (Math.abs(d.dx) > 56 && Math.abs(velocity) > 0.45 &&
+            Math.sign(velocity) === Math.sign(d.dx)));
+        d.sheet.classList.remove("rased-swipe-drag");
+        if (thrown) {
+          var dir = d.dx < 0 ? -1 : 1;
+          d.sheet.style.transition = reduced ? "none"
+            : "transform .26s cubic-bezier(.5,0,.75,0),opacity .26s ease";
+          d.sheet.style.transform =
+            "translateX(" + dir * (d.width + 48) + "px)";
+          d.sheet.style.opacity = "0.92";
+          if (d.overlay) {
+            d.overlay.style.transition = "opacity .24s ease";
+            d.overlay.style.opacity = "0";
+          }
+          setTimeout(function () {
+            suppressClickUntil = 0; /* let our own close click through */
+            var close = d.sheet.querySelector(".sheet-close");
+            if (close) close.click();
+            else if (d.overlay) d.overlay.click();
+            setTimeout(function () {
+              if (d.overlay) d.overlay.style.transition = "";
+              clearInline(d.sheet, d.overlay);
+            }, 420);
+          }, reduced ? 0 : 230);
+        } else {
+          d.sheet.style.transition = reduced ? "none"
+            : "transform .4s cubic-bezier(.22,1.36,.36,1)";
+          d.sheet.style.transform = "translateX(0)";
+          if (d.overlay) {
+            d.overlay.style.transition = "opacity .3s ease";
+            d.overlay.style.opacity = "";
+          }
+          setTimeout(function () {
+            if (d.overlay) d.overlay.style.transition = "";
+            clearInline(d.sheet, d.overlay);
+          }, reduced ? 0 : 420);
+        }
+      }
+      document.addEventListener("pointerup", function (e) {
+        finish(e, false);
+      }, { passive: true });
+      document.addEventListener("pointercancel", function (e) {
+        finish(e, true);
+      }, { passive: true });
+      /* A throw or spring-back must not also tap what was under
+         the finger. */
+      document.addEventListener("click", function (e) {
+        if (performance.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+    })();
+    </script>
 </body>
 </html>
