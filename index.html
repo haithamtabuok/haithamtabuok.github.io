@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232211" />
+    <meta name="rased-build" content="202612232215" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -334,39 +334,20 @@
       }
       .to-top{bottom:calc(98px + var(--sab))}
       .notif-sheet{bottom:calc(8px + var(--sab))}
-      /* Bottom bar pinned to the true screen bottom (standalone):
-         during an update reload iOS transiently shrinks the
-         layout viewport (even 100lvh stops short of the screen),
-         so a bottom-anchored bar rides up with the shrunken
-         viewport, then drops back when it expands. Anchoring by
-         top to the physical screen height (--rased-screen-h,
-         set in the head before first paint) keeps the bar — and
-         its backdrop strip — at exactly 8px + safe-area from
-         the physical bottom through the reload and under the
-         restore screen, with no rise and no jump. Bar height is
-         fixed at its natural 70px (54 button + 7+7 padding +
-         1+1 border). Standalone only: in a browser tab the
-         screen is taller than the visible area. */
-      @supports (height:100lvh){
-        @media (display-mode:standalone){
-          nav.bottom{height:70px;bottom:auto;
-            top:calc(var(--rased-screen-h,100lvh) - 78px - var(--sab))}
-          nav.bottom .nav-in{height:100%}
-          body::after{bottom:auto;
-            top:calc(var(--rased-screen-h,100lvh) - 94px - var(--sab))}
-          .to-top{bottom:calc(98px + var(--sab) + 100dvh - 100lvh)}
-          .notif-sheet{bottom:calc(8px + var(--sab) + 100dvh - 100lvh)}
-        }
-        html.standalone nav.bottom{height:70px;bottom:auto;
-          top:calc(var(--rased-screen-h,100lvh) - 78px - var(--sab))}
-        html.standalone nav.bottom .nav-in{height:100%}
-        html.standalone body::after{bottom:auto;
-          top:calc(var(--rased-screen-h,100lvh) - 94px - var(--sab))}
-        html.standalone .to-top{
-          bottom:calc(98px + var(--sab) + 100dvh - 100lvh)}
-        html.standalone .notif-sheet{
-          bottom:calc(8px + var(--sab) + 100dvh - 100lvh)}
-      }
+      /* Bottom bar anchoring (standalone included): the bar and its
+         backdrop strip stay bottom-anchored to the layout viewport
+         (bottom:calc(8px + var(--sab)) above, strip at bottom:0),
+         so they are always fully inside the visible screen and can
+         never be clipped. Anchoring by top to the physical screen
+         height was tried and caused exactly that clip: on an update
+         reload iOS transiently shrinks the layout viewport below
+         the physical screen, fixed elements are cut off at the
+         viewport edge, and the bar's lower half fell outside it.
+         The transient shrink itself is handled at boot instead:
+         the bar stays hidden under the restore screen until the
+         viewport has reached its full height (see the boot script),
+         then fades in once, already in its final place — no rise,
+         no drop, no clip. */
       .smart-card{scroll-margin-bottom:calc(96px + var(--sab))}
       .sheet-body{padding-bottom:calc(16px + var(--sab))}
       .notif-body{padding-bottom:calc(13px + var(--sab))}
@@ -437,15 +418,16 @@
          already final and still when the fade begins. */
       html.rased-booting .view.active{animation:none}
       /* Bottom bar + its backdrop strip never paint under the
-         restore screen: on the phone the bar still rode up and
-         clipped at the bottom during the update reload, visible
-         through the transparent screen despite the screen-height
-         pin. So while booting neither is drawn at all — no bar,
-         no strip, no foreign band along the bottom, only the
-         page background — and both fade in once, already in
-         their final place, together with the restore screen's
-         own fade (rased-bar-off is lifted in the same frame the
-         screen starts leaving). */
+         restore screen: during the update reload iOS transiently
+         shrinks the layout viewport, and a bottom-anchored bar
+         would ride up with it (visible through the transparent
+         screen), then drop back. So while booting neither is
+         drawn at all — no bar, no strip, no foreign band along
+         the bottom, only the page background. The boot script
+         lifts rased-bar-off only once the viewport is back at
+         full height, so both fade in once, already in their
+         final place, together with the restore screen's own
+         fade — appearing in place is not a jump. */
       html.rased-bar-off nav.bottom,
       html.rased-bar-off body::after{
         opacity:0!important;visibility:hidden!important;
@@ -565,34 +547,19 @@
       })();
     </script>
     <script>
-      /* Standalone: remember the physical screen height before
-         first paint. During an update reload iOS transiently
-         shrinks the layout viewport (even 100lvh), which lifted
-         the fixed bottom bar up off the screen bottom; anchoring
-         the bar to screen.height keeps it exactly in place
-         through the reload and under the restore screen. */
+      /* Standalone flag before first paint, so the safe-area
+         insets (--sat/--sab) apply from the very first frame in
+         the installed app. The bottom bar itself is anchored to
+         the viewport bottom in CSS; nothing here pins it to the
+         physical screen height (that clipped it whenever iOS
+         transiently shrank the viewport on reload). */
       (function () {
         var standalone = window.navigator.standalone ||
           (window.matchMedia &&
            window.matchMedia("(display-mode: standalone)").matches);
-        if (!standalone) return;
-        document.documentElement.classList.add("standalone");
-        function pinScreenHeight() {
-          var h = window.screen && window.screen.height;
-          /* Landscape: some iOS versions keep screen.height as
-             the portrait dimension; the short side is the height. */
-          if (h && window.innerWidth > window.innerHeight &&
-              window.screen.width < h) {
-            h = window.screen.width;
-          }
-          if (h) {
-            document.documentElement.style.setProperty(
-              "--rased-screen-h", h + "px");
-          }
+        if (standalone) {
+          document.documentElement.classList.add("standalone");
         }
-        pinScreenHeight();
-        window.addEventListener("resize", pinScreenHeight);
-        window.addEventListener("orientationchange", pinScreenHeight);
       })();
     </script>
   </head>
@@ -628,7 +595,31 @@
         var splash = document.getElementById("rased-boot-splash");
         if (!splash) return;
         var done = false, settling = false, readyAt = 0;
+        var vpWaitAt = 0;
         var startedAt = Date.now();
+        /* Full viewport height reached? In the installed app the
+           layout viewport must span the whole screen (black-
+           translucent status bar + viewport-fit=cover). On an
+           update reload iOS transiently shrinks it, and revealing
+           then is what made the bottom bar ride up / clip. Wait
+           for innerHeight to reach the screen's long side in
+           portrait (short side in landscape — some iOS versions
+           keep screen.height as the portrait dimension). A short
+           grace covers installs whose viewport legitimately stops
+           short of the screen; the bar is bottom-anchored, so it
+           is fully visible either way and the screen never traps. */
+        function viewportFull() {
+          var standalone = window.navigator.standalone ||
+            (window.matchMedia &&
+             window.matchMedia("(display-mode: standalone)").matches);
+          if (!standalone) return true;
+          var scr = window.screen || {};
+          var w = scr.width || 0, h = scr.height || 0;
+          if (!w || !h) return true;
+          var expected = window.innerWidth > window.innerHeight
+            ? Math.min(w, h) : Math.max(w, h);
+          return window.innerHeight >= expected - 1;
+        }
         /* Once-only guard for this load: after the screen has
            gone, nothing — local restore finishing late, the cloud
            check/sync, a remount — may bring it (or a copy of it)
@@ -688,19 +679,31 @@
             if (!readyAt) readyAt = Date.now();
             if (Date.now() - readyAt < 900) return false;
           }
+          if (!viewportFull()) {
+            /* Page is ready but the viewport is still shrunk from
+               the reload: hold the restore screen (and keep the
+               bar hidden) until it expands, up to a grace period. */
+            if (!vpWaitAt) vpWaitAt = Date.now();
+            if (Date.now() - vpWaitAt < 2500) return false;
+          }
           return true;
         }
         function check() {
           if (done || settling) return;
           if (stable()) {
             settling = true;
+            var h0 = window.innerHeight;
             /* Two frames plus a beat, re-checked, so the fade
-               starts on a settled page and never reverses. */
+               starts on a settled page and never reverses. The
+               viewport height must also hold still across those
+               frames — a height still changing means iOS has not
+               finished expanding it and the bar would move. */
             requestAnimationFrame(function () {
               requestAnimationFrame(function () {
                 setTimeout(function () {
                   settling = false;
-                  if (stable()) fade(); else check();
+                  if (window.innerHeight === h0 && stable()) fade();
+                  else check();
                 }, 80);
               });
             });
