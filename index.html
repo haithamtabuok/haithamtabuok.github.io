@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612231924" />
+    <meta name="rased-build" content="202612231931" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -462,33 +462,34 @@ Error generating stack: `+a.message+`
 <style>
   @page{size:A4;margin:14mm}
   *{box-sizing:border-box}
-  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#0b2239;background:#eef3f8}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#0b2239;background:#eef3f8;overflow-x:clip}
   .page{max-width:760px;margin:18px auto;background:#fff;border-radius:16px;padding:28px 30px;box-shadow:0 10px 34px rgba(8,28,49,.16)}
   @media print{body{background:#fff}.page{margin:0;max-width:none;box-shadow:none;border-radius:0;padding:0}}
-  .head{display:flex;align-items:center;gap:14px;border-bottom:2px solid #0f76b3;padding-bottom:14px}
-  .head img{width:56px;height:52px;object-fit:contain}
-  .brand{font-size:24px;font-weight:800;color:#0a2c47}
+  .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border-bottom:2px solid #0f76b3;padding-bottom:14px}
+  .head img{width:56px;height:52px;object-fit:contain;flex:none}
+  .brand{font-size:24px;font-weight:800;color:#0a2c47;min-width:0;overflow-wrap:anywhere}
   .brand small{display:block;font-size:12px;font-weight:400;color:#5b7a93;letter-spacing:.4px}
-  .label{margin-inline-start:auto;text-align:left}
+  .label{margin-inline-start:auto;text-align:left;min-width:0;overflow-wrap:anywhere}
   .label b{display:block;font-size:17px;color:#0a2c47}
   .label span{font-size:12px;color:#5b7a93}
-  .meta{margin:14px 0 4px;font-size:13.5px;color:#33536e}
-  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
-  .tile{border:1px solid #d7e4ef;border-radius:14px;padding:12px 14px}
+  .meta{margin:14px 0 4px;font-size:13.5px;color:#33536e;overflow-wrap:anywhere}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+  .tile{border:1px solid #d7e4ef;border-radius:14px;padding:12px 14px;min-width:0;overflow-wrap:anywhere}
   .tile .n{font-size:26px;font-weight:800;line-height:1.1}
   .tile .l{font-size:12px;color:#5b7a93}
   .tile.red{background:#fdf0ee;border-color:#f3c6c0}.tile.red .n{color:#d63a2f}
   .tile.amber{background:#fdf6e9;border-color:#eed9ae}.tile.amber .n{color:#b97a12}
   .tile.green{background:#ecf8f1;border-color:#bfe6d2}.tile.green .n{color:#12805c}
-  .kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #e4edf4;font-size:13.5px}
-  .kv .k{color:#5b7a93}.kv .v{font-weight:700}
+  .kv{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;padding:7px 0;border-bottom:1px solid #e4edf4;font-size:13.5px}
+  .kv .k{color:#5b7a93;flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+  .kv .v{font-weight:700;flex:1 1 175px;min-width:0;text-align:left;overflow-wrap:anywhere}
   h2{font-size:15px;margin:18px 0 8px;color:#0a2c47}
   table{width:100%;border-collapse:collapse;font-size:13px}
-  td{padding:7px 6px;border-bottom:1px solid #e4edf4;vertical-align:top}
+  td{padding:7px 6px;border-bottom:1px solid #e4edf4;vertical-align:top;overflow-wrap:anywhere}
   td.num{font-family:ui-monospace,Consolas,monospace;font-weight:700;white-space:nowrap;text-align:left}
   td.score{font-weight:800;color:#d63a2f;white-space:nowrap;text-align:left}
-  .cons{display:block;font-size:11.5px;color:#5b7a93}
-  .summary{font-size:13.5px;line-height:1.9;white-space:pre-wrap}
+  .cons{display:block;font-size:11.5px;color:#5b7a93;overflow-wrap:anywhere}
+  .summary{font-size:13.5px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
   .foot{margin-top:18px;padding-top:10px;border-top:1px solid #e4edf4;font-size:11.5px;color:#7d99ae;text-align:center}
 </style>
 </head>
@@ -6323,6 +6324,141 @@ Error generating stack: `+a.message+`
         html[data-theme] header.top .brand p{color:#3d5f7d;
           -webkit-text-fill-color:#3d5f7d;text-shadow:none}
       }
+    </style>
+    <style>
+      /* ===== Overflow containment pass (both themes, design unchanged) =====
+         Long manifest values (addresses, cargo descriptions, emails) were
+         escaping their rows: a flex item's automatic minimum size is its
+         longest unbreakable word, so a long label + a long value pushed
+         the value past the left edge of the sheet and it was clipped.
+         Every rule below only lets text shrink/wrap inside its own box,
+         or drops a long value under its label instead of crowding it.
+         No colours, sizes, spacing or layout of fitting content change. */
+
+      /* Page + every sheet/window: nothing scrolls sideways. */
+      html,body{overflow-x:clip}
+      .sheet{max-width:min(560px,100vw)}
+      .sheet-body,.notif-body{overflow-x:hidden}
+      section[aria-label="الإعدادات"] .card.set-sheet-open{overflow-x:hidden}
+      .modal,.bk-modal{max-height:calc(100dvh - 36px);overflow-y:auto;overflow-x:hidden}
+      .bk-overlay{overflow-y:auto}
+      img,svg,video,canvas{max-width:100%}
+
+      /* Label/value rows — container detail (المعلومات المهمة، إظهار المزيد،
+         كل حقول المانيفست), scan summary, comparison, backup dialog,
+         printable report. Short pairs stay side by side as before; when
+         the label is long the value wraps under it at full width, and
+         unbreakable tokens (emails, P.O.BOX49,MUSCAT,OMAN) break inside
+         the value instead of forcing the row wider than the sheet. */
+      .kv{flex-wrap:wrap;row-gap:3px}
+      .kv .k{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+      .kv .v{flex:1 1 175px;min-width:0;overflow-wrap:anywhere}
+      .kv .v .orig,.kv .v .kv-val{overflow-wrap:anywhere}
+      /* Comparison consignee rows: the name already truncates inline. */
+      .kv:has(> .k[style]) .v{flex:0 1 auto}
+      .bk-line{flex-wrap:wrap;row-gap:2px}
+      .bk-line .k{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+      .bk-line .v{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
+      .rep-kv{flex-wrap:wrap;row-gap:2px}
+      .rep-kv span{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+      .rep-kv b{flex:1 1 150px;min-width:0;text-align:left;overflow-wrap:anywhere}
+
+      /* Container detail sheet. */
+      .sheet-title .cnum,.sheet-title .sum-head{min-width:0;overflow-wrap:anywhere}
+      .sheet-title .pill{flex:none}
+      .reasons li{overflow-wrap:anywhere}
+      .item-head .n{flex:none}
+      .item-head .g{flex:1;min-width:0}
+      .item-head .pill{flex:none}
+      details.raw summary{overflow-wrap:anywhere}
+      .d-card,.card,.note-item{min-width:0}
+      .d-card h4,.card h3,.card .sub{overflow-wrap:anywhere}
+
+      /* Targeting notes (detail + الاستهدافات sheet). */
+      .note-text,.note-empty,.note-error{overflow-wrap:anywhere}
+      .note-meta{flex-wrap:wrap}
+      .target-top .cnum{flex:none}
+      .target-open .note-text{max-width:100%}
+
+      /* Company registry sheet. */
+      .co-intro,.co-appearance-txt,.rased-co-summary{overflow-wrap:anywhere}
+      .co-chip,.rased-co-chip{min-width:0}
+      .rased-co-summary .vessel{white-space:normal;overflow-wrap:anywhere}
+      .rased-stats-totals span{max-width:100%;overflow-wrap:anywhere}
+      .rased-stat-meta{overflow-wrap:anywhere}
+      .rased-watch-txt,.rased-watch-meta{overflow-wrap:anywhere}
+
+      /* Comparison sheet. */
+      .cmp-picks{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+      .cmp-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.65fr)}
+      .cmp-grid>span{min-width:0;overflow-wrap:anywhere}
+      .cmp-note{overflow-wrap:anywhere}
+      .cmp-chips .pill{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+      /* Scan summary sheet. */
+      .sum-first,.sum-meta,.sum-p{overflow-wrap:anywhere}
+      .sum-counts{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .sum-tile{min-width:0}
+      .sum-lab{overflow-wrap:anywhere}
+
+      /* Printable report sheet. */
+      .rep-paper{overflow-x:hidden}
+      .rep-brand{flex:0 1 auto}
+      .rep-brand b,.rep-brand span{overflow-wrap:anywhere}
+      .rep-label b,.rep-label span{max-width:100%}
+      .rep-label span{display:block;overflow:hidden;text-overflow:ellipsis}
+      .rep-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .rep-tile{min-width:0}
+      .rep-lab,.rep-meta,.rep-more{overflow-wrap:anywhere}
+      .rep-cnum,.rep-score{flex:none}
+      .rep-goods{overflow-wrap:anywhere}
+      .rep-summary{overflow-wrap:anywhere}
+
+      /* Notifications sheet + top banners + toasts + update banner. */
+      .notif-meta-txt{overflow-wrap:anywhere}
+      .notif-empty b,.notif-empty p{overflow-wrap:anywhere}
+      .notify-txt b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+      .toast-title,.toast-sub{overflow-wrap:anywhere}
+      .modal h3,.modal p,.bk-modal h3,.bk-modal p{overflow-wrap:anywhere}
+
+      /* Settings + analysis tools + dialogs' rows and fields. */
+      .tool-label{overflow-wrap:anywhere}
+      .tool-row>svg{flex:none}
+      .key-card .key-slim-text{min-width:0}
+      .pace-row label{min-width:0;overflow-wrap:anywhere}
+      .pace-row select{flex:0 1 auto;min-width:0;max-width:55%}
+      .field input,.field select,.field textarea,
+      .searchbox input,.note-form textarea{max-width:100%;min-width:0;box-sizing:border-box}
+      .searchbox{min-width:0}
+      .btn-row .btn{min-width:0}
+      .btn{overflow-wrap:anywhere}
+      .backup-last>*{min-width:0;overflow-wrap:anywhere}
+      .bulk-prog-head>*,.bulk-prog-foot>*{min-width:0;overflow-wrap:anywhere}
+      .cloud-note{overflow-wrap:anywhere}
+      .danger-label{overflow-wrap:anywhere}
+
+      /* Home / analysis lists behind the sheets. */
+      .kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+      .kpi{min-width:0}
+      .kpi .k-label,.kpi .k-hint{overflow-wrap:anywhere}
+      .mf-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .mf-stat-v{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+      .mf-stat-k{overflow-wrap:anywhere}
+      .manifest-chip{max-width:100%}
+      .filter-pills .fpill{min-width:0}
+      .fpill>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
+      .list-head h2{min-width:0;overflow-wrap:anywhere}
+      .list-head .count{flex:none}
+      .row-top .cnum{min-width:0;overflow-wrap:anywhere}
+      .row-goods,.row-sub,.row-reason{max-width:100%}
+      .route-txt>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
+      .row-line2 .route-txt{flex:0 1 auto;min-width:0}
+      .row-note{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+      .xsearch-head{min-width:0;overflow-wrap:anywhere}
+      .xsearch-head .count{flex:none}
+      .empty h2,.empty p,.empty .steps li{overflow-wrap:anywhere}
+      .complete-line,.list-end{overflow-wrap:anywhere}
+      .nav-btn{min-width:0}
     </style>
 </body>
 </html>
