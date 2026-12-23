@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612231958" />
+    <meta name="rased-build" content="202612232002" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -741,16 +741,18 @@ Error generating stack: `+a.message+`
         border:1px solid #43d6c54d}
       .rased-row-badges{display:inline-flex;gap:5px;flex:none;margin-inline-start:auto}
       .rased-row-badges .rased-badge{margin-inline-start:0}
-      /* New company on a container card: a small amber word with a dot,
-         top-left of the card beside the chevron / «مستهدفة» — never a
-         capsule on the route line. */
-      .rased-new-label{display:inline-flex;align-items:center;gap:5px;flex:none;
-        margin-inline-start:auto;color:var(--amber);font-size:11px;
-        font-weight:700;line-height:1;white-space:nowrap}
+      /* New company on a container card: a small amber word with a dot
+         pinned to the card's top-left corner, above the chevron /
+         «مستهدفة» — never beside the number, never on the route line.
+         Cards carrying it grow a slim top strip so the label sits in
+         its own space and crowds nothing. */
+      .row:has(>.rased-new-label){padding-top:27px}
+      .rased-new-label{position:absolute;top:8px;left:14px;z-index:1;
+        display:inline-flex;align-items:center;gap:5px;
+        color:var(--amber);font-size:10.5px;
+        font-weight:700;line-height:1;white-space:nowrap;pointer-events:none}
       .rased-new-label i{flex:none;width:6px;height:6px;border-radius:50%;
         background:var(--amber)}
-      .row-top:has(>.rased-new-label)>.chev,
-      .row-top:has(>.rased-new-label)>.row-note{margin-inline-start:0}
       .kv-val .rased-badge{margin-inline-start:6px}
       .co-top .rased-badge{margin-inline-start:0}
       .rased-watch-row{padding:2px 0 4px}
@@ -4791,10 +4793,9 @@ Error generating stack: `+a.message+`
             line.appendChild(wrap);
           }
           if (entry.newNames.size) {
-            /* Small amber word with a dot at the card's top-left,
-               beside the chevron or «مستهدفة» — the route line
-               stays clean. */
-            var top = row.querySelector(".row-top") || row;
+            /* Small amber word with a dot pinned to the card's
+               top-left corner, above the chevron or «مستهدفة» —
+               the number line and the route line stay clean. */
             var label = document.createElement("span");
             label.className = "rased-new-label";
             label.setAttribute("aria-hidden", "true");
@@ -4805,9 +4806,7 @@ Error generating stack: `+a.message+`
             label.appendChild(dot);
             label.appendChild(document.createTextNode(
               newSideText(entry.newShipper, entry.newConsignee)));
-            var tail = top.querySelector(".chev,.row-note");
-            if (tail) top.insertBefore(label, tail);
-            else top.appendChild(label);
+            row.appendChild(label);
           }
         });
       }
