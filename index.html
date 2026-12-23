@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232336" />
+    <meta name="rased-build" content="202612232340" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -7605,6 +7605,7 @@ Error generating stack: `+a.message+`
         overflow-y:auto;-webkit-overflow-scrolling:touch;
         padding:3px 3px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
       .mf-pick-row{display:flex;align-items:center;gap:6px;width:100%;
+        direction:ltr;
         flex:none;height:44px;min-height:44px;padding:0 16px;
         border-radius:999px;line-height:1.25;
         border:1px solid rgba(255,255,255,.16);
@@ -7626,15 +7627,17 @@ Error generating stack: `+a.message+`
         display:flex;align-items:center;justify-content:center;
         font-size:13px;font-weight:800;color:#fff}
       .mf-pick-row.current .mf-pick-check{visibility:visible}
-      .mf-pick-row.current .mf-pick-dot{color:rgba(255,255,255,.65)}
       .mf-pick-row.current .mf-pick-voyage{color:#fff}
+      /* Approved layout: vessel name at the left, voyage number at
+         the right so the numbers line up in one column down the
+         capsules (the reserved ✓ slot after it keeps the current
+         row's number in the same column). No separator dot. */
       .mf-pick-label{flex:1;min-width:0;display:flex;align-items:baseline;
-        gap:6px;white-space:nowrap;overflow:hidden}
+        gap:10px;white-space:nowrap;overflow:hidden}
       .mf-pick-name{min-width:0;overflow:hidden;text-overflow:ellipsis;
-        white-space:nowrap;font-weight:700;letter-spacing:.01em}
-      .mf-pick-dot{flex:none;color:var(--muted);font-weight:700}
-      .mf-pick-voyage{flex:none;white-space:nowrap;font-weight:800;
-        color:var(--blue-d)}
+        white-space:nowrap;font-weight:700;letter-spacing:.01em;text-align:left}
+      .mf-pick-voyage{flex:none;margin-left:auto;text-align:right;
+        white-space:nowrap;font-weight:800;color:var(--blue-d)}
       @media (prefers-reduced-motion:reduce){
         .mf-pick-veil,.mf-pick,.mf-pick-row{transition:none}}
     </style>
@@ -7706,19 +7709,19 @@ Error generating stack: `+a.message+`
           check.textContent = "✓";
           var lab = document.createElement("span");
           lab.className = "mf-pick-label";
-          lab.dir = "auto";
+          lab.dir = "ltr";
           var nm = document.createElement("span");
           nm.className = "mf-pick-name";
           nm.textContent = name;
           lab.appendChild(nm);
           if (voyage) {
-            var dot = document.createElement("span");
-            dot.className = "mf-pick-dot"; dot.textContent = "·";
             var voy = document.createElement("span");
             voy.className = "mf-pick-voyage"; voy.textContent = voyage;
-            lab.appendChild(dot); lab.appendChild(voy);
+            lab.appendChild(voy);
           }
-          row.appendChild(check); row.appendChild(lab);
+          /* ✓ sits beside the voyage number at the right edge;
+             its slot is reserved on every row so numbers align. */
+          row.appendChild(lab); row.appendChild(check);
           row.addEventListener("click", function () { pick(sel, opt.value); });
           list.appendChild(row);
         });
