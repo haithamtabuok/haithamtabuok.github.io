@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232215" />
+    <meta name="rased-build" content="202612232224" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -193,6 +193,13 @@
         --sat:0px;
         --sab:var(--bottom-padding,0px);
         --sal:0px;--sar:0px;
+        /* Bottom bar's distance above the layout viewport's bottom
+           edge. In the installed app the head geometry script
+           rewrites this inline so the bar's PHYSICAL distance from
+           the screen's bottom edge never changes (see that script:
+           iOS shrinks the standalone viewport by the status-bar
+           inset after a reload, which used to lift the bar). */
+        --bar-offset:calc(8px + var(--sab));
         /* Colour behind the transparent status bar: navy in dark,
            pale in light (overridden in the light palette below).
            Every top layer paints this, so the strip under the
@@ -224,7 +231,7 @@
       }
       body::before{
         content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-        height:100vh;height:100lvh;
+        height:100vh;
         background:var(--page-bg);background-color:var(--top-band);
       }
       /* Exact flat top: --page-bg keeps the themed top colour
@@ -246,8 +253,13 @@
         display:flex;flex-direction:column;
         min-height:100vh;min-height:100dvh;
         background:transparent;
-        padding-bottom:calc(106px + var(--sab));
+        padding-bottom:calc(var(--bar-offset) + 98px);
       }
+      /* Standalone: 100vh is the full screen even while iOS
+         under-reports the viewport (100dvh/innerHeight short by
+         the status-bar inset after a reload). */
+      html.standalone body,html.standalone .rased-app,
+      html.standalone [data-generated-space-root]{min-height:100vh}
       header.top{padding-top:calc(8px + var(--sat));padding-bottom:2px;position:relative;
         background:transparent}
       /* Ship mark enlarged (52→74px) so it balances the brand name;
@@ -321,34 +333,53 @@
       main.wrap{flex:1;width:100%;display:flex;flex-direction:column;padding-top:14px}
       .view.active{flex:1;display:flex;flex-direction:column}
       .empty{flex:1;display:flex;flex-direction:column;justify-content:center}
+      /* Floating bar blended into the page bottom (Haitham's
+         call): the same gradient family as the background behind
+         it — deep navy here, pale sky in light — so it reads as
+         floating over the page, lifted only by its soft shadow
+         and hairline. Text/icons stay readable as before. */
       nav.bottom{
         left:max(14px,var(--sal));
         right:max(14px,var(--sar));
-        bottom:calc(8px + var(--sab));
-        background:linear-gradient(155deg,#1e4465 0%,#143653 58%,#0f2c47 100%);
+        bottom:var(--bar-offset);
+        background:linear-gradient(180deg,#143653 0%,#0f2c47 55%,#0b243c 100%);
+        border-color:rgba(125,211,252,.16);
+        box-shadow:0 16px 38px rgba(2,10,20,.45),
+          inset 0 1px 0 rgba(255,255,255,.14);
       }
+      nav.bottom .nav-btn{color:#93b4cc}
+      nav.bottom .nav-btn.active{color:#f2f8fd;
+        background:linear-gradient(160deg,rgba(93,185,236,.34),rgba(56,150,214,.26));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+      nav.bottom .nav-btn.active svg{stroke:#7dd3fc}
       body::after{
         content:"";position:fixed;left:0;right:0;bottom:0;z-index:38;
-        height:calc(94px + var(--sab));pointer-events:none;
-        background:linear-gradient(180deg,rgba(14,47,77,0) 0,#0e2f4d 14px,#0e2f4d 100%);
+        height:calc(var(--bar-offset) + 86px);pointer-events:none;
+        background:linear-gradient(180deg,rgba(14,47,77,0) 0,#0e2f4d 16px,#081e33 100%);
       }
-      .to-top{bottom:calc(98px + var(--sab))}
-      .notif-sheet{bottom:calc(8px + var(--sab))}
-      /* Bottom bar anchoring (standalone included): the bar and its
-         backdrop strip stay bottom-anchored to the layout viewport
-         (bottom:calc(8px + var(--sab)) above, strip at bottom:0),
-         so they are always fully inside the visible screen and can
-         never be clipped. Anchoring by top to the physical screen
-         height was tried and caused exactly that clip: on an update
-         reload iOS transiently shrinks the layout viewport below
-         the physical screen, fixed elements are cut off at the
-         viewport edge, and the bar's lower half fell outside it.
-         The transient shrink itself is handled at boot instead:
-         the bar stays hidden under the restore screen until the
-         viewport has reached its full height (see the boot script),
-         then fades in once, already in its final place — no rise,
-         no drop, no clip. */
-      .smart-card{scroll-margin-bottom:calc(96px + var(--sab))}
+      .to-top{bottom:calc(var(--bar-offset) + 90px)}
+      .notif-sheet{bottom:var(--bar-offset)}
+      /* Bottom bar anchoring — the root cause of the rise, measured
+         on Haitham's phone from his video: after an update reload
+         iOS shrinks the standalone layout viewport by exactly the
+         status-bar inset (screen 874, innerHeight 812, delta 62 =
+         env(safe-area-inset-top); WebKit's standalone viewport
+         bug). A plain bottom-anchored bar rides up those 62px and
+         STAYS up — the viewport never grows back, so waiting for
+         full height before revealing (the previous fix) only
+         delayed the same raised bar. Anchoring by top to the
+         physical screen height clips instead: fixed elements are
+         cut off at the shrunken viewport's bottom edge.
+         The fix keeps the bar bottom-anchored (never clipped) and
+         compensates the shrink: the head geometry script measures
+         the shrink (screen height - innerHeight) and sets
+         --bar-offset so the bar's physical distance from the
+         screen's bottom edge is the SAME at every moment — fresh
+         launch, restore screen, update reload, viewport recovery.
+         The constant gap is max(8px + safe-area-bottom,
+         shrink + 10px): just enough that even fully shrunk the
+         bar sits 10px above the viewport edge, fully painted. */
+      .smart-card{scroll-margin-bottom:calc(var(--bar-offset) + 88px)}
       .sheet-body{padding-bottom:calc(16px + var(--sab))}
       .notif-body{padding-bottom:calc(13px + var(--sab))}
       /* Swipe-up to dismiss: the banner follows the finger (touch-action
@@ -394,7 +425,7 @@
            (100lvh) covers the safe areas top and bottom; even
            where the layout viewport stops short on reload/update,
            what shows is the page itself, never a foreign strip. */
-        height:100vh;height:100lvh;
+        height:100vh;
         background:transparent;background-color:transparent;
         backdrop-filter:blur(16px) saturate(140%);
         -webkit-backdrop-filter:blur(16px) saturate(140%);
@@ -418,14 +449,11 @@
          already final and still when the fade begins. */
       html.rased-booting .view.active{animation:none}
       /* Bottom bar + its backdrop strip never paint under the
-         restore screen: during the update reload iOS transiently
-         shrinks the layout viewport, and a bottom-anchored bar
-         would ride up with it (visible through the transparent
-         screen), then drop back. So while booting neither is
-         drawn at all — no bar, no strip, no foreign band along
-         the bottom, only the page background. The boot script
-         lifts rased-bar-off only once the viewport is back at
-         full height, so both fade in once, already in their
+         restore screen: while booting neither is drawn at all —
+         no bar, no strip, no foreign band along the bottom, only
+         the page background. The geometry script has already
+         pinned --bar-offset by the time the boot script lifts
+         rased-bar-off, so both fade in once, already in their
          final place, together with the restore screen's own
          fade — appearing in place is not a jump. */
       html.rased-bar-off nav.bottom,
@@ -458,7 +486,7 @@
           linear-gradient(180deg,#eef6fc 0,#eef6fc 190px,#e6f1fa 325px,#dcecf8 460px,#d7e9f6 max(620px,55%),#cfe4f4 max(880px,78%),#c6def2 100%);
       }
       html[data-theme="light"] body::after{
-        background:linear-gradient(180deg,rgba(207,228,244,0) 0,#cfe4f4 14px,#cfe4f4 100%)}
+        background:linear-gradient(180deg,rgba(207,228,244,0) 0,#cfe4f4 16px,#c2daef 100%)}
       @media (display-mode:standalone){
         html[data-theme="light"]::before{
           background:linear-gradient(180deg,#4a8fc4 0,#7fb3dc 52%,#c3dff2 82%,#eef6fc 100%)}
@@ -549,16 +577,89 @@
     <script>
       /* Standalone flag before first paint, so the safe-area
          insets (--sat/--sab) apply from the very first frame in
-         the installed app. The bottom bar itself is anchored to
-         the viewport bottom in CSS; nothing here pins it to the
-         physical screen height (that clipped it whenever iOS
-         transiently shrank the viewport on reload). */
+         the installed app.
+         Bar geometry: iOS shrinks the standalone layout viewport
+         by the status-bar inset (measured on Haitham's iPhone:
+         screen 874, innerHeight 812 after an update reload, and
+         it stays shrunk). A bottom-anchored bar therefore sits
+         62px higher after every update than on a fresh launch —
+         the rise he kept seeing. This script measures the shrink
+         (screen height - innerHeight) and rewrites --bar-offset
+         so the bar's physical distance from the screen's bottom
+         edge is constant at every moment AND on every launch:
+         the gap is max(8 + safe-area-bottom, worst shrink known
+         + 10), where the worst shrink is remembered across
+         launches (localStorage) and predicted by the top inset
+         itself (the shrink equals env(safe-area-inset-top) on
+         Face ID iPhones), so a healthy fresh launch uses the
+         exact same gap as a shrunk update reload — the bar
+         cannot rise between them. The layout offset is
+         gap - current shrink (never under 10px, so the bar is
+         always fully inside the viewport and never clipped).
+         It re-runs on resize, so if iOS later recovers the full
+         height the offset grows by the same amount and the bar
+         does not move a pixel. */
       (function () {
         var standalone = window.navigator.standalone ||
           (window.matchMedia &&
            window.matchMedia("(display-mode: standalone)").matches);
-        if (standalone) {
-          document.documentElement.classList.add("standalone");
+        if (!standalone) return;
+        var root = document.documentElement;
+        root.classList.add("standalone");
+        var shrinkSeen = { portrait: 0, landscape: 0 };
+        try {
+          var saved = JSON.parse(
+            localStorage.getItem("rased-bar-shrink") || "{}");
+          shrinkSeen.portrait = +saved.portrait || 0;
+          shrinkSeen.landscape = +saved.landscape || 0;
+        } catch (e) { /* private mode: this launch still works */ }
+        function insets() {
+          var d = document.createElement("div");
+          d.style.cssText = "position:fixed;top:0;left:0;width:0;" +
+            "height:0;visibility:hidden;pointer-events:none;" +
+            "padding-top:env(safe-area-inset-top,0px);" +
+            "padding-bottom:env(safe-area-inset-bottom,0px)";
+          root.appendChild(d);
+          var cs = getComputedStyle(d);
+          var v = { top: parseFloat(cs.paddingTop) || 0,
+                    bottom: parseFloat(cs.paddingBottom) || 0 };
+          d.remove();
+          return v;
+        }
+        function update() {
+          var portrait = window.innerHeight >= window.innerWidth;
+          var scr = window.screen || {};
+          var expected = portrait
+            ? Math.max(scr.width || 0, scr.height || 0)
+            : Math.min(scr.width || 0, scr.height || 0);
+          if (!expected) return;
+          var shrink = expected - window.innerHeight;
+          if (shrink < 0) shrink = 0;
+          /* Keyboard / split view / desktop window: not the
+             standalone shrink — leave the bar exactly as it is. */
+          if (shrink > 120) return;
+          var key = portrait ? "portrait" : "landscape";
+          if (shrink > shrinkSeen[key]) {
+            shrinkSeen[key] = shrink;
+            try {
+              localStorage.setItem("rased-bar-shrink",
+                JSON.stringify(shrinkSeen));
+            } catch (e) { /* ignore */ }
+          }
+          var ins = insets();
+          var gap = Math.max(8 + ins.bottom, shrinkSeen[key] + 10,
+            portrait ? ins.top + 10 : 0);
+          var offset = Math.max(10, gap - shrink);
+          root.style.setProperty("--bar-offset", offset + "px");
+        }
+        window.__rasedBarGeometry = update;
+        update();
+        window.addEventListener("resize", update);
+        window.addEventListener("orientationchange", function () {
+          setTimeout(update, 60);
+        });
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener("resize", update);
         }
       })();
     </script>
@@ -595,31 +696,14 @@
         var splash = document.getElementById("rased-boot-splash");
         if (!splash) return;
         var done = false, settling = false, readyAt = 0;
-        var vpWaitAt = 0;
         var startedAt = Date.now();
-        /* Full viewport height reached? In the installed app the
-           layout viewport must span the whole screen (black-
-           translucent status bar + viewport-fit=cover). On an
-           update reload iOS transiently shrinks it, and revealing
-           then is what made the bottom bar ride up / clip. Wait
-           for innerHeight to reach the screen's long side in
-           portrait (short side in landscape — some iOS versions
-           keep screen.height as the portrait dimension). A short
-           grace covers installs whose viewport legitimately stops
-           short of the screen; the bar is bottom-anchored, so it
-           is fully visible either way and the screen never traps. */
-        function viewportFull() {
-          var standalone = window.navigator.standalone ||
-            (window.matchMedia &&
-             window.matchMedia("(display-mode: standalone)").matches);
-          if (!standalone) return true;
-          var scr = window.screen || {};
-          var w = scr.width || 0, h = scr.height || 0;
-          if (!w || !h) return true;
-          var expected = window.innerWidth > window.innerHeight
-            ? Math.min(w, h) : Math.max(w, h);
-          return window.innerHeight >= expected - 1;
-        }
+        /* No waiting for a full-height viewport: after an update
+           reload iOS keeps the standalone viewport shrunk by the
+           status-bar inset, so that wait only delayed the reveal
+           and the bar still appeared raised. The head geometry
+           script compensates the shrink instead, pinning the
+           bar's physical distance from the screen bottom, so the
+           reveal can happen as soon as the page itself is stable. */
         /* Once-only guard for this load: after the screen has
            gone, nothing — local restore finishing late, the cloud
            check/sync, a remount — may bring it (or a copy of it)
@@ -649,7 +733,9 @@
           clearInterval(poll);
           guardOnce();
           splash.classList.add("leaving");
-          /* Bar + strip fade in with the screen, in place. */
+          /* Pin the bar geometry one last time, then bar + strip
+             fade in with the screen, in place. */
+          if (window.__rasedBarGeometry) window.__rasedBarGeometry();
           document.documentElement.classList.remove("rased-bar-off");
           /* Locked with !important so no later class/style change
              in this load can un-fade or re-show it. */
@@ -679,30 +765,23 @@
             if (!readyAt) readyAt = Date.now();
             if (Date.now() - readyAt < 900) return false;
           }
-          if (!viewportFull()) {
-            /* Page is ready but the viewport is still shrunk from
-               the reload: hold the restore screen (and keep the
-               bar hidden) until it expands, up to a grace period. */
-            if (!vpWaitAt) vpWaitAt = Date.now();
-            if (Date.now() - vpWaitAt < 2500) return false;
-          }
           return true;
         }
         function check() {
           if (done || settling) return;
+          if (window.__rasedBarGeometry) window.__rasedBarGeometry();
           if (stable()) {
             settling = true;
-            var h0 = window.innerHeight;
             /* Two frames plus a beat, re-checked, so the fade
                starts on a settled page and never reverses. The
-               viewport height must also hold still across those
-               frames — a height still changing means iOS has not
-               finished expanding it and the bar would move. */
+               bar needs no height-stability condition: the
+               geometry script keeps its physical place constant
+               whatever the viewport height does. */
             requestAnimationFrame(function () {
               requestAnimationFrame(function () {
                 setTimeout(function () {
                   settling = false;
-                  if (window.innerHeight === h0 && stable()) fade();
+                  if (stable()) fade();
                   else check();
                 }, 80);
               });
@@ -1546,7 +1625,7 @@ Error generating stack: `+a.message+`
       html.standalone[data-theme="light"]::before{
         background:linear-gradient(180deg,#4a8fc4 0,#7fb3dc 52%,#c3dff2 82%,#eef6fc 100%)}
       html[data-theme="light"] body::after{
-        background:linear-gradient(180deg,rgba(207,228,244,0) 0,#cfe4f4 14px,#cfe4f4 100%)}
+        background:linear-gradient(180deg,rgba(207,228,244,0) 0,#cfe4f4 16px,#c2daef 100%)}
       html[data-theme="light"] ::selection{background:rgba(23,121,184,.22)}
 
       /* ---- header / brand ---- */
@@ -1711,13 +1790,21 @@ Error generating stack: `+a.message+`
       html[data-theme="light"] .rased-eye-btn.on{border-color:rgba(7,130,111,.40)}
 
       /* ---- bottom nav, to-top ---- */
+      /* Light: the bar takes the pale sky gradient of the page
+         bottom behind it (Haitham pointed at that exact colour),
+         so it blends in and floats on its shadow alone. Navy
+         text/icons as before; the active capsule a deeper sky
+         so it still reads on the blended bar. */
       html[data-theme="light"] nav.bottom{
-        background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(238,247,253,.94));
-        border-color:var(--line2);
-        box-shadow:0 18px 40px rgba(21,74,117,.20),inset 0 1px 0 #ffffff}
+        background:linear-gradient(180deg,#d7e9f6 0%,#c7def1 55%,#bcd7ee 100%);
+        border-color:rgba(255,255,255,.7);
+        box-shadow:0 16px 36px rgba(21,74,117,.24),
+          inset 0 1px 0 rgba(255,255,255,.75)}
+      html[data-theme="light"] nav.bottom .nav-btn{color:#476b8a}
       html[data-theme="light"] .nav-btn.active{color:#0d3a5f;
-        background:linear-gradient(160deg,#c4e3f7,#a5d2f2);
-        box-shadow:inset 0 1px 0 #ffffff}
+        background:linear-gradient(160deg,#a9d3f1,#8fc3ec);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.8),
+          0 4px 14px rgba(23,121,184,.25)}
       html[data-theme="light"] .nav-btn.active svg{stroke:#0f6cab}
       html[data-theme="light"] .to-top{color:var(--blue-d);
         background:linear-gradient(168deg,#ffffff,#eef6fc);
