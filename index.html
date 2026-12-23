@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240032" />
+    <meta name="rased-build" content="202612240039" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -472,9 +472,22 @@
         nav.bottom .nav-btn svg{width:18px;height:18px}}
       @media (prefers-reduced-motion:reduce){
         nav.bottom .nav-btn{transition:none}}
+      /* The strip below and around the bottom bar is also a tap
+         shield (Haitham: an accidental tap under the buttons was
+         opening the container or item beneath it). It captures
+         taps across the full width down to the screen's bottom
+         edge so they never reach the content behind it, in both
+         styles (light only recolours this same strip) and on
+         every page. touch-action:pan-y keeps a scroll swipe
+         starting in this zone scrolling the page — only taps are
+         swallowed. The bar itself (z40), the to-top button (z39)
+         and sheets/modals/toasts (z60+) all sit above z38 and
+         stay tappable; the bar's shape, place and size are
+         untouched. */
       body::after{
         content:"";position:fixed;left:0;right:0;bottom:0;z-index:38;
-        height:calc(var(--bar-offset) + 72px);pointer-events:none;
+        height:calc(var(--bar-offset) + 72px);pointer-events:auto;
+        touch-action:pan-y;-webkit-touch-callout:none;
         background:linear-gradient(180deg,rgba(14,47,77,0) 0,#0e2f4d 16px,#081e33 100%);
       }
       .to-top{bottom:calc(var(--bar-offset) + 90px)}
