@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240114" />
+    <meta name="rased-build" content="202612240120" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -6379,6 +6379,178 @@ Error generating stack: `+a.message+`
           toast("تعذّر قراءة الاستهدافات المحفوظة");
         });
       }
+      /* «تحديث التطبيق» row: the same centred card as «حذف
+         الاستهدافات». It opens at once and checks the live build
+         stamp inside the card; «تحديث الآن» is offered only when a
+         newer build really exists, and a check that cannot run
+         says so instead of claiming the app is up to date. */
+      function openUpdateDialog(row) {
+        if (document.querySelector(".upd-overlay")) return;
+        var buildMeta = document.querySelector('meta[name="rased-build"]');
+        var currentBuild = buildMeta ? buildMeta.getAttribute("content") : "";
+        var currentNo = parseInt(currentBuild, 10) || 0;
+        var overlay = document.createElement("div");
+        overlay.className = "bk-overlay upd-overlay";
+        overlay.innerHTML =
+          '<div class="bk-modal" role="dialog" aria-modal="true" ' +
+            'aria-label="تحديث التطبيق" aria-live="polite"></div>';
+        document.body.appendChild(overlay);
+        var modal = overlay.querySelector(".bk-modal");
+        var checkGen = 0, closed = false;
+
+        function close(restoreFocus) {
+          if (closed) return;
+          closed = true;
+          checkGen++;
+          document.removeEventListener("keydown", onKey, true);
+          closeModal(overlay);
+          if (restoreFocus && row && row.isConnected) {
+            try { row.focus({ preventScroll: true }); }
+            catch (e) { /* ignore */ }
+          }
+        }
+        function onKey(e) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            close(true);
+          }
+        }
+        document.addEventListener("keydown", onKey, true);
+        overlay.addEventListener("click", function (e) {
+          if (e.target === overlay) close(true);
+        });
+
+        function btn(id, cls, text) {
+          return '<button type="button" class="btn ' + cls +
+            '" id="' + id + '">' + text + "</button>";
+        }
+        function ver(n) {
+          return '<span class="upd-ver" dir="ltr">' + n + "</span>";
+        }
+        function render(label, title, bodyHtml, buttons, focusId) {
+          modal.setAttribute("aria-label", label);
+          modal.innerHTML =
+            "<h3>" + title + "</h3><p>" + bodyHtml + "</p>" +
+            '<div class="btn-row">' + buttons + "</div>";
+          var f = focusId && modal.querySelector("#" + focusId);
+          if (f) {
+            try { f.focus({ preventScroll: true }); }
+            catch (e) { /* ignore */ }
+          }
+        }
+
+        function fetchText(url, useRange) {
+          var opts = { cache: "no-store", credentials: "same-origin" };
+          if (useRange) opts.headers = { Range: "bytes=0-8191" };
+          var timer = null;
+          if (window.AbortController) {
+            var ctrl = new AbortController();
+            opts.signal = ctrl.signal;
+            timer = setTimeout(function () { ctrl.abort(); }, 10000);
+          }
+          function clear() { if (timer) clearTimeout(timer); }
+          return fetch(url, opts).then(function (res) {
+            clear();
+            return res.ok ? res.text() : "";
+          }, function (err) {
+            clear();
+            throw err;
+          });
+        }
+        function liveBuild() {
+          if (!/^https?:$/.test(location.protocol) || !window.fetch) {
+            return Promise.reject(new Error("no-fetch"));
+          }
+          var url = location.pathname + "?v=" + Date.now();
+          function parse(text) {
+            var m = text &&
+              text.match(/name="rased-build"\s+content="(\d+)"/);
+            return m ? parseInt(m[1], 10) : 0;
+          }
+          /* The stamp sits in the first bytes of the page, so a
+             range request answers in a fraction of the full copy;
+             a host that ignores it returns the whole page, which
+             parses the same. Only a reply with no stamp, or a
+             refused range request, falls back to a plain fetch. */
+          return fetchText(url, true).then(function (text) {
+            var live = parse(text);
+            return live || fetchText(url, false).then(parse);
+          }, function (err) {
+            if (err && err.name === "AbortError") throw err;
+            return fetchText(url, false).then(parse);
+          });
+        }
+
+        function showChecking() {
+          render("تحديث التطبيق", "تحديث التطبيق",
+            '<span class="upd-spin-ico" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1' +
+              '-2.34-5.66M20 3v4h-4"/></svg></span>' +
+            "جارٍ التحقق من وجود تحديثات...",
+            btn("upd-cancel", "ghost", "إلغاء"), "upd-cancel");
+          modal.querySelector("#upd-cancel")
+            .addEventListener("click", function () { close(true); });
+        }
+        function showNewer(live) {
+          render("يتوفر تحديث جديد", "يتوفر تحديث جديد",
+            "الإصدار الجديد " + ver(live) + " جاهز للتثبيت.",
+            btn("upd-now", "primary", "تحديث الآن") +
+            btn("upd-later", "ghost", "لاحقًا"), "upd-later");
+          modal.querySelector("#upd-later")
+            .addEventListener("click", function () { close(true); });
+          modal.querySelector("#upd-now")
+            .addEventListener("click", function () {
+              close(false);
+              if (window.rasedReloadFresh) {
+                window.rasedReloadFresh(row);
+              } else {
+                if (row) {
+                  row.classList.add("updating");
+                  var hint = row.querySelector(".tool-hint");
+                  if (hint) hint.textContent = "جارٍ التحديث…";
+                }
+                try { sessionStorage.setItem("rased-updating", "1"); }
+                catch (e) { /* ignore */ }
+                if (window.__rasedSaveTab) window.__rasedSaveTab();
+                location.replace(
+                  location.pathname + "?u=" + Date.now());
+              }
+            });
+        }
+        function showCurrent() {
+          render("الراصد محدّث", "الراصد محدّث",
+            "أنت تستخدم أحدث إصدار (" + ver(currentBuild) + ").",
+            btn("upd-ok", "primary", "حسنًا"), "upd-ok");
+          modal.querySelector("#upd-ok")
+            .addEventListener("click", function () { close(true); });
+        }
+        function showError() {
+          render("تعذّر التحقق من التحديثات",
+            "تعذّر التحقق من التحديثات",
+            "تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.",
+            btn("upd-retry", "primary", "حاول مرة أخرى") +
+            btn("upd-close", "ghost", "إغلاق"), "upd-retry");
+          modal.querySelector("#upd-retry")
+            .addEventListener("click", function () { check(); });
+          modal.querySelector("#upd-close")
+            .addEventListener("click", function () { close(true); });
+        }
+        function check() {
+          var gen = ++checkGen;
+          showChecking();
+          liveBuild().then(function (live) {
+            if (closed || gen !== checkGen) return;
+            if (!live) { showError(); return; }
+            if (live > currentNo) showNewer(live);
+            else showCurrent();
+          }, function () {
+            if (closed || gen !== checkGen) return;
+            showError();
+          });
+        }
+        check();
+      }
       function buildSettingsNav() {
         var nav = document.createElement("div");
         nav.className = "card set-nav";
@@ -6479,16 +6651,7 @@ Error generating stack: `+a.message+`
               return;
             }
             if (row.getAttribute("data-set-kind") === "update") {
-              if (window.rasedReloadFresh) window.rasedReloadFresh(row);
-              else {
-                row.classList.add("updating");
-                var hint = row.querySelector(".tool-hint");
-                if (hint) hint.textContent = "جارٍ التحديث…";
-                try { sessionStorage.setItem("rased-updating", "1"); }
-                catch (e) { /* ignore */ }
-                if (window.__rasedSaveTab) window.__rasedSaveTab();
-                location.replace(location.pathname + "?u=" + Date.now());
-              }
+              openUpdateDialog(row);
               return;
             }
             openSettingsSheet(row.getAttribute("data-set-kind"), row);
@@ -7892,6 +8055,21 @@ Error generating stack: `+a.message+`
       @keyframes rased-upd-spin{to{transform:rotate(360deg)}}
       @media (prefers-reduced-motion:reduce){
         .tool-row.updating .tool-ico svg{animation-duration:2s}}
+
+      /* Update-check card: the delete card's shape, with a small
+         spinning refresh glyph while it checks and tabular build
+         numbers. Colours ride the theme variables, so the card
+         keeps each mode's own palette. */
+      .bk-modal .upd-spin-ico{display:inline-flex;vertical-align:-4px;
+        margin-inline-end:7px;color:var(--blue)}
+      .bk-modal .upd-spin-ico svg{width:17px;height:17px;fill:none;
+        stroke:currentColor;stroke-width:2.2;stroke-linecap:round;
+        stroke-linejoin:round;transform-origin:50% 50%;
+        animation:rased-upd-spin .9s linear infinite}
+      .bk-modal .upd-ver{font-weight:600;
+        font-variant-numeric:tabular-nums}
+      @media (prefers-reduced-motion:reduce){
+        .bk-modal .upd-spin-ico svg{animation-duration:2s}}
     </style>
 
     <style>
