@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240323" />
+    <meta name="rased-build" content="202612240329" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -7694,151 +7694,319 @@ Error generating stack: `+a.message+`
       .row .pill{display:none}
     </style>
     <style>
-      /* Swipe-to-throw sheets: horizontal drags are delivered to the
-         page (pan-y keeps vertical scrolling native), text fields
-         keep their own gestures, and while dragging the sheet has
-         no transition so it follows the finger exactly. */
+      /* Swipe-to-exit, light like iOS (both themes, no design
+         change): every open window — sheets (container detail,
+         notifications, comparison, registry, import, report),
+         settings sub-sheets, centred confirmations (.modal /
+         .bk-modal), the manifest picker and the update capsule —
+         follows the finger sideways from anywhere on it, or from
+         its dimmed backdrop. touch-action:pan-y hands horizontal
+         movement to the page while vertical scrolling stays
+         native; text fields keep their own gestures. While a
+         window is being dragged or thrown, its backdrop blur and
+         entrance animation are paused: the surfaces are already
+         near-opaque over a blurred dim, so the look is unchanged
+         but the moving window no longer re-blurs the whole screen
+         on every frame — that re-blur was the heaviness. */
       .sheet.show,.sheet.show *,.card.set-sheet-open,
-      .card.set-sheet-open *{touch-action:pan-y}
-      .sheet.show,.card.set-sheet-open{overscroll-behavior-x:none}
+      .card.set-sheet-open *,.modal.show,.modal.show *,
+      .bk-modal,.bk-modal *,.mf-pick,.mf-pick *,
+      .upd-banner,.upd-banner *{touch-action:pan-y}
+      .sheet.show,.card.set-sheet-open,.modal.show,.bk-modal,
+      .mf-pick{overscroll-behavior-x:none}
       .sheet.show textarea,.sheet.show input,.sheet.show select,
       .sheet.show [contenteditable],
       .card.set-sheet-open textarea,.card.set-sheet-open input,
-      .card.set-sheet-open select{touch-action:auto}
-      .rased-swipe-drag{transition:none!important;will-change:transform;
-        user-select:none;-webkit-user-select:none}
+      .card.set-sheet-open select,.card.set-sheet-open [contenteditable],
+      .modal.show textarea,.modal.show input,.modal.show select,
+      .bk-modal textarea,.bk-modal input,.bk-modal select,
+      .bk-modal [contenteditable]{touch-action:auto}
+      .rased-swipe-live{animation:none!important;
+        backdrop-filter:none!important;
+        -webkit-backdrop-filter:none!important;
+        will-change:transform;user-select:none;
+        -webkit-user-select:none;-webkit-touch-callout:none}
+      .rased-swipe-live .mf-pick-row{
+        backdrop-filter:none!important;
+        -webkit-backdrop-filter:none!important}
+      .rased-swipe-veil{will-change:opacity}
     </style>
     <script>
-    /* Swipe-to-throw: drag any open sheet sideways — from the left
-       edge or anywhere that does not fight vertical scrolling — and
-       it follows the finger. Past a third of its width, or with
-       enough velocity, it is thrown off and closed through its own
-       close button; short of that it springs back. Vertical
-       scrolling and writing the targeting note are untouched:
-       direction locks to whichever axis wins first, and gestures
-       starting in a text field are ignored. */
+    /* Swipe-to-exit: a sideways drag on any open window follows
+       the finger immediately (a 4px dead-zone, absorbed so there
+       is no jump), locks to the horizontal axis with a light
+       touch, and on release either throws the window off with
+       the finger's own momentum — a short flick is enough — or
+       springs it back. Closing always goes through the window's
+       own close path (its close button, its backdrop, its cancel
+       choice), so state, focus and guards behave exactly as a
+       tap on those would. Vertical scrolling and writing notes
+       are untouched: a mostly-vertical start hands the gesture
+       back to native scrolling, and gestures starting in a text
+       field or a horizontally scrollable strip are ignored. */
     (function () {
       var drag = null, suppressClickUntil = 0;
       var reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)").matches;
+      var SURFACES = ".sheet.show,.card.set-sheet-open,.modal.show," +
+        ".bk-modal,.mf-pick,.upd-banner";
 
-      function sheetOf(target) {
-        if (!target || !target.closest) return null;
-        if (target.closest("textarea,input,select,[contenteditable]")) {
-          return null;
-        }
-        var sheet = target.closest(".sheet.show,.card.set-sheet-open");
-        if (!sheet) return null;
-        /* Leave horizontally scrollable content to itself. */
-        var el = target;
-        while (el && el !== sheet) {
-          if (el.scrollWidth > el.clientWidth + 4) {
-            var ox = getComputedStyle(el).overflowX;
-            if (ox === "auto" || ox === "scroll") return null;
-          }
-          el = el.parentElement;
-        }
-        return sheet;
+      function kindOf(el) {
+        if (el.classList.contains("modal")) return "modal";
+        if (el.classList.contains("bk-modal")) return "bk";
+        if (el.classList.contains("mf-pick")) return "pick";
+        if (el.classList.contains("upd-banner")) return "banner";
+        return "sheet";
       }
-      function overlayOf() {
+      function overlayFor(el, kind) {
+        if (kind === "bk") return el.closest(".bk-overlay");
+        if (kind === "pick") return el.closest(".mf-pick-veil");
+        if (kind === "banner") return null;
         var list = document.querySelectorAll(".overlay.show");
         return list.length ? list[list.length - 1] : null;
       }
-      function clearInline(sheet, overlay) {
-        sheet.classList.remove("rased-swipe-drag");
-        sheet.style.transform = "";
-        sheet.style.transition = "";
-        sheet.style.opacity = "";
-        if (overlay) overlay.style.opacity = "";
+      function surfaceOf(target) {
+        if (!target || !target.closest) return null;
+        if (target.closest(
+            "textarea,input,select,[contenteditable]")) return null;
+        var el = target.closest(SURFACES);
+        if (!el) {
+          /* A drag starting on the dimmed backdrop itself — from
+             the screen's edge, say — moves the window above it. */
+          if (target.classList &&
+              target.classList.contains("bk-overlay")) {
+            el = target.querySelector(".bk-modal");
+          } else if (target.classList &&
+              target.classList.contains("mf-pick-veil")) {
+            el = target.querySelector(".mf-pick");
+          } else if (target.classList &&
+              target.classList.contains("overlay") &&
+              target.classList.contains("show")) {
+            el = document.querySelector(".modal.show") ||
+              document.querySelector(
+                ".sheet.show,.card.set-sheet-open");
+          }
+          if (!el) return null;
+        }
+        /* Leave horizontally scrollable content to itself. */
+        var node = target;
+        while (node && node !== el && node !== document.body) {
+          if (node.scrollWidth > node.clientWidth + 4) {
+            var ox = getComputedStyle(node).overflowX;
+            if (ox === "auto" || ox === "scroll") return null;
+          }
+          node = node.parentElement;
+        }
+        return el;
+      }
+      function transformFor(d, dx) {
+        if (d.kind === "modal") {
+          return "translate3d(" + dx + "px,-50%,0)";
+        }
+        if (d.kind === "banner") {
+          return "translate3d(calc(-50% + " + dx + "px),0,0)";
+        }
+        return "translate3d(" + dx + "px,0,0)";
+      }
+      function clearInline(d) {
+        d.el.classList.remove("rased-swipe-live");
+        d.el.style.transform = "";
+        d.el.style.transition = "";
+        d.el.style.opacity = "";
+        if (d.overlay) {
+          d.overlay.classList.remove("rased-swipe-veil");
+          d.overlay.style.opacity = "";
+          d.overlay.style.transition = "";
+        }
+      }
+      function cancelChoice(el) {
+        var btns = el.querySelectorAll("button");
+        for (var i = 0; i < btns.length; i++) {
+          var label = (btns[i].textContent || "").trim();
+          if (/^(إلغاء|إغلاق|ليس الآن|حسنًا|حسنا|تم)$/.test(label)) {
+            return btns[i];
+          }
+        }
+        return el.querySelector(".btn.ghost,.conflict-later");
+      }
+      function closeThroughOwnPath(d) {
+        suppressClickUntil = 0; /* let our own close click through */
+        if (d.kind === "sheet") {
+          var close = d.el.querySelector(".sheet-close");
+          if (close) { close.click(); return; }
+          if (d.overlay) d.overlay.click();
+          return;
+        }
+        if (d.kind === "banner") {
+          var x = d.el.querySelector(".upd-x");
+          if (x) x.click();
+          return;
+        }
+        if (d.kind === "modal") {
+          var cancel = cancelChoice(d.el);
+          if (cancel) { cancel.click(); return; }
+          if (d.overlay) d.overlay.click();
+          return;
+        }
+        /* bk dialogs and the picker dismiss through their backdrop;
+           the cloud-conflict dialog ignores backdrop taps, so if it
+           is still there a beat later, take its own cancel choice.
+           The picker can also swallow one click after a wheel drag,
+           so a second backdrop click is the fallback there too. */
+        if (d.overlay) d.overlay.click();
+        setTimeout(function () {
+          if (!d.el.isConnected) return;
+          if (d.kind === "pick") {
+            if (d.overlay && d.overlay.classList.contains("show")) {
+              d.overlay.click();
+            }
+            return;
+          }
+          var still = d.el.closest(".bk-overlay");
+          if (still) {
+            var choice = cancelChoice(d.el);
+            if (choice) choice.click();
+          }
+        }, 90);
       }
 
       document.addEventListener("pointerdown", function (e) {
-        if (drag || (e.pointerType === "mouse" && e.button !== 0)) return;
-        var sheet = sheetOf(e.target);
-        if (!sheet) return;
+        if (drag || (e.pointerType === "mouse" && e.button !== 0)) {
+          return;
+        }
+        var el = surfaceOf(e.target);
+        if (!el) return;
+        var kind = kindOf(el);
         drag = {
-          id: e.pointerId, sheet: sheet, overlay: overlayOf(),
+          id: e.pointerId, el: el, kind: kind,
+          overlay: overlayFor(el, kind),
           x0: e.clientX, y0: e.clientY, dx: 0, locked: false,
-          width: sheet.getBoundingClientRect().width || window.innerWidth,
+          width: el.getBoundingClientRect().width ||
+            window.innerWidth,
           samples: [{ x: e.clientX, t: performance.now() }]
         };
       }, { passive: true });
 
       document.addEventListener("pointermove", function (e) {
         if (!drag || e.pointerId !== drag.id) return;
-        var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+        var point = e;
+        if (e.getCoalescedEvents) {
+          var coalesced = e.getCoalescedEvents();
+          if (coalesced.length) {
+            point = coalesced[coalesced.length - 1];
+          }
+        }
+        var dx = point.clientX - drag.x0;
+        var dy = point.clientY - drag.y0;
+        var adx = Math.abs(dx), ady = Math.abs(dy);
         if (!drag.locked) {
-          if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {
-            drag = null; /* vertical: the sheet scrolls as usual */
+          if (ady > 10 && ady > adx * 1.15) {
+            drag = null; /* vertical: native scrolling takes it */
             return;
           }
-          if (Math.abs(dx) <= 12 || Math.abs(dx) < Math.abs(dy) * 1.4) {
-            return;
-          }
+          if (adx < 5 || adx < ady * 0.85) return;
           drag.locked = true;
-          drag.sheet.classList.add("rased-swipe-drag");
-          try { drag.sheet.setPointerCapture(e.pointerId); } catch (err) {}
+          drag.el.classList.add("rased-swipe-live");
+          drag.el.style.transition = "none";
+          if (drag.overlay) {
+            drag.overlay.classList.add("rased-swipe-veil");
+            drag.overlay.style.transition = "none";
+          }
+          try { drag.el.setPointerCapture(e.pointerId); }
+          catch (err) { /* capture is a nicety, not a need */ }
         }
         e.preventDefault();
         drag.dx = dx;
         var now = performance.now();
-        drag.samples.push({ x: e.clientX, t: now });
+        drag.samples.push({ x: point.clientX, t: now });
         while (drag.samples.length > 2 &&
-               now - drag.samples[0].t > 120) drag.samples.shift();
-        drag.sheet.style.transform = "translateX(" + dx + "px)";
+               now - drag.samples[0].t > 100) drag.samples.shift();
+        /* The 4px dead-zone is absorbed, so the window starts
+           moving from rest under the finger — no jump, no lag. */
+        var shown = dx - Math.sign(dx) * Math.min(adx, 4);
+        drag.el.style.transform = transformFor(drag, shown);
         if (drag.overlay) {
-          drag.overlay.style.opacity =
-            String(Math.max(0, 1 - Math.abs(dx) / drag.width * 0.85));
+          drag.overlay.style.opacity = String(Math.max(0.04,
+            1 - Math.min(1, adx / (drag.width * 0.9)) * 0.92));
         }
       }, { passive: false });
+
+      function velocityOf(d, endX) {
+        var now = performance.now();
+        var samples = d.samples.concat([{ x: endX, t: now }]);
+        var last = samples[samples.length - 1];
+        var first = samples[0];
+        for (var i = samples.length - 1; i >= 0; i--) {
+          if (now - samples[i].t <= 90) first = samples[i];
+          else break;
+        }
+        var dt = last.t - first.t;
+        if (dt < 12) return 0;
+        /* A finger that rested before lifting has no momentum. */
+        var prev = d.samples[d.samples.length - 1];
+        if (prev && now - prev.t > 70 &&
+            Math.abs(endX - prev.x) < 3) return 0;
+        return (last.x - first.x) / dt; /* px per ms */
+      }
 
       function finish(e, cancelled) {
         if (!drag || e.pointerId !== drag.id) return;
         var d = drag; drag = null;
         if (!d.locked) return;
-        suppressClickUntil = performance.now() + 350;
-        var first = d.samples[0], last = d.samples[d.samples.length - 1];
-        var dt = Math.max(1, last.t - first.t);
-        var velocity = performance.now() - last.t > 80 ? 0
-          : (last.x - first.x) / dt; /* px per ms */
-        var thrown = !cancelled &&
-          (Math.abs(d.dx) > d.width / 3 ||
-           (Math.abs(d.dx) > 56 && Math.abs(velocity) > 0.45 &&
-            Math.sign(velocity) === Math.sign(d.dx)));
-        d.sheet.classList.remove("rased-swipe-drag");
+        suppressClickUntil = performance.now() + 400;
+        var dx = e.clientX - d.x0;
+        d.dx = dx;
+        var adx = Math.abs(dx);
+        var velocity = cancelled ? 0 : velocityOf(d, e.clientX);
+        var sameWay = Math.sign(velocity) === Math.sign(dx);
+        var projected = dx + velocity * 180;
+        var thrown = !cancelled && dx !== 0 && (
+          adx > Math.min(110, d.width * 0.24) ||
+          (adx > 16 && sameWay && Math.abs(velocity) > 0.32) ||
+          (adx > 24 && sameWay &&
+            Math.abs(projected) > d.width * 0.34));
+        /* A firm flick back toward the middle keeps the window,
+           however far it had travelled. */
+        if (!sameWay && Math.abs(velocity) > 0.5 &&
+            adx < d.width * 0.5) thrown = false;
         if (thrown) {
-          var dir = d.dx < 0 ? -1 : 1;
-          d.sheet.style.transition = reduced ? "none"
-            : "transform .26s cubic-bezier(.5,0,.75,0),opacity .26s ease";
-          d.sheet.style.transform =
-            "translateX(" + dir * (d.width + 48) + "px)";
-          d.sheet.style.opacity = "0.92";
+          var dir = dx < 0 ? -1 : 1;
+          var remaining = d.width + 48 - adx;
+          var speed = Math.max(Math.abs(velocity), 1.1);
+          var dur = reduced ? 0 : Math.round(
+            Math.min(300, Math.max(130, remaining / speed)));
+          d.el.style.transition = reduced ? "none"
+            : "transform " + dur +
+              "ms cubic-bezier(.22,.61,.36,1),opacity " + dur +
+              "ms ease";
+          d.el.style.transform =
+            transformFor(d, dir * (d.width + 48));
+          d.el.style.opacity = "0.94";
           if (d.overlay) {
-            d.overlay.style.transition = "opacity .24s ease";
+            d.overlay.style.transition = reduced ? "none"
+              : "opacity " + dur + "ms ease";
             d.overlay.style.opacity = "0";
           }
           setTimeout(function () {
-            suppressClickUntil = 0; /* let our own close click through */
-            var close = d.sheet.querySelector(".sheet-close");
-            if (close) close.click();
-            else if (d.overlay) d.overlay.click();
-            setTimeout(function () {
-              if (d.overlay) d.overlay.style.transition = "";
-              clearInline(d.sheet, d.overlay);
-            }, 420);
-          }, reduced ? 0 : 230);
+            closeThroughOwnPath(d);
+            setTimeout(function () { clearInline(d); }, 480);
+          }, Math.max(0, dur - 30));
         } else {
-          d.sheet.style.transition = reduced ? "none"
-            : "transform .4s cubic-bezier(.22,1.36,.36,1)";
-          d.sheet.style.transform = "translateX(0)";
+          var back = reduced ? 0 : Math.round(
+            Math.min(380, Math.max(220, 200 + adx * 0.55)));
+          d.el.style.transition = reduced ? "none"
+            : "transform " + back +
+              "ms cubic-bezier(.22,1.25,.36,1),opacity " + back +
+              "ms ease";
+          d.el.style.transform = transformFor(d, 0);
+          d.el.style.opacity = "";
           if (d.overlay) {
-            d.overlay.style.transition = "opacity .3s ease";
+            d.overlay.style.transition = reduced ? "none"
+              : "opacity " + back + "ms ease";
             d.overlay.style.opacity = "";
           }
-          setTimeout(function () {
-            if (d.overlay) d.overlay.style.transition = "";
-            clearInline(d.sheet, d.overlay);
-          }, reduced ? 0 : 420);
+          setTimeout(function () { clearInline(d); },
+            reduced ? 0 : back + 40);
         }
       }
       document.addEventListener("pointerup", function (e) {
