@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232201" />
+    <meta name="rased-build" content="202612232206" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -334,6 +334,39 @@
       }
       .to-top{bottom:calc(98px + var(--sab))}
       .notif-sheet{bottom:calc(8px + var(--sab))}
+      /* Bottom bar pinned to the true screen bottom (standalone):
+         during an update reload iOS transiently shrinks the
+         layout viewport (even 100lvh stops short of the screen),
+         so a bottom-anchored bar rides up with the shrunken
+         viewport, then drops back when it expands. Anchoring by
+         top to the physical screen height (--rased-screen-h,
+         set in the head before first paint) keeps the bar — and
+         its backdrop strip — at exactly 8px + safe-area from
+         the physical bottom through the reload and under the
+         restore screen, with no rise and no jump. Bar height is
+         fixed at its natural 70px (54 button + 7+7 padding +
+         1+1 border). Standalone only: in a browser tab the
+         screen is taller than the visible area. */
+      @supports (height:100lvh){
+        @media (display-mode:standalone){
+          nav.bottom{height:70px;bottom:auto;
+            top:calc(var(--rased-screen-h,100lvh) - 78px - var(--sab))}
+          nav.bottom .nav-in{height:100%}
+          body::after{bottom:auto;
+            top:calc(var(--rased-screen-h,100lvh) - 94px - var(--sab))}
+          .to-top{bottom:calc(98px + var(--sab) + 100dvh - 100lvh)}
+          .notif-sheet{bottom:calc(8px + var(--sab) + 100dvh - 100lvh)}
+        }
+        html.standalone nav.bottom{height:70px;bottom:auto;
+          top:calc(var(--rased-screen-h,100lvh) - 78px - var(--sab))}
+        html.standalone nav.bottom .nav-in{height:100%}
+        html.standalone body::after{bottom:auto;
+          top:calc(var(--rased-screen-h,100lvh) - 94px - var(--sab))}
+        html.standalone .to-top{
+          bottom:calc(98px + var(--sab) + 100dvh - 100lvh)}
+        html.standalone .notif-sheet{
+          bottom:calc(8px + var(--sab) + 100dvh - 100lvh)}
+      }
       .smart-card{scroll-margin-bottom:calc(96px + var(--sab))}
       .sheet-body{padding-bottom:calc(16px + var(--sab))}
       .notif-body{padding-bottom:calc(13px + var(--sab))}
@@ -394,9 +427,11 @@
          sweep and read as the screen appearing again — so it
          never paints; its leaving/gone state is only the signal
          that the saved data has finished restoring. */
-      .splash{display:none!important}
+      .splash{display:none!important;visibility:hidden!important;
+        opacity:0!important;pointer-events:none!important}
       .pre-splash{opacity:1;transition:opacity .45s ease}
-      .pre-splash.leaving{opacity:0;pointer-events:none}
+      .pre-splash.leaving{opacity:0!important;pointer-events:none!important;
+        visibility:hidden;transition:opacity .45s ease,visibility 0s .45s}
       /* While booting, the restored tab must not run its entry
          animation under the splash: the page behind the blur is
          already final and still when the fade begins. */
@@ -511,7 +546,37 @@
         };
       })();
     </script>
-    <script>if(window.navigator.standalone)document.documentElement.classList.add("standalone")</script>
+    <script>
+      /* Standalone: remember the physical screen height before
+         first paint. During an update reload iOS transiently
+         shrinks the layout viewport (even 100lvh), which lifted
+         the fixed bottom bar up off the screen bottom; anchoring
+         the bar to screen.height keeps it exactly in place
+         through the reload and under the restore screen. */
+      (function () {
+        var standalone = window.navigator.standalone ||
+          (window.matchMedia &&
+           window.matchMedia("(display-mode: standalone)").matches);
+        if (!standalone) return;
+        document.documentElement.classList.add("standalone");
+        function pinScreenHeight() {
+          var h = window.screen && window.screen.height;
+          /* Landscape: some iOS versions keep screen.height as
+             the portrait dimension; the short side is the height. */
+          if (h && window.innerWidth > window.innerHeight &&
+              window.screen.width < h) {
+            h = window.screen.width;
+          }
+          if (h) {
+            document.documentElement.style.setProperty(
+              "--rased-screen-h", h + "px");
+          }
+        }
+        pinScreenHeight();
+        window.addEventListener("resize", pinScreenHeight);
+        window.addEventListener("orientationchange", pinScreenHeight);
+      })();
+    </script>
   </head>
   <body>
     <div class="sky-strip" aria-hidden="true"></div>
@@ -546,12 +611,40 @@
         if (!splash) return;
         var done = false, settling = false, readyAt = 0;
         var startedAt = Date.now();
+        /* Once-only guard for this load: after the screen has
+           gone, nothing — local restore finishing late, the cloud
+           check/sync, a remount — may bring it (or a copy of it)
+           back. Any restore-screen node added to the body after
+           that point is removed before it can paint a second
+           appearance. Direct children only, so it costs nothing
+           while the app itself updates. */
+        function guardOnce() {
+          if (window.__rasedSplashGuard) return;
+          window.__rasedSplashGuard = true;
+          new MutationObserver(function (records) {
+            records.forEach(function (rec) {
+              rec.addedNodes.forEach(function (node) {
+                if (node.nodeType === 1 && node.classList &&
+                    node.classList.contains("pre-splash")) {
+                  node.remove();
+                }
+              });
+            });
+          }).observe(document.body, { childList: true });
+        }
         function fade() {
           if (done) return;
           done = true;
+          window.__rasedSplashDone = true;
           observer.disconnect();
           clearInterval(poll);
+          guardOnce();
           splash.classList.add("leaving");
+          /* Locked with !important so no later class/style change
+             in this load can un-fade or re-show it. */
+          splash.style.setProperty("opacity", "0", "important");
+          splash.style.setProperty("pointer-events", "none",
+            "important");
           setTimeout(function () {
             if (splash.parentNode) splash.remove();
             document.documentElement.classList.remove("rased-booting");
