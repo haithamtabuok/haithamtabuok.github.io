@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232224" />
+    <meta name="rased-build" content="202612232236" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -176,6 +176,98 @@
       .pre-dots i:nth-child(2){animation-delay:.2s}
       .pre-dots i:nth-child(3){animation-delay:.4s}
       @keyframes pre-dot{0%,100%{opacity:.15}50%{opacity:1}}
+
+      /* Update screen (new, matching the current RASED identity —
+         sky gradient, glass card, «الراصد | RASED», radar rings; no
+         ship picture). Shown the instant «تحديث التطبيق» is tapped
+         (.upd-screen overlay from the updater script) and, via the
+         rased-updating-boot class the head script sets from the
+         flag saved before the reload, it is also the boot screen
+         after the reload — the same design on both sides, so the
+         update reads as one continuous screen until it completes.
+         A normal launch keeps the restore screen untouched. */
+      .upd-screen{position:fixed;inset:0;z-index:120;display:flex;
+        align-items:center;justify-content:center;padding:24px;
+        text-align:center;opacity:0;transition:opacity .22s ease;
+        font-family:"IBM Plex Sans Arabic",-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,sans-serif}
+      .upd-screen.show{opacity:1}
+      .upd-screen,html.rased-updating-boot .pre-splash{
+        background:
+          radial-gradient(560px 380px at 85% 120px,rgba(56,150,214,.34),transparent 65%),
+          linear-gradient(180deg,#071c31 0,#0c2a46 36%,#143d63 70%,#0a243e 100%)}
+      html.rased-updating-boot .pre-splash{padding:24px;
+        backdrop-filter:none;-webkit-backdrop-filter:none}
+      html.rased-updating-boot .pre-splash>*:not(.upd-card){display:none}
+      .pre-splash .upd-card{display:none}
+      html.rased-updating-boot .pre-splash .upd-card{display:block}
+      .upd-card{width:min(340px,88vw);padding:32px 26px 28px;
+        border-radius:28px;color:#f2f8fd;
+        background:linear-gradient(165deg,rgba(28,58,86,.72),rgba(8,24,42,.78));
+        border:1px solid rgba(125,211,252,.28);
+        box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);
+        backdrop-filter:blur(18px) saturate(150%);
+        -webkit-backdrop-filter:blur(18px) saturate(150%)}
+      .upd-screen .upd-card{transform:translateY(8px) scale(.98);
+        transition:transform .28s cubic-bezier(.22,1,.36,1)}
+      .upd-screen.show .upd-card{transform:none}
+      .upd-radar{position:relative;width:96px;height:96px;margin:0 auto 22px;
+        border-radius:50%;border:1px solid rgba(125,211,252,.45);
+        background:radial-gradient(circle,rgba(56,150,214,.18),transparent 70%)}
+      .upd-radar::before,.upd-radar::after{content:"";position:absolute;
+        border-radius:50%;border:1px solid rgba(125,211,252,.30)}
+      .upd-radar::before{inset:17px}
+      .upd-radar::after{inset:34px;border-color:rgba(125,211,252,.22)}
+      .upd-sweep{position:absolute;inset:0;border-radius:50%;
+        background:conic-gradient(from 0deg,rgba(103,232,249,.55),rgba(103,232,249,.08) 70deg,transparent 110deg);
+        animation:pre-spin 2.8s linear infinite}
+      .upd-dot{position:absolute;top:50%;left:50%;width:7px;height:7px;
+        border-radius:50%;background:#7dd3fc;transform:translate(-50%,-50%);
+        box-shadow:0 0 10px 2px rgba(103,232,249,.55)}
+      .upd-brand{display:flex;align-items:center;justify-content:center;gap:14px;margin:0}
+      .upd-brand b{font-size:27px;font-weight:700;line-height:1.2}
+      .upd-brand i{width:1px;height:26px;background:rgba(125,211,252,.45)}
+      .upd-brand span{font-size:13px;font-weight:600;letter-spacing:.38em;
+        text-indent:.38em;color:#7dd3fc}
+      .upd-sub{margin:7px 0 0;font-size:12.5px;color:#9fc0d8}
+      .upd-rule{width:72px;height:1px;margin:20px auto 0;
+        background:linear-gradient(90deg,transparent,rgba(125,211,252,.65),transparent)}
+      .upd-title{margin:18px 0 0;font-size:17.5px;font-weight:700;line-height:1.5}
+      .upd-track{height:4px;margin-top:20px;border-radius:99px;overflow:hidden;
+        background:rgba(125,211,252,.18)}
+      .upd-bar{height:100%;width:38%;border-radius:99px;
+        background:linear-gradient(90deg,#2dd4bf,#7dd3fc,#38bdf8);
+        animation:upd-slide 1.5s ease-in-out infinite}
+      @keyframes upd-slide{0%{transform:translateX(105%)}
+        100%{transform:translateX(-263%)}}
+      .upd-hint{margin:14px 0 0;font-size:12px;color:#9fc0d8}
+      html[data-theme="light"] .upd-screen,
+      html[data-theme="light"].rased-updating-boot .pre-splash{
+        background:
+          radial-gradient(560px 380px at 85% 120px,rgba(255,255,255,.35),transparent 65%),
+          linear-gradient(180deg,#4a8fc4 0,#7fb3dc 20%,#c3dff2 42%,#eef6fc 66%,#d7e9f6 100%)}
+      html[data-theme="light"] .upd-card{color:#0d2f4f;
+        background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,249,253,.74));
+        border-color:rgba(255,255,255,.85);
+        box-shadow:0 24px 54px rgba(21,74,117,.28),inset 0 1px 0 #ffffff}
+      html[data-theme="light"] .upd-radar{border-color:rgba(23,121,184,.42);
+        background:radial-gradient(circle,rgba(125,190,235,.30),transparent 70%)}
+      html[data-theme="light"] .upd-radar::before{border-color:rgba(23,121,184,.28)}
+      html[data-theme="light"] .upd-radar::after{border-color:rgba(23,121,184,.20)}
+      html[data-theme="light"] .upd-sweep{
+        background:conic-gradient(from 0deg,rgba(11,148,132,.45),rgba(11,148,132,.08) 70deg,transparent 110deg)}
+      html[data-theme="light"] .upd-dot{background:#1473b3;
+        box-shadow:0 0 10px 2px rgba(23,121,184,.40)}
+      html[data-theme="light"] .upd-brand i{background:rgba(23,121,184,.40)}
+      html[data-theme="light"] .upd-brand span{color:#1473b3}
+      html[data-theme="light"] .upd-sub,
+      html[data-theme="light"] .upd-hint{color:#476b8a}
+      html[data-theme="light"] .upd-rule{
+        background:linear-gradient(90deg,transparent,rgba(23,121,184,.55),transparent)}
+      html[data-theme="light"] .upd-track{background:rgba(23,121,184,.16)}
+      @media (prefers-reduced-motion:reduce){
+        .upd-screen,.upd-screen .upd-card{transition:opacity .12s ease}
+        .upd-sweep{animation-duration:9s}
+        .upd-bar{animation:none;width:62%;margin:0 auto}}
       @media (prefers-reduced-motion:reduce){
         .pre-sweep{animation-duration:9s}
         .pre-blip,.pre-dots i{animation:none;opacity:.6}}
@@ -187,7 +279,7 @@
          the status-bar / toolbar areas, so safe-area insets must NOT be
          added again (that was the large dark band above the header and
          below the nav). Safe-area padding applies only when installed
-         (standalone); in the browser the header/nav sit 8px from the
+         (standalone); in the browser the header/nav sit 4px from the
          viewport edges and the content fills everything between. */
       :root{
         --sat:0px;
@@ -199,7 +291,7 @@
            the screen's bottom edge never changes (see that script:
            iOS shrinks the standalone viewport by the status-bar
            inset after a reload, which used to lift the bar). */
-        --bar-offset:calc(8px + var(--sab));
+        --bar-offset:calc(4px + var(--sab));
         /* Colour behind the transparent status bar: navy in dark,
            pale in light (overridden in the light palette below).
            Every top layer paints this, so the strip under the
@@ -333,19 +425,20 @@
       main.wrap{flex:1;width:100%;display:flex;flex-direction:column;padding-top:14px}
       .view.active{flex:1;display:flex;flex-direction:column}
       .empty{flex:1;display:flex;flex-direction:column;justify-content:center}
-      /* Floating bar blended into the page bottom (Haitham's
-         call): the same gradient family as the background behind
-         it — deep navy here, pale sky in light — so it reads as
-         floating over the page, lifted only by its soft shadow
-         and hairline. Text/icons stay readable as before. */
+      /* Bottom bar back to its original glass look (Haitham:
+         the sky-blended bar spoiled the shape, the previous one
+         was prettier) — translucent navy glass here, white glass
+         in light, sky active capsule. Only the position fix
+         stays: bottom is var(--bar-offset), the viewport-shrink
+         compensation, so the bar never rides up after a reload. */
       nav.bottom{
         left:max(14px,var(--sal));
         right:max(14px,var(--sar));
         bottom:var(--bar-offset);
-        background:linear-gradient(180deg,#143653 0%,#0f2c47 55%,#0b243c 100%);
-        border-color:rgba(125,211,252,.16);
-        box-shadow:0 16px 38px rgba(2,10,20,.45),
-          inset 0 1px 0 rgba(255,255,255,.14);
+        background:linear-gradient(155deg,rgba(28,58,86,.72),rgba(8,24,42,.78));
+        border-color:rgba(255,255,255,.24);
+        box-shadow:0 18px 44px rgba(0,0,0,.50),
+          inset 0 1px 0 rgba(255,255,255,.16);
       }
       nav.bottom .nav-btn{color:#93b4cc}
       nav.bottom .nav-btn.active{color:#f2f8fd;
@@ -376,9 +469,12 @@
          --bar-offset so the bar's physical distance from the
          screen's bottom edge is the SAME at every moment — fresh
          launch, restore screen, update reload, viewport recovery.
-         The constant gap is max(8px + safe-area-bottom,
-         shrink + 10px): just enough that even fully shrunk the
-         bar sits 10px above the viewport edge, fully painted. */
+         The constant gap is max(4px + safe-area-bottom,
+         shrink + 2px): the bar sits as low as it physically can
+         (Haitham: it was raised too far) — even fully shrunk it
+         keeps a 2px clear margin above the viewport edge, so it
+         is fully painted and never clipped, and the same gap on
+         a fresh launch means it never rises after an update. */
       .smart-card{scroll-margin-bottom:calc(var(--bar-offset) + 88px)}
       .sheet-body{padding-bottom:calc(16px + var(--sab))}
       .notif-body{padding-bottom:calc(13px + var(--sab))}
@@ -553,6 +649,21 @@
           label = sessionStorage.getItem("rased-open-tab");
           if (label) sessionStorage.removeItem("rased-open-tab");
         } catch (e) { /* private mode: home, as before */ }
+        /* Update reload? The updater saves this flag before
+           reloading, so this load's boot screen is the new update
+           screen («يتم تحديث تطبيق الراصد الآن») instead of the
+           restore screen — one continuous update screen from the
+           tap until the updated app is ready. Consumed here, in
+           the head, so it is set before first paint. */
+        var updating = null;
+        try {
+          updating = sessionStorage.getItem("rased-updating");
+          if (updating) sessionStorage.removeItem("rased-updating");
+        } catch (e) { /* private mode: restore screen, as before */ }
+        window.__rasedUpdating = !!updating;
+        if (updating) {
+          document.documentElement.classList.add("rased-updating-boot");
+        }
         window.__rasedBootTab = map[label] || "home";
         window.__rasedBootTabLabel =
           window.__rasedBootTab === "settings" ? "الإعدادات" :
@@ -587,15 +698,18 @@
          (screen height - innerHeight) and rewrites --bar-offset
          so the bar's physical distance from the screen's bottom
          edge is constant at every moment AND on every launch:
-         the gap is max(8 + safe-area-bottom, worst shrink known
-         + 10), where the worst shrink is remembered across
+         the gap is max(4 + safe-area-bottom, worst shrink known
+         + 2), where the worst shrink is remembered across
          launches (localStorage) and predicted by the top inset
          itself (the shrink equals env(safe-area-inset-top) on
          Face ID iPhones), so a healthy fresh launch uses the
          exact same gap as a shrunk update reload — the bar
          cannot rise between them. The layout offset is
-         gap - current shrink (never under 10px, so the bar is
+         gap - current shrink (never under 2px, so the bar is
          always fully inside the viewport and never clipped).
+         The 2px margin (was 10px) is what lowers the bar: its
+         physical gap from the screen's bottom edge drops by
+         8px in every state, fresh launch and update alike.
          It re-runs on resize, so if iOS later recovers the full
          height the offset grows by the same amount and the bar
          does not move a pixel. */
@@ -647,9 +761,9 @@
             } catch (e) { /* ignore */ }
           }
           var ins = insets();
-          var gap = Math.max(8 + ins.bottom, shrinkSeen[key] + 10,
-            portrait ? ins.top + 10 : 0);
-          var offset = Math.max(10, gap - shrink);
+          var gap = Math.max(4 + ins.bottom, shrinkSeen[key] + 2,
+            portrait ? ins.top + 2 : 0);
+          var offset = Math.max(2, gap - shrink);
           root.style.setProperty("--bar-offset", offset + "px");
         }
         window.__rasedBarGeometry = update;
@@ -682,6 +796,15 @@
       <p class="pre-en" dir="ltr" aria-hidden="true">RASED</p>
       <p class="pre-loading" aria-hidden="true">جارٍ استعادة بياناتك المحفوظة…</p>
       <span class="pre-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div class="upd-card" aria-hidden="true">
+        <div class="upd-radar"><span class="upd-sweep"></span><span class="upd-dot"></span></div>
+        <p class="upd-brand"><b>الراصد</b><i></i><span dir="ltr">RASED</span></p>
+        <p class="upd-sub">نظام تحليل ومراقبة الحاويات</p>
+        <div class="upd-rule"></div>
+        <p class="upd-title">يتم تحديث تطبيق الراصد الآن</p>
+        <div class="upd-track"><div class="upd-bar"></div></div>
+        <p class="upd-hint">لحظات ويعود الراصد بأحدث نسخة</p>
+      </div>
     </div>
     <div data-generated-space-root=""></div>
     <script>
@@ -695,6 +818,10 @@
       (function () {
         var splash = document.getElementById("rased-boot-splash");
         if (!splash) return;
+        if (window.__rasedUpdating) {
+          splash.setAttribute("aria-label",
+            "يتم تحديث تطبيق الراصد الآن");
+        }
         var done = false, settling = false, readyAt = 0;
         var startedAt = Date.now();
         /* No waiting for a full-height viewport: after an update
@@ -1790,21 +1917,19 @@ Error generating stack: `+a.message+`
       html[data-theme="light"] .rased-eye-btn.on{border-color:rgba(7,130,111,.40)}
 
       /* ---- bottom nav, to-top ---- */
-      /* Light: the bar takes the pale sky gradient of the page
-         bottom behind it (Haitham pointed at that exact colour),
-         so it blends in and floats on its shadow alone. Navy
-         text/icons as before; the active capsule a deeper sky
-         so it still reads on the blended bar. */
+      /* Light: the bar is back to its previous white glass with
+         the pale sky active capsule (the sky-blended version
+         spoiled the shape). Navy text/icons as before. */
       html[data-theme="light"] nav.bottom{
-        background:linear-gradient(180deg,#d7e9f6 0%,#c7def1 55%,#bcd7ee 100%);
-        border-color:rgba(255,255,255,.7);
-        box-shadow:0 16px 36px rgba(21,74,117,.24),
-          inset 0 1px 0 rgba(255,255,255,.75)}
+        background:linear-gradient(160deg,rgba(255,255,255,.88),rgba(244,249,253,.82));
+        border-color:rgba(23,74,117,.10);
+        box-shadow:0 16px 36px rgba(21,74,117,.18),
+          inset 0 1px 0 #ffffff}
       html[data-theme="light"] nav.bottom .nav-btn{color:#476b8a}
       html[data-theme="light"] .nav-btn.active{color:#0d3a5f;
-        background:linear-gradient(160deg,#a9d3f1,#8fc3ec);
+        background:linear-gradient(160deg,#c2e0f5,#aed6f2);
         box-shadow:inset 0 1px 0 rgba(255,255,255,.8),
-          0 4px 14px rgba(23,121,184,.25)}
+          0 4px 14px rgba(23,121,184,.18)}
       html[data-theme="light"] .nav-btn.active svg{stroke:#0f6cab}
       html[data-theme="light"] .to-top{color:var(--blue-d);
         background:linear-gradient(168deg,#ffffff,#eef6fc);
@@ -6043,8 +6168,13 @@ Error generating stack: `+a.message+`
               return;
             }
             if (row.getAttribute("data-set-kind") === "update") {
-              if (window.rasedReloadFresh) window.rasedReloadFresh();
+              if (window.rasedReloadFresh) window.rasedReloadFresh(row);
               else {
+                row.classList.add("updating");
+                var hint = row.querySelector(".tool-hint");
+                if (hint) hint.textContent = "جارٍ التحديث…";
+                try { sessionStorage.setItem("rased-updating", "1"); }
+                catch (e) { /* ignore */ }
                 if (window.__rasedSaveTab) window.__rasedSaveTab();
                 location.replace(location.pathname + "?u=" + Date.now());
               }
@@ -6202,10 +6332,74 @@ Error generating stack: `+a.message+`
       /* Defined unconditionally: the settings update row uses it
          even where the update check itself cannot run. It saves
          the current tab first, so the reload lands back on the
-         same page with no الرئيسية flash. */
-      window.rasedReloadFresh = function () {
+         same page with no الرئيسية flash.
+         The tap must answer instantly (Haitham: no sign it was
+         updating, it just hung): the pressed row/button switches
+         to a spinning icon + «جارٍ التحديث…» in the same frame,
+         and stays that way until the reload commits. The fresh
+         copy is fetched first under the exact URL we then
+         navigate to, so the navigation itself reuses that
+         download from cache and commits fast instead of the old
+         page sitting frozen through a second full download. A
+         slow or failed fetch never blocks the update: after 6s
+         (or at once, off http) we navigate regardless. */
+      var reloading = false;
+      /* The new update screen, shown in the same frame as the tap
+         and kept up until the reload commits; the flag saved
+         below makes the reloaded copy boot into the identical
+         screen, so it stays up seamlessly until the update is
+         complete and the app is ready behind it. */
+      function showUpdateScreen() {
+        if (document.querySelector(".upd-screen")) return;
+        var s = document.createElement("div");
+        s.className = "upd-screen";
+        s.setAttribute("role", "status");
+        s.setAttribute("aria-label", "يتم تحديث تطبيق الراصد الآن");
+        s.innerHTML =
+          '<div class="upd-card" aria-hidden="true">' +
+            '<div class="upd-radar"><span class="upd-sweep"></span>' +
+              '<span class="upd-dot"></span></div>' +
+            '<p class="upd-brand"><b>الراصد</b><i></i>' +
+              '<span dir="ltr">RASED</span></p>' +
+            '<p class="upd-sub">نظام تحليل ومراقبة الحاويات</p>' +
+            '<div class="upd-rule"></div>' +
+            '<p class="upd-title">يتم تحديث تطبيق الراصد الآن</p>' +
+            '<div class="upd-track"><div class="upd-bar"></div></div>' +
+            '<p class="upd-hint">لحظات ويعود الراصد بأحدث نسخة</p>' +
+          "</div>";
+        document.body.appendChild(s);
+        void s.offsetWidth; /* paint the screen before anything else */
+        s.classList.add("show");
+      }
+      window.rasedReloadFresh = function (el) {
+        if (reloading) return;
+        reloading = true;
+        try { sessionStorage.setItem("rased-updating", "1"); }
+        catch (e) { /* ignore */ }
+        showUpdateScreen();
         if (window.__rasedSaveTab) window.__rasedSaveTab();
-        location.replace(location.pathname + "?u=" + Date.now() + location.hash);
+        if (el) {
+          el.classList.add("updating");
+          el.setAttribute("aria-disabled", "true");
+          var hint = el.querySelector ? el.querySelector(".tool-hint") : null;
+          if (hint) hint.textContent = "جارٍ التحديث…";
+          else el.textContent = "جارٍ التحديث…";
+        }
+        var url = location.pathname + "?u=" + Date.now() + location.hash;
+        var go = function () { location.replace(url); };
+        if (!/^https?:$/.test(location.protocol) || !window.fetch) {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(go);
+          });
+          return;
+        }
+        var done = false;
+        var finish = function () { if (!done) { done = true; go(); } };
+        setTimeout(finish, 6000);
+        try {
+          fetch(url, { credentials: "same-origin" })
+            .then(finish, finish);
+        } catch (e) { finish(); }
       };
       if (!BUILD || !/^https?:$/.test(location.protocol)) return;
       var lastCheck = 0, checking = false, dismissedBuild = 0, banner = null;
@@ -6225,8 +6419,8 @@ Error generating stack: `+a.message+`
             '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" ' +
             'stroke-linecap="round" aria-hidden="true">' +
             '<path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-        banner.querySelector(".upd-go").addEventListener("click", function () {
-          window.rasedReloadFresh();
+        banner.querySelector(".upd-go").addEventListener("click", function (e) {
+          window.rasedReloadFresh(e.currentTarget);
         });
         banner.querySelector(".upd-x").addEventListener("click", function () {
           dismissedBuild = newBuild;
@@ -7310,5 +7504,21 @@ Error generating stack: `+a.message+`
         sync();
       })();
     </script>
+    <style>
+      /* Update-in-progress state, from the first frame of the tap
+         until the reload commits: the update row's icon spins and
+         its hint reads «جارٍ التحديث…» (set by the updater
+         script); the banner button gets the same wording. The
+         row stops taking taps so it cannot be pressed twice. */
+      .tool-row.updating{pointer-events:none}
+      .tool-row.updating .tool-ico svg{
+        animation:rased-upd-spin .8s linear infinite;
+        transform-origin:50% 50%}
+      .tool-row.updating .tool-hint{color:var(--blue-d);font-weight:700}
+      .upd-banner .upd-go.updating{pointer-events:none;opacity:.85}
+      @keyframes rased-upd-spin{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion:reduce){
+        .tool-row.updating .tool-ico svg{animation-duration:2s}}
+    </style>
 </body>
 </html>
