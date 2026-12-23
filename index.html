@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240131" />
+    <meta name="rased-build" content="202612240144" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -114,6 +114,69 @@
         var stored = null;
         try { stored = localStorage.getItem(KEY); } catch (e) { /* ignore */ }
         apply(stored === "light" ? "light" : "dark", false);
+      })();
+    </script>
+    <script>
+      /* Smart-check usage tracking: Groq does not expose account
+         usage through the API key, so RASED counts it locally.
+         Every Groq reply carries usage (prompt_tokens /
+         completion_tokens); this wrapper reads a clone of each
+         reply and accumulates the tokens per calendar month in
+         localStorage ("rased-usage"). Counting starts with this
+         build — earlier checks are not included. The wrapper
+         never alters the request or the reply the app receives,
+         and any failure here is swallowed so the check itself
+         can never break because of counting. */
+      (function () {
+        var KEY = "rased-usage";
+        function readAll() {
+          try {
+            var raw = localStorage.getItem(KEY);
+            var data = raw ? JSON.parse(raw) : null;
+            return data && typeof data === "object" ? data : {};
+          } catch (e) { return {}; }
+        }
+        window.__rasedUsage = readAll;
+        if (!window.fetch || window.__rasedUsageWrapped) return;
+        window.__rasedUsageWrapped = true;
+        var origFetch = window.fetch;
+        function record(usage) {
+          try {
+            var pin = Number(usage && usage.prompt_tokens) || 0;
+            var pout = Number(usage && usage.completion_tokens) || 0;
+            if (!pin && !pout) return;
+            var now = new Date();
+            var month = now.getFullYear() + "-" +
+              ("0" + (now.getMonth() + 1)).slice(-2);
+            var data = readAll();
+            var cur = data[month] || { "in": 0, out: 0, calls: 0 };
+            cur["in"] += pin;
+            cur.out += pout;
+            cur.calls += 1;
+            data[month] = cur;
+            /* Keep a little over a year of months, nothing more. */
+            var keys = Object.keys(data).sort();
+            while (keys.length > 13) delete data[keys.shift()];
+            localStorage.setItem(KEY, JSON.stringify(data));
+          } catch (e) { /* counting must never break the check */ }
+        }
+        window.fetch = function (input, init) {
+          var result = origFetch.apply(this, arguments);
+          try {
+            var url = typeof input === "string" ? input
+              : (input && input.url) || "";
+            if (url.indexOf("api.groq.com") !== -1) {
+              result.then(function (res) {
+                try {
+                  res.clone().json().then(function (body) {
+                    if (body && body.usage) record(body.usage);
+                  }, function () { /* not JSON: nothing to count */ });
+                } catch (e) { /* ignore */ }
+              }, function () { /* failed request: no usage billed */ });
+            }
+          } catch (e) { /* ignore */ }
+          return result;
+        };
       })();
     </script>
     <style>
@@ -2208,6 +2271,41 @@ Error generating stack: `+a.message+`
         background:linear-gradient(160deg,#2ea3dd,#1473b3);
         box-shadow:0 4px 12px rgba(20,115,179,.40),inset 0 1px 0 rgba(255,255,255,.40)}
       html[data-theme="light"] .theme-seg{background:#e6f0f8}
+
+      /* «استخدام الفحص الذكي» dialog: this month's estimated cost
+         big and centred (same centred card as the other dialogs),
+         a progress bar against the 2 OMR monthly cap, then the
+         token counts in the shared .bk-lines rows. Colours ride
+         the theme variables so both styles stay in step. */
+      .bk-modal .usage-big{margin:2px 0 0;font-size:30px;font-weight:800;
+        line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
+      .bk-modal .usage-big .usage-cur{font-size:15px;font-weight:700;
+        color:var(--muted)}
+      .bk-modal .usage-sub{margin:1px auto 0;font-size:12.5px;
+        color:var(--muted)}
+      .bk-modal .usage-bar{height:9px;border-radius:99px;overflow:hidden;
+        margin:14px 0 7px;background:rgba(3,14,26,.45);
+        border:1px solid var(--line)}
+      html[data-theme="light"] .bk-modal .usage-bar{background:#e6f0f8}
+      .bk-modal .usage-fill{height:100%;border-radius:99px;min-width:0;
+        background:linear-gradient(90deg,#2ea3dd,#1473b3);
+        transition:width .5s cubic-bezier(.32,.72,.24,1)}
+      .bk-modal .usage-fill.warn{
+        background:linear-gradient(90deg,#e8a33d,#c47a10)}
+      .bk-modal .usage-fill.over{
+        background:linear-gradient(90deg,#e05a4e,#c23b31)}
+      @media (prefers-reduced-motion:reduce){
+        .bk-modal .usage-fill{transition:none}}
+      .bk-modal .usage-cap{display:flex;justify-content:space-between;
+        gap:12px;font-size:12.5px;color:var(--muted);
+        font-variant-numeric:tabular-nums}
+      .bk-modal .usage-cap b{color:var(--ink);font-weight:700}
+      .bk-modal .usage-note{margin:12px auto 0;font-size:12px;
+        line-height:1.7;color:var(--muted);max-width:40ch}
+      /* Token counts are short numbers: keep each on its label's
+         line instead of the shared wrap rule dropping it below. */
+      .usage-overlay .bk-line{flex-wrap:nowrap}
+      .usage-overlay .bk-line .v{flex:none}
     </style>
     <script>
     (function () {
@@ -6152,6 +6250,7 @@ Error generating stack: `+a.message+`
           savedCounts && savedCounts !== "حفظ ملف في ملفاتك"
             ? savedCounts
             : "حذف المانيفست الحالي أو مسح كل شيء");
+        paintUsageHint();
       }
       function renameSettingsHeads(section) {
         [[".key-card > h3", "الفحص الذكي", SET_TITLES.key],
@@ -6553,6 +6652,121 @@ Error generating stack: `+a.message+`
         }
         check();
       }
+      /* «استخدام الفحص الذكي»: Groq does not expose account usage
+         through the API key, so the head script counts the tokens
+         of every check reply locally, per calendar month. The cost
+         shown is an estimate at the gpt-oss-120b prices (input
+         $0.33 / output $0.71 per million tokens), converted at
+         1 OMR ≈ 2.6 USD, against the 2 OMR monthly cap Haitham
+         plans to set when he upgrades. Counting starts with the
+         build that added this — earlier checks are not included,
+         and the dialog says so. */
+      var USAGE_CAP_OMR = 2;
+      var USAGE_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو",
+        "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر",
+        "ديسمبر"];
+      function usageThisMonth() {
+        var now = new Date();
+        var key = now.getFullYear() + "-" +
+          ("0" + (now.getMonth() + 1)).slice(-2);
+        var all = window.__rasedUsage ? window.__rasedUsage() : {};
+        var cur = all[key] || {};
+        var tokensIn = Number(cur["in"]) || 0;
+        var tokensOut = Number(cur.out) || 0;
+        var usd = tokensIn / 1e6 * 0.33 + tokensOut / 1e6 * 0.71;
+        return {
+          label: USAGE_MONTHS[now.getMonth()] + " " + now.getFullYear(),
+          tokensIn: tokensIn,
+          tokensOut: tokensOut,
+          calls: Number(cur.calls) || 0,
+          omr: usd / 2.6
+        };
+      }
+      function fmtOmr(n) {
+        var s = Math.max(0, n).toFixed(3);
+        s = s.replace(/0+$/, "").replace(/\.$/, ".00");
+        if (/\.\d$/.test(s)) s += "0";
+        return s;
+      }
+      function paintUsageHint() {
+        var u = usageThisMonth();
+        setHintText("set-hint-usage", u.calls
+          ? "هذا الشهر: " + fmtOmr(u.omr) + " ر.ع. تقريبًا"
+          : "يبدأ العد من أول فحص");
+      }
+      function openUsageDialog(row) {
+        if (document.querySelector(".usage-overlay")) return;
+        var u = usageThisMonth();
+        var pct = Math.min(100, u.omr / USAGE_CAP_OMR * 100);
+        var left = Math.max(0, USAGE_CAP_OMR - u.omr);
+        var fillCls = pct >= 100 ? " over" : pct >= 75 ? " warn" : "";
+        var overlay = document.createElement("div");
+        overlay.className = "bk-overlay usage-overlay";
+        overlay.innerHTML =
+          '<div class="bk-modal" role="dialog" aria-modal="true" ' +
+            'aria-label="استخدام الفحص الذكي">' +
+            "<h3>استخدام الفحص الذكي</h3>" +
+            '<p class="usage-big" dir="ltr">' + fmtOmr(u.omr) +
+              ' <span class="usage-cur">ر.ع.</span></p>' +
+            '<p class="usage-sub">استخدام ' + u.label +
+              " التقديري</p>" +
+            '<div class="usage-bar" role="progressbar" ' +
+              'aria-label="نسبة الاستخدام من حد ' + USAGE_CAP_OMR +
+              ' ر.ع." aria-valuemin="0" aria-valuemax="100" ' +
+              'aria-valuenow="' + Math.round(pct) + '">' +
+              '<div class="usage-fill' + fillCls + '" style="width:' +
+                pct.toFixed(1) + '%"></div></div>' +
+            '<div class="usage-cap"><span>المتبقي على حد ' +
+              USAGE_CAP_OMR + ' ر.ع.: <b>' + fmtOmr(left) +
+              ' ر.ع.</b></span><span dir="ltr">' +
+              Math.round(pct) + "%</span></div>" +
+            '<div class="bk-lines">' +
+              '<div class="bk-line"><span class="k">توكنز الإدخال</span>' +
+                '<span class="v">' + num(u.tokensIn) + "</span></div>" +
+              '<div class="bk-line"><span class="k">توكنز الإخراج</span>' +
+                '<span class="v">' + num(u.tokensOut) + "</span></div>" +
+              '<div class="bk-line"><span class="k">طلبات الفحص</span>' +
+                '<span class="v">' + num(u.calls) + "</span></div>" +
+            "</div>" +
+            '<p class="usage-note">' +
+              (u.calls
+                ? "هذا الرقم تقديري يحسبه الراصد من ردود الفحص، " +
+                  "ويبدأ العد من تفعيل هذه الميزة. الرقم الرسمي " +
+                  "في صفحة الاستخدام بحسابك في Groq."
+                : "لا استخدام مسجل هذا الشهر بعد — يبدأ العد من " +
+                  "أول فحص. الرقم تقديري، والرسمي في صفحة " +
+                  "الاستخدام بحسابك في Groq.") +
+            "</p>" +
+            '<div class="btn-row">' +
+              '<button type="button" class="btn primary" ' +
+                'id="usage-ok">حسنًا</button>' +
+            "</div>" +
+          "</div>";
+        document.body.appendChild(overlay);
+        var okBtn = overlay.querySelector("#usage-ok");
+        function close(restoreFocus) {
+          document.removeEventListener("keydown", onKey, true);
+          closeModal(overlay);
+          if (restoreFocus && row && row.isConnected) {
+            try { row.focus({ preventScroll: true }); }
+            catch (e) { /* ignore */ }
+          }
+        }
+        function onKey(e) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            close(true);
+          }
+        }
+        document.addEventListener("keydown", onKey, true);
+        overlay.addEventListener("click", function (e) {
+          if (e.target === overlay) close(true);
+        });
+        okBtn.addEventListener("click", function () { close(true); });
+        try { okBtn.focus({ preventScroll: true }); }
+        catch (e) { /* ignore */ }
+      }
       function buildSettingsNav() {
         var nav = document.createElement("div");
         nav.className = "card set-nav";
@@ -6590,6 +6804,15 @@ Error generating stack: `+a.message+`
             "</span>" +
             '<span class="tool-txt"><span class="tool-label">مفتاح الفحص الذكي</span>' +
             '<span class="tool-hint" id="set-hint-key">مفتاح Groq والفاصل بين الدفعات</span></span>' +
+            CHEV +
+          "</button>" +
+          '<button type="button" class="tool-row set-row" data-set-kind="usage" ' +
+            'aria-label="استخدام الفحص الذكي">' +
+            '<span class="tool-ico" aria-hidden="true">' +
+              icon("M4 15.5a8 8 0 1 1 16 0|M12 15.5l4.2-4.7|M12 18.6a1 1 0 1 0 0-2 1 1 0 0 0 0 2z") +
+            "</span>" +
+            '<span class="tool-txt"><span class="tool-label">استخدام الفحص الذكي</span>' +
+            '<span class="tool-hint" id="set-hint-usage">يبدأ العد من أول فحص</span></span>' +
             CHEV +
           "</button>" +
           '<button type="button" class="tool-row set-row" data-set-kind="backup" ' +
@@ -6654,6 +6877,10 @@ Error generating stack: `+a.message+`
             }
             if (row.getAttribute("data-set-kind") === "update") {
               openUpdateDialog(row);
+              return;
+            }
+            if (row.getAttribute("data-set-kind") === "usage") {
+              openUsageDialog(row);
               return;
             }
             openSettingsSheet(row.getAttribute("data-set-kind"), row);
