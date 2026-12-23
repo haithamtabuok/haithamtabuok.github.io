@@ -4,48 +4,54 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <script>
-      /* Chrome metas (theme-color / color-scheme / status bar) are
-         written here, synchronously during head parsing, from the
-         saved theme, so they match the style from the first frame
-         — the installed app reads the status-bar style at launch,
-         so it must already be right in the parsed head, not
-         switched later. The status bar follows the theme: light
-         uses "default" (dark clock/battery over the pale sky
-         showing through, viewport-fit=cover), dark uses
-         "black-translucent" (white icons over the navy sky).
-         "black-translucent" in light painted a translucent black
-         band across the top of the light sky — that was the dark
-         strip above the header. */
+      /* Status area, both styles, from the saved theme before
+         anything paints. The metas are written into the parser
+         stream itself (document.write during head parsing), not
+         appended to the DOM afterwards: iOS reads the status-bar
+         style and theme colour of the installed app at launch
+         from the parsed head, and JS-appended metas were ignored
+         there — it fell back to the navy #071c31 and painted a
+         dark band over the light sky even after a close/reopen.
+         Light: "default" (dark clock/battery) with a pale sky
+         theme colour; dark: "black-translucent" (white icons)
+         over navy. The html element's own background colour is
+         set here too, so the actual surface behind the status
+         area is themed from the first frame, before any style
+         block is parsed; the sky gradient itself is painted by
+         html/body and .sky-strip in the styles below. */
       (function () {
         var light = false;
         try { light = localStorage.getItem("rased-theme") === "light"; }
         catch (e) { /* private mode: dark, the settled default */ }
-        var metas = [
-          ["color-scheme", light ? "light" : "dark"],
-          ["theme-color", light ? "#4a8fc4" : "#071c31"],
-          ["apple-mobile-web-app-status-bar-style",
-            light ? "default" : "black-translucent"]
-        ];
-        for (var i = 0; i < metas.length; i++) {
-          var m = document.createElement("meta");
-          m.setAttribute("name", metas[i][0]);
-          m.setAttribute("content", metas[i][1]);
-          document.head.appendChild(m);
-        }
+        document.documentElement.setAttribute("data-theme",
+          light ? "light" : "dark");
+        document.documentElement.style.backgroundColor =
+          light ? "#e8f4fc" : "#071c31";
+        document.write(
+          '<meta name="color-scheme" content="' +
+            (light ? "light" : "dark") + '" />' +
+          '<meta name="theme-color" content="' +
+            (light ? "#a9d6f2" : "#071c31") + '" />' +
+          '<meta name="apple-mobile-web-app-status-bar-style" ' +
+            'content="' +
+            (light ? "default" : "black-translucent") + '" />');
       })();
     </script>
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240346" />
+    <meta name="rased-build" content="202612240351" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
          sky in light, navy sky in dark — so no seam and no
-         foreign band in either style. The status-bar style meta
-         is written by the first head script from the saved theme
-         (light "default", dark "black-translucent"); there is
-         deliberately no static one here to override it. Header
+         foreign band in either style. The status-bar style and
+         theme-colour metas are written into the parsed head by
+         the first head script from the saved theme (light
+         "default" + pale sky, dark "black-translucent" + navy),
+         and html/body/.sky-strip all paint the same themed sky
+         surface behind the status area; there is deliberately
+         no static meta here to override them. Header
          content clears the status bar via safe-area padding
          (--sat). -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -78,9 +84,11 @@
           var light = name === "light";
           document.documentElement.setAttribute("data-theme",
             light ? "light" : "dark");
+          document.documentElement.style.backgroundColor =
+            light ? "#e8f4fc" : "#071c31";
           var tc = document.querySelector('meta[name="theme-color"]');
           if (tc) tc.setAttribute("content",
-            light ? "#4a8fc4" : "#071c31");
+            light ? "#a9d6f2" : "#071c31");
           var cs = document.querySelector('meta[name="color-scheme"]');
           if (cs) cs.setAttribute("content", light ? "light" : "dark");
           /* Status bar follows the theme: "default" in light
@@ -196,9 +204,10 @@
          is at least 14px everywhere else. */
       .sky-strip{position:fixed;top:0;left:0;right:0;
         height:max(14px,var(--sat,0px));z-index:999999;
-        pointer-events:none;background:#071c31}
+        pointer-events:none;background-color:#071c31}
       html[data-theme="light"] .sky-strip{
-        background:linear-gradient(180deg,#4a8fc4 0,#7fb3dc 52%,#c3dff2 82%,#eef6fc 100%)}
+        background-color:#a9d6f2;
+        background-image:linear-gradient(180deg,#a9d6f2 0,#c3dff2 52%,#e8f4fc 100%)}
       @media print{.sky-strip{display:none}}
       .pre-splash{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;
         align-items:center;justify-content:center;padding:24px 24px 11vh;text-align:center;
@@ -8679,7 +8688,7 @@ Error generating stack: `+a.message+`
           /* Backdrops are translucent now, so the toolbar keeps
              the header colour whether a window is open or not —
              never flat white / flat navy. */
-          var want = light ? "#4a8fc4" : "#071c31";
+          var want = light ? "#a9d6f2" : "#071c31";
           if (tc.getAttribute("content") !== want)
             tc.setAttribute("content", want);
         }
@@ -10048,6 +10057,45 @@ Error generating stack: `+a.message+`
         background-position:0 0!important;
         background-repeat:no-repeat!important;
         transition:none!important}
+    </style>
+    <style>
+      /* The actual surface behind the status area, both themes.
+         iOS tints the installed app's status area from the page
+         itself — theme colour, html/body background and the
+         fixed strip at the very top — and in the light style it
+         kept finding navy (#071c31, the dark surface) and
+         painting a dark band over the light sky, even after a
+         close and reopen. So every one of those layers now
+         carries the same themed sky: html and body paint the
+         --top-surface gradient across the status slice and
+         header (the exact slice header.top::before and
+         .sky-strip paint, same size and position) over a themed
+         background colour — pale sky in light, navy in dark —
+         and the strip's own background colour follows the theme
+         under its gradient. Nothing new is visible on the page:
+         body::before's page gradient and the header surface
+         already cover this slice with the identical colours, so
+         the header, vessel line and everything below keep their
+         exact look; only what sits behind the clock/battery
+         changes, merging into the sky with no line and no
+         separate band in either style. The strip's height is
+         also pinned to the real safe-area inset when installed,
+         not only to --sat. */
+      html[data-theme],html[data-theme] body{
+        background-color:#071c31;
+        background-image:var(--top-surface);
+        background-size:100% calc(95px + var(--sat,0px));
+        background-position:0 0;background-repeat:no-repeat}
+      html[data-theme="light"],html[data-theme="light"] body{
+        background-color:#e8f4fc}
+      html[data-theme] .sky-strip{background-color:#071c31}
+      html[data-theme="light"] .sky-strip{
+        background-color:#a9d6f2}
+      @media (display-mode:standalone){
+        html[data-theme] .sky-strip{
+          height:env(safe-area-inset-top,0px)}}
+      html.standalone[data-theme] .sky-strip{
+        height:env(safe-area-inset-top,0px)}
     </style>
 </body>
 </html>
