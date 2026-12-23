@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240105" />
+    <meta name="rased-build" content="202612240110" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -1216,6 +1216,8 @@ Error generating stack: `+a.message+`
       .set-nav .set-row.danger .tool-ico{background:var(--red-soft);
         border-color:var(--red-line)}
       .set-nav .set-row.danger .tool-ico svg{stroke:var(--red)}
+      .set-nav .set-row.delete-targets .tool-label{color:var(--red)}
+      .set-nav .set-row.delete-targets[disabled]{opacity:.45;cursor:default}
       /* In-app update notice: a small glass capsule floating centred
          at the top, shown only when a newer build is live. */
       .upd-banner{position:fixed;top:calc(var(--sat) + 10px);left:50%;
@@ -2224,6 +2226,9 @@ Error generating stack: `+a.message+`
       var bulkRegistryPromise = null, bulkSmartPromise = null;
       var bulkCard = null, backupCard = null;
       var importing = false, stopImport = false, lastRun = null;
+      /* Saved targeting count for the settings «حذف الاستهدافات» row;
+         null until the first state read/write reports it. */
+      var targetsCount = null, deletingTargets = false;
 
       /* One cached connection for the whole session. Opening a fresh
          connection per operation (and never closing it) left hundreds
@@ -2992,6 +2997,8 @@ Error generating stack: `+a.message+`
       function refreshCard(card) {
         Promise.all([readState(), readMeta(), readBulkCounts()]).then(function (res) {
           var state = res[0], meta = res[1], bulk = res[2];
+          targetsCount = state.containerNotes.length;
+          paintTargetsRow();
           var hint = card.querySelector("#bk-export-hint");
           if (hint) {
             hint.textContent = (state.manifests.length || state.containerNotes.length || bulk.count || bulk.pending)
@@ -5322,6 +5329,10 @@ Error generating stack: `+a.message+`
          here, so smart-check batches never trigger re-reads. */
       function onStateWritten(value) {
         try {
+          if (value && Array.isArray(value.containerNotes)) {
+            targetsCount = value.containerNotes.length;
+            paintTargetsRow();
+          }
           if (!value || !Array.isArray(value.manifests)) return;
           var ids = value.manifests.map(function (m) { return m && m.id; })
             .filter(Boolean);
@@ -6233,6 +6244,141 @@ Error generating stack: `+a.message+`
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape" && settingsSheet) closeSettingsSheet(false, true);
       });
+
+      /* «حذف الاستهدافات» row: red, under البيانات المحفوظة والحذف,
+         with the live count; disabled when there is nothing to delete. */
+      function paintTargetsRow() {
+        if (!settingsNav) return;
+        var row = settingsNav.querySelector(".delete-targets");
+        if (!row) return;
+        var hint = row.querySelector("#set-hint-targets");
+        if (hint && targetsCount !== null) {
+          hint.textContent = notesWord(targetsCount);
+        }
+        row.disabled = targetsCount === 0;
+        row.setAttribute("aria-label", targetsCount === null
+          ? "حذف الاستهدافات"
+          : "حذف الاستهدافات، " + notesWord(targetsCount));
+      }
+      /* Clears every saved targeting note from the app state and marks
+         the cloud backup dirty (pending), so the next sync uploads the
+         cleared state. Resolves false when there was nothing to delete. */
+      function deleteAllTargets() {
+        return readState().then(function (state) {
+          if (!state.containerNotes.length) {
+            targetsCount = 0;
+            paintTargetsRow();
+            return false;
+          }
+          var newState = {
+            settings: state.settings,
+            manifests: state.manifests,
+            containerNotes: []
+          };
+          return idbPut(STATE_KEY, newState).then(function () {
+            targetsCount = 0;
+            paintTargetsRow();
+            /* The IDB write watcher also marks this dirty; doing it
+               here too, awaited, so the pending flag is safely stored
+               before the app reopens below. */
+            return readCloudMeta().then(function (m) {
+              if (m.suppressDirtyUntil &&
+                  Date.now() < m.suppressDirtyUntil) return null;
+              m.localUpdatedAt = new Date().toISOString();
+              m.pending = true;
+              return saveCloudMeta();
+            }).catch(function () { /* watcher/boot sync still retries */ });
+          }).then(function () { return true; });
+        });
+      }
+      function confirmDeleteTargets(row) {
+        if (deletingTargets || document.querySelector(".dt-overlay")) return;
+        readState().then(function (state) {
+          var n = state.containerNotes.length;
+          targetsCount = n;
+          paintTargetsRow();
+          if (!n) { toast("لا استهدافات لحذفها"); return; }
+          var overlay = document.createElement("div");
+          overlay.className = "bk-overlay dt-overlay";
+          overlay.innerHTML =
+            '<div class="bk-modal" role="dialog" aria-modal="true" ' +
+              'aria-label="حذف كل الاستهدافات؟">' +
+              "<h3>حذف كل الاستهدافات؟</h3>" +
+              "<p>بيتم حذف " + num(n) +
+                " استهدافات نهائيًا، وما تقدر ترجعها.</p>" +
+              '<div class="btn-row">' +
+                '<button type="button" class="btn bk-danger" ' +
+                  'id="dt-confirm">حذف الكل</button>' +
+                '<button type="button" class="btn ghost" ' +
+                  'id="dt-cancel">إلغاء</button>' +
+              "</div>" +
+            "</div>";
+          document.body.appendChild(overlay);
+          var confirmBtn = overlay.querySelector("#dt-confirm");
+          var cancelBtn = overlay.querySelector("#dt-cancel");
+          function close(restoreFocus) {
+            document.removeEventListener("keydown", onKey, true);
+            closeModal(overlay);
+            if (restoreFocus && row && row.isConnected) {
+              try { row.focus({ preventScroll: true }); }
+              catch (e) { /* ignore */ }
+            }
+          }
+          function onKey(e) {
+            if (e.key === "Escape" && !deletingTargets) {
+              e.preventDefault();
+              e.stopPropagation();
+              close(true);
+            }
+          }
+          document.addEventListener("keydown", onKey, true);
+          overlay.addEventListener("click", function (e) {
+            if (e.target === overlay && !deletingTargets) close(true);
+          });
+          cancelBtn.addEventListener("click", function () {
+            if (!deletingTargets) close(true);
+          });
+          confirmBtn.addEventListener("click", function () {
+            if (deletingTargets) return;
+            deletingTargets = true;
+            confirmBtn.disabled = true;
+            cancelBtn.disabled = true;
+            confirmBtn.textContent = "جارٍ الحذف…";
+            deleteAllTargets().then(function (deleted) {
+              if (!deleted) {
+                deletingTargets = false;
+                close(true);
+                toast("لا استهدافات لحذفها");
+                return;
+              }
+              /* The app bundle still holds the notes in memory, so
+                 reopen it (same in-place swap as restore) before any
+                 later state write can bring them back. The flag makes
+                 the fresh copy show «تم حذف كل الاستهدافات», the saved
+                 tab lands back on الإعدادات, and the pending cloud
+                 flag makes initCloud upload the cleared backup. */
+              try {
+                sessionStorage.setItem("rased-targets-deleted", "1");
+              } catch (e) { /* ignore */ }
+              if (window.__rasedSaveTab) window.__rasedSaveTab();
+              setTimeout(function () {
+                if (window.__rasedSoftReload) window.__rasedSoftReload();
+                else window.location.reload();
+              }, 350);
+            }).catch(function () {
+              deletingTargets = false;
+              confirmBtn.disabled = false;
+              cancelBtn.disabled = false;
+              confirmBtn.textContent = "حذف الكل";
+              toast("تعذّر حذف الاستهدافات — لم يتغير شيء");
+            });
+          });
+          try { cancelBtn.focus({ preventScroll: true }); }
+          catch (e) { /* ignore */ }
+        }).catch(function () {
+          toast("تعذّر قراءة الاستهدافات المحفوظة");
+        });
+      }
       function buildSettingsNav() {
         var nav = document.createElement("div");
         nav.className = "card set-nav";
@@ -6308,9 +6454,24 @@ Error generating stack: `+a.message+`
             '<span class="tool-txt"><span class="tool-label">البيانات المحفوظة والحذف</span>' +
             '<span class="tool-hint" id="set-hint-data">حذف المانيفست الحالي أو مسح كل شيء</span></span>' +
             CHEV +
+          "</button>" +
+          '<button type="button" class="tool-row set-row danger delete-targets" ' +
+            'data-set-kind="delete-targets" aria-label="حذف الاستهدافات"' +
+            (targetsCount === 0 ? " disabled" : "") + ">" +
+            '<span class="tool-ico" aria-hidden="true">' +
+              icon("M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z|M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10z|M12 13a1 1 0 1 1 0-2 1 1 0 0 1 0 2z") +
+            "</span>" +
+            '<span class="tool-txt"><span class="tool-label">حذف الاستهدافات</span>' +
+            '<span class="tool-hint" id="set-hint-targets">' +
+            (targetsCount === null ? "" : notesWord(targetsCount)) +
+            "</span></span>" +
           "</button>";
         nav.querySelectorAll(".set-row").forEach(function (row) {
           row.addEventListener("click", function () {
+            if (row.getAttribute("data-set-kind") === "delete-targets") {
+              confirmDeleteTargets(row);
+              return;
+            }
             if (row.getAttribute("data-set-kind") === "report") {
               /* Same opener the analysis row used: current manifest,
                  or the «استورد مانيفست أولًا» toast when there is none. */
@@ -6420,6 +6581,17 @@ Error generating stack: `+a.message+`
       });
       restoreTab();
       initCloud();
+      /* After «حذف الكل» the app reopened with the notes cleared;
+         confirm it once the splash has lifted. initCloud above syncs
+         the pending cleared backup to the cloud. */
+      try {
+        if (sessionStorage.getItem("rased-targets-deleted")) {
+          sessionStorage.removeItem("rased-targets-deleted");
+          setTimeout(function () {
+            toast("تم حذف كل الاستهدافات");
+          }, 1200);
+        }
+      } catch (e) { /* ignore */ }
       initIntel();
       new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
       ensureCards();
