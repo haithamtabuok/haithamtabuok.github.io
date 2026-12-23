@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612231849" />
+    <meta name="rased-build" content="202612231853" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -6238,6 +6238,27 @@ Error generating stack: `+a.message+`
           #e0f7ff 30%,#bfe9ff 35%,#a4dcff 40%,#82ceff 50%,
           #6dc3fe 60%,#58b9fe 70%,#4ab0f8 80%,#3ea8f4 90%,
           #35a3f0 100%)}
+      /* Overscroll: pulling down past the top exposed a blank
+         white strip between the fixed status strip and the
+         header. Stop the rubber-band overscroll entirely, and
+         paint html/body themselves with the exact horizontal
+         gradient of the glass header's top row (the .sky-strip
+         gradient above, per theme), so any area ever exposed
+         beyond the page reads as the header's own colours,
+         never white. At rest nothing changes: the fixed
+         body::before page background still covers the viewport
+         above this layer. */
+      html[data-theme],html[data-theme] body{
+        overscroll-behavior:none;
+        background:linear-gradient(90deg,#0a243d 0%,#0a243d 22%,
+          #0f3a5f 40%,#14507f 65%,#17639f 88%,#1a6cab 100%);
+        background-color:#0a243d}
+      html[data-theme="light"],html[data-theme="light"] body{
+        background:linear-gradient(90deg,#f3feff 0%,#f3feff 22%,
+          #e0f7ff 30%,#bfe9ff 35%,#a4dcff 40%,#82ceff 50%,
+          #6dc3fe 60%,#58b9fe 70%,#4ab0f8 80%,#3ea8f4 90%,
+          #35a3f0 100%);
+        background-color:#f3feff}
       /* The glass covers the wave's exact box (top:0, same height),
          so wave + glass + name + bell move as ONE piece with the
          page when scrolling or pulling down (overscroll). It used
