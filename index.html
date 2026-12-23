@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232236" />
+    <meta name="rased-build" content="202612232244" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -286,12 +286,16 @@
         --sab:var(--bottom-padding,0px);
         --sal:0px;--sar:0px;
         /* Bottom bar's distance above the layout viewport's bottom
-           edge. In the installed app the head geometry script
-           rewrites this inline so the bar's PHYSICAL distance from
-           the screen's bottom edge never changes (see that script:
-           iOS shrinks the standalone viewport by the status-bar
-           inset after a reload, which used to lift the bar). */
-        --bar-offset:calc(4px + var(--sab));
+           edge: 16px, the lowest it can sit — its bottom edge
+           rests 3px above the home indicator (which occupies the
+           bottom 13px), clear of the home gesture and never
+           clipped. In the installed app the head geometry script
+           rewrites this inline only if iOS has shrunk the
+           viewport (see that script); updates no longer reload,
+           so the viewport stays full-height and the bar stays
+           down. --bottom-padding keeps it clear of a host shell's
+           own bottom bar where one exists. */
+        --bar-offset:calc(16px + var(--bottom-padding,0px));
         /* Colour behind the transparent status bar: navy in dark,
            pale in light (overridden in the light palette below).
            Every top layer paints this, so the strip under the
@@ -309,6 +313,11 @@
           --sat:env(safe-area-inset-top,0px);
           --sab:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
           --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
+          /* Installed: no host shell below, so the bar's 16px is
+             measured from the screen's own bottom edge. The head
+             geometry script overrides inline if the viewport has
+             shrunk, so the bar is never clipped. */
+          --bar-offset:16px;
         }
       }
       html.standalone{
@@ -428,9 +437,9 @@
       /* Bottom bar back to its original glass look (Haitham:
          the sky-blended bar spoiled the shape, the previous one
          was prettier) — translucent navy glass here, white glass
-         in light, sky active capsule. Only the position fix
-         stays: bottom is var(--bar-offset), the viewport-shrink
-         compensation, so the bar never rides up after a reload. */
+         in light, sky active capsule. Shape unchanged; only its
+         place moved: bottom is var(--bar-offset), 16px above the
+         screen's bottom edge, the lowest it can sit. */
       nav.bottom{
         left:max(14px,var(--sal));
         right:max(14px,var(--sar));
@@ -453,28 +462,25 @@
       .to-top{bottom:calc(var(--bar-offset) + 90px)}
       .notif-sheet{bottom:var(--bar-offset)}
       /* Bottom bar anchoring — the root cause of the rise, measured
-         on Haitham's phone from his video: after an update reload
-         iOS shrinks the standalone layout viewport by exactly the
+         on Haitham's phone from his video: after a reload iOS
+         shrinks the standalone layout viewport by exactly the
          status-bar inset (screen 874, innerHeight 812, delta 62 =
          env(safe-area-inset-top); WebKit's standalone viewport
-         bug). A plain bottom-anchored bar rides up those 62px and
-         STAYS up — the viewport never grows back, so waiting for
-         full height before revealing (the previous fix) only
-         delayed the same raised bar. Anchoring by top to the
-         physical screen height clips instead: fixed elements are
-         cut off at the shrunken viewport's bottom edge.
-         The fix keeps the bar bottom-anchored (never clipped) and
-         compensates the shrink: the head geometry script measures
-         the shrink (screen height - innerHeight) and sets
-         --bar-offset so the bar's physical distance from the
-         screen's bottom edge is the SAME at every moment — fresh
-         launch, restore screen, update reload, viewport recovery.
-         The constant gap is max(4px + safe-area-bottom,
-         shrink + 2px): the bar sits as low as it physically can
-         (Haitham: it was raised too far) — even fully shrunk it
-         keeps a 2px clear margin above the viewport edge, so it
-         is fully painted and never clipped, and the same gap on
-         a fresh launch means it never rises after an update. */
+         bug), and fixed elements are cut off at the shrunken
+         viewport's bottom edge. Compensating that shrink forced
+         a constant 64px gap — the bar Haitham kept calling
+         raised. The real fix removes the shrink: updates (and
+         the restore/import reopens) now swap the fresh copy in
+         place instead of reloading, so the viewport stays
+         full-height and the bar can sit at its lowest possible
+         place, 16px above the screen's bottom edge — 3px clear
+         of the home indicator, out of the home gesture's way,
+         fully painted. The head geometry script only guards the
+         rare already-shrunk session (e.g. the one reload that
+         installs this build): there the offset clamps to 2px so
+         the bar is never clipped, and it drops to 16px on the
+         next fresh launch and stays there through every
+         in-place update after that. */
       .smart-card{scroll-margin-bottom:calc(var(--bar-offset) + 88px)}
       .sheet-body{padding-bottom:calc(16px + var(--sab))}
       .notif-body{padding-bottom:calc(13px + var(--sab))}
@@ -689,30 +695,31 @@
       /* Standalone flag before first paint, so the safe-area
          insets (--sat/--sab) apply from the very first frame in
          the installed app.
-         Bar geometry: iOS shrinks the standalone layout viewport
-         by the status-bar inset (measured on Haitham's iPhone:
-         screen 874, innerHeight 812 after an update reload, and
-         it stays shrunk). A bottom-anchored bar therefore sits
-         62px higher after every update than on a fresh launch —
-         the rise he kept seeing. This script measures the shrink
-         (screen height - innerHeight) and rewrites --bar-offset
-         so the bar's physical distance from the screen's bottom
-         edge is constant at every moment AND on every launch:
-         the gap is max(4 + safe-area-bottom, worst shrink known
-         + 2), where the worst shrink is remembered across
-         launches (localStorage) and predicted by the top inset
-         itself (the shrink equals env(safe-area-inset-top) on
-         Face ID iPhones), so a healthy fresh launch uses the
-         exact same gap as a shrunk update reload — the bar
-         cannot rise between them. The layout offset is
-         gap - current shrink (never under 2px, so the bar is
-         always fully inside the viewport and never clipped).
-         The 2px margin (was 10px) is what lowers the bar: its
-         physical gap from the screen's bottom edge drops by
-         8px in every state, fresh launch and update alike.
-         It re-runs on resize, so if iOS later recovers the full
-         height the offset grows by the same amount and the bar
-         does not move a pixel. */
+         Bar geometry: the bar sits at the lowest place it can —
+         16px above the screen's bottom edge, 3px clear of the
+         home indicator, out of the home gesture's way. That is
+         only possible while the layout viewport is full-height:
+         after a reload iOS shrinks the standalone viewport by
+         the status-bar inset (measured on Haitham's iPhone:
+         screen 874, innerHeight 812) and cuts fixed elements off
+         at the shrunken edge, which is why compensating the
+         shrink used to pin the bar 64px up. Updates therefore
+         swap the fresh copy in place without reloading (see the
+         updater), the viewport never shrinks, and the bar stays
+         at 16px through every update. This script is only the
+         guard for a session that is already shrunk (the single
+         reload that installs this build, or any other reload):
+         it measures the shrink (screen height - innerHeight)
+         and clamps the offset so the bar is never clipped —
+         offset = max(2, 16 - shrink). Fully shrunk that is the
+         same 2px layout offset as before (64px physical, no
+         rise, no clip); on the next fresh launch shrink is 0
+         and the bar drops to 16px for good. It re-runs on
+         resize, so if iOS recovers the full height mid-session
+         the bar settles back down to 16px by itself.
+         The generation token keeps a previous in-place copy's
+         resize listeners (window listeners survive the swap)
+         from fighting this copy's geometry. */
       (function () {
         var standalone = window.navigator.standalone ||
           (window.matchMedia &&
@@ -720,27 +727,11 @@
         if (!standalone) return;
         var root = document.documentElement;
         root.classList.add("standalone");
-        var shrinkSeen = { portrait: 0, landscape: 0 };
-        try {
-          var saved = JSON.parse(
-            localStorage.getItem("rased-bar-shrink") || "{}");
-          shrinkSeen.portrait = +saved.portrait || 0;
-          shrinkSeen.landscape = +saved.landscape || 0;
-        } catch (e) { /* private mode: this launch still works */ }
-        function insets() {
-          var d = document.createElement("div");
-          d.style.cssText = "position:fixed;top:0;left:0;width:0;" +
-            "height:0;visibility:hidden;pointer-events:none;" +
-            "padding-top:env(safe-area-inset-top,0px);" +
-            "padding-bottom:env(safe-area-inset-bottom,0px)";
-          root.appendChild(d);
-          var cs = getComputedStyle(d);
-          var v = { top: parseFloat(cs.paddingTop) || 0,
-                    bottom: parseFloat(cs.paddingBottom) || 0 };
-          d.remove();
-          return v;
-        }
+        var gen = (window.__rasedBarGen =
+          (window.__rasedBarGen || 0) + 1);
+        var GAP = 16;
         function update() {
+          if (gen !== window.__rasedBarGen) return;
           var portrait = window.innerHeight >= window.innerWidth;
           var scr = window.screen || {};
           var expected = portrait
@@ -752,18 +743,7 @@
           /* Keyboard / split view / desktop window: not the
              standalone shrink — leave the bar exactly as it is. */
           if (shrink > 120) return;
-          var key = portrait ? "portrait" : "landscape";
-          if (shrink > shrinkSeen[key]) {
-            shrinkSeen[key] = shrink;
-            try {
-              localStorage.setItem("rased-bar-shrink",
-                JSON.stringify(shrinkSeen));
-            } catch (e) { /* ignore */ }
-          }
-          var ins = insets();
-          var gap = Math.max(4 + ins.bottom, shrinkSeen[key] + 2,
-            portrait ? ins.top + 2 : 0);
-          var offset = Math.max(2, gap - shrink);
+          var offset = Math.max(2, GAP - shrink);
           root.style.setProperty("--bar-offset", offset + "px");
         }
         window.__rasedBarGeometry = update;
@@ -824,12 +804,11 @@
         }
         var done = false, settling = false, readyAt = 0;
         var startedAt = Date.now();
-        /* No waiting for a full-height viewport: after an update
-           reload iOS keeps the standalone viewport shrunk by the
-           status-bar inset, so that wait only delayed the reveal
-           and the bar still appeared raised. The head geometry
-           script compensates the shrink instead, pinning the
-           bar's physical distance from the screen bottom, so the
+        /* No waiting for a full-height viewport: updates swap in
+           place, so the viewport is already full-height and the
+           bar already at its lowest 16px; in the rare session a
+           reload shrank, the head geometry script has clamped
+           the offset so the bar is never clipped. Either way the
            reveal can happen as soon as the page itself is stable. */
         /* Once-only guard for this load: after the screen has
            gone, nothing — local restore finishing late, the cloud
@@ -839,8 +818,11 @@
            appearance. Direct children only, so it costs nothing
            while the app itself updates. */
         function guardOnce() {
-          if (window.__rasedSplashGuard) return;
-          window.__rasedSplashGuard = true;
+          /* Keyed to this copy's body: after an in-place update
+             swap the body is a new node and needs its own guard,
+             even though window flags survive the swap. */
+          if (window.__rasedSplashGuardBody === document.body) return;
+          window.__rasedSplashGuardBody = document.body;
           new MutationObserver(function (records) {
             records.forEach(function (rec) {
               rec.addedNodes.forEach(function (node) {
@@ -901,9 +883,10 @@
             settling = true;
             /* Two frames plus a beat, re-checked, so the fade
                starts on a settled page and never reverses. The
-               bar needs no height-stability condition: the
-               geometry script keeps its physical place constant
-               whatever the viewport height does. */
+               bar needs no height-stability condition: updates
+               swap in place without shrinking the viewport, and
+               the geometry script guards the rare shrunk session
+               from clipping. */
             requestAnimationFrame(function () {
               requestAnimationFrame(function () {
                 setTimeout(function () {
@@ -3086,7 +3069,7 @@ Error generating stack: `+a.message+`
               confirmBtn.textContent = "تم الاسترجاع ✓";
               var p = overlay.querySelector("p");
               if (p) p.textContent = "رجعت بياناتك من النسخة الاحتياطية. جارٍ إعادة فتح الراصد…";
-              setTimeout(function () { window.location.reload(); }, 1000);
+              setTimeout(function () { if (window.__rasedSoftReload) window.__rasedSoftReload(); else window.location.reload(); }, 1000);
             }).catch(function () {
               closeModal(overlay);
               toast("تعذّر الاسترجاع — بياناتك الحالية لم تتغير");
@@ -3958,7 +3941,7 @@ Error generating stack: `+a.message+`
               return doRestore(current, backup);
             }).then(onRestored).then(function () {
               toast("رجعت بياناتك من السحابة — جارٍ إعادة فتح الراصد…");
-              setTimeout(function () { window.location.reload(); }, 900);
+              setTimeout(function () { if (window.__rasedSoftReload) window.__rasedSoftReload(); else window.location.reload(); }, 900);
             });
           }
           confirmRestore(backupCard, backup, "السحابة", {
@@ -4627,7 +4610,7 @@ Error generating stack: `+a.message+`
       }
       function reloadToAnalysis() {
         try { sessionStorage.setItem("rased-open-tab", "التحليل"); } catch (e) { /* ignore */ }
-        setTimeout(function () { window.location.reload(); }, 1500);
+        setTimeout(function () { if (window.__rasedSoftReload) window.__rasedSoftReload(); else window.location.reload(); }, 1500);
       }
 
 
@@ -6322,33 +6305,99 @@ Error generating stack: `+a.message+`
     /* In-app updater: iOS caches the home-screen copy hard, so the app
        quietly compares its build stamp (meta rased-build) with the live
        copy and, only when a newer build exists, offers a slim banner.
-       Updating reloads with a cache-busting query inside the same
-       home-screen app — no Safari trip. Data, keys and sync are
-       untouched: a reload keeps everything exactly as it was. Any
-       failure (offline, odd host) is silent. */
+       Updating swaps the fresh copy in place inside the same
+       home-screen app — no Safari trip and, crucially, no reload:
+       a reload shrinks the iOS standalone viewport by the status-bar
+       inset and lifts the bottom bar 62px for the rest of the
+       session, while an in-place swap keeps the viewport full-height
+       and the bar at its lowest 16px. Data, keys and sync are
+       untouched: same origin, same storage, the new copy boots from
+       exactly what the old one saved. Any failure (offline, odd
+       host, a copy that does not validate) falls back to the old
+       cache-busting navigation, so an update can never strand the
+       app; that one session's bar is guarded from clipping by the
+       head geometry script and drops back down on the next launch. */
     (function () {
       var meta = document.querySelector('meta[name="rased-build"]');
       var BUILD = meta ? parseInt(meta.getAttribute("content"), 10) : 0;
+      /* Generation token: window/document listeners survive an
+         in-place swap, so a previous copy's update check must not
+         run (or banner) inside the new copy. */
+      var gen = (window.__rasedUpdGen =
+        (window.__rasedUpdGen || 0) + 1);
+      var swapping = false;
+
+      /* Fetch the live copy and, only if it is a complete RASED
+         document at least as new as this one, swap it in place.
+         fallback() runs on any failure or after 6s, exactly as
+         the old reload path behaved. */
+      function swapInPlace(fallback) {
+        if (swapping) return;
+        swapping = true;
+        var url = location.pathname + "?u=" + Date.now() + location.hash;
+        if (!/^https?:$/.test(location.protocol) || !window.fetch) {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(fallback);
+          });
+          return;
+        }
+        var done = false;
+        var finish = function (text) {
+          if (done) return;
+          done = true;
+          if (!text) { fallback(); return; }
+          /* Stop every timer this copy set (intervals, polls,
+             toasts) so nothing from the old copy fires inside
+             the new one; the new copy sets its own. */
+          try {
+            var maxId = setTimeout(function () {}, 0);
+            for (var i = 0; i <= maxId; i++) {
+              clearTimeout(i);
+              clearInterval(i);
+            }
+          } catch (e) { /* ignore */ }
+          document.open();
+          document.write(text);
+          document.close();
+        };
+        setTimeout(function () { finish(null); }, 6000);
+        try {
+          fetch(url, { credentials: "same-origin", cache: "no-store" })
+            .then(function (res) { return res.ok ? res.text() : ""; })
+            .then(function (text) {
+              var m = text.match(/name="rased-build"\s+content="(\d+)"/);
+              var live = m ? parseInt(m[1], 10) : 0;
+              var valid = text.length > 200000 && live >= BUILD &&
+                text.indexOf("rased-boot-splash") !== -1 &&
+                /<\/html>\s*$/.test(text);
+              finish(valid ? text : null);
+            }, function () { finish(null); });
+        } catch (e) { finish(null); }
+      }
+
+      /* Reopen the app without reloading (backup restore, cloud
+         restore, bulk import): same in-place swap, so those paths
+         cannot shrink the viewport and lift the bar either. The
+         caller has already saved whatever tab/flags the new copy
+         should boot with; offline it falls back to a plain reload
+         exactly as before. */
+      window.__rasedSoftReload = function () {
+        swapInPlace(function () { location.reload(); });
+      };
+
       /* Defined unconditionally: the settings update row uses it
          even where the update check itself cannot run. It saves
-         the current tab first, so the reload lands back on the
-         same page with no الرئيسية flash.
+         the current tab first, so the updated copy lands back on
+         the same page with no الرئيسية flash.
          The tap must answer instantly (Haitham: no sign it was
          updating, it just hung): the pressed row/button switches
          to a spinning icon + «جارٍ التحديث…» in the same frame,
-         and stays that way until the reload commits. The fresh
-         copy is fetched first under the exact URL we then
-         navigate to, so the navigation itself reuses that
-         download from cache and commits fast instead of the old
-         page sitting frozen through a second full download. A
-         slow or failed fetch never blocks the update: after 6s
-         (or at once, off http) we navigate regardless. */
-      var reloading = false;
-      /* The new update screen, shown in the same frame as the tap
-         and kept up until the reload commits; the flag saved
-         below makes the reloaded copy boot into the identical
-         screen, so it stays up seamlessly until the update is
-         complete and the app is ready behind it. */
+         under the update screen, until the new copy boots. */
+      /* The update screen, shown in the same frame as the tap and
+         kept up until the swap; the flag saved below makes the
+         new copy boot into the identical screen, so it stays up
+         seamlessly until the update is complete and the app is
+         ready behind it. */
       function showUpdateScreen() {
         if (document.querySelector(".upd-screen")) return;
         var s = document.createElement("div");
@@ -6372,8 +6421,7 @@ Error generating stack: `+a.message+`
         s.classList.add("show");
       }
       window.rasedReloadFresh = function (el) {
-        if (reloading) return;
-        reloading = true;
+        if (swapping) return;
         try { sessionStorage.setItem("rased-updating", "1"); }
         catch (e) { /* ignore */ }
         showUpdateScreen();
@@ -6385,21 +6433,10 @@ Error generating stack: `+a.message+`
           if (hint) hint.textContent = "جارٍ التحديث…";
           else el.textContent = "جارٍ التحديث…";
         }
-        var url = location.pathname + "?u=" + Date.now() + location.hash;
-        var go = function () { location.replace(url); };
-        if (!/^https?:$/.test(location.protocol) || !window.fetch) {
-          requestAnimationFrame(function () {
-            requestAnimationFrame(go);
-          });
-          return;
-        }
-        var done = false;
-        var finish = function () { if (!done) { done = true; go(); } };
-        setTimeout(finish, 6000);
-        try {
-          fetch(url, { credentials: "same-origin" })
-            .then(finish, finish);
-        } catch (e) { finish(); }
+        swapInPlace(function () {
+          location.replace(
+            location.pathname + "?u=" + Date.now() + location.hash);
+        });
       };
       if (!BUILD || !/^https?:$/.test(location.protocol)) return;
       var lastCheck = 0, checking = false, dismissedBuild = 0, banner = null;
@@ -6430,6 +6467,7 @@ Error generating stack: `+a.message+`
       }
 
       function check() {
+        if (gen !== window.__rasedUpdGen) return;
         if (checking) return;
         checking = true;
         lastCheck = Date.now();
@@ -6438,6 +6476,7 @@ Error generating stack: `+a.message+`
         }).then(function (res) {
           return res.ok ? res.text() : "";
         }).then(function (text) {
+          if (gen !== window.__rasedUpdGen) return;
           var m = text.match(/name="rased-build"\s+content="(\d+)"/);
           var live = m ? parseInt(m[1], 10) : 0;
           if (live > BUILD) showBanner(live);
