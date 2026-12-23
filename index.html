@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232314" />
+    <meta name="rased-build" content="202612232318" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -7572,5 +7572,194 @@ Error generating stack: `+a.message+`
       @media (prefers-reduced-motion:reduce){
         .tool-row.updating .tool-ico svg{animation-duration:2s}}
     </style>
+
+    <style>
+      /* Custom manifest picker: replaces the grey native iOS select
+         menu (which wrapped vessel name and voyage onto two lines)
+         with a RASED glass card. Every manifest is exactly one
+         line — vessel name (ellipsised if long) + voyage number,
+         which never wraps. Colours come from the theme variables,
+         so light (white glass) and dark (navy glass) both hold. */
+      .mf-pick-veil{position:fixed;inset:0;z-index:200;
+        display:flex;align-items:center;justify-content:center;
+        padding:18px;background:rgba(4,20,38,.42);
+        -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+        opacity:0;transition:opacity .18s ease}
+      .mf-pick-veil.show{opacity:1}
+      .mf-pick{width:min(400px,100%);max-height:min(72dvh,560px);
+        display:flex;flex-direction:column;overflow:hidden;
+        border-radius:24px;border:1px solid var(--line2);
+        background:linear-gradient(160deg,rgba(16,52,86,.96),rgba(8,32,56,.96));
+        box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);
+        transform:translateY(10px) scale(.98);
+        transition:transform .2s cubic-bezier(.2,.9,.3,1.15)}
+      html[data-theme="light"] .mf-pick{
+        background:linear-gradient(160deg,rgba(255,255,255,.97),rgba(240,248,253,.97));
+        box-shadow:0 24px 60px rgba(21,74,117,.28),inset 0 1px 0 #fff}
+      .mf-pick-veil.show .mf-pick{transform:none}
+      .mf-pick-head{display:flex;align-items:center;gap:10px;
+        padding:16px 18px 12px}
+      .mf-pick-title{flex:1;font-size:17px;font-weight:800;color:var(--ink)}
+      .mf-pick-x{flex:none;width:32px;height:32px;border-radius:50%;
+        border:1px solid var(--line);background:var(--blue-soft);
+        color:var(--ink2);font-size:14px;line-height:1;cursor:pointer;
+        display:flex;align-items:center;justify-content:center}
+      .mf-pick-list{overflow-y:auto;-webkit-overflow-scrolling:touch;
+        padding:2px 10px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+      .mf-pick-row{display:flex;align-items:center;gap:10px;width:100%;
+        padding:13px 12px;border:0;border-radius:14px;background:none;
+        cursor:pointer;text-align:start;font:inherit;color:var(--ink);
+        white-space:nowrap}
+      .mf-pick-row+.mf-pick-row{border-top:1px solid var(--line)}
+      .mf-pick-row:active{background:var(--blue-soft)}
+      .mf-pick-row.current{background:var(--blue-soft);
+        box-shadow:inset 0 0 0 1px var(--line2)}
+      .mf-pick-row.current+.mf-pick-row{border-top-color:transparent}
+      .mf-pick-check{flex:none;width:24px;height:24px;border-radius:50%;
+        border:1.5px solid var(--line2);color:transparent;
+        display:flex;align-items:center;justify-content:center;
+        font-size:13px;font-weight:800}
+      .mf-pick-row.current .mf-pick-check{background:var(--blue);
+        border-color:var(--blue);color:#fff}
+      html[data-theme="light"] .mf-pick-row.current .mf-pick-check{color:#fff}
+      .mf-pick-label{flex:1;min-width:0;display:flex;align-items:baseline;
+        gap:6px;white-space:nowrap;overflow:hidden}
+      .mf-pick-name{min-width:0;overflow:hidden;text-overflow:ellipsis;
+        white-space:nowrap;font-weight:700;letter-spacing:.01em}
+      .mf-pick-dot{flex:none;color:var(--muted);font-weight:700}
+      .mf-pick-voyage{flex:none;white-space:nowrap;font-weight:800;
+        color:var(--blue-d)}
+      @media (prefers-reduced-motion:reduce){
+        .mf-pick-veil,.mf-pick{transition:none}}
+    </style>
+    <script>
+    /* Custom manifest picker for every manifest <select> in the app
+       (main switcher, comparison A/B, report): tapping one opens
+       the RASED glass card above instead of the native grey menu,
+       so vessel name and voyage always stay on one tidy line.
+       Picking a row writes the value back through the native
+       setter and fires input/change, so React sees exactly the
+       same event the native menu would have produced. */
+    (function () {
+      var IDS = { manifestSelect: 1, compareA: 1, compareB: 1, reportManifest: 1 };
+      var veil = null, suppressClickUntil = 0;
+
+      function targetOf(e) {
+        var el = e.target;
+        return el && el.tagName === "SELECT" && IDS[el.id] ? el : null;
+      }
+      function close() {
+        if (!veil) return;
+        var v = veil; veil = null;
+        v.classList.remove("show");
+        setTimeout(function () { v.remove(); }, 200);
+      }
+      function pick(sel, value) {
+        close();
+        if (sel.value === value) return;
+        var setter = Object.getOwnPropertyDescriptor(
+          window.HTMLSelectElement.prototype, "value").set;
+        setter.call(sel, value);
+        sel.dispatchEvent(new Event("input", { bubbles: true }));
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      function open(sel) {
+        close();
+        veil = document.createElement("div");
+        veil.className = "mf-pick-veil";
+        veil.setAttribute("role", "dialog");
+        veil.setAttribute("aria-modal", "true");
+        veil.setAttribute("aria-label", "اختيار المانيفست");
+        var card = document.createElement("div");
+        card.className = "mf-pick";
+        var head = document.createElement("div");
+        head.className = "mf-pick-head";
+        var title = document.createElement("div");
+        title.className = "mf-pick-title";
+        title.textContent = "اختيار المانيفست";
+        var x = document.createElement("button");
+        x.type = "button"; x.className = "mf-pick-x";
+        x.setAttribute("aria-label", "إغلاق");
+        x.textContent = "✕";
+        x.addEventListener("click", close);
+        head.appendChild(title); head.appendChild(x);
+        card.appendChild(head);
+        var list = document.createElement("div");
+        list.className = "mf-pick-list";
+        var currentRow = null;
+        Array.prototype.forEach.call(sel.options, function (opt) {
+          var label = (opt.textContent || "").trim();
+          var cut = label.lastIndexOf(" · ");
+          var name = cut > 0 ? label.slice(0, cut) : label;
+          var voyage = cut > 0 ? label.slice(cut + 3) : "";
+          var row = document.createElement("button");
+          row.type = "button";
+          row.className = "mf-pick-row" + (opt.value === sel.value ? " current" : "");
+          if (opt.value === sel.value) currentRow = row;
+          /* Long names shrink a step before they ever ellipsise;
+             the voyage keeps its size and its line. */
+          row.style.fontSize = label.length > 30 ? "13.5px"
+            : label.length > 24 ? "14.5px" : "15.5px";
+          var check = document.createElement("span");
+          check.className = "mf-pick-check";
+          check.textContent = "✓";
+          var lab = document.createElement("span");
+          lab.className = "mf-pick-label";
+          lab.dir = "auto";
+          var nm = document.createElement("span");
+          nm.className = "mf-pick-name";
+          nm.textContent = name;
+          lab.appendChild(nm);
+          if (voyage) {
+            var dot = document.createElement("span");
+            dot.className = "mf-pick-dot"; dot.textContent = "·";
+            var voy = document.createElement("span");
+            voy.className = "mf-pick-voyage"; voy.textContent = voyage;
+            lab.appendChild(dot); lab.appendChild(voy);
+          }
+          row.appendChild(check); row.appendChild(lab);
+          row.addEventListener("click", function () { pick(sel, opt.value); });
+          list.appendChild(row);
+        });
+        card.appendChild(list);
+        veil.appendChild(card);
+        veil.addEventListener("click", function (e) {
+          if (e.target === veil) close();
+        });
+        document.body.appendChild(veil);
+        requestAnimationFrame(function () {
+          veil.classList.add("show");
+          if (currentRow) currentRow.scrollIntoView({ block: "center" });
+        });
+      }
+
+      /* Stop the native menu before it can appear, on touch and
+         mouse alike; open the card instead. */
+      document.addEventListener("touchend", function (e) {
+        var sel = targetOf(e);
+        if (!sel) return;
+        e.preventDefault(); e.stopPropagation();
+        suppressClickUntil = Date.now() + 600;
+        open(sel);
+      }, true);
+      document.addEventListener("mousedown", function (e) {
+        if (targetOf(e)) e.preventDefault();
+      }, true);
+      document.addEventListener("click", function (e) {
+        var sel = targetOf(e);
+        if (!sel) return;
+        e.preventDefault(); e.stopPropagation();
+        if (Date.now() < suppressClickUntil) return;
+        open(sel);
+      }, true);
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { close(); return; }
+        var sel = targetOf(e);
+        if (sel && (e.key === "Enter" || e.key === " " || e.key === "ArrowDown")) {
+          e.preventDefault(); open(sel);
+        }
+      }, true);
+    })();
+    </script>
 </body>
 </html>
