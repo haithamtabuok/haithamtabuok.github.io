@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240336" />
+    <meta name="rased-build" content="202612240342" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -10013,6 +10013,40 @@ Error generating stack: `+a.message+`
         .toast{transition:visibility .15s}}
       @media print{
         .sheet.show,.notif-sheet{animation:none!important}}
+    </style>
+    <style>
+      /* One continuous shading, status bar included, every
+         window and the update screen, both themes. The fixed
+         sky strip used to sit ABOVE every backdrop (z-index
+         999999) with its own repainted dim, while the real
+         backdrop dimmed and blurred only what was below it —
+         so a hard line showed where the strip ended, under
+         the clock, whenever notifications, a sheet, a dialog
+         or the update screen opened. The manifest wheel was
+         fixed by lifting its veil over the strip; this does
+         the same for everything at once by putting the strip
+         UNDER all of them: it stays above the page itself
+         (header, sticky tools, bottom nav) so the status
+         area keeps the header surface at rest, and below
+         every full-screen layer — .overlay (60) and its
+         sheets/modals (61/62), the splash (90), .bk-overlay
+         dialogs (96), the update screen (120) and the
+         manifest veils (200+) — so each backdrop's own dim
+         and blur wash over the strip exactly as over the
+         page beneath it, one unbroken shading to the very
+         top of the screen. The strip therefore keeps its
+         plain top surface always: the older open-window
+         rules that repainted it with a second dim (which
+         would now double-dim the top slice and redraw the
+         line) are overridden here, in both themes, since
+         --top-surface already follows the theme. */
+      html[data-theme] .sky-strip{
+        z-index:55!important;
+        background-image:var(--top-surface)!important;
+        background-size:100% calc(95px + var(--sat,0px))!important;
+        background-position:0 0!important;
+        background-repeat:no-repeat!important;
+        transition:none!important}
     </style>
 </body>
 </html>
