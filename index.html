@@ -24,7 +24,7 @@
         catch (e) { /* private mode: dark, the settled default */ }
         var metas = [
           ["color-scheme", light ? "light" : "dark"],
-          ["theme-color", light ? "#4a8fc4" : "#071c31"]
+          ["theme-color", light ? "#eef6fc" : "#071c31"]
         ];
         for (var i = 0; i < metas.length; i++) {
           var m = document.createElement("meta");
@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612232144" />
+    <meta name="rased-build" content="202612232150" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -76,7 +76,8 @@
           document.documentElement.setAttribute("data-theme",
             light ? "light" : "dark");
           var tc = document.querySelector('meta[name="theme-color"]');
-          if (tc) tc.setAttribute("content", light ? "#4a8fc4" : "#071c31");
+          if (tc) tc.setAttribute("content",
+            light ? (save ? "#4a8fc4" : "#eef6fc") : "#071c31");
           var cs = document.querySelector('meta[name="color-scheme"]');
           if (cs) cs.setAttribute("content", light ? "light" : "dark");
           /* Status bar stays black-translucent in BOTH styles:
@@ -227,6 +228,7 @@
       }
       body::before{
         content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+        height:100vh;height:100lvh;
         background:var(--page-bg);background-color:var(--top-band);
       }
       /* Exact flat top: --page-bg keeps the themed top colour
@@ -374,8 +376,82 @@
       .splash,.pre-splash{
         padding-top:calc(16px + var(--sat));
         padding-bottom:calc(8vh + var(--sab));
-        background:var(--page-bg);
+        /* Exactly the page background, extended to the full screen
+           height (100lvh) so it covers the safe areas top and
+           bottom with no strip of a different colour when the
+           layout viewport stops short on reload/update. */
+        height:100vh;height:100lvh;
+        background:var(--page-bg);background-color:var(--top-band);
       }
+      /* Status-bar strip while the restore screen is up: a layer
+         matching the splash top (flat navy in dark; sky blue
+         dissolving into the pale splash top in light, so no hard
+         band edge) crossfades away with the splash itself,
+         revealing the header gradient underneath. */
+      .sky-strip::after{content:"";position:absolute;inset:0;
+        opacity:0;transition:opacity .45s ease;pointer-events:none;
+        background:#071c31}
+      html[data-theme="light"] .sky-strip::after{
+        background:linear-gradient(180deg,#7fb3dc 0,#c3dff2 62%,#eef6fc 100%)}
+      body:has(.pre-splash) .sky-strip::after,
+      body:has(.splash:not(.leaving)) .sky-strip::after{opacity:1}
+      @media (prefers-reduced-motion:reduce){
+        .sky-strip::after{transition:none}}
+      /* Light palette for the first paint: the full light style
+         block sits later in the body, so without these the restore
+         screen first painted with the dark gradient and near-white
+         text, then flipped to light — the flash on update. Values
+         are identical to the later light block; it simply applies
+         them again when parsed. */
+      html[data-theme="light"]{
+        --top-band:#eef6fc;
+        --ink:#0d2f4f;--muted:#5d7c99;--blue:#1779b8;
+        --page-bg:
+          linear-gradient(180deg,#eef6fc 0,#eef6fc 190px,rgba(238,246,252,.85) 285px,rgba(238,246,252,.45) 375px,rgba(238,246,252,0) 460px),
+          radial-gradient(560px 380px at 85% 150px,rgba(125,190,235,.35),transparent 65%),
+          radial-gradient(480px 360px at -10% 30%,rgba(147,205,240,.30),transparent 65%),
+          radial-gradient(520px 420px at 110% 78%,rgba(125,216,205,.22),transparent 65%),
+          linear-gradient(180deg,#eef6fc 0,#eef6fc 190px,#e6f1fa 325px,#dcecf8 460px,#d7e9f6 max(620px,55%),#cfe4f4 max(880px,78%),#c6def2 100%);
+      }
+      html[data-theme="light"] body::after{
+        background:linear-gradient(180deg,rgba(207,228,244,0) 0,#cfe4f4 14px,#cfe4f4 100%)}
+      @media (display-mode:standalone){
+        html[data-theme="light"]::before{
+          background:linear-gradient(180deg,#4a8fc4 0,#7fb3dc 52%,#c3dff2 82%,#eef6fc 100%)}
+      }
+      html.standalone[data-theme="light"]::before{
+        background:linear-gradient(180deg,#4a8fc4 0,#7fb3dc 52%,#c3dff2 82%,#eef6fc 100%)}
+      html[data-theme="light"] .pre-logo,
+      html[data-theme="light"] .radar-logo{mix-blend-mode:normal!important;
+        filter:brightness(.94) contrast(1.12) saturate(1.15)
+          drop-shadow(0 3px 6px rgba(10,60,110,.35))}
+      html[data-theme="light"] .pre-face,
+      html[data-theme="light"] .radar-face{
+        background:radial-gradient(circle at 50% 62%,rgba(125,190,235,.35),rgba(238,246,252,.05) 62%,transparent 76%);
+        box-shadow:0 0 50px rgba(125,190,235,.35),inset 0 0 30px rgba(147,205,240,.35)}
+      html[data-theme="light"] .pre-face::before,
+      html[data-theme="light"] .radar-face:before{
+        background:conic-gradient(from 215deg,rgba(46,163,221,.10) 0deg,rgba(46,163,221,.22) 70deg,rgba(23,121,184,.75) 150deg,rgba(46,163,221,.30) 235deg,rgba(46,163,221,.10) 360deg)}
+      html[data-theme="light"] .pre-sweep,
+      html[data-theme="light"] .radar-sweep{
+        background:conic-gradient(from 0deg at 50% 50%,rgba(11,148,132,.35) 0deg,rgba(11,148,132,.12) 10deg,rgba(11,148,132,.03) 34deg,transparent 54deg)}
+      html[data-theme="light"] .pre-blip,
+      html[data-theme="light"] .radar-blip{background:#0b9484;
+        box-shadow:0 0 9px 2px rgba(11,148,132,.45)}
+      html[data-theme="light"] .pre-rule,
+      html[data-theme="light"] .splash-rule{
+        background:linear-gradient(90deg,transparent,rgba(23,121,184,.55),transparent)}
+      html[data-theme="light"] .pre-rule::after,
+      html[data-theme="light"] .splash-rule:after{
+        background:radial-gradient(ellipse at center,rgba(23,121,184,.40),transparent 70%)}
+      html[data-theme="light"] .pre-name,
+      html[data-theme="light"] .splash-name{color:var(--ink)}
+      html[data-theme="light"] .pre-en,
+      html[data-theme="light"] .splash-en{color:var(--blue)}
+      html[data-theme="light"] .pre-loading,
+      html[data-theme="light"] .splash-loading{color:var(--muted)}
+      html[data-theme="light"] .pre-dots i,
+      html[data-theme="light"] .splash-dots i{background:var(--blue)}
       @media print{
         html,body{background:#fff;min-height:auto}
         .rased-app{background:#fff;min-height:auto;padding-bottom:0}
@@ -6705,7 +6781,10 @@ Error generating stack: `+a.message+`
           var light = document.documentElement
             .getAttribute("data-theme") === "light";
           var open = !!document.querySelector(OPEN);
-          var want = open ? (light ? "#ffffff" : "#183652")
+          var splash = !!document.querySelector(
+            ".pre-splash,.splash:not(.leaving)");
+          var want = splash ? (light ? "#eef6fc" : "#071c31")
+            : open ? (light ? "#ffffff" : "#183652")
             : (light ? "#4a8fc4" : "#071c31");
           if (tc.getAttribute("content") !== want)
             tc.setAttribute("content", want);
