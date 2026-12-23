@@ -37,7 +37,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612231823" />
+    <meta name="rased-build" content="202612231836" />
     <!-- Seamless top, both styles: the status bar is transparent
          (black-translucent, static below) and the page extends
          under it, so the strip behind the clock/battery is the
@@ -6126,10 +6126,12 @@ Error generating stack: `+a.message+`
          the same drawing runs unbroken through the status-bar
          area (blue top-right corner behind the clock, curve
          descending left and dissolving) with no cut and no seam.
-         The old .sky-strip overlay painted a different horizontal
-         gradient over that top slice and left a visible dividing
-         line under the status bar, so it no longer paints at all
-         (display:none below) in either style. Nothing below the header
+         Hiding .sky-strip left the iOS status bar navy in the
+         light style (iOS takes its colour from the page top), so
+         the strip is back below — exactly --sat tall, with a
+         horizontal gradient sampled from the wave row where the
+         two meet, so it reads as the wave's own extension.
+         Nothing below the header
          changes: the brand row keeps its 70px height, so the
          manifest line and everything under it stay in place. */
       header.top{position:relative;z-index:2}
@@ -6179,20 +6181,40 @@ Error generating stack: `+a.message+`
       html[data-theme] header.top .bell-btn svg{width:22px;height:22px;
         stroke:#14507f}
       html[data-theme] header.top .bell-dot{border-color:#ffffff}
-      /* No status-bar strip painting over the wave: the wave
-         drawing itself (header.top::before, top:0, height
-         142px + --sat) already covers the status-bar area as
-         one unbroken piece from the top of the screen, in both
-         styles. Any separate strip colour on top of it — however
-         closely matched — cuts the wave at the strip's lower
-         edge and shows a dividing line under the clock, which
-         is exactly what Haitham flagged. So .sky-strip paints
-         nothing. The flat band behind the header (html::before,
-         below header.top's stacking context) stays the plain
-         page top colour the wave dissolves into on the left. */
+      /* Status-bar strip, restored: with it hidden iOS painted
+         the status bar navy even in the light style. It is
+         exactly the safe-area height (var(--sat), no minimum,
+         so it never overlaps the header below the status bar
+         and is 0px in a browser tab) and the same width as the
+         wave drawing (min(100%,680px), centred), so its lower
+         edge meets the wave at y = --sat across the full width.
+         Its horizontal gradient stops are the wave's own
+         colours sampled along that meeting row (SVG y ~51 of
+         175 at --sat 59px; the row barely shifts at other
+         insets): flat page-top colour until the wave's left
+         edge (~29%), then the edge colour, then the diagonal
+         gradient's colours at 40/50/65/80/100% across. Light:
+         very pale left to sky blue right; dark: navy left to
+         the wave's deeper blue right. Colour-continuous with
+         the wave underneath at the join, so no dividing line.
+         The flat band behind the header (html::before, below
+         header.top's stacking context) stays the plain page
+         top colour the wave dissolves into on the left. */
       html[data-theme]::before,
       html.standalone[data-theme]::before{background:var(--top-band)}
-      .sky-strip{display:none}
+      html[data-theme] .sky-strip{
+        height:var(--sat,0px);width:min(100%,680px);
+        left:50%;right:auto;transform:translateX(-50%);
+        -webkit-mask-image:none;mask-image:none;
+        background-color:#0f4069;
+        background-image:linear-gradient(90deg,
+          #071c31 0,#071c31 28.5%,#0c3353 30%,#0e3b61 40%,
+          #10436d 50%,#114b7b 65%,#135488 80%,#16609a 100%)}
+      html[data-theme="light"] .sky-strip{
+        background-color:#5da3d4;
+        background-image:linear-gradient(90deg,
+          #eef6fc 0,#eef6fc 28.5%,#b6d8f0 30%,#9ac9ea 40%,
+          #82bae3 50%,#67a9d8 65%,#529bce 80%,#3b89c1 100%)}
       @media print{
         header.top::before{display:none}
         html[data-theme] header.top h1 .brand-name{background:none;
