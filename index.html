@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240512" />
+    <meta name="rased-build" content="202612240517" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -10954,16 +10954,29 @@ Error generating stack: `+a.message+`
       html[data-lang="en"] .rased-app,
       html[data-lang="en"] .rased-widget,
       html[data-lang="en"] .bk-overlay{direction:ltr}
-      html[data-lang="en"] header.top::before{
-        transform:translateX(-50%) scaleX(-1)}
-      html[data-theme][data-lang="en"] .sky-strip{
-        background:linear-gradient(270deg,#0a243d 0%,#0a243d 22%,
-          #0f3a5f 40%,#14507f 65%,#17639f 88%,#1a6cab 100%)}
-      html[data-theme="light"][data-lang="en"] .sky-strip{
-        background:linear-gradient(270deg,#f3feff 0%,#f3feff 22%,
-          #e0f7ff 30%,#bfe9ff 35%,#a4dcff 40%,#82ceff 50%,
-          #6dc3fe 60%,#58b9fe 70%,#4ab0f8 80%,#3ea8f4 90%,
-          #35a3f0 100%)}
+      /* The sky itself, mirrored: the same --top-surface stops
+         run the other way (blue behind the brand on the left,
+         pale at the bell on the right), so the header, the
+         status strip and the page top all paint one continuous
+         gradient. (Transforming header.top::before instead
+         shifted it half its width and split the header down
+         the middle.) */
+      html[data-theme][data-lang="en"]{--top-surface:
+        linear-gradient(180deg,rgba(7,28,49,0) 0,rgba(7,28,49,0) 58%,
+          rgba(7,28,49,.07) 65%,rgba(7,28,49,.26) 72%,
+          rgba(7,28,49,.5) 79%,rgba(7,28,49,.74) 86%,
+          rgba(7,28,49,.93) 93%,#071c31 100%),
+        linear-gradient(270deg,#0b2742 0,#0e3355 22%,#124a78 45%,
+          #17639f 68%,#1a6cab 85%,#1d74b8 100%)}
+      html[data-theme="light"][data-lang="en"]{--top-surface:
+        linear-gradient(180deg,rgba(238,246,252,0) 0,
+          rgba(238,246,252,0) 58%,rgba(238,246,252,.07) 65%,
+          rgba(238,246,252,.26) 72%,rgba(238,246,252,.5) 79%,
+          rgba(238,246,252,.74) 86%,rgba(238,246,252,.93) 93%,
+          #eef6fc 100%),
+        linear-gradient(270deg,#f6fcff 0,#e3f4fc 16%,#b9e0f5 30%,
+          #7cc0ea 45%,#4aa6de 62%,#2f93d4 80%,#2788c9 100%)}
+      html[data-lang="en"] header.top::before{transform:none}
       html[data-theme][data-lang="en"] header.top .brand{
         direction:ltr;text-align:left;align-items:flex-start}
       html[data-theme][data-lang="en"] header.top h1{
@@ -10982,6 +10995,36 @@ Error generating stack: `+a.message+`
       html[data-lang="en"] .chev,
       html[data-lang="en"] .notif-chev svg{transform:scaleX(-1)}
       html[data-lang="en"] .rased-new-label{left:auto;right:14px}
+      /* Filter pills: the English labels are wider than the
+         equal quarters Arabic fits, so the counts were clipped
+         (188 showed as 18). In English each pill keeps at least
+         its natural width and the row scrolls sideways when the
+         four cannot fit, so no count is ever cut; when they do
+         fit they still stretch to fill the row. The padding /
+         negative margins only give the pill shadows room inside
+         the scrollport — every pill stays exactly where it was.
+         Arabic keeps its equal quarters. */
+      html[data-lang="en"] .filter-pills{
+        overflow-x:auto;overflow-y:hidden;gap:6px;
+        -webkit-overflow-scrolling:touch;scrollbar-width:none;
+        margin:5px -4px -6px;padding:4px 4px 6px}
+      html[data-lang="en"] .filter-pills::-webkit-scrollbar{
+        display:none}
+      html[data-lang="en"] .filter-pills .fpill{
+        flex:1 1 auto;min-width:max-content;padding-inline:10px}
+      html[data-lang="en"] .filter-pills .fpill-count{
+        margin-inline-start:7px;padding-inline-start:7px;
+        overflow:visible;text-overflow:clip;flex:none}
+      /* Route arrow: drawn pointing left for RTL (origin on the
+         right, destination on the left); English reads the route
+         left to right, so the arrow flips to point at the
+         destination (Morocco to Salalah). */
+      html[data-lang="en"] .route-txt .arr{transform:scaleX(-1)}
+      /* Search placeholder: set a touch smaller in English (and
+         shortened in the dictionary below) so the whole line
+         sits inside the capsule instead of being cut off. */
+      html[data-lang="en"] .list-tools .searchbox input::placeholder{
+        font-size:13.5px}
       html[data-lang="en"] .pre-en,
       html[data-lang="en"] .splash-en,
       html[data-lang="en"] .upd-brand i,
@@ -11100,7 +11143,7 @@ Error generating stack: `+a.message+`
         "حاوية جافة": "Dry container",
         "قدم": "ft", "كغ": "kg", "كجم": "kg", "٪": "%",
         "بحث سريع في كل المانيفستات: رقم حاوية...":
-          "Quick search across all manifests: container number...",
+          "Search all manifests: container number...",
         "بحث سريع في كل المانيفستات المحفوظة":
           "Quick search across all saved manifests",
         "تصفية الحاويات": "Filter containers",
