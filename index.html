@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612242322" />
+    <meta name="rased-build" content="202612242345" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -18289,18 +18289,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .gi-body{flex:1 1 auto;min-height:0;overflow-y:auto;
         -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
         touch-action:pan-y;padding:12px 20px 10px}
-      .gi-img{position:relative;border-radius:18px;overflow:hidden;
+      .gi-img{position:relative;width:min(172px,54%);
+        border-radius:16px;overflow:hidden;
         border:1px solid var(--line);background:var(--blue-soft)}
       .gi-img img{display:block;width:100%;
-        height:clamp(104px,32vw,138px);object-fit:cover}
-      .gi-img-badge{position:absolute;bottom:9px;
-        inset-inline-start:10px;display:inline-flex;align-items:center;
-        gap:5px;padding:4px 11px;border-radius:99px;font-size:11.5px;
+        height:118px;object-fit:cover}
+      .gi-img-badge{position:absolute;bottom:7px;
+        inset-inline-start:7px;display:inline-flex;align-items:center;
+        gap:4px;padding:3px 9px;border-radius:99px;font-size:10.5px;
         font-weight:700;color:#ffffff;text-decoration:none;
         background:rgba(9,38,66,.55);
         backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
         border:1px solid rgba(255,255,255,.35)}
-      .gi-img-badge svg{width:14px;height:14px}
+      .gi-img-badge svg{width:12px;height:12px}
       .gi-sec{display:flex;gap:12px;margin-top:22px}
       .gi-sec-ico{flex:none;width:26px;padding-top:1px;
         color:var(--blue)}
@@ -18375,7 +18376,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       var DB_NAME = "rased-home", STORE = "kv",
-          CACHE_KEY = "goods-info-v5", CACHE_MAX = 240;
+          CACHE_KEY = "goods-info-v7", CACHE_MAX = 240;
       var GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
       var MODEL = "openai/gpt-oss-120b";
 
@@ -18819,14 +18820,31 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "weight. Strict rules:\n" +
             "- Never guess. If the description is generic, vague or " +
             "conflicting so the goods cannot be identified exactly, " +
-            "set clear=false and still write one professional " +
-            "sentence in each of the four sections: in what, why " +
-            "it is unclear; in uses, that the exact field of use " +
+            "set clear=false and still write one or two professional " +
+            "sentences in each of the four sections: in what, what " +
+            "is known, what is not known and why it is unclear; in uses, that the exact field of use " +
             "cannot be determined from the current description; " +
             "in packaging, that the form of packaging is not shown " +
             "in the manifest data; in caution, what must be " +
             "confirmed (the description or the HS code). Leave " +
             "use_chips and checks empty.\n" +
+            "- Ambiguous compound names: when a name joins a " +
+            "container or packaging word with a product or " +
+            "material so it is not clear which of the two is the " +
+            "goods themselves (for example 'bags of wooden " +
+            "products': are the goods the bags, or wooden goods " +
+            "inside bags?), do not decide it and do not invent a " +
+            "use or packaging. Set clear=false and state plainly " +
+            "in what: the part that is known, the part that is " +
+            "not known, and the two possible readings only if the " +
+            "description truly supports both; in uses, that the " +
+            "use depends on which reading is correct; in " +
+            "packaging, that the form cannot be determined until " +
+            "the meaning is settled; in caution, to verify on " +
+            "inspection what the goods actually are and match " +
+            "them against the description and HS code. The same " +
+            "known/unknown plainness applies to every vague or " +
+            "ambiguous description.\n" +
             "- Conflict and ambiguity: the more specific field " +
             "wins only when compatible with the other; a general " +
             "category list never conflicts with a specific " +
@@ -18859,9 +18877,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "never invent a brand, manufacturer or country of " +
             "origin. A product name written in the description " +
             "itself may be quoted as-is.\n" +
-            "- Clear, polished professional English: one complete, " +
-            "well-formed sentence per section, no filler and no " +
-            "repetition. Plain text only: no " +
+            "- Clear, polished professional English: one or two " +
+            "complete, well-formed sentences per section with real " +
+            "substance, no filler and no repetition. Plain text " +
+            "only: no " +
             "markdown, no bold, no headings, no bullet lists " +
             "inside any field.\n" +
             "- title: the exact specific goods name, short, never " +
@@ -18871,12 +18890,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "'Chilled beef', not 'Beef chilled meat'). subtitle: " +
             "at most eight words, or empty if it would repeat the " +
             "title. category: a short general class.\n" +
-            "- Exactly four short sections, ONE short sentence " +
-            "each, at most 18 words per field: what (what it is), " +
-            "uses (what it is used for), packaging (expected form " +
-            "and packaging when shipped, phrased as expected), " +
-            "caution (the one thing to watch, only if it truly " +
-            "applies, else empty).\n" +
+            "- Exactly four sections, one or two complete " +
+            "sentences each, about 20 to 35 words per field, never " +
+            "a terse fragment and never empty: what (what it is, " +
+            "its nature and what it is made or derived from), uses " +
+            "(its main uses), packaging (expected form and typical " +
+            "packaging when shipped, phrased as expected), caution " +
+            "(always filled: the most relevant inspection point " +
+            "for these goods).\n" +
             "- Do not repeat the title or a heading inside a " +
             "field, and do not mention the weight unless it " +
             "conflicts with the description.\n" +
@@ -18889,16 +18910,23 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "potatoes may use 'Potato'). Give it whenever you are " +
             "fairly sure the article exists; leave it empty only " +
             "when no article shows the product at all. Never the " +
-            "live animal or raw source for a processed product: " +
-            "frozen whole chicken is not 'Chicken', bottled juice " +
-            "is not the fruit, milk powder is not 'Milk'.\n" +
+            "live animal, source plant, field or plantation, and " +
+            "never an article whose main image is a botanical " +
+            "illustration or diagram: frozen whole chicken is not " +
+            "'Chicken', bottled juice is not the fruit, milk " +
+            "powder is not 'Milk', sesame seeds are not 'Sesame' " +
+            "(its main image is a botanical plate), and palm " +
+            "kernel oil is not 'Palm kernel oil' (its main image " +
+            "is a plantation) but 'Palm oil', which shows the " +
+            "oil itself.\n" +
             "- commons_file: a Wikimedia Commons file name you " +
             "know shows the product or a clearly close form of it, " +
             "otherwise empty.\n" +
             "- image_terms: two to four English words describing " +
-            "the product in its shipped form (include frozen, " +
-            "canned, dried, powder or vacuum packed when that is " +
-            "its form), used to find and verify the image.\n" +
+            "the product in its shipped form, including its form " +
+            "or container word when relevant (oil, seeds, powder, " +
+            "frozen, canned, dried, drum, sack, bottled, vacuum " +
+            "packed), used to find and verify the image.\n" +
             "- confidence: high only if the goods' identity is " +
             "certain from the description and HS code together; " +
             "medium if likely; low if vague.";
@@ -18910,12 +18938,26 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           "قواعد صارمة:\n" +
           "- لا تخمّن أبدًا. إذا كان الوصف عامًا أو غامضًا أو " +
           "متعارضًا بحيث لا يمكن تحديد ماهية البضاعة بدقة، اجعل " +
-          "clear=false واكتب مع ذلك جملة مهنية واحدة في كل قسم " +
-          "من الأقسام الأربعة: في what سبب الغموض، وفي uses أن " +
+          "clear=false واكتب مع ذلك جملة أو جملتين مهنيتين في كل قسم " +
+          "من الأقسام الأربعة: في what ما هو معلوم وما هو غير " +
+          "معلوم وسبب الغموض، وفي uses أن " +
           "مجال الاستخدام لا يتحدد بدقة من الوصف الحالي، وفي " +
           "packaging أن شكل التعبئة لا يظهر من بيانات المانيفست، " +
           "وفي caution ما يجب تأكيده (الوصف أو رمز HS). واترك " +
           "use_chips وchecks فارغتين.\n" +
+          "- الأسماء المركبة الملتبسة: إذا جمع الاسم بين كلمة " +
+          "وعاء أو تعبئة ومنتج أو مادة بحيث لا يتضح أيهما " +
+          "البضاعة نفسها (مثل «حقائب منتجات خشبية»: هل البضاعة " +
+          "هي الحقائب نفسها أم منتجات خشبية داخل حقائب؟) فلا " +
+          "تحسم المعنى ولا تخترع استخدامًا أو تعبئة. اجعل " +
+          "clear=false واذكر في what بوضوح: ما هو معلوم من " +
+          "الوصف، وما هو غير معلوم، والقراءتين المحتملتين إن " +
+          "دعمهما الوصف فعلًا؛ وفي uses أن الاستخدام يتوقف على " +
+          "أي القراءتين صحيحة؛ وفي packaging أن شكل التعبئة " +
+          "لا يتحدد قبل حسم المعنى؛ وفي caution التحقق عند " +
+          "الفحص من ماهية البضاعة الفعلية ومطابقتها للوصف " +
+          "ورمز HS. وينطبق بيان المعلوم وغير المعلوم بوضوح " +
+          "على كل وصف غامض أو ملتبس.\n" +
           "- التعارض والغموض: الأخص يُؤخذ فقط إن توافق مع الآخر، " +
           "وقائمة تصنيف عامة لا تتعارض مع وصف محدد. التعارض الجزئي " +
           "يُثبت المشترك ويُصرح بغير المؤكد في العنوان (كراسٍ غير " +
@@ -18943,8 +18985,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           "- لا تذكر شركات أو حاويات أو موانئ، ولا تخترع علامة " +
           "تجارية أو مصنّعًا أو بلد منشأ. اسم منتج مذكور في الوصف " +
           "نفسه يمكن ذكره كما هو.\n" +
-          "- العربية الفصحى المهنية الراقية: جملة مكتملة المعنى " +
-          "في كل قسم، بلا حشو وبلا تكرار، وبدون كلمات " +
+          "- العربية الفصحى المهنية الراقية: جملة أو جملتان " +
+          "مكتملتا المعنى في كل قسم بمضمون حقيقي، بلا حشو وبلا " +
+          "تكرار، وبدون كلمات " +
           "إنجليزية إلا رمز HS أو اسم منتج كما ورد. نص عادي " +
           "فقط: ممنوع markdown وممنوع التغليظ بالنجوم وممنوع " +
           "العناوين والقوائم داخل أي حقل.\n" +
@@ -18954,11 +18997,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           "مبرّد لا لحم بقري لحوم مبردة). subtitle: ثماني كلمات " +
           "كحد أقصى، أو فارغ إن كان سيكرر العنوان. category: " +
           "تصنيف عام قصير.\n" +
-          "- أربعة أقسام قصيرة فقط، جملة قصيرة واحدة لكل قسم، " +
-          "١٨ كلمة كحد أقصى للحقل: what (شرح البضاعة)، uses " +
-          "(الاستخدام)، packaging (الشكل المتوقع عند الشحن " +
-          "بصيغة التوقع لا الجزم)، caution (ملاحظة للفحص: أهم " +
-          "نقطة واحدة فقط إن انطبقت فعلًا، وإلا فارغ).\n" +
+          "- أربعة أقسام فقط، جملة أو جملتان مكتملتان لكل قسم، " +
+          "من ٢٠ إلى ٣٥ كلمة تقريبًا للحقل، ولا يترك أي قسم " +
+          "فارغًا ولا يُختصر إلى عبارة مقتضبة: what (شرح " +
+          "البضاعة وطبيعتها وممّا تُصنع أو تُستخرج)، uses " +
+          "(أهم استخداماتها)، packaging (الشكل المتوقع عند " +
+          "الشحن وتعبئتها المعتادة بصيغة التوقع لا الجزم)، " +
+          "caution (ملاحظة للفحص: تُكتب دائمًا، وهي أهم نقطة " +
+          "فحص لهذه البضاعة).\n" +
           "- فصحى مهنية خالصة: ممنوع العامية تمامًا (مثل ايش، " +
           "لوين، عشان، كذا)، وممنوع مخاطبة القارئ بصيغة " +
           "الأمر.\n" +
@@ -18975,16 +19021,21 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           "وبطاطس طازجة يمكن أن تكون Potato). ضعه متى كنت واثقًا " +
           "إلى حد كبير أن المقالة موجودة، واتركه فارغًا فقط إذا " +
           "لم توجد مقالة تُظهر المنتج أصلًا. لا تضع الحيوان الحي " +
-          "أو المصدر الخام لمنتج مصنّع: الدجاج المجمّد الكامل " +
-          "ليس Chicken، والعصير المعبّأ ليس الفاكهة، وحليب " +
-          "البودرة ليس Milk.\n" +
+          "ولا النبتة المصدر ولا الحقل أو المزرعة، ولا مقالة " +
+          "صورتها الرئيسية رسم نباتي أو مخطط: الدجاج المجمّد " +
+          "الكامل ليس Chicken، والعصير المعبّأ ليس الفاكهة، " +
+          "وحليب البودرة ليس Milk، وبذور السمسم ليست Sesame " +
+          "(صورتها الرئيسية لوحة نباتية مرسومة)، وزيت نواة " +
+          "النخيل ليس Palm kernel oil (صورتها الرئيسية مزرعة " +
+          "نخيل) بل Palm oil التي تُظهر الزيت نفسه.\n" +
           "- commons_file: اسم ملف صورة في ويكيميديا كومنز تعرفه " +
           "ويُظهر المنتج أو شكلًا قريبًا منه بوضوح، وإلا اتركه " +
           "فارغًا.\n" +
           "- image_terms: كلمتان إلى أربع كلمات إنجليزية تصف " +
-          "المنتج بشكله عند الشحن (اذكر frozen أو canned أو " +
-          "dried أو powder أو vacuum packed إن كان هذا شكله)، " +
-          "تُستخدم للعثور على الصورة والتحقق منها.\n" +
+          "المنتج بشكله عند الشحن، مع كلمة الشكل أو الوعاء إن " +
+          "انطبقت (oil أو seeds أو powder أو frozen أو canned " +
+          "أو dried أو drum أو sack أو bottled أو vacuum " +
+          "packed)، تُستخدم للعثور على الصورة والتحقق منها.\n" +
           "- confidence: high فقط إذا كانت ماهية البضاعة مؤكدة من " +
           "الوصف ورمز HS معًا؛ medium إذا كانت مرجحة؛ low إذا " +
           "كانت غامضة.";
@@ -19106,13 +19157,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           title: tidyTitle(d.title),
           subtitle: sec(d.subtitle, 110),
           category: clean(scrubRaw(stripMd(d.category), lng), 60),
-          what: sec(d.what, 150),
-          uses: sec(d.uses, 150),
+          what: sec(d.what, 290),
+          uses: sec(d.uses, 290),
           use_chips: arr(d.use_chips, 3, 60)
             .map(function (x) { return scrubRaw(stripMd(x), lng); })
             .filter(hasWords),
-          packaging: sec(d.packaging, 135),
-          caution: sec(d.caution, 135),
+          packaging: sec(d.packaging, 260),
+          caution: sec(d.caution, 260),
           checks: arr(d.checks, 3, 90)
             .map(function (x) { return scrubRaw(stripMd(x), lng); })
             .filter(hasWords),
@@ -19154,11 +19205,34 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             out.clear = false;
           }
         }
-        if (!out.clear || (!out.uses && !out.packaging)) {
-          if (!out.uses) out.uses = DEF.uses;
-          if (!out.packaging) out.packaging = DEF.packaging;
-          if (!out.caution) out.caution = DEF.caution;
-        }
+        /* All four sections always show: a section the model
+           left empty is completed honestly — with the unclear
+           wording when identification is uncertain, otherwise
+           with a plain professional line that invents nothing
+           about the goods. */
+        var DEF2 = lng === "en" ? {
+          uses: "It is used for the usual purpose of this kind " +
+            "of goods, according to its declared nature and " +
+            "specifications.",
+          packaging: "It is expected to arrive in the usual " +
+            "packaging for this kind of goods, and its actual " +
+            "form is verified on inspection.",
+          caution: "On inspection, verify that the form, " +
+            "description and HS code match what is declared " +
+            "in the manifest."
+        } : {
+          uses: "تُستخدم في الغرض المعتاد لهذا النوع من " +
+            "البضائع وفق طبيعتها ومواصفاتها المصرّح بها.",
+          packaging: "يُتوقع أن تصل بالتعبئة المعتادة لهذا " +
+            "النوع من البضائع، ويُتحقق من شكلها الفعلي عند " +
+            "الفحص.",
+          caution: "يُتحقق عند الفحص من مطابقة الشكل والوصف " +
+            "ورمز HS لما هو مصرّح به في المانيفست."
+        };
+        var fill = out.clear ? DEF2 : DEF;
+        if (!out.uses) out.uses = fill.uses;
+        if (!out.packaging) out.packaging = fill.packaging;
+        if (!out.caution) out.caution = fill.caution;
         /* No duplicated heading line: a subtitle that repeats
            the title or the start of «ايش هي» is dropped. */
         if (out.subtitle &&
@@ -19300,18 +19374,22 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           function attempt(format, simple) {
             var simpleRule = lng === "en"
               ? "Explain this cargo in polished professional " +
-                "English in exactly four labelled lines, one short " +
-                "complete sentence each; if the description is too " +
-                "general to identify the goods, say so plainly in " +
+                "English in exactly four labelled lines, one or two " +
+                "complete sentences each, never a terse fragment; if the description is too " +
+                "general or an ambiguous compound name, state what is " +
+                "known, what is not known and the possible " +
+                "readings plainly in " +
                 "each line and state what needs confirming. Plain " +
                 "text only, no markdown, no bold, no JSON, and no " +
                 "technical values such as false or low:\n" +
                 "Definition: ...\nUse: ...\n" +
                 "Expected form: ...\nInspection note: ..."
               : "اشرح هذه البضاعة بعربية فصحى مهنية راقية في " +
-                "أربعة أسطر مُعنوَنة فقط، جملة قصيرة مكتملة واحدة " +
-                "لكل سطر؛ وإن كان الوصف عامًا لا يحدد البضاعة " +
-                "بدقة فاذكر ذلك بوضوح في كل سطر وبيّن ما يحتاج " +
+                "أربعة أسطر مُعنوَنة فقط، جملة أو جملتان مكتملتان " +
+                "لكل سطر دون اختصار مقتضب؛ وإن كان الوصف عامًا أو " +
+                "اسمًا مركبًا ملتبسًا فاذكر ما هو معلوم وما هو " +
+                "غير معلوم والقراءات المحتملة بوضوح في كل سطر " +
+                "وبيّن ما يحتاج " +
                 "تأكيدًا. نص عادي فقط، ممنوع markdown وممنوع " +
                 "التغليظ بالنجوم وممنوع كتابة قيم تقنية مثل " +
                 "false أو low، وبدون JSON:\nشرح البضاعة: ...\n" +
@@ -19478,6 +19556,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          form is blocked: a live animal for meat or frozen goods,
          the raw fruit/milk for juice/powder, maps and logos. */
       var IMG_BAN = /(map|diagram|logo|icon|chart|flag|coat[_ ]of[_ ]arms|locator|seal[_ ]of|emblem)/i;
+      /* A drawing is never the shipped product: botanical
+         plates (sesame seeds showed a Köhler plate), sketches,
+         engravings and diagrams are rejected outright, and the
+         search then finds a real product photo or none. */
+      var ILLUS_RE = /illustrat|drawing|sketch|engraving|lithograph|botanical|herbarium|k[öo]hler|medizinal|\(psf\)|clipart|anatomy|taxonomy|woodcut|atlas/i;
+      /* Derived goods (oil, powder, seeds...) must be pictured
+         in product form: the source plant, field or plantation
+         is misleading (palm kernel oil showed palm trees), and
+         a file named only for the species shows the source. */
+      var DERIVED_RE = /\b(oil|powder|juice|flour|extract|meal|paste|butter|syrup|concentrate|seeds?|kernels?|beans?|grains?|nuts?|dried|roasted|ground|milled|refined|crude)\b|زيت|بودرة|مسحوق|عصير|دقيق|طحين|مستخلص|معجون|بذور|حبوب|مكسرات|مجفف|محمّص|محمص|مطحون|خام/i;
+      var FORM_WORD = /\b(oil|powder|juice|flour|extract|meal|paste|butter|syrup|seeds?|kernels?|beans?|grains?|nuts?|bottles?|drums?|barrels?|cans?|tinned|canned|bags?|sacks?|packs?|packaged|jars?|boxes|bulk|frozen|chilled|dried|roasted|ground|refined|crude|containers?|cartons?)\b/i;
+      var SCENE_RE = /\b(plantation|orchard|grove|forest|field|farm|nursery|greenhouse|garden)\b/i;
+      var SOURCE_RE = /\b(trees?|plants?|leaves|leaf|flowers?|blossom|crop|growing|seedlings?|saplings?)\b/i;
       var LIVE_RE = /\b(live|alive|hen|hens|rooster|cock|cockerel|grazing|pasture|herd|flock)\b/i;
       var ANIMAL_RE = /\b(chicken|hen|hens|cattle|cow|bull|pig|swine|sheep|goat|duck|turkey|fish|salmon|tuna|shrimp|prawn)\b/i;
       var BARE_ANIMAL = /^(chicken|cattle|cow|bull|pig|swine|sheep|goat|duck|turkey|fish|salmon|tuna|shrimp|prawn)$/i;
@@ -19494,7 +19585,20 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var hay = (String(title || "") + " " +
           String(file || "")).replace(/_/g, " ");
         if (IMG_BAN.test(hay)) return true;
+        /* Judged on the file name alone: the article title
+           itself carries the form word («Palm kernel oil»)
+           even when its picture is a plantation. */
+        var fileHay = String(file || title || "")
+          .replace(/_/g, " ")
+          .replace(/([a-z])([A-Z])/g, "$1 $2");
+        if (ILLUS_RE.test(fileHay)) return true;
         var g = goodsText(payload, d);
+        if (DERIVED_RE.test(g)) {
+          if (SCENE_RE.test(fileHay)) return true;
+          if (SOURCE_RE.test(fileHay) &&
+              !FORM_WORD.test(fileHay)) return true;
+          if (!FORM_WORD.test(fileHay)) return true;
+        }
         var wantsLive = /\blive\b|حيوانات حية|طيور حية|دجاج حي/i
           .test(g);
         var processed = PROCESSED_RE.test(g);
@@ -19670,12 +19774,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                   }).length;
                   if (!coreHits || hits < need) return;
                   var score = hits * 2 +
+                    (FORM_WORD.test(low) ? 1 : 0) +
                     (form && low.indexOf(form) !== -1 ? 1.5 : 0) +
                     Math.min(info.width || 0, 1600) / 1600 -
                     (page.index || 0) / 100;
                   ["feet", "paws", "wings", "breast", "thigh",
                    "liver", "pie", "empanada", "pizza", "burger",
-                   "sandwich", "soup", "salad", "cattle", "cow"]
+                   "sandwich", "soup", "salad", "cattle", "cow",
+                   "plant", "tree", "field", "plantation",
+                   "leaves", "flower", "garden", "farm"]
                     .forEach(function (bad) {
                       if (low.indexOf(bad) !== -1 &&
                           g.toLowerCase().indexOf(bad) === -1) {
@@ -19742,17 +19849,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               : '<span class="gi-img-badge">' + badge +
                 "</span>") + "</div>";
         }
-        html += sectionHtml(ICON.help, t.what, d.what);
-        if (d.uses) {
-          html += sectionHtml(ICON.pin, t.uses, d.uses);
-        }
-        if (d.packaging) {
-          html += sectionHtml(ICON.pack, t.pack, d.packaging);
-        }
-        if (d.caution) {
-          html += sectionHtml(ICON.warn, t.caution, d.caution,
-            "gi-sec-warn");
-        }
+        html += sectionHtml(ICON.help, t.what, d.what || t.unclear);
+        html += sectionHtml(ICON.pin, t.uses, d.uses || t.unclear);
+        html += sectionHtml(ICON.pack, t.pack,
+          d.packaging || t.unclear);
+        html += sectionHtml(ICON.warn, t.caution,
+          d.caution || t.unclear, "gi-sec-warn");
         return html;
       }
       function openSheet(payload) {
