@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612242348" />
+    <meta name="rased-build" content="202612250000" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -5917,7 +5917,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          retry with backoff, and opening the app skips the cloud
          check entirely when nothing is pending and the last sync
          is recent. On open, a newer cloud copy prompts to restore
-         — it never overwrites silently when both sides changed. */
+         — it never overwrites silently when both sides changed.
+         An identical copy on both sides (same counts, cloud export
+         at least as new as the last local change, or the cloud
+         hash still equal to our last synced base) is adopted
+         silently and never shows the conflict dialog. A 422/409
+         from a head that moved mid-upload refetches the latest
+         head and retries safely (adopting identical content,
+         signalling a genuine conflict instead of overwriting);
+         passes are serialised (in-context flag + Web Lock across
+         tabs) and pending is only cleared by a landed sync. */
       var CLOUD_KEY = "cloud-meta";
       var GH_OWNER = "haithamtabuok", GH_REPO = "rased-backup";
       var GH_API = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO;
@@ -6777,6 +6786,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                       partial: partial, failedParts: failedParts,
                       uploadedBulk: uploadedBulk, totalBulk: nBulk };
                   });
+              }).catch(function (err) {
+                /* Let the retry wrapper recognise this exact content
+                   if it already landed in the repo (422 race). */
+                if (err && typeof err === "object") err.cloudHash = hash;
+                throw err;
               });
           });
         });
@@ -6890,6 +6904,18 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           (a.watchlist || 0) === (b.watchlist || 0) &&
           (a.targetOutcomes || 0) === (b.targetOutcomes || 0);
       }
+      /* Same copy on both sides: identical counts and the cloud
+         export is at least as new as the last local change — our
+         own upload whose finish was lost, or the other app copy
+         (Safari vs home-screen) uploading the same data. Such a
+         pair is never a conflict and never prompts. */
+      function cloudSameCopy(meta, local, m) {
+        if (!meta || !meta.counts || !local) return false;
+        if (!countsEqual(meta.counts, local)) return false;
+        var cloudAt = meta.exportedAt || "";
+        var localAt = (m && m.localUpdatedAt) || "";
+        return !!cloudAt && cloudAt >= localAt;
+      }
       function cloudCountsText(meta) {
         var c = meta && meta.counts ? meta.counts : {};
         return manifestsWord(c.manifests || 0) + " · " + notesWord(c.containerNotes || 0) +
@@ -6997,6 +7023,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       function cloudPrompt(head, local, mode, manual) {
         if (cloudPromptOpen) return;
         var meta = head.meta || {};
+        /* Last line of defence: identical copies never prompt.
+           syncCloud adopts them silently; if one ever reaches
+           here, stay quiet and let the next pass resolve it. */
+        if (mode === "conflict" && cloudSameCopy(meta, local, cloudMeta)) {
+          setCloudStatus("");
+          return;
+        }
         if (!manual && cloudMeta && cloudMeta.dismissedCloudAt === meta.exportedAt) return;
         cloudPromptOpen = true;
         var overlay = document.createElement("div");
@@ -7104,11 +7137,60 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var keepBtn = overlay.querySelector("#cloud-keep-local");
         if (keepBtn) keepBtn.addEventListener("click", function () {
           close();
-          forceUploadCloud(head);
+          forceUploadCloud(head, null, { manual: true, overwrite: true });
         });
       }
 
-      function forceUploadCloud(head, snapshot) {
+      /* Upload with recovery from a stale-head 422/409 (the repo
+         moved under this pass — another tab or app copy uploaded
+         first, or the tree/sha went stale): refetch the latest
+         head and retry safely against it. If the fresh cloud copy
+         already holds this exact content (hash match) or the same
+         copy (identical counts, at least as new), adopt it
+         silently. If it genuinely diverged and the user did not
+         choose "keep local", signal a conflict instead of
+         overwriting. Pending is never cleared here — only
+         finishSync does that, after a landed upload/adoption. */
+      function uploadCloudWithRetry(head, exportedAt, snapshot, opts, attempt) {
+        opts = opts || {};
+        attempt = attempt || 0;
+        return uploadCloudStreamed(head, exportedAt, snapshot)
+          .catch(function (err) {
+            var s = err && err.status;
+            if ((s !== 422 && s !== 409) || attempt >= 2) throw err;
+            return fetchCloudHead().then(function (fresh) {
+              var meta = fresh.meta;
+              if (meta && err.cloudHash && meta.hash === err.cloudHash) {
+                return { unchanged: true, hash: meta.hash,
+                  counts: meta.counts, adoptedCloudAt: meta.exportedAt };
+              }
+              if (!meta || fresh.commitSha === head.commitSha ||
+                  opts.overwrite) {
+                return uploadCloudWithRetry(fresh, exportedAt, snapshot,
+                  opts, attempt + 1);
+              }
+              return readCloudMeta().then(function (m) {
+                if (meta.hash && m.lastHash && meta.hash === m.lastHash) {
+                  return uploadCloudWithRetry(fresh, exportedAt, snapshot,
+                    opts, attempt + 1);
+                }
+                return localCounts().then(function (local) {
+                  if (cloudSameCopy(meta, local, m)) {
+                    return { unchanged: true, hash: meta.hash,
+                      counts: meta.counts,
+                      adoptedCloudAt: meta.exportedAt };
+                  }
+                  var conflict = new Error("cloud conflict");
+                  conflict.cloudConflict = { head: fresh, local: local };
+                  throw conflict;
+                });
+              });
+            });
+          });
+      }
+
+      function forceUploadCloud(head, snapshot, opts) {
+        opts = opts || {};
         if (cloudSyncing) { cloudSyncQueued = true; return Promise.resolve(); }
         cloudSyncing = true;
         if (!snapshot) {
@@ -7120,18 +7202,28 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         }
         setCloudStatus("جارٍ الرفع إلى مستودعك الخاص…");
         var exportedAt = (cloudMeta && cloudMeta.localUpdatedAt) || new Date().toISOString();
-        return uploadCloudStreamed(head, exportedAt, snapshot).then(function (res) {
+        return uploadCloudWithRetry(head, exportedAt, snapshot, opts).then(function (res) {
           if (!res) { toast("لا بيانات بعد لرفعها — استورد مانيفست أولًا"); return null; }
-          return finishSync(exportedAt, res.hash, res, snapshot).then(function () {
-            toast(res.partial ? partialSyncText(res)
+          return finishSync(res.adoptedCloudAt || exportedAt, res.hash, res, snapshot).then(function () {
+            /* Automatic passes stay discreet: status line only,
+               no toast. User-chosen passes confirm as before. */
+            if (opts.manual || opts.overwrite) toast(res.partial ? partialSyncText(res)
               : res.unchanged
               ? "بياناتك محدّثة — لا جديد للمزامنة"
               : "تمت المزامنة — نسختك محفوظة في مستودعك الخاص");
             if (res.partial) scheduleCloudSync(CLOUD_PARTIAL_RETRY_MS);
           });
         }).catch(function (err) {
+          if (err && err.cloudConflict) {
+            /* Genuine divergence found on the 422 refetch: pending
+               stays, the user chooses. */
+            setCloudStatus("في السحابة نسخة مختلفة — بانتظار اختيارك");
+            cloudPrompt(err.cloudConflict.head, err.cloudConflict.local,
+              "conflict", opts.manual);
+            return;
+          }
           setCloudStatus(ghErrorText(err));
-          toast(ghErrorText(err));
+          if (opts.manual || opts.overwrite) toast(ghErrorText(err));
           scheduleCloudRetry(err);
         }).then(function () { cloudSyncDone(snapshot); });
       }
@@ -7139,7 +7231,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       /* One sync pass. manual=true toasts + always prompts on
          conflict. Automatic passes with nothing pending and a
          recent successful sync do not even ask GitHub. */
-      function syncCloud(manual) {
+      function syncCloudInner(manual) {
         return readCloudMeta().then(function (m) {
           if (!cloudToken()) return null;
           if (cloudSyncing) { cloudSyncQueued = true; return null; }
@@ -7168,31 +7260,46 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             }
             if (!cloudHas) {
               cloudSyncing = false;
-              return forceUploadCloud(head, snapshot);
+              return forceUploadCloud(head, snapshot, { manual: manual });
             }
             var cloudAt = meta.exportedAt || "";
             var lastSynced = m.lastSyncedExportedAt || "";
             if (cloudAt && cloudAt !== lastSynced) {
-              /* Cloud moved since our last sync (or first connect). */
-              if (!lastSynced || localChanged) {
-                if (countsEqual(meta.counts, local) && lastSynced &&
-                    snapshot.dirtyKeys && !snapshot.dirtyKeys.core &&
-                    !snapshot.dirtyKeys.bulk) {
-                  return finishSync(cloudAt, m.lastHash, null, snapshot)
+              /* Cloud moved since our last sync (or first connect).
+                 Identical copy (same counts, cloud at least as new
+                 as the last local change): adopt it silently —
+                 never the conflict dialog. Changes made during
+                 this pass stay pending via finishSync's snapshot. */
+              if (cloudSameCopy(meta, local, m)) {
+                return finishSync(cloudAt, meta.hash || m.lastHash, null, snapshot)
+                  .then(function () {
+                    if (manual) toast("بياناتك محدّثة — لا جديد للمزامنة");
+                    cloudSyncDone(snapshot);
+                  });
+              }
+              if (meta.hash && m.lastHash && meta.hash === m.lastHash) {
+                /* Cloud content is exactly our last synced base;
+                   only its timestamp moved. No divergence: adopt
+                   the timestamp, or fall through and upload the
+                   local changes below. */
+                if (!localChanged) {
+                  return finishSync(cloudAt, meta.hash, null, snapshot)
                     .then(function () {
                       if (manual) toast("بياناتك محدّثة — لا جديد للمزامنة");
                       cloudSyncDone(snapshot);
                     });
                 }
+              } else if (!lastSynced || localChanged) {
                 setCloudStatus("في السحابة نسخة مختلفة — بانتظار اختيارك");
                 cloudPrompt(head, local, "conflict", manual);
                 cloudSyncDone(snapshot);
                 return null;
+              } else {
+                setCloudStatus("");
+                cloudPrompt(head, local, "newer", manual);
+                cloudSyncDone(snapshot);
+                return null;
               }
-              setCloudStatus("");
-              cloudPrompt(head, local, "newer", manual);
-              cloudSyncDone(snapshot);
-              return null;
             }
             /* Cloud is the version we last synced: upload if local moved. */
             if (!localChanged && !manual) {
@@ -7202,13 +7309,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             }
             var exportedAt = m.localUpdatedAt || new Date().toISOString();
             setCloudStatus("جارٍ الرفع إلى مستودعك الخاص…");
-            return uploadCloudStreamed(head, exportedAt, snapshot).then(function (res) {
+            return uploadCloudWithRetry(head, exportedAt, snapshot,
+              { manual: manual }).then(function (res) {
               if (!res) {
                 setCloudStatus("");
                 cloudSyncDone(snapshot);
                 return null;
               }
-              return finishSync(res.unchanged ? (cloudAt || exportedAt) : exportedAt,
+              return finishSync(res.adoptedCloudAt ||
+                (res.unchanged ? (cloudAt || exportedAt) : exportedAt),
                 res.hash, res, snapshot).then(function () {
                 if (manual) {
                   toast(res.partial ? partialSyncText(res)
@@ -7221,12 +7330,46 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               });
             });
           }).catch(function (err) {
+            if (err && err.cloudConflict) {
+              /* Genuine divergence found on the 422 refetch:
+                 pending stays, the user chooses. */
+              setCloudStatus("في السحابة نسخة مختلفة — بانتظار اختيارك");
+              cloudPrompt(err.cloudConflict.head, err.cloudConflict.local,
+                "conflict", manual);
+              cloudSyncDone(snapshot);
+              return;
+            }
             setCloudStatus(ghErrorText(err));
             if (manual) toast(ghErrorText(err));
             scheduleCloudRetry(err);
             cloudSyncDone(snapshot);
           });
         });
+      }
+
+      /* Serialise passes across tabs/copies of the same origin
+         with a Web Lock where available (the in-context
+         cloudSyncing flag already serialises this copy; a 422
+         refetch-retry covers copies the lock cannot see, e.g.
+         Safari vs the home-screen app). A pass that cannot take
+         the lock queues one follow-up; pending stays persisted. */
+      function syncCloud(manual) {
+        if (window.navigator && navigator.locks && navigator.locks.request) {
+          var started = false;
+          return navigator.locks.request("rased-cloud-sync",
+            { ifAvailable: true }, function (lock) {
+              if (!lock) {
+                cloudSyncQueued = true;
+                scheduleCloudSync(60000);
+                return null;
+              }
+              started = true;
+              return syncCloudInner(manual);
+            }).catch(function () {
+              return started ? null : syncCloudInner(manual);
+            });
+        }
+        return syncCloudInner(manual);
       }
 
       function manualCloudRestore() {
