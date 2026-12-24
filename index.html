@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612241731" />
+    <meta name="rased-build" content="202612241739" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -953,7 +953,7 @@
     </style>
   </head>
   <body>
-    <div class="sky-strip" aria-hidden="true"></div>
+    <div class="sky-strip" id="sky-strip" aria-hidden="true"></div>
     <!-- The single restore screen: outside the app root, so the
          app mounting can never replace or restart it. Transparent
          with a frosted blur over the page itself, as approved. -->
@@ -15450,6 +15450,55 @@ Error generating stack: `+a.message+`
       @media print{
         html[data-theme] .sky-strip{display:none!important}
         .notif-sheet{overflow:visible}}
+    </style>
+    <style>
+      /* The shading layer itself, raised over the whole app —
+         exactly the layer Haitham pointed at. Every window's
+         backdrop already covers the full screen top to bottom
+         (.overlay / .bk-overlay / .mf-pick-veil, inset:0, and
+         the restore/update screens likewise); the one thing
+         standing above that shading was the status slice
+         (.sky-strip, z-index 2000000), an opaque unblurred
+         band ending at the status inset — its bottom edge was
+         the hard line under the clock on every page: picker,
+         notifications, container sheet, restore screen. The
+         strip now sits UNDER all of those full-screen layers
+         (z55: still above the page, header and bottom bar,
+         below .overlay 60, sheets 61, restore 90, dialogs 96,
+         update 120, picker veil 200+), so each backdrop's dim
+         and blur wash over the status slice exactly as over
+         everything below it — one continuous shading across
+         the app's full perimeter, top to bottom, with no edge
+         left to draw a line in any open, closing, ghost or
+         swipe state (the backdrop's own fade carries the top
+         slice with it). The strip keeps its plain themed top
+         surface at all times — no second dim painted on it,
+         no mask, no extension — so nothing double-dims the
+         top slice, and at rest, with no window open, it is
+         still the topmost paint behind the clock/battery and
+         the page is exactly as it was. Header, name, bell,
+         colours, sizes and every window are untouched. The id
+         selector is deliberate: it outranks every earlier
+         :has() repaint of the strip. */
+      html[data-theme] #sky-strip.sky-strip{
+        z-index:55!important;
+        height:var(--sat,0px)!important;
+        width:100%!important;left:0!important;right:0!important;
+        transform:none!important;
+        -webkit-mask-image:none!important;
+        mask-image:none!important;
+        background-image:var(--top-surface)!important;
+        background-size:100% calc(95px + var(--sat,0px))!important;
+        background-position:0 0!important;
+        background-repeat:no-repeat!important;
+        -webkit-backdrop-filter:none!important;
+        backdrop-filter:none!important;
+        transition:none!important}
+      html[data-theme] #sky-strip.sky-strip::after{
+        content:none!important;display:none!important}
+      @media print{
+        html[data-theme] #sky-strip.sky-strip{
+          display:none!important}}
     </style>
 </body>
 </html>
