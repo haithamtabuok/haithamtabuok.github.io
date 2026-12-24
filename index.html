@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612242345" />
+    <meta name="rased-build" content="202612242348" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -5903,11 +5903,21 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          plain chunk files), version 3 (gzipped JSON split
          into .part-NNNN files) and version 2 (single
          rased-backup.json[.gz]).
-         Any write the app makes to its state/bulk keys marks the
-         data dirty and schedules a debounced upload; hiding the app
-         or coming back online retries. On open, a newer cloud copy
-         prompts to restore — it never overwrites silently when both
-         sides changed. */
+         Light by design: only meaningful data writes mark the backup
+         dirty (navigation, the summary-read dot, the Groq key and
+         every cache key do not), rapid changes coalesce into ONE
+         upload after a 90-second quiet period (never overlapping,
+         at most one forced pass per 10 minutes of continuous
+         change), and an upload whose bulk history did not change
+         reuses the cloud chunk files as they are — it neither
+         re-reads nor re-compresses the thousands of bulk manifests
+         for a targeting note. Pending state (with which part
+         changed) is persisted, so unsynced changes survive the app
+         closing; hiding the app flushes a pending upload, failures
+         retry with backoff, and opening the app skips the cloud
+         check entirely when nothing is pending and the last sync
+         is recent. On open, a newer cloud copy prompts to restore
+         — it never overwrites silently when both sides changed. */
       var CLOUD_KEY = "cloud-meta";
       var GH_OWNER = "haithamtabuok", GH_REPO = "rased-backup";
       var GH_API = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO;
@@ -5927,6 +5937,20 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       var CLOUD_BLOB_MAX_BYTES = 1536 * 1024;
       var cloudMeta = null, cloudSyncing = false, cloudTimer = null;
       var cloudStatus = "", cloudPromptOpen = false;
+      /* Coalescing: one upload after 90s without a meaningful
+         change; continuous change (a long smart check) forces one
+         pass after 10 minutes at the earliest. Failures back off
+         2m -> 5m -> 15m -> 30m; a partial pass retries in 10m.
+         Opening the app re-checks the cloud only when something is
+         pending or the last sync is over 6 hours old. */
+      var CLOUD_QUIET_MS = 90000, CLOUD_MAX_WAIT_MS = 600000;
+      var CLOUD_RETRY_MS = [120000, 300000, 900000, 1800000];
+      var CLOUD_PARTIAL_RETRY_MS = 600000;
+      var CLOUD_OPEN_CHECK_MS = 6 * 60 * 60 * 1000;
+      var cloudDirtySeq = 0, cloudDirtySeqByClass = { core: 0, bulk: 0 };
+      var cloudRetryAttempt = 0, cloudSyncQueued = false;
+      var cloudMetaSaveTimer = null, cloudMetaSavedAt = 0;
+      var lastStateSig = null;
 
       function readCloudMeta() {
         if (cloudMeta) return Promise.resolve(cloudMeta);
@@ -5937,15 +5961,83 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
       function saveCloudMeta() {
         if (!cloudMeta) return Promise.resolve();
+        cloudMetaSavedAt = Date.now();
         return idbPut(CLOUD_KEY, cloudMeta).catch(function () {});
+      }
+      /* Rapid dirty marks share one meta write: the pending flag and
+         the changed part are persisted on the first mark (and when
+         a new part changes); later marks only refresh the timestamp,
+         at most one write per 15 seconds. */
+      function saveCloudMetaSoon() {
+        if (cloudMetaSaveTimer) return;
+        var wait = Math.max(0, 15000 - (Date.now() - cloudMetaSavedAt));
+        cloudMetaSaveTimer = setTimeout(function () {
+          cloudMetaSaveTimer = null;
+          saveCloudMeta();
+        }, wait);
       }
       function cloudToken() {
         return cloudMeta && typeof cloudMeta.token === "string" && cloudMeta.token
           ? cloudMeta.token : "";
       }
 
-      /* Watch the app's own IndexedDB writes: state + bulk chunks are
-         the data; our meta keys are not. */
+      /* Watch the app's own IndexedDB writes: state + bulk chunks
+         are the data; our meta keys and every cache key are not.
+         A state write that only moved navigation (active manifest),
+         the summary-read dot or the Groq key is not a data change
+         and never marks the backup dirty. */
+      function cloudKeyClass(key) {
+        if (key === BULK_KEY || key === BULK_META_KEY ||
+            (typeof key === "string" && key.indexOf(CHUNK_PREFIX) === 0)) {
+          return "bulk";
+        }
+        return "core";
+      }
+      function sigMix(h, str) {
+        str = String(str == null ? "" : str);
+        for (var i = 0; i < str.length; i++) {
+          h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+        }
+        return h;
+      }
+      /* Sampled hash of a big JSON string: length plus five windows,
+         so signing a state write stays cheap however large the
+         manifests are. */
+      function sigBig(h, str) {
+        str = String(str == null ? "" : str);
+        h = sigMix(h, "|" + str.length + "|");
+        if (str.length <= 4096) return sigMix(h, str);
+        var starts = [0, str.length >> 2, str.length >> 1,
+          (str.length * 3) >> 2, str.length - 1024];
+        for (var i = 0; i < starts.length; i++) {
+          h = sigMix(h, str.substr(starts[i], 1024));
+        }
+        return h;
+      }
+      function stateSig(value) {
+        if (!value || typeof value !== "object") return "x";
+        var h = 5381, row = asArray(value.settings)[0] || {};
+        h = sigMix(h, "pace:" + (row.paceMs || ""));
+        asArray(value.manifests).forEach(function (m) {
+          if (!m || typeof m !== "object") return;
+          h = sigMix(h, "|" + (m.id || "") + "|" + (m.name || "") +
+            "|" + (m.importedAt || "") + "|" + (m.summaryAt || "") +
+            "|" + (m.lastResetToken || ""));
+          h = sigBig(h, m.itemsJson);
+          h = sigBig(h, m.resultsJson);
+          h = sigBig(h, m.checkedJson);
+          h = sigBig(h, m.summary);
+          h = sigBig(h, m.draft);
+        });
+        asArray(value.containerNotes).forEach(function (n) {
+          if (!n || typeof n !== "object") return;
+          h = sigMix(h, "|" + (n.id || "") + "|" + (n.manifestId || "") +
+            "|" + (n.containerNumber || "") + "|" +
+            (n.department || "") + "|" + (n.note || "") +
+            "|" + (n.createdAt || ""));
+        });
+        return (h >>> 0).toString(36);
+      }
       (function watchWrites() {
         try {
           var proto = window.IDBObjectStore && IDBObjectStore.prototype;
@@ -5956,30 +6048,134 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                 (key === STATE_KEY || key === BULK_KEY || key === BULK_META_KEY ||
                  key === WATCH_KEY || key === GOODS_DICT_KEY || key === OUTCOMES_KEY ||
                  key.indexOf(CHUNK_PREFIX) === 0)) {
-              markCloudDirty();
+              if (key === STATE_KEY) {
+                var sig = stateSig(value);
+                if (sig !== lastStateSig) {
+                  lastStateSig = sig;
+                  markCloudDirty(key);
+                }
+              } else {
+                markCloudDirty(key);
+              }
             }
             if (key === STATE_KEY) onStateWritten(value);
             return origPut.apply(this, arguments);
+          };
+          var origDelete = proto.delete;
+          proto.delete = function (key) {
+            var lower = key && typeof key === "object" ? key.lower : key;
+            if (typeof lower === "string" &&
+                (lower === STATE_KEY || lower === BULK_KEY ||
+                 lower === BULK_META_KEY || lower === WATCH_KEY ||
+                 lower === GOODS_DICT_KEY || lower === OUTCOMES_KEY ||
+                 lower.indexOf(CHUNK_PREFIX) === 0)) {
+              if (lower === STATE_KEY) lastStateSig = null;
+              markCloudDirty(lower);
+            }
+            return origDelete.apply(this, arguments);
           };
           proto.__rasedCloudWatch = true;
         } catch (e) { /* sync still runs on open/hide/manual */ }
       })();
 
-      function markCloudDirty() {
+      /* One meaningful change. Pending + which part changed persist
+         at once; the upload itself waits for a quiet period, so a
+         burst of changes (targeting, check batches, an import)
+         becomes a single upload. */
+      function markCloudDirty(key) {
+        var cls = cloudKeyClass(key);
         readCloudMeta().then(function (m) {
           if (m.suppressDirtyUntil && Date.now() < m.suppressDirtyUntil) return;
-          m.localUpdatedAt = new Date().toISOString();
+          var now = Date.now(), wasPending = !!m.pending;
+          cloudDirtySeq++;
+          cloudDirtySeqByClass[cls]++;
+          if (!m.dirtyKeys || typeof m.dirtyKeys !== "object") {
+            /* Pending from before part-tracking existed: what changed
+               is unknown, so both parts count as changed. */
+            m.dirtyKeys = wasPending ? { core: true, bulk: true } : {};
+          }
+          var newPart = !m.dirtyKeys[cls];
+          m.dirtyKeys[cls] = true;
+          if (!wasPending || !m.pendingSince) m.pendingSince = now;
+          m.localUpdatedAt = new Date(now).toISOString();
           m.pending = true;
-          saveCloudMeta();
-          if (cloudToken()) scheduleCloudSync(10000);
+          if (!wasPending || newPart) saveCloudMeta();
+          else saveCloudMetaSoon();
+          if (cloudToken()) scheduleCloudQuiet();
         });
       }
       function scheduleCloudSync(ms) {
         if (cloudTimer) clearTimeout(cloudTimer);
         cloudTimer = setTimeout(function () {
           cloudTimer = null;
+          if (cloudSyncing) { cloudSyncQueued = true; return; }
+          if (importing) { scheduleCloudSync(60000); return; }
           syncCloud(false);
         }, ms);
+      }
+      /* Quiet period from the last change, capped by the longest a
+         pending change may wait. */
+      function scheduleCloudQuiet() {
+        var m = cloudMeta || {}, now = Date.now();
+        var last = Date.parse(m.localUpdatedAt || "") || now;
+        var since = m.pendingSince || last;
+        var at = Math.min(last + CLOUD_QUIET_MS, since + CLOUD_MAX_WAIT_MS);
+        scheduleCloudSync(Math.max(3000, at - now));
+      }
+      function scheduleCloudRetry(err) {
+        var status = err && err.status;
+        /* A wrong or powerless key never fixes itself by retrying. */
+        if (status === 401 || status === 403 || status === 404) return;
+        if (!cloudMeta || !cloudMeta.pending || !cloudToken()) return;
+        var wait = CLOUD_RETRY_MS[Math.min(cloudRetryAttempt,
+          CLOUD_RETRY_MS.length - 1)];
+        cloudRetryAttempt++;
+        scheduleCloudSync(wait);
+      }
+      /* What one sync pass is responsible for uploading. Changes
+         after this snapshot stay pending for the next pass. */
+      function cloudSnapshot(m) {
+        var dirty = null;
+        if (m.dirtyKeys && typeof m.dirtyKeys === "object") {
+          dirty = { core: !!m.dirtyKeys.core, bulk: !!m.dirtyKeys.bulk };
+        } else if (!m.pending && m.lastSyncedExportedAt &&
+            !(m.localUpdatedAt && m.localUpdatedAt > m.lastSyncedExportedAt)) {
+          dirty = { core: false, bulk: false };
+        }
+        return {
+          seq: cloudDirtySeq,
+          byClass: { core: cloudDirtySeqByClass.core,
+            bulk: cloudDirtySeqByClass.bulk },
+          localUpdatedAt: m.localUpdatedAt || "",
+          dirtyKeys: dirty
+        };
+      }
+      function cloudNewerDirty(snapshot) {
+        if (!snapshot) return false;
+        return cloudDirtySeq > snapshot.seq;
+      }
+      /* End of a pass: never overlap, and anything that changed
+         during the pass gets its own coalesced follow-up. */
+      function cloudSyncDone(snapshot) {
+        cloudSyncing = false;
+        refreshCloudUI();
+        if (cloudToken() && cloudMeta && cloudMeta.pending &&
+            (cloudSyncQueued || cloudNewerDirty(snapshot))) {
+          cloudSyncQueued = false;
+          scheduleCloudQuiet();
+        } else {
+          cloudSyncQueued = false;
+        }
+      }
+      /* Leaving the app with changes waiting: upload now instead of
+         waiting out the quiet period. Pending is already persisted,
+         so if iOS cuts the upload short the next open retries. */
+      function flushCloudOnHide() {
+        if (!cloudToken() || !cloudMeta || !cloudMeta.pending) return;
+        if (cloudSyncing) { cloudSyncQueued = true; return; }
+        if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
+        saveCloudMeta();
+        syncCloud(false);
       }
 
       function ghFetch(path, opts) {
@@ -6284,8 +6480,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          Network/GitHub upload failures still abort the whole pass,
          so a broken connection never commits a partial tree over a
          good backup. Nothing local is ever deleted here. */
-      function uploadCloudStreamed(head, exportedAt) {
-        var failedParts = [];
+      function uploadCloudStreamed(head, exportedAt, snapshot) {
+        var failedParts = [], bulkMigrated = false;
+        /* Bulk history untouched since the last successful sync:
+           its cloud chunk files are reused as they are below, so a
+           core-only change never re-reads or re-compresses the
+           whole bulk history. Unknown (no snapshot, or pending
+           from before part-tracking) always takes the full pass. */
+        var bulkDirty = !snapshot || !snapshot.dirtyKeys ||
+          !!snapshot.dirtyKeys.bulk;
         return Promise.all([readWatchlist(), readGoodsDict(), readOutcomes()])
           .then(function () {
           return readBulkCounts();
@@ -6296,7 +6499,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (countsRes.error && !bulkMeta && !countsRes.pending) {
             throw countsRes.error;
           }
-          return migrateLegacyBulk(null).catch(function (err) {
+          return migrateLegacyBulk(null).then(function (mig) {
+            if (mig && mig.streamed) bulkMigrated = true;
+            return mig;
+          }).catch(function (err) {
             failedParts.push({ part: "التاريخ الجماعي القديم", key: BULK_KEY,
               error: err && err.message ? String(err.message) : String(err) });
             return { streamed: false, failed: true };
@@ -6385,6 +6591,40 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           var totalChunks = (!bulkFailed && bulkMeta) ? bulkMeta.chunks : 0;
           var uploadedBulk = 0;
           var chain = Promise.resolve();
+          /* Reuse is only safe when the cloud copy is a complete
+             version-5 backup of exactly this bulk history: same
+             manifest count, every chunk part present in the tree
+             with the sha the meta recorded. Anything else falls
+             back to the full streamed pass. */
+          var reuseBulk = null;
+          if (!bulkDirty && !bulkMigrated && !bulkFailed && head.meta &&
+              head.meta.version === 5 && !head.meta.partial &&
+              head.meta.bulk && Array.isArray(head.meta.bulk.chunks) &&
+              head.meta.counts &&
+              head.meta.counts.bulkManifests === nBulk &&
+              head.meta.bulk.manifestCount === nBulk &&
+              head.meta.bulk.chunks.every(function (c) {
+                return c && Array.isArray(c.parts) && c.parts.length &&
+                  c.parts.every(function (part) {
+                    return part && typeof part.path === "string" &&
+                      head.files[part.path] &&
+                      head.files[part.path].sha === part.sha;
+                  });
+              })) {
+            reuseBulk = head.meta.bulk.chunks;
+          }
+          if (reuseBulk) {
+            chunkInfos = reuseBulk;
+            uploadedBulk = nBulk;
+            reuseBulk.forEach(function (c) {
+              c.parts.forEach(function (part) {
+                tree.push({ path: part.path, mode: "100644",
+                  type: "blob", sha: part.sha });
+                mix(part.path);
+                mix(part.sha);
+              });
+            });
+          }
           function makeStep(idx) {
             return function () {
               var key = chunkKey(bulkMeta.gen, idx);
@@ -6453,7 +6693,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               }).then(yieldTurn);
             };
           }
-          for (var i = 0; i < totalChunks; i++) chain = chain.then(makeStep(i));
+          if (!reuseBulk) {
+            for (var i = 0; i < totalChunks; i++) chain = chain.then(makeStep(i));
+          }
           return chain.then(function () {
             counts.bulkManifests = uploadedBulk;
             setCloudStatus("جارٍ الرفع إلى مستودعك الخاص…");
@@ -6662,7 +6904,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         return "تمت المزامنة جزئيًا — " + failedPartsText(res.failedParts) +
           "، رُفع الباقي وستُعاد محاولة الجزء المتعذّر تلقائيًا";
       }
-      function finishSync(exportedAt, hash, res) {
+      function finishSync(exportedAt, hash, res, snapshot) {
         return readCloudMeta().then(function (m) {
           m.lastSyncAt = new Date().toISOString();
           if (exportedAt) m.lastSyncedExportedAt = exportedAt;
@@ -6670,14 +6912,36 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (res && res.partial) {
             /* Keep pending so the failed part retries on its own. */
             m.pending = true;
+            if (!m.dirtyKeys || typeof m.dirtyKeys !== "object") {
+              m.dirtyKeys = { core: true, bulk: true };
+            }
+            m.dirtyKeys.bulk = true;
             m.lastPartialAt = new Date().toISOString();
             m.lastPartialParts = res.failedParts.map(function (f) {
               return { part: f.part, key: f.key };
             });
-          } else {
-            m.pending = false;
+          } else if (cloudNewerDirty(snapshot)) {
+            /* Changed while this pass was uploading: only the parts
+               changed since the snapshot stay pending. */
+            m.pending = true;
+            m.dirtyKeys = {
+              core: cloudDirtySeqByClass.core > snapshot.byClass.core,
+              bulk: cloudDirtySeqByClass.bulk > snapshot.byClass.bulk
+            };
+            if (!m.dirtyKeys.core && !m.dirtyKeys.bulk) {
+              m.dirtyKeys.core = true;
+            }
+            m.pendingSince = Date.parse(m.localUpdatedAt || "") || Date.now();
             delete m.lastPartialAt;
             delete m.lastPartialParts;
+            cloudRetryAttempt = 0;
+          } else {
+            m.pending = false;
+            m.dirtyKeys = {};
+            delete m.pendingSince;
+            delete m.lastPartialAt;
+            delete m.lastPartialParts;
+            cloudRetryAttempt = 0;
           }
           delete m.dismissedCloudAt;
           return saveCloudMeta();
@@ -6702,6 +6966,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               m.lastSyncedExportedAt = exportedAt;
               m.localUpdatedAt = exportedAt;
               m.pending = false;
+              m.dirtyKeys = {};
+              delete m.pendingSince;
+              cloudRetryAttempt = 0;
               m.lastHash = "";
               m.suppressDirtyUntil = Date.now() + 20000;
               delete m.dismissedCloudAt;
@@ -6841,29 +7108,50 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         });
       }
 
-      function forceUploadCloud(head) {
-        if (cloudSyncing) return Promise.resolve();
+      function forceUploadCloud(head, snapshot) {
+        if (cloudSyncing) { cloudSyncQueued = true; return Promise.resolve(); }
         cloudSyncing = true;
+        if (!snapshot) {
+          snapshot = cloudMeta ? cloudSnapshot(cloudMeta) : null;
+          /* Conflict "keep local" / first upload: what changed is
+             not trusted to part-tracking, so the bulk history takes
+             the full pass. */
+          if (snapshot) snapshot.dirtyKeys = null;
+        }
         setCloudStatus("جارٍ الرفع إلى مستودعك الخاص…");
         var exportedAt = (cloudMeta && cloudMeta.localUpdatedAt) || new Date().toISOString();
-        return uploadCloudStreamed(head, exportedAt).then(function (res) {
+        return uploadCloudStreamed(head, exportedAt, snapshot).then(function (res) {
           if (!res) { toast("لا بيانات بعد لرفعها — استورد مانيفست أولًا"); return null; }
-          return finishSync(exportedAt, res.hash, res).then(function () {
+          return finishSync(exportedAt, res.hash, res, snapshot).then(function () {
             toast(res.partial ? partialSyncText(res)
               : res.unchanged
               ? "بياناتك محدّثة — لا جديد للمزامنة"
               : "تمت المزامنة — نسختك محفوظة في مستودعك الخاص");
+            if (res.partial) scheduleCloudSync(CLOUD_PARTIAL_RETRY_MS);
           });
         }).catch(function (err) {
           setCloudStatus(ghErrorText(err));
           toast(ghErrorText(err));
-        }).then(function () { cloudSyncing = false; refreshCloudUI(); });
+          scheduleCloudRetry(err);
+        }).then(function () { cloudSyncDone(snapshot); });
       }
 
-      /* One sync pass. manual=true toasts + always prompts on conflict. */
+      /* One sync pass. manual=true toasts + always prompts on
+         conflict. Automatic passes with nothing pending and a
+         recent successful sync do not even ask GitHub. */
       function syncCloud(manual) {
         return readCloudMeta().then(function (m) {
-          if (!cloudToken() || cloudSyncing) return null;
+          if (!cloudToken()) return null;
+          if (cloudSyncing) { cloudSyncQueued = true; return null; }
+          var localChanged = !!m.pending ||
+            (m.localUpdatedAt && m.lastSyncedExportedAt &&
+             m.localUpdatedAt > m.lastSyncedExportedAt);
+          if (!manual && !localChanged && m.lastSyncAt &&
+              Date.now() - Date.parse(m.lastSyncAt) < CLOUD_OPEN_CHECK_MS) {
+            return null;
+          }
+          if (manual) cloudRetryAttempt = 0;
+          var snapshot = cloudSnapshot(m);
           cloudSyncing = true;
           setCloudStatus("جارٍ التحقق من النسخة السحابية…");
           return Promise.all([fetchCloudHead(), localCounts()]).then(function (res) {
@@ -6872,69 +7160,71 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             var cloudHas = !!(meta && meta.counts &&
               (meta.counts.manifests || meta.counts.containerNotes || meta.counts.bulkManifests || meta.counts.watchlist || meta.counts.targetOutcomes));
             if (local.empty) {
-              cloudSyncing = false;
               setCloudStatus("");
               if (cloudHas) cloudPrompt(head, local, "empty", manual);
               else if (manual) toast("لا بيانات بعد — استورد مانيفست أولًا، ولا نسخة في السحابة");
-              refreshCloudUI();
+              cloudSyncDone(snapshot);
               return null;
             }
             if (!cloudHas) {
               cloudSyncing = false;
-              return forceUploadCloud(head);
+              return forceUploadCloud(head, snapshot);
             }
             var cloudAt = meta.exportedAt || "";
             var lastSynced = m.lastSyncedExportedAt || "";
-            var localChanged = !!m.pending ||
-              (m.localUpdatedAt && lastSynced && m.localUpdatedAt > lastSynced);
             if (cloudAt && cloudAt !== lastSynced) {
               /* Cloud moved since our last sync (or first connect). */
               if (!lastSynced || localChanged) {
-                if (countsEqual(meta.counts, local) && lastSynced) {
-                  cloudSyncing = false;
-                  return finishSync(cloudAt, m.lastHash).then(function () {
-                    if (manual) toast("بياناتك محدّثة — لا جديد للمزامنة");
-                  });
+                if (countsEqual(meta.counts, local) && lastSynced &&
+                    snapshot.dirtyKeys && !snapshot.dirtyKeys.core &&
+                    !snapshot.dirtyKeys.bulk) {
+                  return finishSync(cloudAt, m.lastHash, null, snapshot)
+                    .then(function () {
+                      if (manual) toast("بياناتك محدّثة — لا جديد للمزامنة");
+                      cloudSyncDone(snapshot);
+                    });
                 }
-                cloudSyncing = false;
                 setCloudStatus("في السحابة نسخة مختلفة — بانتظار اختيارك");
                 cloudPrompt(head, local, "conflict", manual);
-                refreshCloudUI();
+                cloudSyncDone(snapshot);
                 return null;
               }
-              cloudSyncing = false;
               setCloudStatus("");
               cloudPrompt(head, local, "newer", manual);
-              refreshCloudUI();
+              cloudSyncDone(snapshot);
               return null;
             }
             /* Cloud is the version we last synced: upload if local moved. */
             if (!localChanged && !manual) {
-              cloudSyncing = false;
               setCloudStatus("");
-              refreshCloudUI();
+              cloudSyncDone(snapshot);
               return null;
             }
             var exportedAt = m.localUpdatedAt || new Date().toISOString();
             setCloudStatus("جارٍ الرفع إلى مستودعك الخاص…");
-            return uploadCloudStreamed(head, exportedAt).then(function (res) {
-              cloudSyncing = false;
-              if (!res) { setCloudStatus(""); return null; }
+            return uploadCloudStreamed(head, exportedAt, snapshot).then(function (res) {
+              if (!res) {
+                setCloudStatus("");
+                cloudSyncDone(snapshot);
+                return null;
+              }
               return finishSync(res.unchanged ? (cloudAt || exportedAt) : exportedAt,
-                res.hash, res).then(function () {
+                res.hash, res, snapshot).then(function () {
                 if (manual) {
                   toast(res.partial ? partialSyncText(res)
                     : res.unchanged
                     ? "بياناتك محدّثة — لا جديد للمزامنة"
                     : "تمت المزامنة — نسختك محفوظة في مستودعك الخاص");
                 }
+                if (res.partial) scheduleCloudSync(CLOUD_PARTIAL_RETRY_MS);
+                cloudSyncDone(snapshot);
               });
             });
           }).catch(function (err) {
-            cloudSyncing = false;
             setCloudStatus(ghErrorText(err));
             if (manual) toast(ghErrorText(err));
-            refreshCloudUI();
+            scheduleCloudRetry(err);
+            cloudSyncDone(snapshot);
           });
         });
       }
@@ -7054,6 +7344,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           readCloudMeta().then(function (m) {
             delete m.token;
             m.pending = false;
+            delete m.dirtyKeys;
+            delete m.pendingSince;
+            if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
             return saveCloudMeta();
           }).then(function () {
             removeBtn.dataset.armed = "";
@@ -7067,24 +7360,41 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       function initCloud() {
+        /* Seed the state signature from what is stored, so the
+           first navigation-only write of the session is recognised
+           as navigation, not a data change. A real write landing
+           first sets the signature itself and wins. */
+        readState().then(function (state) {
+          if (lastStateSig === null) lastStateSig = stateSig(state);
+        }).catch(function () {});
         readCloudMeta().then(function (m) {
           refreshCloudUI();
           if (!cloudToken()) return;
-          /* Let the splash finish and the app settle first. */
-          setTimeout(function () { syncCloud(false); }, 3000);
+          /* Pending from an earlier session uploads once the app
+             has settled (the quiet/max-wait clock already ran while
+             it was closed); with nothing pending, syncCloud itself
+             skips the cloud check when the last sync is recent. */
+          if (m.pending) scheduleCloudQuiet();
+          else setTimeout(function () { syncCloud(false); }, 3000);
         });
         document.addEventListener("visibilitychange", function () {
-          if (document.visibilityState !== "hidden") return;
+          if (document.visibilityState === "hidden") {
+            flushCloudOnHide();
+            return;
+          }
+          /* Back in front with changes whose quiet period ran out
+             while hidden (timers throttle): upload shortly. */
           readCloudMeta().then(function (m) {
-            if (cloudToken() && m.pending && !cloudSyncing) syncCloud(false);
+            if (!cloudToken() || !m.pending || cloudSyncing) return;
+            var last = Date.parse(m.localUpdatedAt || "") || 0;
+            if (Date.now() - last >= CLOUD_QUIET_MS) scheduleCloudSync(5000);
           });
         });
-        window.addEventListener("pagehide", function () {
-          if (cloudMeta && cloudToken() && cloudMeta.pending && !cloudSyncing) syncCloud(false);
-        });
+        window.addEventListener("pagehide", flushCloudOnHide);
         window.addEventListener("online", function () {
+          cloudRetryAttempt = 0;
           readCloudMeta().then(function (m) {
-            if (cloudToken() && m.pending) scheduleCloudSync(1500);
+            if (cloudToken() && m.pending) scheduleCloudSync(20000);
           });
         });
       }
@@ -11104,6 +11414,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                   Date.now() < m.suppressDirtyUntil) return null;
               m.localUpdatedAt = new Date().toISOString();
               m.pending = true;
+              if (!m.dirtyKeys || typeof m.dirtyKeys !== "object") {
+                m.dirtyKeys = { core: true, bulk: true };
+              }
+              m.dirtyKeys.core = true;
+              if (!m.pendingSince) m.pendingSince = Date.now();
               return saveCloudMeta();
             }).catch(function () { /* watcher/boot sync still retries */ });
           }).then(function () { return true; });
@@ -18289,11 +18604,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .gi-body{flex:1 1 auto;min-height:0;overflow-y:auto;
         -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
         touch-action:pan-y;padding:12px 20px 10px}
-      .gi-img{position:relative;width:min(172px,54%);
+      .gi-img{position:relative;width:72%;max-width:340px;
+        margin-inline:auto;
         border-radius:16px;overflow:hidden;
         border:1px solid var(--line);background:var(--blue-soft)}
       .gi-img img{display:block;width:100%;
-        height:118px;object-fit:cover}
+        aspect-ratio:3/2;object-fit:cover}
       .gi-img-badge{position:absolute;bottom:7px;
         inset-inline-start:7px;display:inline-flex;align-items:center;
         gap:4px;padding:3px 9px;border-radius:99px;font-size:10.5px;
@@ -18376,7 +18692,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       var DB_NAME = "rased-home", STORE = "kv",
-          CACHE_KEY = "goods-info-v7", CACHE_MAX = 240;
+          CACHE_KEY = "goods-info-v8", CACHE_MAX = 240;
       var GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
       var MODEL = "openai/gpt-oss-120b";
 
@@ -18877,6 +19193,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "never invent a brand, manufacturer or country of " +
             "origin. A product name written in the description " +
             "itself may be quoted as-is.\n" +
+            "- Never claim halal, organic, certified, premium or " +
+            "high quality, safe, healthy, natural, fresh, a grade, " +
+            "or compliance with any standard, and never ask to " +
+            "verify a halal or other certificate, unless the " +
+            "description itself states it in so many words. Meat " +
+            "is not halal by default and frozen is not a quality " +
+            "claim.\n" +
             "- Clear, polished professional English: one or two " +
             "complete, well-formed sentences per section with real " +
             "substance, no filler and no repetition. Plain text " +
@@ -18918,15 +19241,25 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "(its main image is a botanical plate), and palm " +
             "kernel oil is not 'Palm kernel oil' (its main image " +
             "is a plantation) but 'Palm oil', which shows the " +
-            "oil itself.\n" +
+            "oil itself. Animal products are never the live " +
+            "animal, herd, flock, farm, field or aquarium: " +
+            "buffalo meat is not 'Water buffalo' or 'Buffalo', " +
+            "beef is not 'Cattle', cheese and milk powder are " +
+            "not the cow or a dairy farm, eggs are not the hen, " +
+            "leather is not the cow, wool is not the sheep, and " +
+            "fish fillets are not the live fish. Use the product " +
+            "article ('Beef', 'Cheese', 'Egg as food', 'Leather') " +
+            "or leave wiki_title empty.\n" +
             "- commons_file: a Wikimedia Commons file name you " +
             "know shows the product or a clearly close form of it, " +
             "otherwise empty.\n" +
             "- image_terms: two to four English words describing " +
-            "the product in its shipped form, including its form " +
-            "or container word when relevant (oil, seeds, powder, " +
-            "frozen, canned, dried, drum, sack, bottled, vacuum " +
-            "packed), used to find and verify the image.\n" +
+            "the product in its shipped form, always including " +
+            "its form or container word (meat, fillet, cheese, " +
+            "eggs, leather, oil, seeds, powder, frozen, canned, " +
+            "dried, drum, sack, bottled, vacuum packed), never " +
+            "the species or source alone for an animal or plant " +
+            "product, used to find and verify the image.\n" +
             "- confidence: high only if the goods' identity is " +
             "certain from the description and HS code together; " +
             "medium if likely; low if vague.";
@@ -18985,6 +19318,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           "- لا تذكر شركات أو حاويات أو موانئ، ولا تخترع علامة " +
           "تجارية أو مصنّعًا أو بلد منشأ. اسم منتج مذكور في الوصف " +
           "نفسه يمكن ذكره كما هو.\n" +
+          "- لا تدّعِ أبدًا أن البضاعة حلال أو عضوية أو معتمدة " +
+          "أو ذات جودة عالية أو آمنة أو صحية أو طبيعية أو " +
+          "طازجة أو مطابقة لأي معايير، ولا تطلب التحقق من " +
+          "شهادة حلال أو أي شهادة، ما لم يذكر الوصف ذلك " +
+          "صراحة. اللحم ليس حلالًا افتراضيًا، والتجميد ليس " +
+          "ادعاء جودة.\n" +
           "- العربية الفصحى المهنية الراقية: جملة أو جملتان " +
           "مكتملتا المعنى في كل قسم بمضمون حقيقي، بلا حشو وبلا " +
           "تكرار، وبدون كلمات " +
@@ -19027,15 +19366,26 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           "وحليب البودرة ليس Milk، وبذور السمسم ليست Sesame " +
           "(صورتها الرئيسية لوحة نباتية مرسومة)، وزيت نواة " +
           "النخيل ليس Palm kernel oil (صورتها الرئيسية مزرعة " +
-          "نخيل) بل Palm oil التي تُظهر الزيت نفسه.\n" +
+          "نخيل) بل Palm oil التي تُظهر الزيت نفسه. ومنتجات " +
+          "الحيوان لا تكون أبدًا الحيوان الحي ولا القطيع ولا " +
+          "المزرعة ولا الحقل ولا حوض السمك: لحم الجاموس ليس " +
+          "Water buffalo ولا Buffalo، ولحم البقر ليس Cattle، " +
+          "والجبن وحليب البودرة ليسا البقرة ولا مزرعة ألبان، " +
+          "والبيض ليس الدجاجة، والجلد ليس البقرة، والصوف ليس " +
+          "الخروف، وفيليه السمك ليس السمك الحي. ضع مقالة " +
+          "المنتج نفسه (Beef أو Cheese أو Egg as food أو " +
+          "Leather) أو اترك wiki_title فارغًا.\n" +
           "- commons_file: اسم ملف صورة في ويكيميديا كومنز تعرفه " +
           "ويُظهر المنتج أو شكلًا قريبًا منه بوضوح، وإلا اتركه " +
           "فارغًا.\n" +
           "- image_terms: كلمتان إلى أربع كلمات إنجليزية تصف " +
-          "المنتج بشكله عند الشحن، مع كلمة الشكل أو الوعاء إن " +
-          "انطبقت (oil أو seeds أو powder أو frozen أو canned " +
-          "أو dried أو drum أو sack أو bottled أو vacuum " +
-          "packed)، تُستخدم للعثور على الصورة والتحقق منها.\n" +
+          "المنتج بشكله عند الشحن، مع كلمة الشكل أو الوعاء " +
+          "دائمًا (meat أو fillet أو cheese أو eggs أو " +
+          "leather أو oil أو seeds أو powder أو frozen أو " +
+          "canned أو dried أو drum أو sack أو bottled أو " +
+          "vacuum packed)، ولا تضع اسم النوع أو المصدر وحده " +
+          "لمنتج حيواني أو نباتي، وتُستخدم للعثور على الصورة " +
+          "والتحقق منها.\n" +
           "- confidence: high فقط إذا كانت ماهية البضاعة مؤكدة من " +
           "الوصف ورمز HS معًا؛ medium إذا كانت مرجحة؛ low إذا " +
           "كانت غامضة.";
@@ -19135,7 +19485,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         t = t.replace(/,\s*([}\]])/g, "$1");
         return tryJson(t) || tryJson(requote(t));
       }
-      function sanitize(d, fallbackTitle, lng) {
+      function sanitize(d, fallbackTitle, lng, payload) {
         if (!d || typeof d !== "object") return null;
         function arr(v, n, max) {
           return (Array.isArray(v) ? v : [])
@@ -19174,6 +19524,42 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             .indexOf(d.confidence) !== -1 ? d.confidence : "low"
         };
         if (!hasWords(out.title)) {
+          out.title = tidyTitle(fallbackTitle);
+        }
+        /* Invented claims are dropped sentence by sentence: halal,
+           organic, certified, quality, safety, standards and the
+           like may only appear when the manifest description
+           itself states them (frozen buffalo meat is not halal
+           by default, and no halal certificate is checked unless
+           the description says halal). */
+        var stated = [payload && payload.name,
+          payload && payload.description,
+          payload && payload.commodity].join(" ");
+        var CLAIMS = [
+          [/halal|حلال/i, /halal|حلال/i],
+          [/organic|عضوي/i, /organic|عضوي/i],
+          [/certif|شهادة|معتمد|اعتماد/i,
+           /certif|شهادة|معتمد|اعتماد/i],
+          [/premium|high[- ]quality|جودة|فاخر/i,
+           /premium|quality|grade|جودة|فاخر/i],
+          [/\bsafe\b|safety|سلامة|آمن/i, /\bsafe\b|safety|سلامة|آمن/i],
+          [/healthy|صحي/i, /healthy|صحي/i],
+          [/standards?|معايير/i, /standards?|معايير/i]
+        ];
+        function stripClaims(text) {
+          if (!text) return text;
+          var parts = text.match(/[^.؟!]+[.؟!]?/g) || [text];
+          return parts.filter(function (sent) {
+            return !CLAIMS.some(function (c) {
+              return c[0].test(sent) && !c[1].test(stated);
+            });
+          }).join(" ").replace(/\s+/g, " ").trim();
+        }
+        ["subtitle", "what", "uses", "packaging", "caution"]
+          .forEach(function (k) { out[k] = stripClaims(out[k]); });
+        if (CLAIMS.some(function (c) {
+              return c[0].test(out.title) && !c[1].test(stated);
+            })) {
           out.title = tidyTitle(fallbackTitle);
         }
         /* Missing sections are completed with one honest,
@@ -19254,7 +19640,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          prose is split into sections. A JSON-shaped reply with no
          salvageable field returns null so explain() retries with
          the simpler prompt — raw structure is never displayed. */
-      function plainFallback(content, fallbackTitle, lng) {
+      function plainFallback(content, fallbackTitle, lng, payload) {
         var t = String(content || "").trim()
           .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")
           .trim();
@@ -19290,7 +19676,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             what: f.what, uses: f.uses,
             packaging: f.packaging, caution: f.caution,
             confidence: conf ? conf[1].toLowerCase() : "low"
-          }, fallbackTitle, lng);
+          }, fallbackTitle, lng, payload);
         }
         if (/^\s*\{/.test(t) ||
             /["']?(clear|confidence)["']?\s*:/i.test(t)) {
@@ -19345,7 +19731,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           what: secs.what, uses: secs.uses || "",
           packaging: secs.packaging || "",
           caution: secs.caution || "", confidence: "low"
-        }, fallbackTitle, lng);
+        }, fallbackTitle, lng, payload);
       }
       function explain(payload, lng) {
         return groqKey().then(function (key) {
@@ -19379,7 +19765,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                 "general or an ambiguous compound name, state what is " +
                 "known, what is not known and the possible " +
                 "readings plainly in " +
-                "each line and state what needs confirming. Plain " +
+                "each line and state what needs confirming. Never " +
+                "claim halal, organic, certified, quality, safety " +
+                "or standards compliance unless stated. Plain " +
                 "text only, no markdown, no bold, no JSON, and no " +
                 "technical values such as false or low:\n" +
                 "Definition: ...\nUse: ...\n" +
@@ -19390,7 +19778,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                 "اسمًا مركبًا ملتبسًا فاذكر ما هو معلوم وما هو " +
                 "غير معلوم والقراءات المحتملة بوضوح في كل سطر " +
                 "وبيّن ما يحتاج " +
-                "تأكيدًا. نص عادي فقط، ممنوع markdown وممنوع " +
+                "تأكيدًا. ولا تدّعِ الحلال أو العضوي أو الاعتماد " +
+                "أو الجودة أو السلامة أو مطابقة المعايير ما لم " +
+                "يُذكر صراحة. نص عادي فقط، ممنوع markdown وممنوع " +
                 "التغليظ بالنجوم وممنوع كتابة قيم تقنية مثل " +
                 "false أو low، وبدون JSON:\nشرح البضاعة: ...\n" +
                 "الاستخدام: ...\n" +
@@ -19473,9 +19863,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                       data.error.failed_generation) {
                     var salvaged = sanitize(parseReply(
                       data.error.failed_generation), payload.name,
-                      lng) ||
+                      lng, payload) ||
                       plainFallback(data.error.failed_generation,
-                        payload.name, lng);
+                        payload.name, lng, payload);
                     if (salvaged) return salvaged;
                   }
                   if (res.status === 400 && nextFormat(format)) {
@@ -19513,8 +19903,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                   }).join("");
                 }
                 var parsed = sanitize(parseReply(content),
-                  payload.name, lng) ||
-                  plainFallback(content, payload.name, lng);
+                  payload.name, lng, payload) ||
+                  plainFallback(content, payload.name, lng, payload);
                 if (!parsed) {
                   /* Empty or purely structural reply: one automatic
                      retry with a shorter, simpler prompt before any
@@ -19569,10 +19959,17 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       var FORM_WORD = /\b(oil|powder|juice|flour|extract|meal|paste|butter|syrup|seeds?|kernels?|beans?|grains?|nuts?|bottles?|drums?|barrels?|cans?|tinned|canned|bags?|sacks?|packs?|packaged|jars?|boxes|bulk|frozen|chilled|dried|roasted|ground|refined|crude|containers?|cartons?)\b/i;
       var SCENE_RE = /\b(plantation|orchard|grove|forest|field|farm|nursery|greenhouse|garden)\b/i;
       var SOURCE_RE = /\b(trees?|plants?|leaves|leaf|flowers?|blossom|crop|growing|seedlings?|saplings?)\b/i;
-      var LIVE_RE = /\b(live|alive|hen|hens|rooster|cock|cockerel|grazing|pasture|herd|flock)\b/i;
-      var ANIMAL_RE = /\b(chicken|hen|hens|cattle|cow|bull|pig|swine|sheep|goat|duck|turkey|fish|salmon|tuna|shrimp|prawn)\b/i;
-      var BARE_ANIMAL = /^(chicken|cattle|cow|bull|pig|swine|sheep|goat|duck|turkey|fish|salmon|tuna|shrimp|prawn)$/i;
-      var FORM_SHOWN = /frozen|chilled|canned|tinned|dried|smoked|pickled|powder|juice|meat|fillet|vacuum|packaged|butcher|steak|beef|pork|lamb|mutton|seafood|cooked|roast|grilled|fried/i;
+      var LIVE_RE = /\b(live|alive|hen|hens|rooster|cock|cockerel|grazing|pasture|meadow|grassland|herd|flock|barn|stable|aquarium|underwater|swimming|nest|aviary|zoo|safari|wildlife)\b/i;
+      var ANIMAL_RE = /\b(chicken|hen|hens|cattle|cow|bull|ox|oxen|buffalo|bison|yak|camel|pig|swine|sheep|lamb|goat|duck|goose|geese|turkey|rabbit|horse|donkey|deer|ostrich|quail|pigeon|fish|salmon|tuna|trout|cod|haddock|tilapia|catfish|eel|shark|sardine|mackerel|anchovy|shrimp|prawn|crab|lobster|squid|octopus|oyster|mussel|clam|scallop|bee|silkworm)\b/i;
+      var BARE_ANIMAL = /^(chicken|cattle|cow|bull|buffalo|bison|camel|pig|swine|sheep|goat|duck|goose|turkey|rabbit|horse|fish|salmon|tuna|shrimp|prawn|crab|lobster|squid|octopus)$/i;
+      /* Animal products in shipped form: meat, seafood, dairy,
+         eggs, leather, wool, honey, silk. Their photo must show
+         the product itself — never the live animal, herd, flock,
+         farm, field, pasture or aquarium (frozen boneless
+         buffalo meat showed live buffaloes in a field). */
+      var ANIMAL_PRODUCT_RE = /\b(meat|beef|veal|pork|lamb|mutton|venison|poultry|seafood|fillet|steak|carcass|offal|tripe|sausage|bacon|ham|cheese|butter|yogurt|yoghurt|cream|ghee|milk|eggs?|leather|hide|wool|honey|silk|gelatin|gelatine)\b|لحم|لحوم|دجاج|سمك|أسماك|روبيان|جمبري|جبن|حليب|زبدة|سمن|قشطة|لبن|بيض|جلد|صوف|عسل|حرير|محار|حبار|أخطبوط|كابوريا|فيليه/i;
+      var PRODUCT_FORM_RE = /\b(meat|beef|veal|pork|lamb|mutton|venison|poultry|seafood|fillet|steak|cut|cuts|carcass|offal|sausage|bacon|ham|cheese|butter|yogurt|yoghurt|cream|ghee|milk|eggs?|leather|cowhide|sheepskin|goatskin|hide|wool|yarn|honey|silk|gelatin|dairy|frozen|chilled|canned|tinned|dried|smoked|pickled|powder|cooked|roast|grilled|fried|raw|whole|dressed|vacuum|packaged|butcher|market|food|dish|meal)\b/i;
+      var FORM_SHOWN = PRODUCT_FORM_RE;
       var PROCESSED_RE = /frozen|chilled|canned|tinned|dried|smoked|pickled|powder|juice|meat|fillet|مجمد|مجمّد|مبرد|مبرّد|معلب|معلّب|مجفف|مدخن|مدخّن|مخلل|بودرة|مسحوق|عصير|لحم|لحوم|فيليه/i;
       var RAW_SINGLE = /^(milk|orange|apple|mango|grape|grapes|tomato|lemon|pineapple|carrot|banana|strawberry|coconut|coffee|cocoa|wheat|rice|corn|potato)$/i;
       function goodsText(payload, d) {
@@ -19599,21 +19996,29 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               !FORM_WORD.test(fileHay)) return true;
           if (!FORM_WORD.test(fileHay)) return true;
         }
-        var wantsLive = /\blive\b|حيوانات حية|طيور حية|دجاج حي/i
+        var wantsLive = /\blive\b|حيوانات حية|طيور حية|دجاج حي|أسماك حية/i
           .test(g);
         var processed = PROCESSED_RE.test(g);
-        var animalGoods = ANIMAL_RE.test(g) ||
-          /دجاج|لحم|سمك|روبيان|جمبري/.test(g);
-        if (!wantsLive && (processed || animalGoods)) {
+        var animalProduct = ANIMAL_PRODUCT_RE.test(g) ||
+          ANIMAL_RE.test(g);
+        if (!wantsLive && animalProduct) {
+          /* Scene and live-animal words are wrong however the
+             file is named; otherwise the file/title must carry
+             product-form evidence, so a species-only picture
+             (live buffaloes, a hen, a cow, a live fish) can
+             never pass for the shipped product. */
+          if (LIVE_RE.test(fileHay) || SCENE_RE.test(fileHay)) {
+            return true;
+          }
+          if (BARE_ANIMAL.test(clean(title))) return true;
+          if (!PRODUCT_FORM_RE.test(hay)) return true;
+          if (ANIMAL_RE.test(fileHay) &&
+              !PRODUCT_FORM_RE.test(fileHay)) return true;
+        } else if (!wantsLive && processed) {
           if (LIVE_RE.test(hay)) return true;
-          if (/\b(cattle|cow|bull|hen|hens|rooster|pig|swine|sheep|goat|chicken|duck|turkey)\b/i
-                .test(hay) &&
-              !/frozen|chilled|canned|tinned|dried|smoked|meat|steak|fillet|cooked|roast|grilled|fried|food|vacuum|packaged/i
-                .test(hay)) return true;
           if (processed && !FORM_SHOWN.test(hay) &&
               ANIMAL_RE.test(hay)) return true;
-          if (processed &&
-              BARE_ANIMAL.test(clean(title))) return true;
+          if (BARE_ANIMAL.test(clean(title))) return true;
         }
         if (/juice|powder|عصير|بودرة|مسحوق/i.test(g) &&
             RAW_SINGLE.test(clean(title)) &&
@@ -19714,6 +20119,22 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           : /juice|عصير/i.test(g) ? "juice"
           : /smoked|مدخن|مدخّن/i.test(g) ? "smoked" : "";
         var queries = [];
+        /* Animal products search by product form, never species
+           alone, even if the model forgot the form word. */
+        if (ANIMAL_PRODUCT_RE.test(g) &&
+            !PRODUCT_FORM_RE.test(terms.join(" "))) {
+          var pf = /cheese|جبن/i.test(g) ? "cheese"
+            : /egg|بيض/i.test(g) ? "eggs"
+            : /leather|جلد/i.test(g) ? "leather"
+            : /wool|صوف/i.test(g) ? "wool"
+            : /honey|عسل/i.test(g) ? "honey"
+            : /milk|حليب/i.test(g) ? "milk"
+            : /fish|سمك|seafood|shrimp|روبيان/i.test(g) ? "seafood"
+            : "meat";
+          terms = terms.concat([pf]);
+          words = words.concat([pf]);
+          core = core.concat([pf]);
+        }
         var full = terms.join(" ");
         if (form && full.toLowerCase().indexOf(form) === -1) {
           full += " " + form;
@@ -19781,6 +20202,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                   ["feet", "paws", "wings", "breast", "thigh",
                    "liver", "pie", "empanada", "pizza", "burger",
                    "sandwich", "soup", "salad", "cattle", "cow",
+                   "buffalo", "bison", "camel", "sheep", "goat",
+                   "hen", "rooster", "herd", "flock", "pasture",
+                   "meadow", "grass", "barn", "stable", "aquarium",
+                   "underwater", "zoo", "safari", "wildlife",
                    "plant", "tree", "field", "plantation",
                    "leaves", "flower", "garden", "farm"]
                     .forEach(function (bad) {
@@ -20012,7 +20437,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           cached.then(function (entry) {
             if (openScrim !== scrim) return;
             if (entry && entry.data) {
-              entry.data = sanitize(entry.data, payload.name, lng) ||
+              entry.data = sanitize(entry.data, payload.name, lng, payload) ||
                 entry.data;
               showResult(entry.data, entry.image || null);
               if (!entry.image && entry.data.clear &&
