@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612242306" />
+    <meta name="rased-build" content="202612242311" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -18045,10 +18045,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         color:var(--ink)}
       .gi-state .gi-state-sub{margin-top:5px;font-size:12.5px;
         font-weight:400;line-height:1.7;color:var(--muted)}
+      .gi-count{margin-top:14px !important;font-size:16px !important;
+        font-weight:800 !important;color:var(--blue) !important}
+      .gi-count bdi{font-size:21px;font-variant-numeric:tabular-nums}
       .gi-retry{margin-top:16px;min-height:44px;padding:9px 26px;
         border-radius:14px;border:1px solid var(--line);
         background:var(--blue-soft);color:var(--blue);
         font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+      .gi-retry:disabled{opacity:.45;cursor:default}
       .gi-foot{flex:none;display:flex;justify-content:center;
         padding:16px 18px
         calc(16px + max(env(safe-area-inset-bottom,0px),
@@ -18234,10 +18238,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           badKey: "مفتاح Groq غير صالح — راجعه في الإعدادات",
           failed: "تعذّر تجهيز الشرح الآن",
           failedSub: "حاول مرة أخرى بعد قليل",
-          errorCode: "رمز الخطأ",
-          busy: "الخدمة مشغولة الآن",
-          busySub: "انتظر قليلًا ثم حاول مرة أخرى",
-          waiting: "الخدمة مشغولة، إعادة تلقائية بعد {s} ثانية…"
+          busy: "الشرح غير متاح مؤقتًا",
+          busySub: "وصلنا لحد الاستخدام المجاني لهذه الدقيقة.",
+          busyUnknown: "انتظر قليلًا ثم حاول مرة أخرى",
+          busyReady: "يمكنك المحاولة الآن"
         },
         en: {
           explain: "Goods explanation", loading: "Preparing the explanation…",
@@ -18253,10 +18257,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           badKey: "The Groq key is not valid — check it in Settings",
           failed: "Could not prepare the explanation",
           failedSub: "Try again in a little while",
-          errorCode: "Error code",
-          busy: "The service is busy right now",
-          busySub: "Wait a little and try again",
-          waiting: "Service busy, retrying automatically in {s}s…"
+          busy: "Explanation temporarily unavailable",
+          busySub: "We have reached the free usage limit " +
+            "for this minute.",
+          busyUnknown: "Wait a little and try again",
+          busyReady: "You can try again now"
         }
       };
 
@@ -18961,7 +18966,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           caution: secs.caution || "", confidence: "low"
         }, fallbackTitle, lng);
       }
-      function explain(payload, lng, onWait) {
+      function explain(payload, lng) {
         return groqKey().then(function (key) {
           if (!key) {
             var e = new Error("no-key"); e.kind = "noKey"; throw e;
@@ -19062,9 +19067,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           /* One lean call first: every extra attempt spends the
              free tier's per-minute token budget and is what made
              the next goods hit rate_limit_exceeded. A 400 or an
-             unreadable reply falls back once to a looser format;
-             a rate limit waits the exact time Groq asks for (up
-             to 30s) and retries by itself instead of erroring. */
+             unreadable reply falls back once to a looser format.
+             A rate limit never retries by itself: it surfaces at
+             once with Groq's exact retry-after (when given) so
+             the sheet can count it down and let the user decide. */
           function run(format, retried, simpleTried) {
             return attempt(format, simpleTried).then(function (res) {
               return res.text().then(function (text) {
@@ -19101,24 +19107,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                       return run(format, true, simpleTried);
                     });
                   }
-                  if (res.status === 429 && !retried) {
-                    var after = retryAfterMs(res, msg);
-                    if (after === null) after = 8000;
-                    if (after <= 30000) {
-                      if (onWait) {
-                        onWait(Math.ceil((after + 400) / 1000));
-                      }
-                      return wait(after + 400).then(function () {
-                        return run(format, true, simpleTried);
-                      });
-                    }
-                  }
                   var err = new Error(msg ||
                     ("HTTP " + res.status));
                   err.kind = res.status === 401 ||
                       res.status === 403 ? "badKey"
                     : res.status === 429 ? "busy" : "failed";
-                  err.detail = code || String(res.status);
+                  if (res.status === 429) {
+                    var after = retryAfterMs(res, msg);
+                    err.retryAfter = after === null ? null
+                      : Math.ceil((after + 400) / 1000);
+                  }
                   throw err;
                 }
                 var content = data && data.choices &&
@@ -19135,7 +19133,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                 if (!parsed) {
                   /* Empty or purely structural reply: one automatic
                      retry with a shorter, simpler prompt before any
-                     error is shown. Rate limits still wait above. */
+                     error is shown. */
                   if (!simpleTried) {
                     return run("none", false, true);
                   }
@@ -19513,33 +19511,76 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (dy > 90) closeSheet();
         });
 
+        function clearCount() {
+          if (scrim._giTimer) {
+            clearInterval(scrim._giTimer);
+            scrim._giTimer = null;
+          }
+        }
+        function countHtml(secs) {
+          var lead = lng === "en" ? "You can try again in "
+            : "يمكنك المحاولة بعد ";
+          var unit = lng === "en"
+            ? (secs === 1 ? " second" : " seconds")
+            : (secs >= 3 && secs <= 10 ? " ثوانٍ" : " ثانية");
+          return esc(lead) + '<bdi dir="ltr">' + secs +
+            "</bdi>" + esc(unit);
+        }
         function showLoading() {
+          clearCount();
           body.innerHTML = '<div class="gi-state">' +
             '<div class="gi-spin" aria-hidden="true"></div><p>' +
             esc(t.loading) + '</p><p class="gi-state-sub">' +
             esc(t.loadingSub) + "</p></div>";
         }
-        function showError(kind, detail) {
+        /* Rate limit: no automatic retry. The exact wait Groq
+           asked for counts down in the open, the retry button
+           stays disabled until it reaches zero, and only the
+           user restarts the explanation. With no known wait,
+           say so plainly instead of inventing a countdown. */
+        function showError(kind, retryAfter) {
+          clearCount();
           var title = kind === "noKey" ? t.noKey
             : kind === "badKey" ? t.badKey
             : kind === "busy" ? t.busy : t.failed;
           var sub = kind === "busy" ? t.busySub
             : kind === "failed" ? t.failedSub : "";
+          var secs = kind === "busy" &&
+              typeof retryAfter === "number" && retryAfter > 0
+            ? Math.ceil(retryAfter) : 0;
           body.innerHTML = '<div class="gi-state"><p>' +
             esc(title) + "</p>" +
             (sub ? '<p class="gi-state-sub">' + esc(sub) + "</p>"
                  : "") +
-            (detail ? '<p class="gi-state-sub" dir="ltr">' +
-              esc(t.errorCode) + ": " + esc(detail) + "</p>"
+            (kind === "busy"
+              ? '<p class="gi-count" role="timer">' +
+                (secs ? countHtml(secs) : esc(t.busyUnknown)) +
+                "</p>"
               : "") +
             (kind === "noKey" || kind === "badKey" ? ""
-              : '<button type="button" class="gi-retry">' +
+              : '<button type="button" class="gi-retry"' +
+                (secs ? " disabled" : "") + ">" +
                 esc(t.retry) + "</button>") + "</div>";
           var retry = body.querySelector(".gi-retry");
           if (retry) {
             retry.addEventListener("click", function () {
               load(true);
             });
+          }
+          if (secs && retry) {
+            var countEl = body.querySelector(".gi-count");
+            var deadline = Date.now() + secs * 1000;
+            scrim._giTimer = setInterval(function () {
+              if (openScrim !== scrim) { clearCount(); return; }
+              var left = Math.ceil((deadline - Date.now()) / 1000);
+              if (left <= 0) {
+                clearCount();
+                if (countEl) countEl.textContent = t.busyReady;
+                retry.disabled = false;
+                return;
+              }
+              if (countEl) countEl.innerHTML = countHtml(left);
+            }, 250);
           }
         }
         function showResult(d, image) {
@@ -19578,14 +19619,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               }
               return;
             }
-            explain(payload, lng, function (secs) {
-              if (openScrim !== scrim) return;
-              var sub = body.querySelector(".gi-state-sub");
-              if (sub) {
-                sub.textContent = t.waiting
-                  .replace("{s}", String(secs));
-              }
-            }).then(function (d) {
+            explain(payload, lng).then(function (d) {
               return findImage(d, payload).then(function (image) {
                 return { d: d, image: image };
               }, function () { return { d: d, image: null }; });
@@ -19600,7 +19634,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             }).catch(function (err) {
               if (openScrim === scrim) {
                 showError(err && err.kind ? err.kind : "failed",
-                  err && err.detail ? err.detail : "");
+                  err && typeof err.retryAfter === "number"
+                    ? err.retryAfter : null);
               }
             });
           });
@@ -19611,6 +19646,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var scrim = openScrim;
         if (!scrim) return;
         openScrim = null;
+        if (scrim._giTimer) {
+          clearInterval(scrim._giTimer);
+          scrim._giTimer = null;
+        }
         if (scrim._giKey) {
           document.removeEventListener("keydown", scrim._giKey);
         }
