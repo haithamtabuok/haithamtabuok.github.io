@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612241617" />
+    <meta name="rased-build" content="202612241632" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -795,6 +795,31 @@
           updating = sessionStorage.getItem("rased-updating");
           if (updating) sessionStorage.removeItem("rased-updating");
         } catch (e) { /* private mode: restore screen, as before */ }
+        /* A tapped update also leaves a pending record in
+           localStorage (sessionStorage dies with the webview).
+           If the swap was interrupted — iOS restarting the
+           home-screen webview mid-update flashed black and
+           relaunched the OLD copy on الرئيسية, capsule and all,
+           so one update took two taps — this boot still knows an
+           update is owed, which tab it started from, and boots
+           into the update screen; the updater then resumes it
+           by itself, or confirms it if it already landed. */
+        var pending = null;
+        try {
+          pending = JSON.parse(
+            localStorage.getItem("rased-pending-update") || "null");
+        } catch (e) { pending = null; }
+        if (pending && (!pending.target ||
+            Date.now() - (pending.at || 0) > 15 * 60 * 1000)) {
+          pending = null;
+          try { localStorage.removeItem("rased-pending-update"); }
+          catch (e) { /* ignore */ }
+        }
+        if (pending) {
+          window.__rasedPending = pending;
+          updating = updating || "1";
+          if (!label && pending.tab) label = pending.tab;
+        }
         window.__rasedUpdating = !!updating;
         if (updating) {
           document.documentElement.classList.add("rased-updating-boot");
@@ -1008,6 +1033,13 @@
           if (!section) return false;
           if (section.getAttribute("aria-label") !==
               window.__rasedBootTabLabel) return false;
+          /* The shell (header, vessel line, bar) can paint while
+             the active page is still empty behind the splash;
+             lifting then flashed a blank page for a beat. Hold
+             until the page itself has words on it. */
+          if (section.textContent.replace(/\s+/g, "").length < 2) {
+            return false;
+          }
           if (window.__rasedBootTab === "settings" &&
               !section.classList.contains("set-nav-on")) {
             /* Give the settings nav a brief grace to build; after
@@ -1409,8 +1441,10 @@ Error generating stack: `+a.message+`
       .set-nav .set-row.delete-targets .tool-label{color:var(--red)}
       .set-nav .set-row.delete-targets[disabled]{opacity:.45;cursor:default}
       /* In-app update notice: a small glass capsule floating centred
-         at the top, shown only when a newer build is live. */
-      .upd-banner{position:fixed;top:calc(var(--sat) + 10px);left:50%;
+         above the bottom bar, shown only when a newer build is
+         live. It used to sit at the top, covering the الراصد
+         title and vessel line. */
+      .upd-banner{position:fixed;bottom:calc(var(--sab) + 104px);left:50%;
         transform:translateX(-50%);z-index:80;width:max-content;
         max-width:calc(100vw - 24px);display:flex;align-items:center;
         gap:8px;padding:6px;padding-inline-start:16px;border-radius:999px;
@@ -1431,7 +1465,7 @@ Error generating stack: `+a.message+`
         border-radius:999px;padding:0}
       .upd-banner .upd-x:active{background:#ffffff1f}
       .upd-banner .upd-x svg{width:12px;height:12px;stroke:currentColor}
-      @keyframes upd-in{from{transform:translate(-50%,-160%);opacity:0}
+      @keyframes upd-in{from{transform:translate(-50%,160%);opacity:0}
         to{transform:translate(-50%,0);opacity:1}}
       @media (prefers-reduced-motion:reduce){.upd-banner{animation:none}}
       .set-scrim{touch-action:none}
@@ -8371,7 +8405,7 @@ Error generating stack: `+a.message+`
           if (window.AbortController) {
             var ctrl = new AbortController();
             opts.signal = ctrl.signal;
-            timer = setTimeout(function () { ctrl.abort(); }, 10000);
+            timer = setTimeout(function () { ctrl.abort(); }, 20000);
           }
           function clear() { if (timer) clearTimeout(timer); }
           return fetch(url, opts).then(function (res) {
@@ -8390,7 +8424,14 @@ Error generating stack: `+a.message+`
           function parse(text) {
             var m = text &&
               text.match(/name="rased-build"\s+content="(\d+)"/);
-            return m ? parseInt(m[1], 10) : 0;
+            var live = m ? parseInt(m[1], 10) : 0;
+            /* A host that ignores the range request returns the
+               whole page: keep it, so the swap below reuses this
+               very copy instead of downloading ~1.7MB a second
+               time (the check-then-download-again pause). */
+            var full = text && text.length > 200000 &&
+              /<\/html>\s*$/.test(text) ? text : null;
+            return { live: live, text: full };
           }
           /* The stamp sits in the first bytes of the page, so a
              range request answers in a fraction of the full copy;
@@ -8398,14 +8439,15 @@ Error generating stack: `+a.message+`
              parses the same. Only a reply with no stamp, or a
              refused range request, falls back to a plain fetch. */
           return fetchText(url, true).then(function (text) {
-            var live = parse(text);
-            return live || fetchText(url, false).then(parse);
+            var got = parse(text);
+            return got.live ? got : fetchText(url, false).then(parse);
           }, function (err) {
             if (err && err.name === "AbortError") throw err;
             return fetchText(url, false).then(parse);
           });
         }
-        liveBuild().then(function (live) {
+        liveBuild().then(function (got) {
+          var live = got.live;
           if (!live) {
             settle("تعذّر التحقق من التحديثات\n" +
               "تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.");
@@ -8417,10 +8459,16 @@ Error generating stack: `+a.message+`
           }
           if (hint) hint.textContent = "جارٍ التحديث…";
           if (window.rasedReloadFresh) {
-            window.rasedReloadFresh(row);
+            window.rasedReloadFresh(row,
+              { expected: live, text: got.text });
           } else {
             try { sessionStorage.setItem("rased-updating", "1"); }
             catch (e) { /* ignore */ }
+            try {
+              localStorage.setItem("rased-pending-update",
+                JSON.stringify({ target: live, tab: "الإعدادات",
+                  at: Date.now(), tries: 0 }));
+            } catch (e) { /* ignore */ }
             if (window.__rasedSaveTab) window.__rasedSaveTab();
             location.replace(
               location.pathname + "?u=" + Date.now());
@@ -8843,23 +8891,33 @@ Error generating stack: `+a.message+`
       var swapping = false;
 
       /* Fetch the live copy and, only if it is a complete RASED
-         document at least as new as this one, swap it in place.
-         fallback() runs on any failure or after 30s, exactly as
-         the old reload path behaved. */
-      function swapInPlace(fallback) {
+         document at least as new as opts.expected, swap it in
+         place. For an update, expected is the build the check
+         just saw — a stale edge answering with this same old
+         build no longer counts as success (it used to swap the
+         old copy in, «تم التحديث» and all, then the capsule
+         offered the same update again): the fetch retries a
+         few times, and only then does fallback() run.
+         opts.text is a complete copy the settings check already
+         downloaded; swapping it directly saves a second ~1.7MB
+         download. Soft reloads pass neither and behave as
+         before: same build is fine, one attempt. */
+      function swapInPlace(fallback, opts) {
         if (swapping) return;
         swapping = true;
-        var url = location.pathname + "?u=" + Date.now() + location.hash;
-        if (!/^https?:$/.test(location.protocol) || !window.fetch) {
-          requestAnimationFrame(function () {
-            requestAnimationFrame(fallback);
-          });
-          return;
-        }
+        opts = opts || {};
+        var expected = opts.expected || BUILD;
+        var attemptsLeft = opts.attempts || 1;
         var done = false;
-        var ctrl = window.AbortController
-          ? new AbortController() : null;
-        var finish = function (text) {
+        function valid(text) {
+          if (!text || text.length <= 200000) return false;
+          var m = text.match(/name="rased-build"\s+content="(\d+)"/);
+          var live = m ? parseInt(m[1], 10) : 0;
+          return live >= expected &&
+            text.indexOf("rased-boot-splash") !== -1 &&
+            /<\/html>\s*$/.test(text);
+        }
+        function finish(text) {
           if (done) return;
           done = true;
           if (!text) { fallback(); return; }
@@ -8873,33 +8931,95 @@ Error generating stack: `+a.message+`
               clearInterval(i);
             }
           } catch (e) { /* ignore */ }
+          /* Free the old page (hundreds of container rows)
+             before the new one parses, keeping only the update
+             screen: the swap's memory peak is what got the
+             webview restarted mid-update, black flash and all. */
+          try {
+            var kids = document.body ? document.body.children : [];
+            for (var k = kids.length - 1; k >= 0; k--) {
+              if (!kids[k].classList.contains("upd-screen")) {
+                kids[k].remove();
+              }
+            }
+          } catch (e) { /* ignore */ }
           document.open();
           document.write(text);
           document.close();
-        };
-        /* The page is ~1.7MB: the old 6s ceiling cut slow
-           connections mid-download, then the fallback navigation
-           downloaded the whole page a second time — the update
-           visibly loaded, opened, and loaded again. Aborting on
-           timeout keeps the fallback the only download running. */
-        setTimeout(function () {
-          if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } }
-          finish(null);
-        }, 30000);
-        try {
-          var opts = { credentials: "same-origin", cache: "no-store" };
-          if (ctrl) opts.signal = ctrl.signal;
-          fetch(url, opts)
-            .then(function (res) { return res.ok ? res.text() : ""; })
-            .then(function (text) {
-              var m = text.match(/name="rased-build"\s+content="(\d+)"/);
-              var live = m ? parseInt(m[1], 10) : 0;
-              var valid = text.length > 200000 && live >= BUILD &&
-                text.indexOf("rased-boot-splash") !== -1 &&
-                /<\/html>\s*$/.test(text);
-              finish(valid ? text : null);
-            }, function () { finish(null); });
-        } catch (e) { finish(null); }
+        }
+        function retryOrFallback() {
+          if (done) return;
+          if (--attemptsLeft > 0) {
+            setTimeout(function () { attempt(null); }, 1400);
+          } else {
+            finish(null);
+          }
+        }
+        function attempt(prefetched) {
+          if (done) return;
+          if (prefetched) {
+            if (valid(prefetched)) {
+              /* Let the update screen paint before the parse. */
+              requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                  finish(prefetched);
+                });
+              });
+            } else {
+              retryOrFallback();
+            }
+            return;
+          }
+          if (!/^https?:$/.test(location.protocol) || !window.fetch) {
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () { finish(null); });
+            });
+            return;
+          }
+          var url = location.pathname + "?u=" + Date.now() +
+            location.hash;
+          var ctrl = window.AbortController
+            ? new AbortController() : null;
+          var settled = false;
+          /* The page is ~1.7MB: a short ceiling cut slow
+             connections mid-download, then the fallback
+             navigation downloaded the whole page a second time
+             — the update visibly loaded, opened, and loaded
+             again. Aborting on timeout keeps one download
+             running at a time. */
+          var timer = setTimeout(function () {
+            if (settled) return;
+            settled = true;
+            if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } }
+            retryOrFallback();
+          }, 25000);
+          try {
+            var fopts = { credentials: "same-origin",
+              cache: "no-store" };
+            if (ctrl) fopts.signal = ctrl.signal;
+            fetch(url, fopts)
+              .then(function (res) { return res.ok ? res.text() : ""; })
+              .then(function (text) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                if (valid(text)) finish(text);
+                else retryOrFallback();
+              }, function () {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                retryOrFallback();
+              });
+          } catch (e) {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              retryOrFallback();
+            }
+          }
+        }
+        attempt(opts.text || null);
       }
 
       /* Reopen the app without reloading (backup restore, cloud
@@ -8942,8 +9062,25 @@ Error generating stack: `+a.message+`
         void s.offsetWidth; /* paint the screen before anything else */
         s.classList.add("show");
       }
-      window.rasedReloadFresh = function (el) {
+      window.rasedReloadFresh = function (el, opts) {
         if (swapping) return;
+        opts = opts || {};
+        var target = opts.expected && opts.expected > BUILD
+          ? opts.expected : BUILD + 1;
+        /* The pending record outlives the webview: if this swap
+           is interrupted and the old copy relaunches, it resumes
+           the update by itself from the same tab instead of
+           asking for a second tap (see the head boot script). */
+        var tabName = "";
+        try {
+          var active = document.querySelector("section.view.active");
+          tabName = active ? active.getAttribute("aria-label") || "" : "";
+        } catch (e) { /* ignore */ }
+        try {
+          localStorage.setItem("rased-pending-update",
+            JSON.stringify({ target: target, tab: tabName,
+              at: Date.now(), tries: 0 }));
+        } catch (e) { /* ignore */ }
         try { sessionStorage.setItem("rased-updating", "1"); }
         catch (e) { /* ignore */ }
         showUpdateScreen();
@@ -8960,7 +9097,7 @@ Error generating stack: `+a.message+`
         swapInPlace(function () {
           location.replace(
             location.pathname + "?u=" + Date.now() + location.hash);
-        });
+        }, { expected: target, text: opts.text || null, attempts: 4 });
       };
       if (!BUILD || !/^https?:$/.test(location.protocol)) return;
       var lastCheck = 0, checking = false, dismissedBuild = 0, banner = null;
@@ -8981,7 +9118,8 @@ Error generating stack: `+a.message+`
             'stroke-linecap="round" aria-hidden="true">' +
             '<path d="M6 6l12 12M18 6L6 18"/></svg></button>';
         banner.querySelector(".upd-go").addEventListener("click", function (e) {
-          window.rasedReloadFresh(e.currentTarget);
+          window.rasedReloadFresh(e.currentTarget,
+            { expected: newBuild });
         });
         banner.querySelector(".upd-x").addEventListener("click", function () {
           dismissedBuild = newBuild;
@@ -8992,7 +9130,7 @@ Error generating stack: `+a.message+`
 
       function check() {
         if (gen !== window.__rasedUpdGen) return;
-        if (checking) return;
+        if (checking || swapping) return;
         checking = true;
         lastCheck = Date.now();
         /* Range first: the stamp sits in the first bytes, so the
@@ -9023,7 +9161,13 @@ Error generating stack: `+a.message+`
           .then(function () { checking = false; });
       }
 
-      if (window.__rasedUpdating) {
+      var pending = window.__rasedPending || null;
+      function clearPending() {
+        window.__rasedPending = null;
+        try { localStorage.removeItem("rased-pending-update"); }
+        catch (e) { /* ignore */ }
+      }
+      function tellUpdated() {
         /* This copy was just fetched as the update: checking
            again at once only re-downloads and can re-offer an
            update the user just took, with nothing saying the
@@ -9064,6 +9208,41 @@ Error generating stack: `+a.message+`
           }, 3400);
         }, 500);
         setTimeout(function () { clearInterval(tellTimer); }, 30000);
+      }
+      if (pending && BUILD >= pending.target) {
+        /* The tapped update landed: confirm it, once. */
+        clearPending();
+        tellUpdated();
+      } else if (pending && BUILD < pending.target) {
+        /* The tapped update was interrupted and this old copy
+           relaunched: finish it now, under the same update
+           screen, back on the tab it started from — no second
+           tap, no capsule re-offering the same update. A few
+           interrupted resumes give up to the capsule instead of
+           looping. */
+        lastCheck = Date.now();
+        var tries = (pending.tries || 0) + 1;
+        if (tries > 3) {
+          clearPending();
+          setTimeout(check, 2500);
+        } else {
+          pending.tries = tries;
+          try {
+            localStorage.setItem("rased-pending-update",
+              JSON.stringify(pending));
+          } catch (e) { /* ignore */ }
+          showUpdateScreen();
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              swapInPlace(function () {
+                location.replace(location.pathname +
+                  "?u=" + Date.now() + location.hash);
+              }, { expected: pending.target, attempts: 4 });
+            });
+          });
+        }
+      } else if (window.__rasedUpdating) {
+        tellUpdated();
       } else {
         setTimeout(check, 2500);
       }
