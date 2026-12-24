@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612242203" />
+    <meta name="rased-build" content="202612242218" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -17409,7 +17409,7 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
       window.__rasedGoodsInfo = true;
 
       var DB_NAME = "rased-home", STORE = "kv",
-          CACHE_KEY = "goods-info", CACHE_MAX = 240;
+          CACHE_KEY = "goods-info-v2", CACHE_MAX = 240;
       var GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
       var MODEL = "openai/gpt-oss-120b";
 
@@ -17453,7 +17453,8 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
           failedSub: "حاول مرة أخرى بعد قليل",
           errorCode: "رمز الخطأ",
           busy: "الخدمة مشغولة الآن",
-          busySub: "انتظر قليلًا ثم حاول مرة أخرى"
+          busySub: "انتظر قليلًا ثم حاول مرة أخرى",
+          waiting: "الخدمة مشغولة، إعادة تلقائية بعد {s} ثانية…"
         },
         en: {
           explain: "Goods explanation", loading: "Preparing the explanation…",
@@ -17470,7 +17471,8 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
           failedSub: "Try again in a little while",
           errorCode: "Error code",
           busy: "The service is busy right now",
-          busySub: "Wait a little and try again"
+          busySub: "Wait a little and try again",
+          waiting: "Service busy, retrying automatically in {s}s…"
         }
       };
 
@@ -17786,11 +17788,18 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
             "inspector (hazard, leakage, moisture, expiry, heat, " +
             "conflicting data...), one or two sentences, only what " +
             "genuinely applies. checks: up to three short checks.\n" +
+            "- Keep every text field under 35 words; brevity is " +
+            "required.\n" +
             "- wiki_title: the exact English Wikipedia article " +
-            "title for this product, only if you are certain the " +
-            "article exists and its main image shows the product " +
-            "itself; otherwise leave it empty. Never a broader " +
-            "category or a related topic.\n" +
+            "title for this product IN ITS SHIPPED FORM AND STATE, " +
+            "only if you are certain the article exists and its " +
+            "main image shows the product itself in that form; " +
+            "otherwise leave it empty. Never a broader category, " +
+            "a related topic, or the raw/live source: frozen whole " +
+            "chicken is not 'Chicken', bottled juice is not the " +
+            "fruit, milk powder is not 'Milk'. If no article shows " +
+            "the exact form, leave wiki_title and commons_file " +
+            "empty.\n" +
             "- commons_file: a Wikimedia Commons file name you know " +
             "for certain shows the product, otherwise empty.\n" +
             "- image_terms: two to four English words describing " +
@@ -17833,10 +17842,17 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
           "رطوبة، انتهاء صلاحية، حرارة، تعارض بيانات...) جملة أو " +
           "جملتان، فقط ما ينطبق فعلًا. checks: حتى ثلاث نقاط " +
           "تحقق قصيرة.\n" +
+          "- اختصر كل حقل نصي في أقل من ٣٥ كلمة؛ الاختصار " +
+          "مطلوب.\n" +
           "- wiki_title: عنوان مقالة ويكيبيديا الإنجليزية عن هذا " +
-          "المنتج بالضبط، فقط إذا كنت متأكدًا أن المقالة موجودة " +
-          "وأن صورتها الرئيسية تُظهر المنتج نفسه؛ وإلا اتركه " +
-          "فارغًا. لا تضع مقالة عن فئة أوسع أو موضوع مرتبط.\n" +
+          "المنتج بشكله وحالته عند الشحن بالضبط، فقط إذا كنت " +
+          "متأكدًا أن المقالة موجودة وأن صورتها الرئيسية تُظهر " +
+          "المنتج نفسه بهذا الشكل؛ وإلا اتركه فارغًا. لا تضع " +
+          "مقالة عن فئة أوسع أو موضوع مرتبط أو المصدر الخام أو " +
+          "الحي: الدجاج المجمّد الكامل ليس Chicken، والعصير " +
+          "المعبّأ ليس الفاكهة، وحليب البودرة ليس Milk. إذا لم " +
+          "توجد مقالة تُظهر الشكل الدقيق فاترك wiki_title و" +
+          "commons_file فارغين.\n" +
           "- commons_file: اسم ملف صورة في ويكيميديا كومنز تعرفه " +
           "يقينًا ويُظهر المنتج، وإلا اتركه فارغًا.\n" +
           "- image_terms: كلمتان إلى أربع كلمات إنجليزية تصف " +
@@ -17880,13 +17896,44 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
         if (!text) return null;
         var t = String(text).trim()
           .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-        try { return JSON.parse(t); } catch (e) { /* fall through */ }
-        var a = t.indexOf("{"), b = t.lastIndexOf("}");
-        if (a !== -1 && b > a) {
-          try { return JSON.parse(t.slice(a, b + 1)); }
-          catch (e) { return null; }
+        try { return JSON.parse(t); } catch (e) { /* repair below */ }
+        var a = t.indexOf("{");
+        if (a === -1) return null;
+        t = t.slice(a);
+        /* Repair the usual damage instead of discarding the whole
+           explanation: literal newlines inside strings, trailing
+           commas, and a reply cut off mid-string or mid-array by
+           the token cap (the unreadable failures). */
+        var out = "", stack = [], inStr = false, escNext = false;
+        for (var i = 0; i < t.length; i++) {
+          var ch = t[i];
+          if (inStr) {
+            if (escNext) { out += ch; escNext = false; }
+            else if (ch === "\\") { out += ch; escNext = true; }
+            else if (ch === '"') { out += ch; inStr = false; }
+            else if (ch === "\n") out += "\\n";
+            else if (ch === "\r") out += "\\r";
+            else if (ch === "\t") out += "\\t";
+            else out += ch;
+          } else if (ch === '"') { out += ch; inStr = true; }
+          else if (ch === "{" || ch === "[") {
+            out += ch; stack.push(ch);
+          } else if (ch === "}" || ch === "]") {
+            out += ch;
+            if (stack.length) stack.pop();
+            if (!stack.length) { t = out; out = null; break; }
+          } else out += ch;
         }
-        return null;
+        if (out !== null) {
+          t = out;
+          if (inStr) t += '"';
+          t = t.replace(/,\s*$/, "");
+          while (stack.length) {
+            t += stack.pop() === "{" ? "}" : "]";
+          }
+        }
+        t = t.replace(/,\s*([}\]])/g, "$1");
+        try { return JSON.parse(t); } catch (e) { return null; }
       }
       function sanitize(d, fallbackTitle) {
         if (!d || typeof d !== "object") return null;
@@ -17912,12 +17959,14 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
           confidence: ["high", "medium", "low"]
             .indexOf(d.confidence) !== -1 ? d.confidence : "low"
         };
-        if (!out.what && out.subtitle) out.what = out.subtitle;
+        if (!out.what) {
+          out.what = out.subtitle || out.uses || out.packaging;
+        }
         if (!out.what) return null;
         if (!out.title) out.title = clean(fallbackTitle, 120);
         return out;
       }
-      function explain(payload, lng) {
+      function explain(payload, lng, onWait) {
         return groqKey().then(function (key) {
           if (!key) {
             var e = new Error("no-key"); e.kind = "noKey"; throw e;
@@ -17945,7 +17994,7 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
             var body = {
               model: MODEL, temperature: 0.1,
               reasoning_effort: "low", include_reasoning: false,
-              max_completion_tokens: 4000,
+              max_completion_tokens: 2400,
               messages: [
                 { role: "system",
                   content: systemPrompt(lng) + jsonRule },
@@ -17971,25 +18020,36 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
             }, 60000);
           }
           function nextFormat(format) {
-            return format === "schema" ? "json"
-              : format === "json" ? "none" : null;
+            return format === "json" ? "none" : null;
           }
           function wait(ms) {
             return new Promise(function (resolve) {
               setTimeout(resolve, ms);
             });
           }
-          function retryAfterMs(res) {
+          function retryAfterMs(res, msg) {
             var raw = res.headers &&
               res.headers.get("retry-after");
             var secs = raw ? Number(raw) : NaN;
-            return isFinite(secs) && secs >= 0
-              ? Math.round(secs * 1000) : null;
+            if (isFinite(secs) && secs >= 0) {
+              return Math.round(secs * 1000);
+            }
+            /* Groq's 429 body says e.g. "Please try again in
+               12.34s" or "in 1m5.2s" when no header is sent. */
+            var m = /try again in\s+(?:(\d+)m)?\s*([\d.]+)s/i
+              .exec(msg || "");
+            if (m) {
+              return Math.round(((Number(m[1]) || 0) * 60 +
+                Number(m[2])) * 1000);
+            }
+            return null;
           }
-          /* One run in one format. A 400 (schema rejected, JSON
-             validation failed, ...) or an unreadable reply falls
-             back to the next, looser format instead of failing;
-             temporary errors and short rate limits retry once. */
+          /* One lean call first: every extra attempt spends the
+             free tier's per-minute token budget and is what made
+             the next goods hit rate_limit_exceeded. A 400 or an
+             unreadable reply falls back once to a looser format;
+             a rate limit waits the exact time Groq asks for (up
+             to 30s) and retries by itself instead of erroring. */
           function run(format, retried) {
             return attempt(format).then(function (res) {
               return res.text().then(function (text) {
@@ -18020,8 +18080,12 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
                     });
                   }
                   if (res.status === 429 && !retried) {
-                    var after = retryAfterMs(res);
-                    if (after !== null && after <= 12000) {
+                    var after = retryAfterMs(res, msg);
+                    if (after === null) after = 8000;
+                    if (after <= 30000) {
+                      if (onWait) {
+                        onWait(Math.ceil((after + 400) / 1000));
+                      }
                       return wait(after + 400).then(function () {
                         return run(format, true);
                       });
@@ -18065,12 +18129,39 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
               throw e;
             });
           }
-          return run("schema", false);
+          return run("json", false);
         });
       }
 
       /* ---- illustrative image: exact match or nothing ---- */
       var IMG_BAN = /(map|diagram|logo|icon|chart|flag|coat[_ ]of[_ ]arms|locator|seal[_ ]of|emblem)/i;
+      /* Shipped-form qualifiers: if the goods are frozen, canned,
+         bottled... the picture's article/file must say so too,
+         otherwise it shows the raw or live source (frozen whole
+         chicken came back as live hens) and is hidden instead. */
+      var FORM_WORDS = [
+        [/frozen|مجمد|مجمّد|مجمدة/i, /frozen/i],
+        [/canned|tinned|معلب|معلّب|معلبة/i, /canned|tinned|tin\b/i],
+        [/dried|مجفف|مجففة/i, /dried/i],
+        [/powder|بودرة|مسحوق/i, /powder/i],
+        [/juice|nectar|عصير|نكتار/i, /juice|nectar/i],
+        [/bottl|glass|زجاج|قارورة|عبوة/i, /bottl|glass|jar/i],
+        [/smoked|مدخن|مدخّن/i, /smoked/i],
+        [/pickled|مخلل/i, /pickled|pickle/i]
+      ];
+      function formGuard(payload, d) {
+        var text = [payload && payload.name,
+          payload && payload.description, d && d.title,
+          d && d.subtitle].join(" ");
+        return FORM_WORDS.filter(function (pair) {
+          return pair[0].test(text);
+        }).map(function (pair) { return pair[1]; });
+      }
+      function formOk(required, haystack) {
+        return (required || []).every(function (re) {
+          return re.test(haystack || "");
+        });
+      }
       function imgExtOk(url) {
         return /\.(jpe?g|png|webp)(\?|$)/i.test(url || "");
       }
@@ -18078,7 +18169,7 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
         return clean(String(s || "").replace(/_/g, " "))
           .toLowerCase();
       }
-      function wikiImage(title) {
+      function wikiImage(title, required) {
         var url = "https://en.wikipedia.org/w/api.php?action=query" +
           "&prop=pageimages&piprop=thumbnail%7Coriginal" +
           "&pithumbsize=900&format=json&origin=*&titles=" +
@@ -18102,6 +18193,9 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
             var file = decodeURIComponent(
               thumb.source.split("/").pop() || "");
             if (IMG_BAN.test(file)) return null;
+            if (!formOk(required, page.title + " " + file)) {
+              return null;
+            }
             return {
               url: thumb.source, source: "wiki",
               href: "https://en.wikipedia.org/wiki/" +
@@ -18110,7 +18204,7 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
             };
           }).catch(function () { return null; });
       }
-      function commonsImage(file, terms) {
+      function commonsImage(file, terms, required) {
         var name = file.replace(/^File:/i, "");
         var url = "https://commons.wikimedia.org/w/api.php" +
           "?action=query&prop=imageinfo" +
@@ -18132,6 +18226,7 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
                 .indexOf(info.mime) === -1) return null;
             if ((info.width || 0) < 700) return null;
             if (IMG_BAN.test(name)) return null;
+            if (!formOk(required, name)) return null;
             var low = name.toLowerCase();
             var hit = (terms || []).some(function (t) {
               return t && low.indexOf(t.toLowerCase()) !== -1;
@@ -18143,15 +18238,18 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
             };
           }).catch(function () { return null; });
       }
-      function findImage(d) {
+      function findImage(d, payload) {
         if (!d.clear || d.confidence !== "high") {
           return Promise.resolve(null);
         }
+        var required = formGuard(payload, d);
         var first = d.wiki_title
-          ? wikiImage(d.wiki_title) : Promise.resolve(null);
+          ? wikiImage(d.wiki_title, required)
+          : Promise.resolve(null);
         return first.then(function (img) {
           if (img || !d.commons_file) return img;
-          return commonsImage(d.commons_file, d.image_terms);
+          return commonsImage(d.commons_file, d.image_terms,
+            required);
         });
       }
 
@@ -18352,7 +18450,7 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
             if (entry && entry.data) {
               showResult(entry.data, entry.image || null);
               if (!entry.image && entry.imgPending) {
-                findImage(entry.data).then(function (image) {
+                findImage(entry.data, payload).then(function (image) {
                   entry.image = image;
                   entry.imgPending = false;
                   cacheWrite(id, entry);
@@ -18363,8 +18461,15 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
               }
               return;
             }
-            explain(payload, lng).then(function (d) {
-              return findImage(d).then(function (image) {
+            explain(payload, lng, function (secs) {
+              if (openScrim !== scrim) return;
+              var sub = body.querySelector(".gi-state-sub");
+              if (sub) {
+                sub.textContent = t.waiting
+                  .replace("{s}", String(secs));
+              }
+            }).then(function (d) {
+              return findImage(d, payload).then(function (image) {
                 return { d: d, image: image };
               }, function () { return { d: d, image: null }; });
             }).then(function (r) {
