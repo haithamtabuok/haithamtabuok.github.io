@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612241651" />
+    <meta name="rased-build" content="202612241701" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -15112,27 +15112,32 @@ Error generating stack: `+a.message+`
       @media print{.notify-banner{display:none}}
     </style>
     <style>
-      /* The blue line that dropped and jumped back (both themes,
-         every window). While a window is open the sky strip used
-         to GROW 30px below the status slice and shrink back when
-         the window closed, animating its height: the masked fade
-         at its bottom edge travelled down on opening, and on
-         closing the mask vanished at once while the height was
-         still shrinking, so a hard blue edge swept back up to
-         its place — the translucent blue line Haitham saw over
-         the container detail, and the same in every window that
-         dims the page (all sheets incl. notifications, modal
-         confirmations, settings sub-sheets, bk dialogs, the
-         manifest picker and the update screen). The strip now
-         never changes height or mask: it stays exactly the
-         status slice it is at rest, and the 30px dissolve below
-         it is a fixed ::after layer in the same place, same
-         surface slice and same fade profile as before, which
-         only fades its opacity in while a window is open and
-         out as it closes — synced with the backdrop dim, edge
-         never moving. Header, name, bell, colours and every
-         window's design are untouched; at rest the layer is
-         fully transparent, so the page is exactly as it was. */
+      /* No extended shading layer, in either theme, over any
+         window. The strip used to paint a second dimmed surface
+         30px BELOW the status slice (first by growing, then as
+         a fixed ::after dissolve): that separate layer sat over
+         the top of the container sheet and every other window,
+         and its lower edge was the translucent blue line that
+         dropped on closing and jumped back on opening, because
+         its fade never matched the window's own motion. It is
+         gone entirely — no extension, no dissolve, no ::after.
+         The dimming is now one layer only: each window's own
+         backdrop (.overlay / .bk-overlay / .mf-pick-veil,
+         inset:0) dims and blurs the whole page under it, and
+         the update screen paints its own full-screen gradient.
+         The strip itself stays exactly the status slice it is
+         at rest (height var(--sat), no mask, never growing or
+         shrinking in any open, closing, ghost, swipe, picker or
+         update state), above everything so iOS keeps sampling
+         the themed sky behind the clock/battery — light sky in
+         light, navy in dark, never a foreign band. While a
+         window is open it carries that backdrop's exact dim
+         alpha over the same top surface (the unified-motion
+         rules, swipe factor included), so the slice meets the
+         backdrop's dim below it with no step and nothing paints
+         over the window beneath. Header, name, bell, colours,
+         sizes and every window's design are untouched; at rest
+         the page is exactly as it was. */
       html[data-theme] .sky-strip,
       html[data-theme]:has(.sheet.show,.modal.show,
           .card.set-sheet-open,.overlay.fading,.bk-overlay,
@@ -15165,138 +15170,14 @@ Error generating stack: `+a.message+`
         mask-image:none!important;
         transition:background-image var(--rased-win,.32s)
           ease!important}
-      /* The dissolve layer: the exact slice the strip's old
-         extension painted (status slice + 30px, mask solid at
-         the slice, .55 at +16px, gone at +30px), fixed in
-         place under the strip, fading by opacity only. */
+      /* The extended layer itself: removed, and barred from
+         returning through any earlier rule. */
       html[data-theme] .sky-strip::after{
-        content:"";position:absolute;top:100%;left:0;right:0;
-        height:30px;pointer-events:none;opacity:0;
-        background-image:linear-gradient(
-          rgba(2,8,16,var(--rased-sky-a,.62)),
-          rgba(2,8,16,var(--rased-sky-a,.62))),
-          var(--top-surface);
-        background-size:100% 100%,
-          100% calc(95px + var(--sat,0px));
-        background-position:0 0,
-          0 calc(0px - var(--sat,0px));
-        background-repeat:no-repeat;
-        -webkit-mask-image:linear-gradient(180deg,#000 0,
-          rgba(0,0,0,.55) 16px,transparent 30px);
-        mask-image:linear-gradient(180deg,#000 0,
-          rgba(0,0,0,.55) 16px,transparent 30px);
-        transition:opacity var(--rased-win,.32s) ease}
-      html[data-theme="light"] .sky-strip::after{
-        background-image:linear-gradient(
-          rgba(13,47,79,var(--rased-sky-al,.42)),
-          rgba(13,47,79,var(--rased-sky-al,.42))),
-          var(--top-surface)}
-      /* Closing persistence: a picker/update layer that is on
-         its way out keeps its own surface on the dissolve while
-         it fades, instead of switching colour mid-fade. */
-      html:has(.mf-pick-veil.mf-pick-drop:not(.show))
-          .sky-strip::after{
-        background-image:linear-gradient(
-          rgba(4,20,38,var(--rased-sky-ad,.30)),
-          rgba(4,20,38,var(--rased-sky-ad,.30))),
-          var(--top-surface)}
-      html[data-theme="light"]:has(
-          .mf-pick-veil.mf-pick-drop:not(.show))
-          .sky-strip::after{
-        background-image:linear-gradient(
-          rgba(21,74,117,var(--rased-sky-adl,.18)),
-          rgba(21,74,117,var(--rased-sky-adl,.18))),
-          var(--top-surface)}
-      html[data-theme]:has(.upd-screen) .sky-strip::after{
-        background-image:
-          radial-gradient(560px 380px at 85% 120px,
-            rgba(56,150,214,.34),transparent 65%),
-          linear-gradient(180deg,#071c31 0,#0c2a46 36%,
-            #143d63 70%,#0a243e 100%);
-        background-size:100% 100dvh;
-        background-position:0 calc(0px - var(--sat,0px))}
-      html[data-theme="light"]:has(.upd-screen)
-          .sky-strip::after{
-        background-image:
-          radial-gradient(560px 380px at 85% 120px,
-            rgba(255,255,255,.35),transparent 65%),
-          linear-gradient(180deg,#4a8fc4 0,#7fb3dc 20%,
-            #c3dff2 42%,#eef6fc 66%,#d7e9f6 100%)}
-      /* Any live window: the dissolve fades in, wearing that
-         window's own dim over the same surface. Closing,
-         ghost and swipe-thrown states match none of these, so
-         it fades back out on the same clock as the backdrop. */
-      html[data-theme]:not(.rased-updating-boot):has(
-          .sheet.show:not(.closing):not(.rased-ghost),
-          .modal.show:not(.rased-ghost),
-          .card.set-sheet-open:not(.set-sheet-closing),
-          .bk-overlay:not(.rased-ghost),
-          .mf-pick-veil.show:not(.mf-pick-drop)
-          ):not(:has(.upd-screen.show)) .sky-strip::after{
-        opacity:1;
-        background-image:linear-gradient(
-          rgba(2,8,16,var(--rased-sky-a,.62)),
-          rgba(2,8,16,var(--rased-sky-a,.62))),
-          var(--top-surface);
-        background-size:100% 100%,
-          100% calc(95px + var(--sat,0px));
-        background-position:0 0,
-          0 calc(0px - var(--sat,0px))}
-      html[data-theme="light"]:not(.rased-updating-boot):has(
-          .sheet.show:not(.closing):not(.rased-ghost),
-          .modal.show:not(.rased-ghost),
-          .card.set-sheet-open:not(.set-sheet-closing),
-          .bk-overlay:not(.rased-ghost),
-          .mf-pick-veil.show:not(.mf-pick-drop)
-          ):not(:has(.upd-screen.show)) .sky-strip::after{
-        background-image:linear-gradient(
-          rgba(13,47,79,var(--rased-sky-al,.42)),
-          rgba(13,47,79,var(--rased-sky-al,.42))),
-          var(--top-surface)}
-      html[data-theme]:not(.rased-updating-boot):has(
-          .mf-pick-veil.mf-pick-drop.show
-          ):not(:has(.upd-screen.show)) .sky-strip::after{
-        opacity:1;
-        background-image:linear-gradient(
-          rgba(4,20,38,var(--rased-sky-ad,.30)),
-          rgba(4,20,38,var(--rased-sky-ad,.30))),
-          var(--top-surface);
-        background-size:100% 100%,
-          100% calc(95px + var(--sat,0px));
-        background-position:0 0,
-          0 calc(0px - var(--sat,0px))}
-      html[data-theme="light"]:not(.rased-updating-boot):has(
-          .mf-pick-veil.mf-pick-drop.show
-          ):not(:has(.upd-screen.show)) .sky-strip::after{
-        background-image:linear-gradient(
-          rgba(21,74,117,var(--rased-sky-adl,.18)),
-          rgba(21,74,117,var(--rased-sky-adl,.18))),
-          var(--top-surface)}
-      html[data-theme]:has(.upd-screen.show) .sky-strip::after,
-      html[data-theme].rased-updating-boot .sky-strip::after{
-        opacity:1;
-        background-image:
-          radial-gradient(560px 380px at 85% 120px,
-            rgba(56,150,214,.34),transparent 65%),
-          linear-gradient(180deg,#071c31 0,#0c2a46 36%,
-            #143d63 70%,#0a243e 100%);
-        background-size:100% 100dvh;
-        background-position:0 calc(0px - var(--sat,0px))}
-      html[data-theme="light"]:has(.upd-screen.show)
-          .sky-strip::after,
-      html[data-theme="light"].rased-updating-boot
-          .sky-strip::after{
-        background-image:
-          radial-gradient(560px 380px at 85% 120px,
-            rgba(255,255,255,.35),transparent 65%),
-          linear-gradient(180deg,#4a8fc4 0,#7fb3dc 20%,
-            #c3dff2 42%,#eef6fc 66%,#d7e9f6 100%)}
+        content:none!important;display:none!important}
       @media (prefers-reduced-motion:reduce){
-        html[data-theme] .sky-strip,
-        html[data-theme] .sky-strip::after{
-          transition:none!important}}
+        html[data-theme] .sky-strip{transition:none!important}}
       @media print{
-        html[data-theme] .sky-strip::after{display:none}}
+        html[data-theme] .sky-strip{display:none!important}}
     </style>
 </body>
 </html>
