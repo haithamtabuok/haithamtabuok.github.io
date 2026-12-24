@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612241719" />
+    <meta name="rased-build" content="202612241731" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -15408,6 +15408,48 @@ Error generating stack: `+a.message+`
       @media print{
         .sheet[aria-label="تفاصيل الحاوية"]{
           height:auto;max-height:none}}
+    </style>
+    <style>
+      /* Two circled faults, fixed at their cause, nothing else
+         touched. (1) The hard blue line under the clock while
+         the manifest picker or notifications are open: the sky
+         strip is an opaque, unblurred slice ending exactly at
+         the status inset, while the window's backdrop below it
+         dims AND blurs the header — so the strip's bottom edge
+         drew a sharp separator even with the dim alpha matched.
+         The strip now dissolves inside its own slice while a
+         window is open: opaque behind the clock/battery, fading
+         across its last 26px into the backdrop that already
+         covers the full screen beneath it, so the shading is
+         one continuous surface to the top. It never grows,
+         never paints over any window (the container sheet keeps
+         its raised top edge untouched), and at rest — no window
+         open — no mask applies and the strip is exactly as
+         before. The update screen keeps its own matched slice.
+         (2) A notification card spilling below the notifications
+         sheet's rounded bottom edge: the sheet body could not
+         shrink inside the capped sheet, so a long list overflowed
+         visibly instead of scrolling. Sheet bodies now shrink
+         and scroll inside their sheet (the container sheet's
+         proven rule, applied to every sheet), and the floating
+         notifications sheet clips its content to its own radius.
+         Sizes, colours, places and motion are unchanged. */
+      html[data-theme]:not(.rased-updating-boot):has(
+          .sheet.show,.modal.show,.card.set-sheet-open,
+          .overlay.fading,.bk-overlay,.mf-pick-veil,.rased-ghost
+          ):not(:has(.upd-screen.show)) .sky-strip{
+        -webkit-mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(var(--sat,0px) - 26px),
+          transparent var(--sat,0px))!important;
+        mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(var(--sat,0px) - 26px),
+          transparent var(--sat,0px))!important}
+      .sheet>.sheet-body{flex:1 1 auto;min-height:0}
+      .notif-sheet{overflow:hidden}
+      .notif-sheet .notif-body{overflow-y:auto}
+      @media print{
+        html[data-theme] .sky-strip{display:none!important}
+        .notif-sheet{overflow:visible}}
     </style>
 </body>
 </html>
