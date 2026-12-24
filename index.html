@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240550" />
+    <meta name="rased-build" content="202612240558" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -3829,8 +3829,9 @@ Error generating stack: `+a.message+`
           });
         }
         if (backup.cloudBulk) {
-          /* Streamed cloud restore (meta version 4): download one bulk
-             chunk file at a time, sanitize and write it as a fresh
+          /* Streamed cloud restore (meta version 5 / 4): download one
+             bulk chunk payload at a time (parts joined, gunzipped,
+             size-checked), sanitize and write it as a fresh
              IndexedDB chunk, then release it — the whole history is
              never in memory. Any failure removes the partial new
              chunks and leaves the current data exactly as it was. */
@@ -3845,15 +3846,18 @@ Error generating stack: `+a.message+`
                 setCloudStatus("جارٍ الاسترجاع من السحابة… (جزء " +
                   (idx + 1) + " من " + total + ")");
               }
-              var entry = backup.cloudHead && backup.cloudHead.files[info.path];
-              if (!entry) throw new Error("cloud chunk missing: " + info.path);
-              return ghFetchRetry("/git/blobs/" + entry.sha, {}).then(function (blob) {
-                var text = new TextDecoder().decode(base64ToBytes(blob.content));
+              if (!backup.cloudHead) throw new Error("cloud chunk missing");
+              return downloadCloudPayload(backup.cloudHead, info)
+                .then(function (text) {
                 var chunk = JSON.parse(text);
                 text = null;
                 if (!chunk || typeof chunk !== "object" || !chunk.files ||
                     typeof chunk.files !== "object" || Array.isArray(chunk.files)) {
-                  throw new Error("cloud chunk unreadable: " + info.path);
+                  throw new Error("cloud chunk unreadable");
+                }
+                if (typeof info.files === "number" &&
+                    Object.keys(chunk.files).length !== info.files) {
+                  throw new Error("cloud chunk incomplete");
                 }
                 var files = {};
                 Object.keys(chunk.files).forEach(function (fp) {
@@ -3957,10 +3961,15 @@ Error generating stack: `+a.message+`
          key on this device — never inside the backup, exactly like
          the Groq key.
 
-         Format version 4 (streamed): the backup is many small files,
-         never one giant JSON. rased-core.json holds settings +
-         manifests + notes; each IndexedDB bulk chunk (40 manifests)
-         is uploaded as its own file bulk/chunk-0000.json, ...; and
+         Format version 5 (streamed, compressed, sliced): the backup
+         is many small files, never one giant JSON. The core
+         (settings + manifests + notes + goods dictionary) and each
+         IndexedDB bulk chunk (40 manifests) are gzip-compressed and
+         sliced into parts of at most CLOUD_BLOB_MAX_BYTES each
+         (core/part-0000.json.gz, bulk/chunk-0000.json.gz, ...), so
+         no single GitHub blob request is ever large enough to fail
+         with 422 "input was too large" however big the data grows;
+         rased-backup-meta.json describes the parts (paths, blob
          rased-backup-meta.json describes the parts (paths, blob
          shas, file counts, totals) so conflict checks never download
          the backup. Upload reads one chunk at a time, uploads it
@@ -3974,9 +3983,11 @@ Error generating stack: `+a.message+`
          (blobs -> tree -> commit -> ref), so the repo never shows a
          half-written backup; stale chunk/part files and any legacy
          single file are deleted in the same commit.
-         Restore mirrors it: core first, then chunk files one by one,
-         each written straight into IndexedDB and released.
-         Legacy formats still restore: version 3 (gzipped JSON split
+         Restore mirrors it: core parts first (joined, gunzipped,
+         size-checked), then chunk files one by one, each written
+         straight into IndexedDB and released.
+         Legacy formats still restore: version 4 (plain core file +
+         plain chunk files), version 3 (gzipped JSON split
          into .part-NNNN files) and version 2 (single
          rased-backup.json[.gz]).
          Any write the app makes to its state/bulk keys marks the
@@ -3991,10 +4002,16 @@ Error generating stack: `+a.message+`
       var CLOUD_META_FILE = "rased-backup-meta.json";
       var CLOUD_CORE_FILE = "rased-core.json";
       var CLOUD_PART_RE = /^rased-backup\.json(\.gz)?\.part-\d+$/;
-      var CLOUD_CHUNK_RE = /^bulk\/chunk-\d+\.json$/;
-      /* A bulk chunk file is capped around 3M chars; a single IDB
-         chunk larger than that is split across several files. */
+      var CLOUD_CHUNK_RE = /^bulk\/chunk-\d+(-part-\d+)?\.json(\.gz)?$/;
+      var CLOUD_CORE_PART_RE = /^core\/part-\d+\.json(\.gz)?$/;
+      /* A bulk chunk group is capped around 3M chars of JSON before
+         compression; a single IDB chunk larger than that is split
+         across several groups. */
       var CLOUD_CHUNK_MAX_CHARS = 3 * 1024 * 1024;
+      /* Hard cap on one uploaded blob file (compressed bytes; the
+         base64 request body stays around 2MB), far below the size
+         GitHub rejects with 422. Anything larger is sliced. */
+      var CLOUD_BLOB_MAX_BYTES = 1536 * 1024;
       var cloudMeta = null, cloudSyncing = false, cloudTimer = null;
       var cloudStatus = "", cloudPromptOpen = false;
 
@@ -4073,34 +4090,27 @@ Error generating stack: `+a.message+`
             if (!res.ok) {
               var err = new Error("github " + res.status);
               err.status = res.status;
-              err.ghMessage = data && data.message ? data.message : "";
               throw err;
             }
             return data;
           });
         });
       }
-      /* The real failure, for the status line/toast: HTTP status +
-         GitHub's own message when there is one, otherwise the
-         network error's message (e.g. "Load failed"). Never the
-         token — neither source can contain it. */
+      /* Short Arabic failure for the status line/toast: the HTTP
+         status code only, never GitHub's long English message and
+         never the token. */
       function ghErrorDetail(err) {
-        if (err && err.status) {
-          var msg = err.ghMessage ? String(err.ghMessage).slice(0, 90) : "";
-          return " (رمز الخطأ " + err.status + (msg ? ": " + msg : "") + ")";
-        }
-        var m = err && err.message ? String(err.message).slice(0, 90) : "";
-        return m ? " (" + m + ")" : "";
+        return err && err.status ? " (رمز الخطأ " + err.status + ")" : "";
       }
       function ghErrorText(err) {
         var detail = ghErrorDetail(err);
         if (err && err.status === 401) return "مفتاح GitHub غير صحيح أو منتهٍ — استبدله في الإعدادات" + detail;
-        if (err && err.status === 403) return "المفتاح لا يملك صلاحية الكتابة على المستودع (Contents: Read and write)" + detail;
-        if (err && err.status === 404) return "المستودع الخاص rased-backup غير موجود أو المفتاح لا يصله" + detail;
+        if (err && err.status === 403) return "المفتاح لا يملك صلاحية الكتابة على المستودع" + detail;
+        if (err && err.status === 404) return "المستودع الخاص غير موجود أو المفتاح لا يصله" + detail;
         if (err && err.status === 409) return "تعارض في المستودع — أعد المحاولة" + detail;
-        if (err && err.status === 413) return "حجم الرفع أكبر مما يقبله GitHub" + detail;
-        if (err && err.status === 422) return "تعارض في المستودع — أعد المحاولة" + detail;
-        return "تعذّرت المزامنة السحابية" + detail + " — ستُعاد تلقائيًا عند عودة الاتصال";
+        if (err && err.status === 413) return "حجم الرفع كبير — ستُعاد المحاولة تلقائيًا" + detail;
+        if (err && err.status === 422) return "تعذّر الرفع إلى المستودع — ستُعاد المحاولة تلقائيًا" + detail;
+        return "تعذّرت المزامنة السحابية" + detail + " — ستُعاد تلقائيًا";
       }
       /* One part/blob request, retried on transient failures
          (network drop, 429, 5xx) so a single hiccup among many
@@ -4139,6 +4149,86 @@ Error generating stack: `+a.message+`
         var stream = new Blob([bytes]).stream()
           .pipeThrough(new DecompressionStream("gzip"));
         return new Response(stream).text();
+      }
+      /* Pack one JSON text for upload: gzip when the browser can
+         (JSON compresses to a fraction), plain UTF-8 otherwise.
+         Resolves {bytes, gz, plainBytes}; slicing into blob-sized
+         parts happens in the uploader. */
+      function packCloudText(text) {
+        var plainBytes = new Blob([text]).size;
+        function plain() {
+          return new Blob([text]).arrayBuffer().then(function (buf) {
+            return { bytes: new Uint8Array(buf), gz: false,
+              plainBytes: plainBytes };
+          });
+        }
+        if (typeof CompressionStream === "undefined" ||
+            !Blob.prototype.stream) {
+          return plain();
+        }
+        var stream;
+        try {
+          stream = new Blob([text]).stream()
+            .pipeThrough(new CompressionStream("gzip"));
+        } catch (e) { return plain(); }
+        return new Response(stream).arrayBuffer().then(function (buf) {
+          return { bytes: new Uint8Array(buf), gz: true,
+            plainBytes: plainBytes };
+        }).catch(plain);
+      }
+      /* Download one streamed payload (core or a bulk chunk) from
+         its meta description: parts joined in order, every part's
+         byte count checked against the meta, then gunzipped (when
+         gz) and size-checked against the original JSON. A short or
+         altered download throws instead of restoring half data.
+         Version 4 payloads ({path}, plain) ride the same path. */
+      function downloadCloudPayload(head, info) {
+        var parts = Array.isArray(info.parts) && info.parts.length
+          ? info.parts : [{ path: info.path, bytes: info.bytes }];
+        var total = 0;
+        parts.forEach(function (part) {
+          var entry = head.files[part.path];
+          total += entry && entry.size ? entry.size : (part.bytes || 0);
+        });
+        var bytes = new Uint8Array(total), offset = 0;
+        var chain = Promise.resolve();
+        parts.forEach(function (part) {
+          chain = chain.then(function () {
+            var entry = head.files[part.path];
+            if (!entry) throw new Error("cloud part missing");
+            return ghFetchRetry("/git/blobs/" + entry.sha, {})
+              .then(function (blob) {
+                var chunk = base64ToBytes(blob.content);
+                if (typeof part.bytes === "number" &&
+                    chunk.length !== part.bytes) {
+                  throw new Error("cloud part incomplete");
+                }
+                if (offset + chunk.length > bytes.length) {
+                  var grown = new Uint8Array(offset + chunk.length);
+                  grown.set(bytes.subarray(0, offset));
+                  bytes = grown;
+                }
+                bytes.set(chunk, offset);
+                offset += chunk.length;
+              });
+          });
+        });
+        return chain.then(function () {
+          if (typeof info.bytes === "number" && offset !== info.bytes) {
+            throw new Error("cloud payload incomplete");
+          }
+          var whole = offset === bytes.length
+            ? bytes : bytes.subarray(0, offset);
+          var textPromise = info.gz ? gunzipToText(whole)
+            : Promise.resolve(new TextDecoder().decode(whole));
+          return textPromise.then(function (text) {
+            if (typeof info.plainBytes === "number" &&
+                new Blob([text]).size !== info.plainBytes) {
+              throw new Error("cloud payload size mismatch");
+            }
+            return text;
+          });
+        });
       }
 
       /* Current cloud head + meta, without downloading the backup.
@@ -4191,21 +4281,40 @@ Error generating stack: `+a.message+`
           .filter(function (p) { return CLOUD_PART_RE.test(p); })
           .sort();
       }
-      function isCloudV4(head) {
+      function cloudPartsPresent(head, parts) {
+        return Array.isArray(parts) && parts.length > 0 &&
+          parts.every(function (part) {
+            return part && typeof part.path === "string" && head.files[part.path];
+          });
+      }
+      /* Streamed backup present and complete in the tree: version 5
+         (compressed sliced core + chunks) or version 4 (plain core
+         file + plain chunk files). */
+      function isCloudStreamed(head) {
         var m = head && head.meta;
-        return !!(m && m.version === 4 && m.core &&
-          typeof m.core.path === "string" && head.files[m.core.path] &&
-          m.bulk && Array.isArray(m.bulk.chunks));
+        if (!m || !m.bulk || !Array.isArray(m.bulk.chunks)) return false;
+        if (m.version === 4) {
+          return !!(m.core && typeof m.core.path === "string" &&
+            head.files[m.core.path]);
+        }
+        if (m.version === 5) {
+          return !!(m.core && cloudPartsPresent(head, m.core.parts) &&
+            m.bulk.chunks.every(function (c) {
+              return c && (cloudPartsPresent(head, c.parts) ||
+                (typeof c.path === "string" && head.files[c.path]));
+            }));
+        }
+        return false;
       }
       function cloudHasBackupFile(head) {
-        return isCloudV4(head) || cloudPartPaths(head).length > 0 ||
+        return isCloudStreamed(head) || cloudPartPaths(head).length > 0 ||
           !!(head.files[CLOUD_FILE_GZ] || head.files[CLOUD_FILE_JSON]);
       }
 
-      function cloudChunkPath(i) {
+      function cloudPad4(i) {
         var n = String(i);
         while (n.length < 4) n = "0" + n;
-        return "bulk/chunk-" + n + ".json";
+        return n;
       }
       /* Git blob sha of the exact bytes, so an unchanged file already
          in the repo is recognised and never re-uploaded. */
@@ -4228,8 +4337,10 @@ Error generating stack: `+a.message+`
       /* Upload one small file as a blob (retried), unless the repo
          already holds identical bytes at that path. */
       function uploadBlobIfChanged(head, path, text) {
-        var bytes = new TextEncoder().encode(text);
-        text = null;
+        return uploadBlobBytesIfChanged(head, path,
+          new TextEncoder().encode(text));
+      }
+      function uploadBlobBytesIfChanged(head, path, bytes) {
         return gitBlobSha(bytes).then(function (sha) {
           var existing = head.files && head.files[path];
           if (sha && existing && existing.sha === sha) {
@@ -4244,7 +4355,7 @@ Error generating stack: `+a.message+`
         });
       }
 
-      /* Streamed upload (format version 4). Reads ONE IndexedDB bulk
+      /* Streamed upload (format version 5). Reads ONE IndexedDB bulk
          chunk at a time, uploads it as its own repo file (splitting
          a chunk across files if it is unusually large), releases it,
          then reads the next. Core + meta go last; everything commits
@@ -4301,8 +4412,8 @@ Error generating stack: `+a.message+`
             goodsDict: goodsDictCount()
           };
           var coreObj = {
-            app: "rased", type: "rased-cloud-core", version: 4,
-            exportedAt: exportedAt, counts: counts,
+            app: "rased", type: "rased-cloud-core", version: 5,
+            counts: counts,
             data: {
               settings: settings,
               manifests: state.manifests,
@@ -4318,12 +4429,42 @@ Error generating stack: `+a.message+`
               hashAcc = ((hashAcc << 5) + hashAcc + str.charCodeAt(i)) | 0;
             }
           }
-          function pushFile(path, text) {
-            return uploadBlobIfChanged(head, path, text).then(function (res) {
-              tree.push({ path: path, mode: "100644", type: "blob", sha: res.sha });
-              mix(path);
-              mix(res.sha);
-              return res;
+          /* Pack one JSON text (gzip), slice it into blob-sized
+             parts and upload each part; makePath(i, count, gz)
+             names the parts. Resolves the meta description
+             {parts, gz, bytes, plainBytes}. No part ever exceeds
+             CLOUD_BLOB_MAX_BYTES, however large the payload. */
+          function pushPayload(makePath, text) {
+            return packCloudText(text).then(function (packed) {
+              text = null;
+              var slices = [];
+              for (var off = 0; off < packed.bytes.length;
+                   off += CLOUD_BLOB_MAX_BYTES) {
+                slices.push(packed.bytes.subarray(
+                  off, Math.min(off + CLOUD_BLOB_MAX_BYTES,
+                    packed.bytes.length)));
+              }
+              if (!slices.length) slices.push(new Uint8Array(0));
+              var infos = [], sub = Promise.resolve();
+              slices.forEach(function (slice, i) {
+                sub = sub.then(function () {
+                  var path = makePath(i, slices.length, packed.gz);
+                  return uploadBlobBytesIfChanged(head, path, slice)
+                    .then(function (res) {
+                      tree.push({ path: path, mode: "100644",
+                        type: "blob", sha: res.sha });
+                      mix(path);
+                      mix(res.sha);
+                      infos.push({ path: path, sha: res.sha,
+                        bytes: res.bytes });
+                    });
+                });
+              });
+              return sub.then(function () {
+                return { parts: infos, gz: packed.gz,
+                  bytes: packed.bytes.length,
+                  plainBytes: packed.plainBytes };
+              });
             });
           }
           var totalChunks = (!bulkFailed && bulkMeta) ? bulkMeta.chunks : 0;
@@ -4368,13 +4509,18 @@ Error generating stack: `+a.message+`
                 var sub = Promise.resolve();
                 groups.forEach(function (entries) {
                   sub = sub.then(function () {
-                    var path = cloudChunkPath(fileNo++);
+                    var no = fileNo++;
                     var text = '{"files":{' + entries.join(",") + "}}";
                     var nFiles = entries.length;
                     entries = null;
-                    return pushFile(path, text).then(function (res) {
+                    return pushPayload(function (i, count, gz) {
+                      return "bulk/chunk-" + cloudPad4(no) +
+                        (count > 1 ? "-part-" + cloudPad4(i) : "") +
+                        ".json" + (gz ? ".gz" : "");
+                    }, text).then(function (res) {
                       chunkInfos.push({
-                        path: path, sha: res.sha, files: nFiles, bytes: res.bytes
+                        parts: res.parts, gz: res.gz, files: nFiles,
+                        bytes: res.bytes, plainBytes: res.plainBytes
                       });
                     });
                   });
@@ -4395,7 +4541,11 @@ Error generating stack: `+a.message+`
           for (var i = 0; i < totalChunks; i++) chain = chain.then(makeStep(i));
           return chain.then(function () {
             counts.bulkManifests = uploadedBulk;
-            return pushFile(CLOUD_CORE_FILE, JSON.stringify(coreObj));
+            setCloudStatus("جارٍ الرفع إلى مستودعك الخاص…");
+            return pushPayload(function (i, count, gz) {
+              return "core/part-" + cloudPad4(i) + ".json" +
+                (gz ? ".gz" : "");
+            }, JSON.stringify(coreObj));
           }).then(function (coreRes) {
             var partial = failedParts.length > 0;
             var hash = counts.manifests + "/" + counts.containerNotes + "/" +
@@ -4404,16 +4554,17 @@ Error generating stack: `+a.message+`
               (partial
                 ? "partial:" + failedParts.map(function (f) { return f.key; }).join(",")
                 : "full");
-            if (head.meta && head.meta.version === 4 && head.meta.hash === hash) {
+            if (head.meta && head.meta.version === 5 && head.meta.hash === hash) {
               return { unchanged: true, hash: hash, counts: counts,
                 partial: partial, failedParts: failedParts,
                 uploadedBulk: uploadedBulk, totalBulk: nBulk };
             }
             var metaObj = {
-              app: "rased", type: "rased-cloud-backup", version: 4,
+              app: "rased", type: "rased-cloud-backup", version: 5,
               exportedAt: exportedAt, hash: hash, counts: counts,
               partial: partial, failedParts: failedParts,
-              core: { path: CLOUD_CORE_FILE, sha: coreRes.sha, bytes: coreRes.bytes },
+              core: { parts: coreRes.parts, gz: coreRes.gz,
+                bytes: coreRes.bytes, plainBytes: coreRes.plainBytes },
               bulk: { manifestCount: uploadedBulk, totalManifestCount: nBulk,
                 chunks: chunkInfos, failedChunks: failedParts }
             };
@@ -4433,6 +4584,7 @@ Error generating stack: `+a.message+`
                     if (keep[path]) return;
                     if (path === CLOUD_FILE_GZ || path === CLOUD_FILE_JSON ||
                         path === CLOUD_CORE_FILE || CLOUD_PART_RE.test(path) ||
+                        CLOUD_CORE_PART_RE.test(path) ||
                         CLOUD_CHUNK_RE.test(path)) {
                       tree.push({ path: path, mode: "100644", type: "blob", sha: null });
                     }
@@ -4476,7 +4628,7 @@ Error generating stack: `+a.message+`
       /* Legacy download (meta version 3 parts / version 2 single
          file): parts are fetched one by one into a single buffer,
          then gunzipped and parsed exactly as before. New backups
-         are version 4 and restore streamed, chunk by chunk. */
+         are version 5 and restore streamed, chunk by chunk. */
       function downloadCloudBackup(head) {
         var meta = head.meta || {};
         var parts = cloudPartPaths(head);
@@ -4526,29 +4678,31 @@ Error generating stack: `+a.message+`
         });
       }
 
-      /* Version 4 restore, first step: download only the small core
-         file. The bulk chunk list from the meta rides along on the
-         backup object; doRestore downloads and writes those chunk
-         files one by one after confirmation. */
+      /* Streamed restore (version 5, and version 4 plain), first
+         step: download only the core payload (its parts joined and
+         gunzipped by downloadCloudPayload). The bulk chunk list
+         from the meta rides along on the backup object; doRestore
+         downloads and writes those chunks one by one after
+         confirmation. */
       function downloadCloudCore(head) {
         var meta = head.meta;
-        return ghFetchRetry("/git/blobs/" + head.files[meta.core.path].sha, {})
-          .then(function (blob) {
-            var text = new TextDecoder().decode(base64ToBytes(blob.content));
-            var backup = parseBackup(text);
-            var chunks = meta.bulk.chunks.filter(function (c) {
-              return c && typeof c.path === "string" && CLOUD_CHUNK_RE.test(c.path) &&
-                head.files[c.path];
-            });
-            if (chunks.length !== meta.bulk.chunks.length) {
-              throw new Error("cloud backup incomplete: chunk files missing");
-            }
-            backup.cloudBulk = chunks;
-            backup.cloudHead = head;
-            backup.bulkCount = meta.counts && isFinite(meta.counts.bulkManifests)
-              ? meta.counts.bulkManifests : (meta.bulk.manifestCount || 0);
-            return backup;
+        return downloadCloudPayload(head, meta.core).then(function (text) {
+          var backup = parseBackup(text);
+          if (meta.exportedAt) backup.exportedAt = meta.exportedAt;
+          var chunks = meta.bulk.chunks.filter(function (c) {
+            return c && (cloudPartsPresent(head, c.parts) ||
+              (typeof c.path === "string" && CLOUD_CHUNK_RE.test(c.path) &&
+                head.files[c.path]));
           });
+          if (chunks.length !== meta.bulk.chunks.length) {
+            throw new Error("cloud backup incomplete: chunk files missing");
+          }
+          backup.cloudBulk = chunks;
+          backup.cloudHead = head;
+          backup.bulkCount = meta.counts && isFinite(meta.counts.bulkManifests)
+            ? meta.counts.bulkManifests : (meta.bulk.manifestCount || 0);
+          return backup;
+        });
       }
 
       function localCounts() {
@@ -4619,7 +4773,7 @@ Error generating stack: `+a.message+`
          cloud prompt). Token + Groq key stay on this device. */
       function restoreFromCloud(head, alreadyConfirmed) {
         toast("جارٍ تنزيل النسخة السحابية…");
-        var download = isCloudV4(head) ? downloadCloudCore(head)
+        var download = isCloudStreamed(head) ? downloadCloudCore(head)
           : downloadCloudBackup(head);
         return download.then(function (backup) {
           var exportedAt = head.meta && head.meta.exportedAt ? head.meta.exportedAt : backup.exportedAt;
