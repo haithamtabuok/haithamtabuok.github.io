@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240400" />
+    <meta name="rased-build" content="202612240405" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -10127,6 +10127,90 @@ Error generating stack: `+a.message+`
           height:env(safe-area-inset-top,0px)}}
       html.standalone[data-theme] .sky-strip{
         height:env(safe-area-inset-top,0px)}
+    </style>
+    <style>
+      /* Sky strip back on top, shading line dissolved instead.
+         Lowering the strip under the backdrops (build 202612240342)
+         is what turned Haitham's status area dark navy in the light
+         style: iOS paints that area from the topmost page surface,
+         and under the dim layers it found navy. Before that build
+         the strip sat above everything and the status area was the
+         light sky, merged. So the strip returns above every layer
+         — page, sheets, dialogs, manifest wheel (1000000), update
+         screen — as the themed surface itself: light sky in light,
+         navy in dark, opaque through the whole status slice.
+         The shading line is fixed the other way: the strip now
+         extends 30px below the status slice and a mask fades it
+         out across that extension, so its bottom edge dissolves
+         into whatever is beneath instead of ending in a hard line.
+         At rest what is beneath is the identical header surface,
+         so nothing shows; while a window is open the strip carries
+         that window's own dim colour over the same surface and
+         fades into the backdrop's dim below — one continuous
+         shading, no separator, in both styles. The manifest wheel
+         keeps its lighter dim, and the update screen (and its boot
+         twin) paints its own gradient slice on the strip, sized to
+         the full screen height so the colours match pixel for
+         pixel where the fade hands over. No meta or manifest
+         colour is relied on for any of this. */
+      html[data-theme] .sky-strip{
+        z-index:2000000!important;
+        height:calc(var(--sat,0px) + 30px)!important;
+        -webkit-mask-image:linear-gradient(180deg,#000 0,
+          #000 var(--sat,0px),
+          rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),
+          transparent calc(var(--sat,0px) + 30px))!important;
+        mask-image:linear-gradient(180deg,#000 0,
+          #000 var(--sat,0px),
+          rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),
+          transparent calc(var(--sat,0px) + 30px))!important;
+        background-image:linear-gradient(rgba(0,0,0,0),
+          rgba(0,0,0,0)),var(--top-surface)!important;
+        background-size:100% 100%,
+          100% calc(95px + var(--sat,0px))!important;
+        background-position:0 0!important;
+        background-repeat:no-repeat!important;
+        transition:background-image .3s ease!important}
+      /* Any open window: the strip wears the backdrop's dim. */
+      html:has(.sheet.show,.modal.show,.card.set-sheet-open,
+          .overlay.fading,.bk-overlay,.mf-pick-veil) .sky-strip{
+        background-image:linear-gradient(rgba(2,8,16,.62),
+          rgba(2,8,16,.62)),var(--top-surface)!important}
+      html[data-theme="light"]:has(.sheet.show,.modal.show,
+          .card.set-sheet-open,.overlay.fading,.bk-overlay,
+          .mf-pick-veil) .sky-strip{
+        background-image:linear-gradient(rgba(13,47,79,.42),
+          rgba(13,47,79,.42)),var(--top-surface)!important}
+      /* Manifest wheel: its own lighter dim, same fade. */
+      html:has(.mf-pick-veil.mf-pick-drop) .sky-strip{
+        background-image:linear-gradient(rgba(4,20,38,.30),
+          rgba(4,20,38,.30)),var(--top-surface)!important}
+      html[data-theme="light"]:has(.mf-pick-veil.mf-pick-drop)
+          .sky-strip{
+        background-image:linear-gradient(rgba(21,74,117,.18),
+          rgba(21,74,117,.18)),var(--top-surface)!important}
+      /* Update screen and its boot twin: the screen's own gradient
+         slice on the strip, fading into the screen below. */
+      html[data-theme]:has(.upd-screen.show) .sky-strip,
+      html[data-theme].rased-updating-boot .sky-strip{
+        background-image:
+          radial-gradient(560px 380px at 85% 120px,
+            rgba(56,150,214,.34),transparent 65%),
+          linear-gradient(180deg,#071c31 0,#0c2a46 36%,
+            #143d63 70%,#0a243e 100%)!important;
+        background-size:100% 100dvh!important}
+      html[data-theme="light"]:has(.upd-screen.show) .sky-strip,
+      html[data-theme="light"].rased-updating-boot .sky-strip{
+        background-image:
+          radial-gradient(560px 380px at 85% 120px,
+            rgba(255,255,255,.35),transparent 65%),
+          linear-gradient(180deg,#4a8fc4 0,#7fb3dc 20%,
+            #c3dff2 42%,#eef6fc 66%,#d7e9f6 100%)!important;
+        background-size:100% 100dvh!important}
+      @media (prefers-reduced-motion:reduce){
+        html[data-theme] .sky-strip{transition:none!important}}
+      @media print{
+        html[data-theme] .sky-strip{display:none!important}}
     </style>
 </body>
 </html>
