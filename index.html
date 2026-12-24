@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240416" />
+    <meta name="rased-build" content="202612240430" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -962,7 +962,7 @@
             if (splash.parentNode) splash.remove();
             document.documentElement.classList.remove("rased-booting",
               "rased-bar-off");
-          }, 520);
+          }, 340);
         }
         function stable() {
           var app = document.querySelector(".rased-app");
@@ -6767,7 +6767,7 @@ Error generating stack: `+a.message+`
           settingsScrim.classList.remove("show");
           settingsScrim.classList.add("fading");
         }
-        settingsCloseTimer = setTimeout(done, 270);
+        settingsCloseTimer = setTimeout(done, 330);
       }
       function openSettingsSheet(kind, row) {
         var section = document.querySelector(
@@ -6777,16 +6777,55 @@ Error generating stack: `+a.message+`
           : kind === "data" ? section.querySelector(".data-card")
           : (backupCard || section.querySelector(".backup-card"));
         if (!card) return;
-        cleanupSettingsSheet();
+        /* Reopening while the previous sheet is still sliding
+           out must not jump: the same card simply reverses from
+           wherever it is, a different card takes over while the
+           old one finishes its exit as a ghost, and the scrim
+           (the dim) stays up throughout either way. */
+        if (settingsSheet &&
+            settingsSheet.classList.contains("set-sheet-closing")) {
+          if (settingsCloseTimer) {
+            clearTimeout(settingsCloseTimer);
+            settingsCloseTimer = null;
+          }
+          if (settingsSheet === card) {
+            settingsLastRow = row || settingsLastRow;
+            card.classList.remove("set-sheet-closing");
+            if (settingsScrim) {
+              settingsScrim.classList.remove("fading");
+              settingsScrim.classList.add("show");
+            }
+            return;
+          }
+          if (window.__rasedExitGhost) {
+            window.__rasedExitGhost(settingsSheet);
+          }
+          var oldBtn = settingsSheet.querySelector(".set-sheet-close");
+          if (oldBtn) oldBtn.remove();
+          settingsSheet.classList.remove("set-sheet-open",
+            "set-sheet-closing");
+          settingsSheet.removeAttribute("role");
+          settingsSheet.removeAttribute("aria-modal");
+          settingsSheet.removeAttribute("aria-label");
+          settingsSheet = null;
+          if (settingsScrim) {
+            settingsScrim.classList.remove("fading");
+            settingsScrim.classList.add("show");
+          }
+        } else {
+          cleanupSettingsSheet();
+        }
         settingsLastRow = row || null;
         settingsSheet = card;
-        settingsScrim = document.createElement("div");
-        settingsScrim.className = "overlay show set-scrim";
-        settingsScrim.setAttribute("aria-hidden", "true");
-        settingsScrim.addEventListener("click", function () {
-          closeSettingsSheet(false, true);
-        });
-        document.body.appendChild(settingsScrim);
+        if (!settingsScrim) {
+          settingsScrim = document.createElement("div");
+          settingsScrim.className = "overlay show set-scrim";
+          settingsScrim.setAttribute("aria-hidden", "true");
+          settingsScrim.addEventListener("click", function () {
+            closeSettingsSheet(false, true);
+          });
+          document.body.appendChild(settingsScrim);
+        }
         card.classList.add("set-sheet-open");
         card.setAttribute("role", "dialog");
         card.setAttribute("aria-modal", "true");
@@ -7803,7 +7842,15 @@ Error generating stack: `+a.message+`
         if (kind === "bk") return el.closest(".bk-overlay");
         if (kind === "pick") return el.closest(".mf-pick-veil");
         if (kind === "banner") return null;
-        var list = document.querySelectorAll(".overlay.show");
+        /* Each window fades its own backdrop only: a settings
+           sub-sheet owns the .set-scrim, every other sheet/modal
+           owns the shared app overlay — never whichever overlay
+           happens to be last in the DOM. */
+        if (el.classList.contains("set-sheet-open")) {
+          return document.querySelector(".overlay.set-scrim");
+        }
+        var list = document.querySelectorAll(
+          ".overlay.show:not(.set-scrim)");
         return list.length ? list[list.length - 1] : null;
       }
       function surfaceOf(target) {
@@ -7823,11 +7870,24 @@ Error generating stack: `+a.message+`
           } else if (target.classList &&
               target.classList.contains("overlay") &&
               target.classList.contains("show")) {
-            el = document.querySelector(".modal.show") ||
-              document.querySelector(
-                ".sheet.show,.card.set-sheet-open");
+            var surfaces = document.querySelectorAll(
+              ".modal.show,.sheet.show,.card.set-sheet-open");
+            el = surfaces.length ?
+              surfaces[surfaces.length - 1] : null;
           }
           if (!el) return null;
+        }
+        /* A window already on its way out (closing slide, swipe
+           throw, exit ghost) or a picker veil already dismissed
+           cannot be grabbed — grabbing it would fight its exit
+           and snap it back into view. */
+        if (el.__rasedThrowing ||
+            el.classList.contains("closing") ||
+            el.classList.contains("set-sheet-closing") ||
+            el.classList.contains("rased-ghost")) return null;
+        if (el.classList.contains("mf-pick")) {
+          var veil = el.closest(".mf-pick-veil");
+          if (!veil || !veil.classList.contains("show")) return null;
         }
         /* Leave horizontally scrollable content to itself. */
         var node = target;
@@ -7841,15 +7901,45 @@ Error generating stack: `+a.message+`
         return el;
       }
       function transformFor(d, dx) {
+        /* From wherever the window actually is when grabbed —
+           mid-entry, mid-spring-back or at rest — so locking
+           the drag never jumps it to a rest position first. */
+        return "translate3d(" + (d.baseX + dx) + "px," +
+          d.baseY + "px,0) scale(" + d.baseScale + ")";
+      }
+      function restTransform(d) {
         if (d.kind === "modal") {
-          return "translate3d(" + dx + "px,-50%,0)";
+          return "translate3d(0,-50%,0) scale(1)";
         }
         if (d.kind === "banner") {
-          return "translate3d(calc(-50% + " + dx + "px),0,0)";
+          return "translate3d(-50%,0,0) scale(1)";
         }
-        return "translate3d(" + dx + "px,0,0)";
+        return "translate3d(0,0,0) scale(1)";
+      }
+      function captureBase(d) {
+        d.baseX = 0; d.baseY = 0; d.baseScale = 1;
+        d.baseOpacity = 1; d.overlayOpacity = 1;
+        try {
+          var cs = getComputedStyle(d.el);
+          var m = /matrix\(([^)]+)\)/.exec(cs.transform || "");
+          if (m) {
+            var parts = m[1].split(",").map(parseFloat);
+            if (parts.length === 6) {
+              d.baseScale = parts[0] || 1;
+              d.baseX = parts[4] || 0;
+              d.baseY = parts[5] || 0;
+            }
+          }
+          var op = parseFloat(cs.opacity);
+          if (isFinite(op)) d.baseOpacity = op;
+          if (d.overlay) {
+            var oo = parseFloat(getComputedStyle(d.overlay).opacity);
+            if (isFinite(oo)) d.overlayOpacity = oo;
+          }
+        } catch (err) { /* rest position, as before */ }
       }
       function clearInline(d) {
+        d.el.__rasedThrowing = false;
         d.el.classList.remove("rased-swipe-live");
         d.el.style.transform = "";
         d.el.style.transition = "";
@@ -7948,6 +8038,9 @@ Error generating stack: `+a.message+`
           }
           if (adx < 5 || adx < ady * 0.85) return;
           drag.locked = true;
+          captureBase(drag);
+          drag.token = (drag.el.__rasedSwipeToken =
+            (drag.el.__rasedSwipeToken || 0) + 1);
           drag.el.classList.add("rased-swipe-live");
           drag.el.style.transition = "none";
           if (drag.overlay) {
@@ -7971,11 +8064,13 @@ Error generating stack: `+a.message+`
            it sideways, in step with its backdrop dim below. */
         if (!reduced) {
           var fade = Math.min(1, adx / (drag.width * 0.9));
-          drag.el.style.opacity = String(1 - fade * 0.55);
+          drag.el.style.opacity =
+            String(drag.baseOpacity * (1 - fade * 0.55));
         }
         if (drag.overlay) {
-          drag.overlay.style.opacity = String(Math.max(0.04,
-            1 - Math.min(1, adx / (drag.width * 0.9)) * 0.92));
+          drag.overlay.style.opacity = String(drag.overlayOpacity *
+            Math.max(0.04,
+              1 - Math.min(1, adx / (drag.width * 0.9)) * 0.92));
         }
       }, { passive: false });
 
@@ -8018,6 +8113,7 @@ Error generating stack: `+a.message+`
         if (!sameWay && Math.abs(velocity) > 0.5 &&
             adx < d.width * 0.5) thrown = false;
         if (thrown) {
+          d.el.__rasedThrowing = true;
           var dir = dx < 0 ? -1 : 1;
           var remaining = d.width + 48 - adx;
           var speed = Math.max(Math.abs(velocity), 1.1);
@@ -8036,6 +8132,7 @@ Error generating stack: `+a.message+`
             d.overlay.style.opacity = "0";
           }
           setTimeout(function () {
+            if (d.token !== d.el.__rasedSwipeToken) return;
             /* Sheets whose own close path slides them down
                (notifications, settings) must not reappear from
                below after the sideways throw — that slide-down
@@ -8049,6 +8146,7 @@ Error generating stack: `+a.message+`
             }
             closeThroughOwnPath(d);
             setTimeout(function () {
+              if (d.token !== d.el.__rasedSwipeToken) return;
               /* The notifications sheet unmounts itself 320ms
                  after its close starts; clearing its inline
                  styles before that would resurrect it. */
@@ -8058,21 +8156,23 @@ Error generating stack: `+a.message+`
             }, 340);
           }, Math.max(0, dur - 30));
         } else {
-          var back = reduced ? 0 : Math.round(
-            Math.min(380, Math.max(220, 200 + adx * 0.55)));
+          /* One spring-back time for every window, landing on
+             its rest position even if it was grabbed mid-entry. */
+          var back = reduced ? 0 : 320;
           d.el.style.transition = reduced ? "none"
             : "transform " + back +
               "ms cubic-bezier(.22,1.25,.36,1),opacity " + back +
               "ms ease";
-          d.el.style.transform = transformFor(d, 0);
+          d.el.style.transform = restTransform(d);
           d.el.style.opacity = "";
           if (d.overlay) {
             d.overlay.style.transition = reduced ? "none"
               : "opacity " + back + "ms ease";
             d.overlay.style.opacity = "";
           }
-          setTimeout(function () { clearInline(d); },
-            reduced ? 0 : back + 40);
+          setTimeout(function () {
+            if (d.token === d.el.__rasedSwipeToken) clearInline(d);
+          }, reduced ? 0 : back + 40);
         }
       }
       document.addEventListener("pointerup", function (e) {
@@ -9053,11 +9153,15 @@ Error generating stack: `+a.message+`
         var el = e.target;
         return el && el.tagName === "SELECT" && IDS[el.id] ? el : null;
       }
-      function close() {
+      function close(immediate) {
         if (!veil) return;
         var v = veil; veil = null;
+        /* Reopening replaces the exiting veil at once, so two
+           dims never stack; a plain close keeps the synced
+           exit fade and is removed when it ends. */
+        if (immediate) { v.remove(); return; }
         v.classList.remove("show");
-        setTimeout(function () { v.remove(); }, 200);
+        setTimeout(function () { v.remove(); }, 340);
       }
       function pick(sel, value) {
         close();
@@ -9069,7 +9173,7 @@ Error generating stack: `+a.message+`
         sel.dispatchEvent(new Event("change", { bubbles: true }));
       }
       function open(sel) {
-        close();
+        close(true);
         var drop = sel.id === "manifestSelect";
         veil = document.createElement("div");
         veil.className = "mf-pick-veil" + (drop ? " mf-pick-drop" : "");
@@ -10291,5 +10395,395 @@ Error generating stack: `+a.message+`
         box-shadow:0 10px 26px rgba(21,74,117,.20),
           inset 0 1px 0 #ffffff}
     </style>
+    <style>
+      /* ===== Unified window motion (both themes) =====
+         One time and one easing for every window's entry and
+         exit — sheets, notifications, settings sub-sheets,
+         centred confirmations (.modal / .bk-modal), the
+         manifest picker, the update capsule, banners, toast,
+         tab pages, the restore and update screens — and for
+         every backdrop dim and blur behind them, the sky
+         strip's dim included, so a window and its shading
+         always move together and nothing pops, lags or
+         double-dims. Window surfaces stay opaque while they
+         move (transform only); only the text-free dim fades.
+         The header at rest, all sizes, colours and places are
+         untouched. Exits for windows that used to vanish
+         instantly are played by the ghost script below. */
+      :root{--rased-win:.32s;
+        --rased-win-ease:cubic-bezier(.32,.72,.24,1)}
+
+      /* Tab pages: one fade, no transform (sticky tools and
+         fixed layers inside a page never shift). */
+      .view.active{animation:rased-view-in var(--rased-win) ease}
+      @keyframes rased-view-in{from{opacity:0}to{opacity:1}}
+
+      /* Sheets + notifications. */
+      .sheet.show:not(.notif-sheet){
+        animation-duration:var(--rased-win)}
+      .notif-sheet{animation-duration:var(--rased-win);
+        transition:transform var(--rased-win) var(--rased-win-ease)}
+      section[aria-label="الإعدادات"] .card.set-sheet-open{
+        animation-duration:var(--rased-win);
+        transition:transform var(--rased-win) var(--rased-win-ease)}
+      .card.set-sheet-open.set-sheet-closing{
+        transition:transform var(--rased-win) var(--rased-win-ease)}
+
+      /* Shared dim: fade and blur together, in and out. */
+      .overlay.show{animation:overlay-in var(--rased-win) ease backwards;
+        transition:opacity var(--rased-win) ease}
+      .overlay.fading{transition:opacity var(--rased-win) ease}
+      .rased-swipe-veil{animation:none!important}
+
+      /* Centred confirmations. */
+      .modal.show{animation:rased-modal-in var(--rased-win)
+        var(--rased-win-ease)}
+      .bk-overlay{animation:bk-overlay-in var(--rased-win) ease backwards}
+      @keyframes bk-overlay-in{
+        from{background-color:rgba(2,8,16,0);
+          backdrop-filter:blur(0) saturate(1);
+          -webkit-backdrop-filter:blur(0) saturate(1)}
+        to{backdrop-filter:blur(6px) saturate(1.2);
+          -webkit-backdrop-filter:blur(6px) saturate(1.2)}}
+      .bk-modal{animation:rased-dialog-in var(--rased-win)
+        var(--rased-win-ease) backwards}
+
+      /* Manifest picker: dim, blur and capsules together;
+         the exiting veil never blocks a tap. */
+      .mf-pick-veil{transition:background-color var(--rased-win) ease,
+        backdrop-filter var(--rased-win) ease,
+        -webkit-backdrop-filter var(--rased-win) ease}
+      .mf-pick-veil:not(.show){pointer-events:none;
+        backdrop-filter:blur(0) saturate(1);
+        -webkit-backdrop-filter:blur(0) saturate(1)}
+      .mf-pick{transition:transform var(--rased-win)
+        var(--rased-win-ease)}
+
+      /* Update capsule: slides in/out on the same clock, and
+         steps aside while any window is open instead of
+         floating over it, returning as the window exits. */
+      .upd-banner{animation:rased-upd-in var(--rased-win)
+          var(--rased-win-ease);
+        transition:transform var(--rased-win) var(--rased-win-ease)}
+      html:has(.sheet.show:not(.closing):not(.rased-ghost),.modal.show:not(.rased-ghost),.card.set-sheet-open:not(.set-sheet-closing),.bk-overlay:not(.rased-ghost),.mf-pick-veil.show:not(.mf-pick-drop)) .upd-banner:not(.rased-ghost){
+        transform:translate(-50%,-160%);pointer-events:none}
+
+      /* Summary banner + toast. */
+      .notify-banner{animation:rased-notify-in var(--rased-win)
+        var(--rased-win-ease)}
+      .notify-banner.returning,.notify-banner.leaving{
+        transition:transform var(--rased-win) var(--rased-win-ease),
+          opacity var(--rased-win) ease}
+      .toast{transition:transform var(--rased-win)
+          var(--rased-win-ease),visibility var(--rased-win)}
+      .toast.show .toast-ico{animation-duration:var(--rased-win)}
+
+      /* Restore + update screens: fade and blur on the same
+         clock; the bottom bar fades in with the restore
+         screen, in place. */
+      .pre-splash{transition:opacity var(--rased-win) ease,
+        backdrop-filter var(--rased-win) ease,
+        -webkit-backdrop-filter var(--rased-win) ease}
+      .pre-splash.leaving{backdrop-filter:blur(0) saturate(100%);
+        -webkit-backdrop-filter:blur(0) saturate(100%);
+        transition:opacity var(--rased-win) ease,
+          backdrop-filter var(--rased-win) ease,
+          -webkit-backdrop-filter var(--rased-win) ease,
+          visibility 0s var(--rased-win)}
+      nav.bottom,body::after{transition:opacity var(--rased-win) ease}
+      .upd-screen{transition:opacity var(--rased-win) ease}
+      .upd-screen .upd-inner{transition:transform var(--rased-win)
+        var(--rased-win-ease)}
+
+      /* Exit ghosts (see script below): inert, opaque, under
+         any live window, removed when the exit ends. */
+      .rased-ghost{pointer-events:none!important;
+        animation:none!important;transition:none!important}
+      .rased-ghost *{animation:none!important;
+        transition:none!important}
+      .sheet.rased-ghost{z-index:60}
+      .modal.rased-ghost{z-index:61}
+      .overlay.rased-ghost{z-index:59}
+      /* A settings card ghost lives outside its section, so it
+         carries the sheet geometry itself — same values. */
+      .card.set-sheet-open.rased-ghost{position:fixed;left:0;right:0;
+        bottom:0;z-index:60;max-width:560px;max-height:92dvh;
+        margin:0 auto;overflow-y:auto;overscroll-behavior:contain;
+        border-radius:26px 26px 0 0;border-top:1px solid var(--line2);
+        background:linear-gradient(170deg,#183652f2,#061322f7);
+        backdrop-filter:blur(26px)saturate(160%);
+        -webkit-backdrop-filter:blur(26px)saturate(160%);
+        box-shadow:0 -16px 48px rgba(0,0,0,.55);
+        padding:16px 18px calc(18px + var(--sab))}
+      html[data-theme="light"] .card.set-sheet-open.rased-ghost{
+        background:linear-gradient(170deg,#ffffff,#f2f8fc);
+        box-shadow:0 -16px 44px rgba(21,74,117,.25)}
+
+      /* Sky strip, synced with the backdrop it tops: its dim
+         fades in exactly while a live window's dim fades in,
+         and fades out exactly while that window exits — never
+         a darker slice lingering over a clearing backdrop,
+         never a hard line under the clock. At rest nothing
+         here applies and the strip is the plain status slice
+         it was, ending before the name and the bell. The
+         update screen keeps its own gradient slice. */
+      html[data-theme] .sky-strip{
+        transition:height var(--rased-win) ease,
+          background-image var(--rased-win) ease!important}
+      html[data-theme]:not(.rased-updating-boot):has(.sheet.show:not(.closing):not(.rased-ghost),.modal.show:not(.rased-ghost),.card.set-sheet-open:not(.set-sheet-closing),.bk-overlay:not(.rased-ghost),.mf-pick-veil.show:not(.mf-pick-drop)):not(:has(.upd-screen.show)) .sky-strip{
+        background-image:linear-gradient(rgba(2,8,16,.62),
+          rgba(2,8,16,.62)),var(--top-surface)!important;
+        background-size:100% 100%,100% calc(95px + var(--sat,0px))!important;
+        background-position:0 0!important;background-repeat:no-repeat!important;
+        height:calc(var(--sat,0px) + 30px)!important;
+        -webkit-mask-image:linear-gradient(180deg,#000 0,#000 var(--sat,0px),rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),transparent calc(var(--sat,0px) + 30px))!important;
+        mask-image:linear-gradient(180deg,#000 0,#000 var(--sat,0px),rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),transparent calc(var(--sat,0px) + 30px))!important}
+      html[data-theme="light"]:not(.rased-updating-boot):has(.sheet.show:not(.closing):not(.rased-ghost),.modal.show:not(.rased-ghost),.card.set-sheet-open:not(.set-sheet-closing),.bk-overlay:not(.rased-ghost),.mf-pick-veil.show:not(.mf-pick-drop)):not(:has(.upd-screen.show)) .sky-strip{
+        background-image:linear-gradient(rgba(13,47,79,.42),
+          rgba(13,47,79,.42)),var(--top-surface)!important}
+      html[data-theme]:not(.rased-updating-boot):has(.mf-pick-veil.mf-pick-drop.show):not(:has(.upd-screen.show)) .sky-strip{
+        background-image:linear-gradient(rgba(4,20,38,.30),
+          rgba(4,20,38,.30)),var(--top-surface)!important;
+        background-size:100% 100%,100% calc(95px + var(--sat,0px))!important;
+        background-position:0 0!important;background-repeat:no-repeat!important;
+        height:calc(var(--sat,0px) + 30px)!important;
+        -webkit-mask-image:linear-gradient(180deg,#000 0,#000 var(--sat,0px),rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),transparent calc(var(--sat,0px) + 30px))!important;
+        mask-image:linear-gradient(180deg,#000 0,#000 var(--sat,0px),rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),transparent calc(var(--sat,0px) + 30px))!important}
+      html[data-theme="light"]:not(.rased-updating-boot):has(.mf-pick-veil.mf-pick-drop.show):not(:has(.upd-screen.show)) .sky-strip{
+        background-image:linear-gradient(rgba(21,74,117,.18),
+          rgba(21,74,117,.18)),var(--top-surface)!important}
+      html[data-theme]:not(.rased-updating-boot):has(.rased-ghost,.sheet.show.closing,.card.set-sheet-open.set-sheet-closing,.mf-pick-veil:not(.show),.overlay.fading):not(:has(.sheet.show:not(.closing):not(.rased-ghost),.modal.show:not(.rased-ghost),.card.set-sheet-open:not(.set-sheet-closing),.bk-overlay:not(.rased-ghost),.mf-pick-veil.show:not(.mf-pick-drop),.mf-pick-veil.mf-pick-drop.show,.upd-screen.show)) .sky-strip{
+        background-image:linear-gradient(rgba(0,0,0,0),
+          rgba(0,0,0,0)),var(--top-surface)!important;
+        background-size:100% 100%,100% calc(95px + var(--sat,0px))!important;
+        background-position:0 0!important;background-repeat:no-repeat!important;
+        height:calc(var(--sat,0px) + 30px)!important;
+        -webkit-mask-image:linear-gradient(180deg,#000 0,#000 var(--sat,0px),rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),transparent calc(var(--sat,0px) + 30px))!important;
+        mask-image:linear-gradient(180deg,#000 0,#000 var(--sat,0px),rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),transparent calc(var(--sat,0px) + 30px))!important}
+
+      @media (prefers-reduced-motion:reduce){
+        .view.active,.sheet.show,.notif-sheet,.modal.show,
+        .bk-overlay,.bk-modal,.upd-banner,.notify-banner,
+        section[aria-label="الإعدادات"] .card.set-sheet-open{
+          animation:none}
+        .notif-sheet,.overlay.show,.overlay.fading,.mf-pick-veil,
+        .mf-pick,.upd-banner,.notify-banner.returning,
+        .notify-banner.leaving,.toast,.pre-splash,
+        .pre-splash.leaving,nav.bottom,body::after,.upd-screen,
+        .upd-screen .upd-inner,
+        section[aria-label="الإعدادات"] .card.set-sheet-open,
+        .card.set-sheet-open.set-sheet-closing{transition:none}
+        html[data-theme] .sky-strip{transition:none!important}}
+      @media print{.rased-ghost{display:none!important}}
+    </style>
+    <script>
+    /* rased-unified-motion: exit motion for every window that
+       used to vanish the instant it closed — container detail,
+       comparison, registry, import, report and summary sheets,
+       the smart-check confirmation, every .bk dialog and the
+       update capsule. When such a window is removed, an inert
+       clone (a ghost) plays its exit on the unified clock —
+       sheets slide down opaque, dialogs settle back, the dim
+       and its blur fade with them — and is then removed, so
+       closing always looks like opening in reverse and the
+       page behind is never exposed mid-gesture. Windows that
+       already animate their own exit (notifications, settings
+       sub-sheets, the picker) and windows thrown out by a
+       sideways swipe are left to those paths. Reopening during
+       an exit simply enters above the ghost; nothing jumps.
+       Data, state and design are untouched: the ghost is a
+       visual clone only, ids stripped, focus and taps off. */
+    (function () {
+      var gen = (window.__rasedWinGen =
+        (window.__rasedWinGen || 0) + 1);
+      var reduced = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced || !document.body) return;
+      var DUR = 320, EASE = "cubic-bezier(.32,.72,.24,1)";
+      var GHOSTABLE = ".sheet.show,.modal.show,.bk-overlay," +
+        ".upd-banner,.overlay.show";
+      var samples = new WeakMap(), scrolls = new WeakMap();
+
+      function kindOf(el) {
+        if (el.classList.contains("bk-overlay")) return "bk";
+        if (el.classList.contains("upd-banner")) return "banner";
+        if (el.classList.contains("modal")) return "modal";
+        if (el.classList.contains("overlay")) return "overlay";
+        return "sheet";
+      }
+      function sample(el) {
+        var start = performance.now();
+        var step = function () {
+          if (gen !== window.__rasedWinGen || !el.isConnected) return;
+          try {
+            var cs = getComputedStyle(el);
+            var rec = { transform: cs.transform,
+              opacity: cs.opacity, background: cs.backgroundColor,
+              at: performance.now() };
+            if (el.classList.contains("bk-overlay")) {
+              var modal = el.querySelector(".bk-modal");
+              if (modal) {
+                rec.modalTransform =
+                  getComputedStyle(modal).transform;
+              }
+            }
+            samples.set(el, rec);
+          } catch (err) { return; }
+          if (performance.now() - start < 450) {
+            requestAnimationFrame(step);
+          }
+        };
+        requestAnimationFrame(step);
+      }
+      function animate(el, frames) {
+        try {
+          el.animate(frames,
+            { duration: DUR, easing: EASE, fill: "forwards" });
+        } catch (err) { /* ghost still removed on time */ }
+      }
+      function makeGhost(el, fromTransform) {
+        var kind = kindOf(el);
+        var rec = samples.get(el);
+        var fresh = rec && performance.now() - rec.at < 700;
+        var clone = el.cloneNode(true);
+        clone.classList.add("rased-ghost");
+        clone.classList.remove("closing", "set-sheet-closing",
+          "rased-swipe-live", "dragging");
+        if (kind === "overlay") clone.classList.add("fading");
+        clone.removeAttribute("id");
+        clone.setAttribute("aria-hidden", "true");
+        try { clone.inert = true; } catch (err) { /* older WebKit */ }
+        clone.style.transform = "";
+        clone.style.opacity = "";
+        clone.style.transition = "";
+        clone.style.visibility = "";
+        /* Carry the exact visible state over: scroll positions
+           and field values, descendant for descendant, so the
+           exit starts from the frame the user last saw. */
+        var orig = el.querySelectorAll("*");
+        var copy = clone.querySelectorAll("*");
+        for (var i = 0; i < orig.length && i < copy.length; i++) {
+          copy[i].removeAttribute("id");
+          copy[i].removeAttribute("autofocus");
+          var sc = scrolls.get(orig[i]);
+          if (sc) {
+            copy[i].scrollTop = sc.top;
+            copy[i].scrollLeft = sc.left;
+          }
+          if ("value" in orig[i] && "value" in copy[i]) {
+            try { copy[i].value = orig[i].value; } catch (err) {}
+          }
+        }
+        document.body.appendChild(clone);
+        var from = fromTransform ||
+          (fresh && rec.transform && rec.transform !== "none" ?
+            rec.transform : null);
+        if (kind === "sheet") {
+          animate(clone, [
+            { transform: from || "translateY(0)" },
+            { transform: "translateY(105%)" }]);
+        } else if (kind === "modal") {
+          animate(clone, [
+            { transform: from || "translateY(-50%) scale(1)" },
+            { transform: "translateY(-47.5%) scale(.965)" }]);
+        } else if (kind === "banner") {
+          animate(clone, [
+            { transform: from || "translate(-50%,0)" },
+            { transform: "translate(-50%,-160%)" }]);
+        } else if (kind === "overlay") {
+          animate(clone, [
+            { opacity: fresh ? rec.opacity : "1",
+              backdropFilter: "blur(6px) saturate(1.2)",
+              WebkitBackdropFilter: "blur(6px) saturate(1.2)" },
+            { opacity: "0", backdropFilter: "blur(0) saturate(1)",
+              WebkitBackdropFilter: "blur(0) saturate(1)" }]);
+        } else if (kind === "bk") {
+          /* Only the dim and blur fade; the dialog itself stays
+             opaque and settles back, so its text is never read
+             over the page text behind it. */
+          var dimFrom = fresh && rec.background ? rec.background :
+            (document.documentElement.getAttribute("data-theme") ===
+              "light" ? "rgba(13, 47, 79, 0.42)" :
+              "rgba(2, 8, 16, 0.62)");
+          var dimTo = dimFrom.replace(/,[\d.]+\s*\)$/, ", 0)");
+          animate(clone, [
+            { backgroundColor: dimFrom,
+              backdropFilter: "blur(6px) saturate(1.2)",
+              WebkitBackdropFilter: "blur(6px) saturate(1.2)" },
+            { backgroundColor: dimTo,
+              backdropFilter: "blur(0) saturate(1)",
+              WebkitBackdropFilter: "blur(0) saturate(1)" }]);
+          var modal = clone.querySelector(".bk-modal");
+          if (modal) {
+            animate(modal, [
+              { transform: fresh && rec.modalTransform &&
+                  rec.modalTransform !== "none" ?
+                  rec.modalTransform : "translateY(0) scale(1)" },
+              { transform: "translateY(8px) scale(.98)" }]);
+          }
+        }
+        setTimeout(function () { clone.remove(); }, DUR + 30);
+        return clone;
+      }
+      /* Settings sub-sheet swap: the old card is still on
+         screen mid-exit; ghost it from its exact position. */
+      window.__rasedExitGhost = function (el) {
+        if (!el || gen !== window.__rasedWinGen) return;
+        var from = null;
+        try { from = getComputedStyle(el).transform; }
+        catch (err) { /* rest position */ }
+        makeGhost(el, from && from !== "none" ? from : null);
+      };
+      function shouldGhost(el) {
+        if (!el.classList || el.classList.contains("rased-ghost")) {
+          return false;
+        }
+        if (!el.matches(GHOSTABLE)) return false;
+        /* Own exit paths and swipe throws finish themselves. */
+        if (el.classList.contains("closing") ||
+            el.classList.contains("fading")) return false;
+        if (el.style.opacity === "0" ||
+            el.style.visibility === "hidden") return false;
+        if (el.classList.contains("bk-overlay")) {
+          var modal = el.querySelector(".bk-modal");
+          if (modal && modal.style.opacity === "0") return false;
+        }
+        /* A live dim already covers the page: no second dim. */
+        if (el.classList.contains("overlay") &&
+            document.querySelector(
+              ".overlay.show:not(.rased-ghost)")) return false;
+        /* Never over the restore/update screens. */
+        if (document.querySelector(".pre-splash,.upd-screen.show")) {
+          return false;
+        }
+        return true;
+      }
+      document.addEventListener("scroll", function (e) {
+        if (gen !== window.__rasedWinGen) return;
+        var t = e.target;
+        if (t && t.nodeType === 1 && t.closest &&
+            t.closest(GHOSTABLE + ",.card.set-sheet-open")) {
+          scrolls.set(t, { top: t.scrollTop, left: t.scrollLeft });
+        }
+      }, true);
+      var mo = new MutationObserver(function (records) {
+        if (gen !== window.__rasedWinGen) return;
+        records.forEach(function (record) {
+          Array.prototype.forEach.call(record.addedNodes,
+            function (node) {
+              if (node.nodeType === 1 && node.matches &&
+                  node.matches(GHOSTABLE)) sample(node);
+            });
+          Array.prototype.forEach.call(record.removedNodes,
+            function (node) {
+              if (node.nodeType === 1 && shouldGhost(node)) {
+                makeGhost(node, null);
+              }
+            });
+        });
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    })();
+    </script>
 </body>
 </html>
