@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612241739" />
+    <meta name="rased-build" content="202612241746" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -15452,50 +15452,163 @@ Error generating stack: `+a.message+`
         .notif-sheet{overflow:visible}}
     </style>
     <style>
-      /* The shading layer itself, raised over the whole app —
-         exactly the layer Haitham pointed at. Every window's
-         backdrop already covers the full screen top to bottom
-         (.overlay / .bk-overlay / .mf-pick-veil, inset:0, and
-         the restore/update screens likewise); the one thing
-         standing above that shading was the status slice
-         (.sky-strip, z-index 2000000), an opaque unblurred
-         band ending at the status inset — its bottom edge was
-         the hard line under the clock on every page: picker,
-         notifications, container sheet, restore screen. The
-         strip now sits UNDER all of those full-screen layers
-         (z55: still above the page, header and bottom bar,
-         below .overlay 60, sheets 61, restore 90, dialogs 96,
-         update 120, picker veil 200+), so each backdrop's dim
-         and blur wash over the status slice exactly as over
-         everything below it — one continuous shading across
-         the app's full perimeter, top to bottom, with no edge
-         left to draw a line in any open, closing, ghost or
-         swipe state (the backdrop's own fade carries the top
-         slice with it). The strip keeps its plain themed top
-         surface at all times — no second dim painted on it,
-         no mask, no extension — so nothing double-dims the
-         top slice, and at rest, with no window open, it is
-         still the topmost paint behind the clock/battery and
-         the page is exactly as it was. Header, name, bell,
-         colours, sizes and every window are untouched. The id
-         selector is deliberate: it outranks every earlier
-         :has() repaint of the strip. */
+      /* ROOT FIX for the dark header + the shading line — one
+         authoritative block for the status slice, replacing the
+         z55 experiment (build 202612241739) that caused this.
+         Two facts, both proven on Haitham's iPhone, govern it:
+         (1) The sky strip MUST stay above every full-screen
+         layer. Lowering it under the backdrops (tried in build
+         202612240342, repeated in 202612241739) makes iOS paint
+         the status area dark navy over the light sky — the dark
+         header Haitham just reported — because iOS takes that
+         area's surface from the topmost page layer and finds
+         the dim layers' navy there. So the strip is topmost
+         again (z2000000), opaque themed sky at rest: light in
+         light, navy in dark, merged with the header below.
+         (2) The hard line under the clock while a window is
+         open was NOT the backdrop failing to reach the top —
+         every backdrop already covers inset:0. It was this
+         strip ending abruptly: opaque and unblurred, above a
+         dimmed+blurred header. The dissolve meant to fix it
+         (mask fading the strip's last 26px) never applied,
+         because an earlier mask:none !important rule outranked
+         it. Here the id selector outranks every earlier strip
+         rule, so while any window is open the strip carries
+         that backdrop's exact dim alpha (swipe factor included)
+         over the same sky AND dissolves inside its own slice
+         into the backdrop beneath — one continuous shading
+         across the full perimeter, top included, with no edge
+         left to draw a line, no extension painting over any
+         sheet, and no double dim. Closing/ghost/fading states
+         keep the dissolve while the dim fades out on the same
+         clock; the manifest wheel keeps its lighter dim; the
+         restore screen dissolves the strip into its pale page;
+         the update screen keeps its own matched gradient
+         slice. At rest — no window open — no mask, no dim:
+         the header is exactly as it was. Header, name, bell,
+         colours, sizes and every window are untouched. */
       html[data-theme] #sky-strip.sky-strip{
-        z-index:55!important;
+        z-index:2000000!important;
         height:var(--sat,0px)!important;
         width:100%!important;left:0!important;right:0!important;
         transform:none!important;
         -webkit-mask-image:none!important;
         mask-image:none!important;
-        background-image:var(--top-surface)!important;
-        background-size:100% calc(95px + var(--sat,0px))!important;
+        background-image:linear-gradient(rgba(0,0,0,0),
+          rgba(0,0,0,0)),var(--top-surface)!important;
+        background-size:100% 100%,
+          100% calc(95px + var(--sat,0px))!important;
         background-position:0 0!important;
         background-repeat:no-repeat!important;
         -webkit-backdrop-filter:none!important;
         backdrop-filter:none!important;
-        transition:none!important}
+        transition:background-image var(--rased-win,.32s)
+          ease!important}
       html[data-theme] #sky-strip.sky-strip::after{
         content:none!important;display:none!important}
+      /* Any live window: backdrop dim + dissolve inside slice. */
+      html[data-theme]:not(.rased-updating-boot):has(
+          .sheet.show:not(.closing):not(.rased-ghost),
+          .modal.show:not(.rased-ghost),
+          .card.set-sheet-open:not(.set-sheet-closing),
+          .bk-overlay:not(.rased-ghost),
+          .mf-pick-veil.show:not(.mf-pick-drop)
+          ):not(:has(.upd-screen.show)) #sky-strip.sky-strip{
+        background-image:linear-gradient(
+          rgba(2,8,16,var(--rased-sky-a,.62)),
+          rgba(2,8,16,var(--rased-sky-a,.62))),
+          var(--top-surface)!important;
+        -webkit-mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(var(--sat,0px) - 26px),
+          transparent var(--sat,0px))!important;
+        mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(var(--sat,0px) - 26px),
+          transparent var(--sat,0px))!important}
+      html[data-theme="light"]:not(.rased-updating-boot):has(
+          .sheet.show:not(.closing):not(.rased-ghost),
+          .modal.show:not(.rased-ghost),
+          .card.set-sheet-open:not(.set-sheet-closing),
+          .bk-overlay:not(.rased-ghost),
+          .mf-pick-veil.show:not(.mf-pick-drop)
+          ):not(:has(.upd-screen.show)) #sky-strip.sky-strip{
+        background-image:linear-gradient(
+          rgba(13,47,79,var(--rased-sky-al,.42)),
+          rgba(13,47,79,var(--rased-sky-al,.42))),
+          var(--top-surface)!important}
+      /* Manifest wheel: its own lighter dim, same dissolve. */
+      html[data-theme]:not(.rased-updating-boot):has(
+          .mf-pick-veil.mf-pick-drop.show
+          ):not(:has(.upd-screen.show)) #sky-strip.sky-strip{
+        background-image:linear-gradient(
+          rgba(4,20,38,var(--rased-sky-ad,.30)),
+          rgba(4,20,38,var(--rased-sky-ad,.30))),
+          var(--top-surface)!important;
+        -webkit-mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(var(--sat,0px) - 26px),
+          transparent var(--sat,0px))!important;
+        mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(var(--sat,0px) - 26px),
+          transparent var(--sat,0px))!important}
+      html[data-theme="light"]:not(.rased-updating-boot):has(
+          .mf-pick-veil.mf-pick-drop.show
+          ):not(:has(.upd-screen.show)) #sky-strip.sky-strip{
+        background-image:linear-gradient(
+          rgba(21,74,117,var(--rased-sky-adl,.18)),
+          rgba(21,74,117,var(--rased-sky-adl,.18))),
+          var(--top-surface)!important}
+      /* Closing only: dim fades out, dissolve stays until the
+         backdrop is gone, then the plain sky meets the header
+         surface — same colours, no line at any point. */
+      html[data-theme]:not(.rased-updating-boot):has(
+          .rased-ghost,.sheet.show.closing,
+          .card.set-sheet-open.set-sheet-closing,
+          .mf-pick-veil:not(.show),.overlay.fading
+          ):not(:has(
+          .sheet.show:not(.closing):not(.rased-ghost),
+          .modal.show:not(.rased-ghost),
+          .card.set-sheet-open:not(.set-sheet-closing),
+          .bk-overlay:not(.rased-ghost),
+          .mf-pick-veil.show,.upd-screen.show))
+          #sky-strip.sky-strip{
+        -webkit-mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(var(--sat,0px) - 26px),
+          transparent var(--sat,0px))!important;
+        mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(var(--sat,0px) - 26px),
+          transparent var(--sat,0px))!important}
+      /* Restore screen: dissolve into its pale page, no band. */
+      html[data-theme]:not(.rased-updating-boot):has(.pre-splash)
+          #sky-strip.sky-strip{
+        -webkit-mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(var(--sat,0px) - 26px),
+          transparent var(--sat,0px))!important;
+        mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(var(--sat,0px) - 26px),
+          transparent var(--sat,0px))!important}
+      /* Update screen + boot twin: its own gradient slice. */
+      html[data-theme]:has(.upd-screen.show) #sky-strip.sky-strip,
+      html[data-theme].rased-updating-boot #sky-strip.sky-strip{
+        -webkit-mask-image:none!important;
+        mask-image:none!important;
+        background-image:
+          radial-gradient(560px 380px at 85% 120px,
+            rgba(56,150,214,.34),transparent 65%),
+          linear-gradient(180deg,#071c31 0,#0c2a46 36%,
+            #143d63 70%,#0a243e 100%)!important;
+        background-size:100% 100dvh!important}
+      html[data-theme="light"]:has(.upd-screen.show)
+          #sky-strip.sky-strip,
+      html[data-theme="light"].rased-updating-boot
+          #sky-strip.sky-strip{
+        background-image:
+          radial-gradient(560px 380px at 85% 120px,
+            rgba(255,255,255,.35),transparent 65%),
+          linear-gradient(180deg,#4a8fc4 0,#7fb3dc 20%,
+            #c3dff2 42%,#eef6fc 66%,#d7e9f6 100%)!important;
+        background-size:100% 100dvh!important}
+      @media (prefers-reduced-motion:reduce){
+        html[data-theme] #sky-strip.sky-strip{
+          transition:none!important}}
       @media print{
         html[data-theme] #sky-strip.sky-strip{
           display:none!important}}
