@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612241709" />
+    <meta name="rased-build" content="202612241719" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -824,6 +824,30 @@
         if (updating) {
           document.documentElement.classList.add("rased-updating-boot");
         }
+        /* Installed-copy marker: every update also stores the
+           new copy itself on the phone (see the updater). iOS
+           can relaunch the home-screen app from its HTTP cache,
+           which still holds the OLD copy for up to ten minutes
+           after an update — the update had landed, yet the old
+           copy booted and offered the same update again, every
+           close and reopen. When the marker says a newer build
+           was already installed than the copy now booting, the
+           updater swaps the stored copy in behind this boot
+           screen before it lifts: no capsule, no second tap,
+           no update screen. Both flags are assigned on every
+           boot because window survives the in-place swap. */
+        var installedBuild = 0;
+        try {
+          installedBuild = parseInt(
+            localStorage.getItem("rased-installed-build"), 10) || 0;
+        } catch (e) { /* private mode: no marker, as before */ }
+        var bootMeta = document.querySelector(
+          'meta[name="rased-build"]');
+        var bootBuild = bootMeta
+          ? parseInt(bootMeta.getAttribute("content"), 10) || 0 : 0;
+        window.__rasedBootSwap =
+          installedBuild > bootBuild ? installedBuild : 0;
+        window.__rasedBootSwapHold = !!window.__rasedBootSwap;
         window.__rasedBootTab = map[label] || "home";
         window.__rasedBootTabLabel =
           window.__rasedBootTab === "settings" ? "الإعدادات" :
@@ -1024,6 +1048,11 @@
           }, 340);
         }
         function stable() {
+          /* A newer installed copy is being swapped in behind
+             this screen (iOS relaunched an older cached copy);
+             hold the screen until the swap lands or gives up.
+             The 20s broken-boot cap below still applies. */
+          if (window.__rasedBootSwapHold) return false;
           var app = document.querySelector(".rased-app");
           if (!app) return false;
           var inner = app.querySelector(".splash");
@@ -8963,6 +8992,134 @@ Error generating stack: `+a.message+`
         (window.__rasedUpdGen || 0) + 1);
       var swapping = false;
 
+      /* Installed-copy store. The in-place swap updates the
+         running app, but not the copy iOS relaunches from: its
+         HTTP cache can serve the pre-update page for minutes
+         after an update, so closing and reopening RASED
+         brought the old build — and the same update capsule —
+         back again and again. So every copy that gets swapped
+         in is also stored on the phone (its own IndexedDB,
+         never the app's data), with a synchronous marker in
+         localStorage. A later launch that boots an older copy
+         than the marker swaps the stored copy in behind the
+         boot screen (see the head script), and the update
+         simply stays installed. Storage failure anywhere falls
+         back to the capsule, exactly as before. */
+      function buildOf(text) {
+        var m = text &&
+          text.match(/name="rased-build"\s+content="(\d+)"/);
+        return m ? parseInt(m[1], 10) : 0;
+      }
+      function installedBuild() {
+        try {
+          return parseInt(
+            localStorage.getItem("rased-installed-build"), 10) || 0;
+        } catch (e) { return 0; }
+      }
+      function copyDb() {
+        return new Promise(function (resolve, reject) {
+          if (!window.indexedDB) {
+            reject(new Error("no-idb"));
+            return;
+          }
+          var req = indexedDB.open("rased-app-copy", 1);
+          req.onupgradeneeded = function () {
+            req.result.createObjectStore("copy");
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error); };
+          req.onblocked = function () {
+            reject(new Error("blocked"));
+          };
+        });
+      }
+      function storeCopy(build, text) {
+        if (!build || !text || build < installedBuild()) return;
+        try {
+          localStorage.setItem("rased-installed-build",
+            String(build));
+        } catch (e) { /* ignore */ }
+        copyDb().then(function (db) {
+          try {
+            var tx = db.transaction("copy", "readwrite");
+            var store = tx.objectStore("copy");
+            store.put({ build: build, text: text }, "current");
+            store.put({ build: build }, "meta");
+            tx.oncomplete = function () { db.close(); };
+            tx.onerror = function () { db.close(); };
+          } catch (e) {
+            try { db.close(); } catch (e2) { /* ignore */ }
+          }
+        }).catch(function () { /* marker alone still helps */ });
+      }
+      function readCopy(key) {
+        return copyDb().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            try {
+              var req = db.transaction("copy", "readonly")
+                .objectStore("copy").get(key);
+              req.onsuccess = function () {
+                db.close();
+                resolve(req.result || null);
+              };
+              req.onerror = function () {
+                db.close();
+                reject(req.error);
+              };
+            } catch (e) {
+              try { db.close(); } catch (e2) { /* ignore */ }
+              reject(e);
+            }
+          });
+        });
+      }
+      /* Fetch this very build once and store it: the first run
+         of the build that added the store arrived through the
+         old swap, which stored nothing, and a store write cut
+         short by closing the app repairs itself here.
+         cache:"reload" also refreshes the HTTP cache entry for
+         the canonical path, so iOS relaunching from cache
+         catches up sooner. Quiet and delayed, so it never
+         competes with boot, data restore or cloud sync. */
+      function fetchAndStore() {
+        if (gen !== window.__rasedUpdGen) return;
+        if (!/^https?:$/.test(location.protocol) ||
+            !window.fetch) return;
+        fetch(location.pathname, { cache: "reload",
+          credentials: "same-origin" })
+          .then(function (res) { return res.ok ? res.text() : ""; })
+          .then(function (text) {
+            var live = buildOf(text);
+            /* Exactly this build only: a newer live build is
+               an update the user has not tapped yet, and must
+               arrive through the capsule, never by being
+               stored here and swapped in on the next launch. */
+            if (live === BUILD && text.length > 200000 &&
+                text.indexOf("rased-boot-splash") !== -1 &&
+                /<\/html>\s*$/.test(text)) {
+              storeCopy(live, text);
+            }
+          }).catch(function () { /* offline: next launch retries */ });
+      }
+      function ensureStored() {
+        if (installedBuild() > BUILD) return;
+        readCopy("meta").then(function (metaRec) {
+          if (gen !== window.__rasedUpdGen) return;
+          if (!metaRec || (metaRec.build || 0) < BUILD) {
+            setTimeout(fetchAndStore, 4000);
+          } else if (installedBuild() < BUILD) {
+            try {
+              localStorage.setItem("rased-installed-build",
+                String(BUILD));
+            } catch (e) { /* ignore */ }
+          }
+        }).catch(function () {
+          if (gen === window.__rasedUpdGen) {
+            setTimeout(fetchAndStore, 4000);
+          }
+        });
+      }
+
       /* Fetch the live copy and, only if it is a complete RASED
          document at least as new as opts.expected, swap it in
          place. For an update, expected is the build the check
@@ -8994,6 +9151,14 @@ Error generating stack: `+a.message+`
           if (done) return;
           done = true;
           if (!text) { fallback(); return; }
+          /* Persist the copy being installed before it boots,
+             so a relaunch from iOS's stale HTTP cache swaps
+             straight back to it instead of re-offering the
+             same update. The marker is synchronous; the copy
+             itself lands in IndexedDB while the new copy
+             boots, and ensureStored() repairs a cut-short
+             write on the next launch. */
+          storeCopy(buildOf(text), text);
           /* Stop every timer this copy set (intervals, polls,
              toasts) so nothing from the old copy fires inside
              the new one; the new copy sets its own. */
@@ -9282,11 +9447,7 @@ Error generating stack: `+a.message+`
         }, 500);
         setTimeout(function () { clearInterval(tellTimer); }, 30000);
       }
-      if (pending && BUILD >= pending.target) {
-        /* The tapped update landed: confirm it, once. */
-        clearPending();
-        tellUpdated();
-      } else if (pending && BUILD < pending.target) {
+      function resumePending() {
         /* The tapped update was interrupted and this old copy
            relaunched: finish it now, under the same update
            screen, back on the tab it started from — no second
@@ -9314,9 +9475,60 @@ Error generating stack: `+a.message+`
             });
           });
         }
+      }
+      var bootSwap = window.__rasedBootSwap || 0;
+      if (bootSwap > BUILD) {
+        /* iOS relaunched an older cached copy although a newer
+           build was already installed and stored on the phone:
+           swap the stored copy in behind the boot screen,
+           which the head script is holding. No capsule, no
+           tap, no update screen — the update stays installed.
+           Any failure releases the screen and falls through to
+           the pending/capsule paths exactly as before. */
+        lastCheck = Date.now();
+        var bootSettled = false, bootFellBack = false;
+        function bootFallback() {
+          if (bootFellBack) return;
+          bootFellBack = true;
+          window.__rasedBootSwap = 0;
+          window.__rasedBootSwapHold = false;
+          if (pending && BUILD < pending.target) {
+            resumePending();
+          } else if (pending) {
+            clearPending();
+            tellUpdated();
+            ensureStored();
+          } else {
+            setTimeout(check, 2500);
+          }
+        }
+        var bootTimer = setTimeout(bootFallback, 6000);
+        readCopy("current").then(function (rec) {
+          if (bootSettled || bootFellBack) return;
+          bootSettled = true;
+          clearTimeout(bootTimer);
+          if (rec && rec.build >= bootSwap && rec.text) {
+            swapInPlace(bootFallback, { expected: bootSwap,
+              text: rec.text, attempts: 1 });
+          } else {
+            bootFallback();
+          }
+        }).catch(function () {
+          clearTimeout(bootTimer);
+          bootFallback();
+        });
+      } else if (pending && BUILD >= pending.target) {
+        /* The tapped update landed: confirm it, once. */
+        clearPending();
+        tellUpdated();
+        ensureStored();
+      } else if (pending && BUILD < pending.target) {
+        resumePending();
       } else if (window.__rasedUpdating) {
         tellUpdated();
+        ensureStored();
       } else {
+        ensureStored();
         setTimeout(check, 2500);
       }
       document.addEventListener("visibilitychange", function () {
