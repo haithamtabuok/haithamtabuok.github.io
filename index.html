@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612250007" />
+    <meta name="rased-build" content="202612250030" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -3891,6 +3891,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
     <script>
     (function () {
       "use strict";
+      /* Generation guard: an in-place update swap re-executes this
+         whole block inside the same window, and the previous copy's
+         document/window listeners, observers and closures survive.
+         Without this token every update stacked another copy of the
+         intelligence scans, the cloud watcher and the sync timers
+         on top of the last — the app got heavier with each update
+         until iOS killed the webview and it restarted itself.
+         Only the newest copy may work; older copies stand down. */
+      var MAIN_GEN = (window.__rasedMainGen =
+        (window.__rasedMainGen || 0) + 1);
+      function currentMain() {
+        return MAIN_GEN === window.__rasedMainGen;
+      }
       var DB_NAME = "rased-home", STORE = "kv", STATE_KEY = "state", META_KEY = "backup-meta",
           BULK_KEY = "bulk-history", BULK_META_KEY = "bulk-meta",
           BULK_FPS_KEY = "bulk-fps", BULK_KEYS_KEY = "bulk-company-keys",
@@ -4449,6 +4462,76 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       function readState() {
         return idbGetRetry(STATE_KEY, "المانيفستات والاستهدافات المحفوظة").then(normState);
       }
+      /* One shared read for the intelligence passes that all start
+         together at boot (badges, ذكاء القاعدة, cloud seed): the
+         whole saved state used to be cloned out of IndexedDB three
+         or four times in the first second. A state write drops the
+         shared copy at once (see onStateWritten). */
+      var sharedCache = window.__rasedSharedCache ||
+        (window.__rasedSharedCache = { state: null, stateAt: 0,
+          bulkKeys: null, bulkGen: "", bulkAt: 0, bulkPromise: null,
+          bulkPromiseGen: "", bulkRelease: null });
+      function readStateShared() {
+        var now = Date.now();
+        if (sharedCache.state && now - sharedCache.stateAt < 2000) {
+          return sharedCache.state;
+        }
+        sharedCache.stateAt = now;
+        sharedCache.state = readState();
+        sharedCache.state.catch(function () {
+          sharedCache.state = null;
+        });
+        return sharedCache.state;
+      }
+      /* The bulk company-key list is the whole company base
+         (hundreds of thousands of names). It is only ever
+         intersected with the active manifest's companies, yet it
+         was cloned out of IndexedDB on every intelligence rebuild
+         — twice at boot, then again after every smart-check batch.
+         Cache it briefly, share it between both passes, and
+         release it once the app goes quiet so it never sits in
+         memory for the whole session. */
+      function touchBulkKeys() {
+        if (sharedCache.bulkRelease) {
+          clearTimeout(sharedCache.bulkRelease);
+        }
+        sharedCache.bulkRelease = setTimeout(function () {
+          sharedCache.bulkRelease = null;
+          sharedCache.bulkKeys = null;
+          sharedCache.bulkGen = "";
+        }, 30000);
+      }
+      function readBulkKeys() {
+        return readBulkCounts().then(function () {
+          if (!bulkMeta) return bulkLegacyPending ? null : [];
+          var gen = bulkMeta.gen;
+          if (sharedCache.bulkKeys && sharedCache.bulkGen === gen) {
+            touchBulkKeys();
+            return sharedCache.bulkKeys;
+          }
+          if (sharedCache.bulkPromise &&
+              sharedCache.bulkPromiseGen === gen) {
+            return sharedCache.bulkPromise;
+          }
+          sharedCache.bulkPromiseGen = gen;
+          sharedCache.bulkPromise =
+            idbGetRetry(BULK_KEYS_KEY, "مفاتيح شركات سجل الشركات")
+              .then(function (rec) {
+                sharedCache.bulkPromise = null;
+                if (rec && rec.gen === gen && Array.isArray(rec.keys)) {
+                  sharedCache.bulkKeys = rec.keys;
+                  sharedCache.bulkGen = gen;
+                  touchBulkKeys();
+                  return rec.keys;
+                }
+                return null;
+              }).catch(function () {
+                sharedCache.bulkPromise = null;
+                return null;
+              });
+          return sharedCache.bulkPromise;
+        });
+      }
       function readMeta() {
         return idbGetRetry(META_KEY, "بيانات النسخة الاحتياطية").then(function (m) {
           return m && typeof m === "object" ? m : {};
@@ -4700,13 +4783,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         return harvestGoodsFromManifests(state && state.manifests);
       }
       function initGoodsDict() {
+        /* The dictionary only; harvesting from saved results rides
+           refreshIntel's shared state read instead of cloning the
+           whole state a second time at boot. */
         readGoodsDict().catch(function () { return null; })
-          .then(function () {
-            return readState().catch(function () { return null; });
-          }).then(function (state) {
-            if (state) harvestGoodsFromState(state);
-            applyGoodsDictDom();
-          });
+          .then(function () { applyGoodsDictDom(); });
       }
       /* Bridge for rows already on screen when the dictionary loads or
          grows outside a bundle render (first paint, restore): swap an
@@ -4725,6 +4806,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               if (node.nodeType !== 3) continue;
               var text = node.textContent.trim();
               if (!text || !/^[A-Za-z]/.test(text)) continue;
+              /* Already checked against this dictionary version:
+                 do not re-normalise every visible row on every
+                 DOM change. */
+              var gdKey = (window.__rasedGoodsDictVersion || 0) +
+                "|" + text;
+              if (el.dataset.rasedGd === gdKey) break;
+              el.dataset.rasedGd = gdKey;
               var ar = goodsDictLookup(text.replace(/\u2026$/, ""));
               if (ar && ar !== text) {
                 node.textContent = el.closest &&
@@ -6051,8 +6139,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       (function watchWrites() {
         try {
           var proto = window.IDBObjectStore && IDBObjectStore.prototype;
-          if (!proto || proto.__rasedCloudWatch) return;
-          var origPut = proto.put;
+          if (!proto) return;
+          /* Rebind on every copy: the prototype patch survives an
+             in-place update, so keeping the first copy's handler
+             meant state writes forever drove that stale copy's
+             cloud/intelligence closures while the new copy ran its
+             own as well — double work, double memory. */
+          var origPut = proto.__rasedOrigPut ||
+            (proto.__rasedOrigPut = proto.put);
           proto.put = function (value, key) {
             if (typeof key === "string" &&
                 (key === STATE_KEY || key === BULK_KEY || key === BULK_META_KEY ||
@@ -6071,7 +6165,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             if (key === STATE_KEY) onStateWritten(value);
             return origPut.apply(this, arguments);
           };
-          var origDelete = proto.delete;
+          var origDelete = proto.__rasedOrigDelete ||
+            (proto.__rasedOrigDelete = proto.delete);
           proto.delete = function (key) {
             var lower = key && typeof key === "object" ? key.lower : key;
             if (typeof lower === "string" &&
@@ -6084,7 +6179,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             }
             return origDelete.apply(this, arguments);
           };
-          proto.__rasedCloudWatch = true;
         } catch (e) { /* sync still runs on open/hide/manual */ }
       })();
 
@@ -6181,6 +6275,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          waiting out the quiet period. Pending is already persisted,
          so if iOS cuts the upload short the next open retries. */
       function flushCloudOnHide() {
+        if (!currentMain()) return;
         if (!cloudToken() || !cloudMeta || !cloudMeta.pending) return;
         if (cloudSyncing) { cloudSyncQueued = true; return; }
         if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
@@ -7355,6 +7450,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          Safari vs the home-screen app). A pass that cannot take
          the lock queues one follow-up; pending stays persisted. */
       function syncCloud(manual) {
+        if (!currentMain()) return Promise.resolve(null);
         if (window.navigator && navigator.locks && navigator.locks.request) {
           var started = false;
           return navigator.locks.request("rased-cloud-sync",
@@ -7508,7 +7604,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
            first navigation-only write of the session is recognised
            as navigation, not a data change. A real write landing
            first sets the signature itself and wins. */
-        readState().then(function (state) {
+        readStateShared().then(function (state) {
           if (lastStateSig === null) lastStateSig = stateSig(state);
         }).catch(function () {});
         readCloudMeta().then(function (m) {
@@ -7522,6 +7618,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           else setTimeout(function () { syncCloud(false); }, 3000);
         });
         document.addEventListener("visibilitychange", function () {
+          if (!currentMain()) return;
           if (document.visibilityState === "hidden") {
             flushCloudOnHide();
             return;
@@ -7536,6 +7633,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         });
         window.addEventListener("pagehide", flushCloudOnHide);
         window.addEventListener("online", function () {
+          if (!currentMain()) return;
           cloudRetryAttempt = 0;
           readCloudMeta().then(function (m) {
             if (cloudToken() && m.pending) scheduleCloudSync(20000);
@@ -8059,6 +8157,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       function ensureBulkRegistry() {
+        if (!currentMain()) return Promise.resolve(false);
         if (bulkCompanies) return Promise.resolve(true);
         if (bulkRegistryPromise) return bulkRegistryPromise;
         var agg = createRegistryAgg(), companyKeys = new Set();
@@ -8100,13 +8199,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       function activeHistoryNeed(state, items) {
         var active = activeManifest(state);
         var keys = new Set(), goods = new Set();
-        var list = items || (active ? parseItems(active) : []);
+        var list = items || (active ? dbParseItems(active) : []);
         list.forEach(function (it) {
           if (!it) return;
-          var a = normalizeCompany(it.shipper);
-          var b = normalizeCompany(it.consignee);
-          if (a) keys.add(a);
-          if (b) keys.add(b);
+          var kk = itemCompanyKeys(it);
+          if (kk.ship) keys.add(kk.ship);
+          if (kk.cons) keys.add(kk.cons);
           var g = goodsBasis(it).slice(0, 80).toLowerCase();
           if (g) goods.add(g);
           var gt = String(it.commodity || "").trim()
@@ -8131,9 +8229,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          can no longer exhaust the webview's memory however large
          the bulk history grows. */
       function buildBulkSmartHistory(opts) {
+        if (!currentMain()) return Promise.resolve(false);
         var silent = !!(opts && opts.silent);
         return readBulkCounts().then(function () {
-          return readState().catch(function () { return null; });
+          return readStateShared().catch(function () { return null; });
         }).then(function (state) {
           if (!state) return false;
           var need = activeHistoryNeed(state);
@@ -8718,6 +8817,22 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         signature: "", statsCache: null
       };
       var intelTimer = null, statsView = false, statsQ = "", statsSort = "appear";
+      /* Normalised company keys per parsed item, cached on the item
+         object itself: every intelligence rebuild used to re-run
+         the normaliser over every item of every saved manifest. */
+      var itemKeyCache = typeof WeakMap !== "undefined"
+        ? new WeakMap() : null;
+      function itemCompanyKeys(it) {
+        if (!it || typeof it !== "object") {
+          return { ship: "", cons: "" };
+        }
+        var hit = itemKeyCache ? itemKeyCache.get(it) : null;
+        if (hit) return hit;
+        var v = { ship: normalizeCompany(it.shipper),
+          cons: normalizeCompany(it.consignee) };
+        if (itemKeyCache) itemKeyCache.set(it, v);
+        return v;
+      }
 
       function esc(s) {
         return String(s == null ? "" : s).replace(/&/g, "&amp;")
@@ -8785,17 +8900,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       function refreshIntel() {
+        if (!currentMain()) return Promise.resolve();
         return Promise.all([
-          readState().catch(function () { return null; }),
+          readStateShared().catch(function () { return null; }),
           readWatchlist().catch(function () { return watchCache || []; }),
-          readBulkCounts().then(function () {
-            if (!bulkMeta) return bulkLegacyPending ? null : [];
-            return idbGetRetry(BULK_KEYS_KEY, "مفاتيح شركات سجل الشركات")
-              .then(function (rec) {
-                return rec && rec.gen === bulkMeta.gen && Array.isArray(rec.keys)
-                  ? rec.keys : null;
-              }).catch(function () { return null; });
-          }),
+          readBulkKeys(),
           readAlerts()
         ]).then(function (res) {
           var state = res[0];
@@ -8822,19 +8931,17 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           var savedKnown = new Set(), activeKeys = new Set();
           state.manifests.forEach(function (m) {
             if (!m || (active && m.id === active.id)) return;
-            parseItems(m).forEach(function (it) {
-              var a = normalizeCompany(it && it.shipper);
-              var b = normalizeCompany(it && it.consignee);
-              if (a) savedKnown.add(a);
-              if (b) savedKnown.add(b);
+            dbParseItems(m).forEach(function (it) {
+              var kk = itemCompanyKeys(it);
+              if (kk.ship) savedKnown.add(kk.ship);
+              if (kk.cons) savedKnown.add(kk.cons);
             });
           });
           if (active) {
-            parseItems(active).forEach(function (it) {
-              var a = normalizeCompany(it && it.shipper);
-              var b = normalizeCompany(it && it.consignee);
-              if (a) activeKeys.add(a);
-              if (b) activeKeys.add(b);
+            dbParseItems(active).forEach(function (it) {
+              var kk = itemCompanyKeys(it);
+              if (kk.ship) activeKeys.add(kk.ship);
+              if (kk.cons) activeKeys.add(kk.cons);
             });
           }
           var activeBulkKnown = new Set();
@@ -8846,7 +8953,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           intel.newKeys = new Set();
           intel.containers = new Map();
           if (active) {
-            parseItems(active).forEach(function (it) {
+            dbParseItems(active).forEach(function (it) {
               if (!it) return;
               var number = String(it.container || "").trim();
               [[it.shipper, "shipper"], [it.consignee, "consignee"]]
@@ -8873,13 +8980,25 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               });
             });
           }
+          /* Row-badge signatures are computed once here, not
+             rebuilt for every visible row on every DOM change. */
+          intel.containers.forEach(function (entry) {
+            entry.sig = Array.from(entry.watchNames.keys()).join(",") +
+              "|" + Array.from(entry.newNames.keys()).join(",") +
+              "|" + (entry.newShipper ? "s" : "") +
+              (entry.newConsignee ? "c" : "");
+          });
           intel.ready = true;
           intel.statsCache = null;
           applyIntel();
           scheduleDbRefresh();
-        }).catch(function () { /* badges simply stay off */ });
+        }).catch(function () {
+          /* Badges stay off, but ذكاء القاعدة still gets its turn. */
+          scheduleDbRefresh();
+        });
       }
       function scheduleIntelRefresh() {
+        if (!currentMain()) return;
         if (intelTimer) clearTimeout(intelTimer);
         intelTimer = setTimeout(function () {
           intelTimer = null;
@@ -8892,6 +9011,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          manifest id (import) or a different active manifest matters
          here, so smart-check batches never trigger re-reads. */
       function onStateWritten(value) {
+        sharedCache.state = null;
         try {
           /* New smart-check results teach the dictionary at once, so
              the render that follows this write already shows the
@@ -8901,7 +9021,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
           if (value && Array.isArray(value.containerNotes)) {
             if (targetsCount !== value.containerNotes.length) {
-              scheduleDbRefresh();
+              scheduleDbRefresh(true);
             }
             targetsCount = value.containerNotes.length;
             paintTargetsRow();
@@ -9037,12 +9157,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         rows.forEach(function (row) {
           if (row.closest(".xsearch")) return;
           var entry = intel.containers.get(row.getAttribute("data-container"));
-          var sig = entry
-            ? Array.from(entry.watchNames.keys()).join(",") + "|" +
-              Array.from(entry.newNames.keys()).join(",") + "|" +
-              (entry.newShipper ? "s" : "") +
-              (entry.newConsignee ? "c" : "")
-            : "";
+          var sig = entry ? entry.sig || "" : "";
           if (row.dataset.rasedIntel === sig) return;
           row.dataset.rasedIntel = sig;
           var old = row.querySelector(".rased-row-badges");
@@ -9209,7 +9324,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
           state.manifests.forEach(function (m) {
             var seen = new Set();
-            parseItems(m).forEach(function (it) {
+            dbParseItems(m).forEach(function (it) {
               if (!it) return;
               var gname = goodsBasis(it).slice(0, 80);
               if (gname) goodsEntry(gname).exact++;
@@ -9224,25 +9339,51 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             });
           });
           function finish() {
-            var out = {
-              companies: Array.from(companies.values()).map(function (c) {
+            /* Search text, clean labels and both sort orders are
+               computed once here. Rendering used to filter, sort
+               and re-label the whole company base (hundreds of
+               thousands of rows) on every keystroke and every DOM
+               change while the stats view was open. */
+            var companyList = Array.from(companies.values())
+              .map(function (c) {
                 var name = c.key, best = -1;
                 c.names.forEach(function (n, candidate) {
                   if (n > best) { best = n; name = candidate; }
                 });
                 return {
-                  key: c.key, name: name, manifestCount: c.manifestCount,
-                  shipperItems: c.shipperItems, consigneeItems: c.consigneeItems,
+                  key: c.key, name: name,
+                  search: name.toLowerCase(),
+                  manifestCount: c.manifestCount,
+                  shipperItems: c.shipperItems,
+                  consigneeItems: c.consigneeItems,
                   totalItems: c.shipperItems + c.consigneeItems
                 };
+              });
+            var goodsList = Array.from(goods.values()).map(function (g) {
+              var label = cleanGoodsLabel(g.name) || g.name;
+              return { name: g.name, label: label,
+                search: (g.name + " " + goodsDictLookup(g.name) +
+                  " " + label).toLowerCase(),
+                count: g.exact + Math.max(g.ship, g.cons) };
+            }).filter(function (g) { return g.count > 0; })
+              .sort(function (a, b) { return b.count - a.count; });
+            var out = {
+              companies: companyList,
+              companiesByAppear: companyList.slice().sort(function (a, b) {
+                return b.manifestCount - a.manifestCount ||
+                  b.totalItems - a.totalItems;
               }),
-              goods: Array.from(goods.values()).map(function (g) {
-                return { name: g.name, count: g.exact + Math.max(g.ship, g.cons) };
-              }).filter(function (g) { return g.count > 0; }),
+              companiesByItems: companyList.slice().sort(function (a, b) {
+                return b.totalItems - a.totalItems ||
+                  b.manifestCount - a.manifestCount;
+              }),
+              goods: goodsList,
               savedManifests: state.manifests.length,
               bulkManifests: bulkCount(),
               watch: res[1]
             };
+            companies = null;
+            goods = null;
             intel.statsCache = out;
             return out;
           }
@@ -9392,18 +9533,27 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
       function renderStatsLists(panel, stats) {
         var q = statsQ.trim().toLowerCase();
-        var companies = stats.companies.filter(function (c) {
-          return !q || c.name.toLowerCase().indexOf(q) !== -1;
-        }).sort(function (a, b) {
-          return statsSort === "items"
-            ? b.totalItems - a.totalItems || b.manifestCount - a.manifestCount
-            : b.manifestCount - a.manifestCount || b.totalItems - a.totalItems;
-        }).slice(0, 30);
-        var goods = stats.goods.filter(function (g) {
-          return !q || g.name.toLowerCase().indexOf(q) !== -1 ||
-            goodsDictLookup(g.name).indexOf(q) !== -1 ||
-            cleanGoodsLabel(g.name).toLowerCase().indexOf(q) !== -1;
-        }).sort(function (a, b) { return b.count - a.count; }).slice(0, 30);
+        var sig = q + "|" + statsSort + "|" + stats.watch.length +
+          "|" + intel.watch.size + "|" + stats.companies.length;
+        if (panel.dataset.rasedStatsSig === sig) return;
+        panel.dataset.rasedStatsSig = sig;
+        var companies = q
+          ? stats.companies.filter(function (c) {
+              return c.search.indexOf(q) !== -1;
+            }).sort(function (a, b) {
+              return statsSort === "items"
+                ? b.totalItems - a.totalItems ||
+                  b.manifestCount - a.manifestCount
+                : b.manifestCount - a.manifestCount ||
+                  b.totalItems - a.totalItems;
+            }).slice(0, 30)
+          : (statsSort === "items" ? stats.companiesByItems
+              : stats.companiesByAppear).slice(0, 30);
+        var goods = q
+          ? stats.goods.filter(function (g) {
+              return g.search.indexOf(q) !== -1;
+            }).slice(0, 30)
+          : stats.goods.slice(0, 30);
         panel.querySelector('[data-list="companies"]').innerHTML = companies.length
           ? companies.map(function (c, i) {
               return statRow(i + 1, c.name,
@@ -9413,7 +9563,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           : '<p class="rased-stats-empty">لا شركة تطابق بحثك.</p>';
         panel.querySelector('[data-list="goods"]').innerHTML = goods.length
           ? goods.map(function (g, i) {
-              return statRow(i + 1, cleanGoodsLabel(g.name) || g.name,
+              return statRow(i + 1, g.label || g.name,
                 "بند", g.count, "");
             }).join("")
           : '<p class="rased-stats-empty">لا بضاعة تطابق بحثك.</p>';
@@ -9498,7 +9648,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
 
       function applyRegistry() {
         var sheet = document.querySelector('.sheet[aria-label="سجل الشركات"]');
-        if (!sheet) { statsView = false; return; }
+        if (!sheet) {
+          statsView = false;
+          /* The whole-base statistics array is released with the
+             sheet instead of sitting in memory all session; it is
+             recomputed on demand if he opens the stats again. */
+          if (intel.statsCache) intel.statsCache = null;
+          return;
+        }
         var body = sheet.querySelector(".sheet-body");
         if (!body) return;
         var introEl = body.querySelector(".co-intro");
@@ -9712,7 +9869,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         });
       }
 
+      var lastIntelAt = 0, intelSoonTimer = null;
       function applyIntel() {
+        lastIntelAt = Date.now();
         try {
           applyGoodsDictDom();
           applyRowBadges();
@@ -9722,6 +9881,20 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           applyNotif();
           applyDbDom();
         } catch (e) { /* intelligence must never break the app */ }
+      }
+      /* DOM churn (smart-check progress, list re-renders) used to
+         re-run every badge/registry/card scan on every frame.
+         Coalesce to at most one scan per 220ms, trailing, so the
+         final state always paints. */
+      function applyIntelSoon() {
+        if (!currentMain()) return;
+        var wait = 220 - (Date.now() - lastIntelAt);
+        if (wait <= 0) { applyIntel(); return; }
+        if (intelSoonTimer) return;
+        intelSoonTimer = setTimeout(function () {
+          intelSoonTimer = null;
+          if (currentMain()) applyIntel();
+        }, wait);
       }
       /* ---- ذكاء القاعدة: company memory + new relationships + learning
          from targeting outcomes, all computed on this phone from the
@@ -9741,6 +9914,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         activeHistorySig: "", pairsFromBulk: false
       };
       var dbCard = null, dbRefreshTimer = null, dbParsedCache = new Map();
+      var dbLastBuildAt = 0, outcomeRowsCache = { key: "", notes: null };
       var dbOpenGroups = new Set();
       var dbShowAllGroups = new Set();
 
@@ -9823,17 +9997,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             savedPairsAll = new Set(), savedKnown = new Set(),
             savedAll = new Set(), consOrigins = new Map(),
             goodsWeights = new Map(), descPatterns = new Map();
-        if (bulkPairs) {
-          bulkPairs.forEach(function (pk) { pairs.add(pk); });
-        }
+        /* bulkPairs is shared, never copied: ctx.pairs.has() below
+           checks the saved set and the bulk set in place. Copying
+           the whole relationship set into a second Set on every
+           rebuild was pure memory churn. */
         state.manifests.forEach(function (m) {
           if (!m) return;
           var items = dbParseItems(m);
           var seenRole = new Set();
           items.forEach(function (it) {
             if (!it) return;
-            var shipKey = normalizeCompany(it.shipper);
-            var consKey = normalizeCompany(it.consignee);
+            var kk = itemCompanyKeys(it);
+            var shipKey = kk.ship;
+            var consKey = kk.cons;
             if (shipKey) savedAll.add(shipKey);
             if (consKey) savedAll.add(consKey);
             if (shipKey && consKey) {
@@ -9843,6 +10019,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             if (shipKey) savedKnown.add(shipKey);
             if (consKey) savedKnown.add(consKey);
             if (shipKey && consKey) pairs.add(pairKey(shipKey, consKey));
+            /* Company memory is only ever read for the active
+               manifest's companies and goods (alerts, detail,
+               pre-screen, ranking), so aggregates are built for
+               those only — not for every company in every saved
+               manifest. Counts below still cover the whole base. */
+            var shipWanted = !need || !shipKey || need.keys.has(shipKey);
+            var consWanted = !need || !consKey || need.keys.has(consKey);
             /* Per-goods weight range + usual description wording,
                from the other saved manifests (bulk tuples carry no
                separate description; their weight ranges merge in
@@ -9850,7 +10033,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             var goodsName = goodsBasis(it).slice(0, 80);
             var goodsTypeName = String(it.commodity || "").trim().slice(0, 80);
             var itemWeight = parseWeight(it.vgm);
-            if (goodsName && itemWeight) {
+            if (goodsName && itemWeight &&
+                (!need || need.goods.has(goodsName.toLowerCase()))) {
               var gwKey = goodsName.toLowerCase();
               var gw = goodsWeights.get(gwKey);
               if (!gw) {
@@ -9862,7 +10046,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               gw.n++;
             }
             var descText = String(it.description || "").trim();
-            if (consKey && goodsTypeName && descText) {
+            if (consKey && consWanted && goodsTypeName && descText) {
               var dpKey = consKey + "\u0001" + goodsTypeName.toLowerCase();
               var dp = descPatterns.get(dpKey);
               if (!dp) {
@@ -9875,13 +10059,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               });
             }
             var origin = normOrigin(it.origin);
-            if (consKey && origin) {
+            if (consKey && consWanted && origin) {
               var set = consOrigins.get(consKey);
               if (!set) { set = new Set(); consOrigins.set(consKey, set); }
               set.add(origin);
             }
-            [[0, shipKey], [1, consKey]].forEach(function (pair) {
-              if (!pair[1]) return;
+            [[0, shipKey, shipWanted], [1, consKey, consWanted]]
+            .forEach(function (pair) {
+              if (!pair[1] || !pair[2]) return;
               var mapKey = (pair[0] === 1 ? "consignee:" : "shipper:") + pair[1];
               var entry = roles.get(mapKey);
               if (!entry) { entry = roleEntry(); roles.set(mapKey, entry); }
@@ -9905,9 +10090,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           (savedAll.size - savedInBulk.size);
         var knownSize = bulkKeyCount +
           (savedKnown.size - savedKnownInBulk);
-        var pairsCount = pairs.size;
+        var pairsCount = bulkPairs ? bulkPairs.size : 0;
         savedPairsAll.forEach(function (pk) {
-          if (!pairs.has(pk)) pairsCount++;
+          if (!(bulkPairs && bulkPairs.has(pk))) pairsCount++;
         });
         var notesById = new Map();
         state.containerNotes.forEach(function (n) {
@@ -9919,7 +10104,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var patterns = outcomes.filter(function (o) {
           return notesById.has(o.id);
         });
-        return { roles: roles, pairs: pairs, pairsCount: pairsCount,
+        return { roles: roles, roleCache: new Map(),
+          pairs: { has: function (pk) {
+            return pairs.has(pk) || !!(bulkPairs && bulkPairs.has(pk));
+          } }, pairsCount: pairsCount,
           known: { size: knownSize, has: function (k) {
             return savedKnown.has(k) || activeBulkKnown.has(k);
           } },
@@ -9935,10 +10123,18 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       function ctxRole(ctx, role, name) {
         var key = normalizeCompany(name);
         if (!key) return null;
-        var saved = ctx.roles.get(role + ":" + key) || null;
+        var ck = role + ":" + key;
+        /* Combined entries are cached per context: combining copies
+           the goods maps, and evaluation runs per item. */
+        if (ctx.roleCache && ctx.roleCache.has(ck)) {
+          return ctx.roleCache.get(ck);
+        }
+        var saved = ctx.roles.get(ck) || null;
         var bulk = dbIntel.bulkReady && bulkHistoryIndex
-          ? bulkHistoryIndex.get(role + ":" + key) || null : null;
-        return combineRole(saved, bulk);
+          ? bulkHistoryIndex.get(ck) || null : null;
+        var out = combineRole(saved, bulk);
+        if (ctx.roleCache) ctx.roleCache.set(ck, out);
+        return out;
       }
 
       function prevManifestsWord(n) {
@@ -10168,19 +10364,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       function refreshDbIntel(force) {
+        if (!currentMain()) return Promise.resolve(false);
         if (dbIntel.building && !force) return Promise.resolve(false);
         dbIntel.building = true;
         return Promise.all([
-          readState().catch(function () { return null; }),
+          readStateShared().catch(function () { return null; }),
           readOutcomes().catch(function () { return outcomesCache || []; }),
-          readBulkCounts().then(function () {
-            if (!bulkMeta) return bulkLegacyPending ? null : [];
-            return idbGetRetry(BULK_KEYS_KEY, "مفاتيح شركات سجل الشركات")
-              .then(function (rec) {
-                return rec && rec.gen === bulkMeta.gen &&
-                  Array.isArray(rec.keys) ? rec.keys : null;
-              }).catch(function () { return null; });
-          }),
+          readBulkKeys(),
           readBulkPairsCache()
         ]).then(function (res) {
           var state = res[0];
@@ -10310,8 +10500,24 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               dbIntel.prescreen = { local: localCount, sent: sentCount };
             }
           }
+          /* Card signature base is built once per rebuild;
+             paintDbCard used to re-join every alert and top-10
+             entry into a string on every DOM change. */
+          dbIntel.cardSigBase = [
+            dbIntel.counts ? [dbIntel.counts.manifests,
+              dbIntel.counts.companies, dbIntel.counts.pairs,
+              dbIntel.counts.outcomes].join(",") : "",
+            dbIntel.alerts.map(function (a) {
+              return a.container + a.type + a.text;
+            }).join("|"),
+            dbIntel.top10.map(function (x) {
+              return x.container + ":" + x.rank + ":" +
+                x.titles.join(",");
+            }).join("|")
+          ].join("~");
           dbIntel.ready = true;
           dbIntel.building = false;
+          dbLastBuildAt = Date.now();
           applyDbDom();
           return true;
         }).catch(function () {
@@ -10319,12 +10525,23 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           return false;
         });
       }
-      function scheduleDbRefresh() {
+      function scheduleDbRefresh(urgent) {
+        if (!currentMain()) return;
         if (dbRefreshTimer) clearTimeout(dbRefreshTimer);
+        /* A smart check writes results batch after batch, and each
+           write used to trigger a full database-intelligence
+           rebuild 350ms later — re-reading the state, re-scanning
+           every saved manifest and re-evaluating every container
+           between batches. Results-only changes now coalesce to
+           at most one rebuild per 10 seconds; a targeting change
+           (urgent) still lands almost at once, and the final
+           state always rebuilds. */
+        var wait = urgent ? 350
+          : Math.max(900, dbLastBuildAt + 10000 - Date.now());
         dbRefreshTimer = setTimeout(function () {
           dbRefreshTimer = null;
           refreshDbIntel();
-        }, 350);
+        }, wait);
       }
 
       /* Smart-check signals for the bundle: derived flags for the prompt
@@ -10454,6 +10671,25 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           return m.id === dbIntel.activeId;
         })[0] : null;
         if (!active) return;
+        /* Same container, same intelligence, same targeting state:
+           the sheet already carries the right reasons and outcome
+           buttons — do not re-evaluate every item on every DOM
+           change while the detail is open. */
+        var targetedNow = !!dbIntel.notesById.get(
+          active.id + "|" + container);
+        var outcomeNow = outcomeFor(active.id, container);
+        var detailKey = container + "|" + dbIntel.signature + "|" +
+          (targetedNow ? "1" : "0") + "|" +
+          (outcomeNow ? outcomeNow.outcome : "");
+        if (sheet.dataset.rasedDbDetail === detailKey) {
+          /* …unless a re-render wiped the nodes we painted. */
+          var boxNow = sheet.querySelector(".rased-db-reasons");
+          var outcomeEl = sheet.querySelector(
+            ".note-card .rased-outcome");
+          if ((sheet.dataset.rasedDbBox === "1") === !!boxNow &&
+              (!targetedNow || outcomeEl)) return;
+        }
+        sheet.dataset.rasedDbDetail = detailKey;
         var alerts = [], seenText = {};
         dbParseItems(active).forEach(function (it) {
           if (String(it.container || "").trim() !== container) return;
@@ -10465,6 +10701,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               }
             });
         });
+        sheet.dataset.rasedDbBox = alerts.length ? "1" : "0";
         var body = sheet.querySelector(".sheet-body");
         var firstCard = body ? body.querySelector(".d-card") : null;
         if (firstCard) {
@@ -10523,11 +10760,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var section = document.querySelector(
           'section[aria-label="الاستهدافات"]');
         if (!section || !dbIntel.ready || !dbIntel.lastState) return;
-        var notes = dbIntel.lastState.containerNotes.slice()
-          .sort(function (a, b) {
-            return String(b.createdAt || "")
-              .localeCompare(String(a.createdAt || ""));
-          });
+        var rawNotes = dbIntel.lastState.containerNotes;
+        var notesKey = rawNotes.length + "|" +
+          (rawNotes[0] ? rawNotes[0].id : "") + "|" +
+          (rawNotes.length ? rawNotes[rawNotes.length - 1].id : "") +
+          "|" + dbIntel.signature;
+        if (outcomeRowsCache.key !== notesKey) {
+          outcomeRowsCache = { key: notesKey,
+            notes: rawNotes.slice().sort(function (a, b) {
+              return String(b.createdAt || "")
+                .localeCompare(String(a.createdAt || ""));
+            }) };
+        }
+        var notes = outcomeRowsCache.notes;
         var rows = section.querySelectorAll(".rows .row[data-container]");
         rows.forEach(function (row, i) {
           var note = notes[i];
@@ -10558,14 +10803,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           !dbIntel.bulkFailed;
         var alerts = dbIntel.alerts;
         var sig = [dbIntel.ready, preparing,
-          counts ? [counts.manifests, counts.companies, counts.pairs,
-            counts.outcomes].join(",") : "",
-          alerts.map(function (a) {
-            return a.container + a.type + a.text;
-          }).join("|"),
-          dbIntel.top10.map(function (t) {
-            return t.container + ":" + t.rank + ":" + t.titles.join(",");
-          }).join("|"),
+          dbIntel.cardSigBase || "",
           dbFocusOpen ? "focus" : "",
           dbIntel.activeId].join("~");
         if (dbCard.dataset.sig === sig) return;
@@ -12019,6 +12257,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       /* Cards live only on their own tab. React reuses the section node
          across tabs and leaves foreign nodes in place, so detach on switch. */
       function ensureCards() {
+        if (!currentMain()) return;
         var section = document.querySelector("section.view.active");
         var label = section ? section.getAttribute("aria-label") : "";
         if (label === "الإعدادات" && section) {
@@ -12056,7 +12295,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         } else if (dbCard && dbCard.parentNode) {
           dbCard.remove();
         }
-        applyIntel();
+        applyIntelSoon();
       }
 
       function restoreTab() {
@@ -12068,11 +12307,18 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         catch (e) { /* ignore */ }
       }
 
-      var scheduled = false;
+      var scheduled = false, mainObserver = null;
       function schedule() {
+        if (!currentMain()) {
+          if (mainObserver) mainObserver.disconnect();
+          return;
+        }
         if (scheduled) return;
         scheduled = true;
-        requestAnimationFrame(function () { scheduled = false; ensureCards(); });
+        requestAnimationFrame(function () {
+          scheduled = false;
+          if (currentMain()) ensureCards();
+        });
       }
       /* Startup reads bulk counts only — never the history itself. */
       readBulkCounts().then(function () {
@@ -12093,8 +12339,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       } catch (e) { /* ignore */ }
       initGoodsDict();
       initIntel();
-      refreshDbIntel();
-      new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+      mainObserver = new MutationObserver(schedule);
+      mainObserver.observe(document.body,
+        { childList: true, subtree: true });
       ensureCards();
     })();
     </script>
@@ -12754,6 +13001,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
        back to native scrolling, and gestures starting in a text
        field or a horizontally scrollable strip are ignored. */
     (function () {
+      var gen = (window.__rasedSwipeGen =
+        (window.__rasedSwipeGen || 0) + 1);
       var drag = null, suppressClickUntil = 0;
       /* The backdrop's blur does not fade with its opacity in
          WebKit, and the sky strip's dim used to fade only after
@@ -13015,6 +13264,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       document.addEventListener("pointerdown", function (e) {
+        if (gen !== window.__rasedSwipeGen) return;
         if (drag || (e.pointerType === "mouse" && e.button !== 0)) {
           return;
         }
@@ -13215,6 +13465,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       /* A throw or spring-back must not also tap what was under
          the finger. */
       document.addEventListener("click", function (e) {
+        if (gen !== window.__rasedSwipeGen) return;
         if (performance.now() < suppressClickUntil) {
           e.preventDefault();
           e.stopPropagation();
@@ -13839,9 +14090,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          top (white in light, sheet navy in dark); closed, it
          returns to the header colour each style already used. */
       (function () {
+        var gen = (window.__rasedThemeGen =
+          (window.__rasedThemeGen || 0) + 1);
         var OPEN = ".sheet.show,.modal.show,.card.set-sheet-open," +
           ".overlay.fading";
+        var queued = false;
         function sync() {
+          if (gen !== window.__rasedThemeGen) return;
           var tc = document.querySelector('meta[name="theme-color"]');
           if (!tc) return;
           var light = document.documentElement
@@ -13854,7 +14109,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (tc.getAttribute("content") !== want)
             tc.setAttribute("content", want);
         }
-        var mo = new MutationObserver(sync);
+        var mo = new MutationObserver(function () {
+          if (gen !== window.__rasedThemeGen) { mo.disconnect(); return; }
+          if (queued) return;
+          queued = true;
+          requestAnimationFrame(function () {
+            queued = false;
+            sync();
+          });
+        });
         mo.observe(document.documentElement,
           { attributes: true, attributeFilter: ["data-theme"] });
         if (document.body) {
@@ -14018,9 +14281,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
     </style>
     <script>
       (function () {
+        var gen = (window.__rasedLockGen =
+          (window.__rasedLockGen || 0) + 1);
         var OPEN = ".sheet.show,.modal.show,.card.set-sheet-open," +
           ".bk-overlay,.overlay.show,.overlay.fading,.mf-pick-veil";
-        var locked = false, savedX = 0, savedY = 0;
+        var locked = false, savedX = 0, savedY = 0, queued = false;
         function lock() {
           if (locked || !document.body) return;
           locked = true;
@@ -14054,10 +14319,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           } catch (e) { window.scrollTo(savedX, savedY); }
         }
         function sync() {
+          if (gen !== window.__rasedLockGen) return;
           if (document.querySelector(OPEN)) lock();
           else unlock();
         }
-        var mo = new MutationObserver(sync);
+        var mo = new MutationObserver(function () {
+          if (gen !== window.__rasedLockGen) { mo.disconnect(); return; }
+          if (queued) return;
+          queued = true;
+          requestAnimationFrame(function () {
+            queued = false;
+            sync();
+          });
+        });
         if (document.body) {
           mo.observe(document.body, { subtree: true,
             childList: true, attributes: true,
@@ -14176,6 +14450,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
        setter and fires input/change, so React sees exactly the
        same event the native menu would have produced. */
     (function () {
+      var gen = (window.__rasedPickGen =
+        (window.__rasedPickGen || 0) + 1);
       var IDS = { manifestSelect: 1, compareA: 1, compareB: 1, reportManifest: 1 };
       var veil = null, suppressClickUntil = 0;
 
@@ -14575,6 +14851,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       /* Stop the native menu before it can appear, on touch and
          mouse alike; open the card instead. */
       document.addEventListener("touchend", function (e) {
+        if (gen !== window.__rasedPickGen) return;
         var sel = targetOf(e);
         if (!sel) return;
         e.preventDefault(); e.stopPropagation();
@@ -14582,9 +14859,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         open(sel);
       }, true);
       document.addEventListener("mousedown", function (e) {
+        if (gen !== window.__rasedPickGen) return;
         if (targetOf(e)) e.preventDefault();
       }, true);
       document.addEventListener("click", function (e) {
+        if (gen !== window.__rasedPickGen) return;
         var sel = targetOf(e);
         if (!sel) return;
         e.preventDefault(); e.stopPropagation();
@@ -14592,6 +14871,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         open(sel);
       }, true);
       document.addEventListener("keydown", function (e) {
+        if (gen !== window.__rasedPickGen) return;
         if (e.key === "Escape") { close(); return; }
         var sel = targetOf(e);
         if (sel && (e.key === "Enter" || e.key === " " || e.key === "ArrowDown")) {
@@ -15664,6 +15944,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         } catch (err) { /* ghost still removed on time */ }
       }
       function makeGhost(el, fromTransform) {
+        /* Cloning a sheet with thousands of rows (the company
+           registry) froze the close and spiked memory; very large
+           windows simply close without the exit ghost. */
+        if (el.getElementsByTagName("*").length > 420) return null;
         var kind = kindOf(el);
         var rec = samples.get(el);
         var fresh = rec && performance.now() - rec.at < 700;
@@ -20793,5 +21077,25 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       queueScan();
     })();
     </script>
+    <style>
+      /* Performance: every container row carried its own
+         backdrop-filter blur, so a manifest with hundreds of rows
+         kept hundreds of live blur surfaces in the compositor —
+         scroll jank and the memory pressure that made iOS kill
+         and restart the app. Rows sit on the page gradient, where
+         the blur is invisible; the glass background, border and
+         shadow stay exactly as designed. content-visibility lets
+         the browser skip rendering off-screen rows entirely. */
+      .rows .row,.co-item{
+        backdrop-filter:none!important;
+        -webkit-backdrop-filter:none!important;
+        content-visibility:auto;
+        contain-intrinsic-size:auto 96px}
+      .co-item{contain-intrinsic-size:auto 78px}
+      .d-card{content-visibility:auto;
+        contain-intrinsic-size:auto 260px}
+      .co-appearance,.rased-stat-row{content-visibility:auto;
+        contain-intrinsic-size:auto 44px}
+    </style>
 </body>
 </html>
