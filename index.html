@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612241632" />
+    <meta name="rased-build" content="202612241645" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -1991,16 +1991,42 @@ Error generating stack: `+a.message+`
         transform:rotate(90deg);transition:transform .25s ease}
       [dir="ltr"] .rased-db-chev svg{transform:rotate(-90deg)}
       .rased-db-group.open .rased-db-chev svg{transform:rotate(0deg)}
-      .rased-db-group-list{display:flex;flex-wrap:wrap;gap:6px;
-        padding:8px 2px 2px}
+      /* Expanded group: one card; its containers are quiet rows
+         inside it — number, arrow, hairline between rows. */
+      .rased-db-group{border:1px solid var(--line);border-radius:16px;
+        overflow:hidden}
+      .rased-db-group>.rased-db-alert{border:none;border-radius:0}
+      .rased-db-group-list{display:flex;flex-direction:column}
       .rased-db-group-list[hidden]{display:none}
-      .rased-db-chip{min-height:38px;padding:7px 12px;
-        border:1px solid var(--line);border-radius:999px;
-        background:var(--blue-soft);color:var(--ink);font:inherit;
-        font-size:12.5px;font-weight:700;cursor:pointer;
+      .rased-db-row{display:flex;align-items:center;
+        justify-content:space-between;gap:10px;width:100%;
+        min-height:44px;padding:10px 12px;padding-inline-start:48px;
+        border:none;border-top:1px solid var(--line);
+        background:transparent;color:var(--ink);font:inherit;
+        text-align:start;cursor:pointer}
+      .rased-db-row[hidden]{display:none}
+      .rased-db-row:active{background:var(--blue-soft)}
+      .rased-db-row-num{font-size:13.5px;font-weight:700;
+        letter-spacing:.02em;font-variant-numeric:tabular-nums}
+      .rased-db-row-arrow{flex:none;display:grid;place-items:center;
+        color:var(--muted)}
+      .rased-db-row-arrow svg{width:16px;height:16px}
+      [dir="ltr"] .rased-db-row-arrow svg{transform:scaleX(-1)}
+      .rased-db-showall{display:flex;align-items:center;
+        justify-content:center;gap:6px;width:100%;min-height:42px;
+        padding:9px 12px;border:none;border-top:1px solid var(--line);
+        background:transparent;color:var(--blue);font:inherit;
+        font-size:13px;font-weight:700;cursor:pointer}
+      .rased-db-showall:active{background:var(--blue-soft)}
+      .rased-db-showall-count{color:var(--muted);font-weight:600;
         font-variant-numeric:tabular-nums}
+      .rased-db-showall-count[hidden]{display:none}
+      .rased-db-showall svg{width:15px;height:15px;
+        transition:transform .25s ease}
+      .rased-db-showall[aria-expanded="true"] svg{
+        transform:rotate(180deg)}
       @media (prefers-reduced-motion:reduce){
-        .rased-db-chev svg{transition:none}}
+        .rased-db-chev svg,.rased-db-showall svg{transition:none}}
       .rased-db-reasons{margin:0 0 10px;display:flex;flex-direction:column;
         gap:6px}
       .rased-db-reason{margin:0;padding:9px 12px;border-radius:12px;
@@ -7294,6 +7320,7 @@ Error generating stack: `+a.message+`
       };
       var dbCard = null, dbRefreshTimer = null, dbParsedCache = new Map();
       var dbOpenGroups = new Set();
+      var dbShowAllGroups = new Set();
 
       function dbParseItems(m) {
         if (!m || !m.id) return parseItems(m);
@@ -7973,6 +8000,7 @@ Error generating stack: `+a.message+`
                     esc(g.containers[0]) + "</span></span></button>";
                 }
                 var open = dbOpenGroups.has(g.key);
+                var showAll = dbShowAllGroups.has(g.key);
                 return '<div class="rased-db-group' +
                   (open ? " open" : "") + '">' +
                   '<button type="button" class="rased-db-alert ' +
@@ -7991,12 +8019,37 @@ Error generating stack: `+a.message+`
                   '<path d="M6 9l6 6 6-6"/></svg></span></button>' +
                   '<div class="rased-db-group-list"' +
                   (open ? "" : " hidden") + ">" +
-                  g.containers.map(function (c) {
+                  g.containers.map(function (c, ci) {
                     return '<button type="button" ' +
-                      'class="rased-db-chip" data-container="' +
-                      esc(c) + '" dir="ltr" aria-label="حاوية ' +
-                      esc(c) + '">' + esc(c) + "</button>";
-                  }).join("") + "</div></div>";
+                      'class="rased-db-row' +
+                      (ci >= 5 ? " rased-db-row-extra" : "") +
+                      '" data-container="' + esc(c) +
+                      '" aria-label="حاوية ' + esc(c) + '"' +
+                      (ci >= 5 && !showAll ? " hidden" : "") +
+                      '><span class="rased-db-row-num" dir="ltr">' +
+                      esc(c) + "</span>" +
+                      '<span class="rased-db-row-arrow" ' +
+                      'aria-hidden="true"><svg viewBox="0 0 24 24" ' +
+                      'fill="none" stroke="currentColor" ' +
+                      'stroke-width="2.2" stroke-linecap="round" ' +
+                      'stroke-linejoin="round">' +
+                      '<path d="M15 5l-7 7 7 7"/></svg></span></button>';
+                  }).join("") +
+                  (g.containers.length > 5
+                    ? '<button type="button" class="rased-db-showall" ' +
+                      'data-gi="' + gi + '" aria-expanded="' + showAll +
+                      '"><span class="rased-db-showall-label">' +
+                      (showAll ? "عرض أقل" : "عرض الكل") + "</span>" +
+                      '<span class="rased-db-showall-count" dir="ltr"' +
+                      (showAll ? " hidden" : "") + ">+" +
+                      num(g.containers.length - 5) + "</span>" +
+                      '<svg viewBox="0 0 24 24" fill="none" ' +
+                      'stroke="currentColor" stroke-width="2.2" ' +
+                      'stroke-linecap="round" stroke-linejoin="round" ' +
+                      'aria-hidden="true"><path d="M6 9l6 6 6-6"/>' +
+                      "</svg></button>"
+                    : "") +
+                  "</div></div>";
               }).join("") + "</div>" +
               (alerts.length > shownAlerts
                 ? '<p class="rased-db-empty">+' +
@@ -8009,7 +8062,7 @@ Error generating stack: `+a.message+`
               "</p>");
         dbCard.querySelectorAll(
           ".rased-db-alert[data-container], " +
-          ".rased-db-chip[data-container]").forEach(function (btn) {
+          ".rased-db-row[data-container]").forEach(function (btn) {
           btn.addEventListener("click", function () {
             if (window.__rasedOpenContainer && dbIntel.activeId) {
               window.__rasedOpenContainer(dbIntel.activeId,
@@ -8017,6 +8070,26 @@ Error generating stack: `+a.message+`
             }
           });
         });
+        dbCard.querySelectorAll(".rased-db-showall")
+          .forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var list = btn.parentNode;
+              var showAll = btn.getAttribute("aria-expanded") !== "true";
+              btn.setAttribute("aria-expanded", String(showAll));
+              list.querySelectorAll(".rased-db-row-extra")
+                .forEach(function (row) { row.hidden = !showAll; });
+              var label = btn.querySelector(".rased-db-showall-label");
+              if (label) label.textContent =
+                showAll ? "عرض أقل" : "عرض الكل";
+              var count = btn.querySelector(".rased-db-showall-count");
+              if (count) count.hidden = showAll;
+              var g = shownGroups[Number(btn.getAttribute("data-gi"))];
+              if (g) {
+                if (showAll) dbShowAllGroups.add(g.key);
+                else dbShowAllGroups.delete(g.key);
+              }
+            });
+          });
         dbCard.querySelectorAll(".rased-db-group-btn")
           .forEach(function (btn) {
             btn.addEventListener("click", function () {
@@ -13182,6 +13255,8 @@ Error generating stack: `+a.message+`
           "One target is for a container not in the new file",
         "ذكاء القاعدة": "Database intelligence",
         "تنبيهات القاعدة": "Database alerts",
+        "عرض الكل": "Show all",
+        "عرض أقل": "Show less",
         "نمط غير معتاد": "Unusual pattern",
         "برا العادة": "Unusual pattern",
         "علاقة جديدة": "New relationship",
