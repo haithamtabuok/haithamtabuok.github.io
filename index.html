@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612242218" />
+    <meta name="rased-build" content="202612242220" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -17405,8 +17405,18 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
     <script>
     (function () {
       "use strict";
-      if (window.__rasedGoodsInfo) return;
-      window.__rasedGoodsInfo = true;
+      /* The in-app updater swaps the new copy into this same
+         window with document.write, so a plain "already ran"
+         flag survives the swap: the new copy returned early,
+         never registered its observer on the new body, and the
+         blue goods name vanished after updating until a full
+         relaunch. Each copy takes a generation instead, and
+         only the newest copy's observer and tap handlers act. */
+      var GEN = (window.__rasedGoodsInfoGen || 0) + 1;
+      window.__rasedGoodsInfoGen = GEN;
+      function current() {
+        return window.__rasedGoodsInfoGen === GEN;
+      }
 
       var DB_NAME = "rased-home", STORE = "kv",
           CACHE_KEY = "goods-info-v2", CACHE_MAX = 240;
@@ -17712,7 +17722,7 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
       }
       var scanQueued = false;
       function queueScan() {
-        if (scanQueued) return;
+        if (!current() || scanQueued) return;
         scanQueued = true;
         requestAnimationFrame(function () {
           scanQueued = false;
@@ -18511,9 +18521,15 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
          swipe-left exit) must not also open the explanation. */
       var tapStart = null;
       document.addEventListener("pointerdown", function (e) {
+        if (!current()) return;
         tapStart = { x: e.clientX, y: e.clientY };
       }, true);
       document.addEventListener("click", function (e) {
+        if (!current()) return;
+        /* A previous copy's handler may still be listening in
+           this window after an in-place update and open its
+           sheet first; never stack a second one over it. */
+        if (document.querySelector(".gi-scrim")) return;
         var el = e.target && e.target.closest
           ? e.target.closest(".gi-tap") : null;
         if (!el) return;
@@ -18525,6 +18541,8 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
         openSheet(payload);
       });
       document.addEventListener("keydown", function (e) {
+        if (!current()) return;
+        if (document.querySelector(".gi-scrim")) return;
         if (e.key !== "Enter" && e.key !== " ") return;
         var el = e.target && e.target.closest
           ? e.target.closest(".gi-tap") : null;
