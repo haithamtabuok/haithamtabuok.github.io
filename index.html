@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240456" />
+    <meta name="rased-build" content="202612240512" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -126,6 +126,24 @@
         var stored = null;
         try { stored = localStorage.getItem(KEY); } catch (e) { /* ignore */ }
         apply(stored === "light" ? "light" : "dark", false);
+      })();
+    </script>
+    <script>
+      /* Saved language, applied before first paint so an English
+         RASED never flashes Arabic or RTL on reopen. The full
+         language layer lives at the end of the body; Arabic is the
+         untouched original and stays the default. */
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem("rased-lang"); }
+        catch (e) { /* ignore */ }
+        if (stored === "en") {
+          var html = document.documentElement;
+          html.setAttribute("lang", "en");
+          html.setAttribute("dir", "ltr");
+          html.setAttribute("data-lang", "en");
+          if (document.title) document.title = "RASED";
+        }
       })();
     </script>
     <script>
@@ -10901,6 +10919,2022 @@ Error generating stack: `+a.message+`
         });
       });
       mo.observe(document.body, { childList: true, subtree: true });
+    })();
+    </script>
+    <style>
+      /* Language row in الإعدادات, built exactly like the appearance
+         row above it (same sizes, same segmented pill in both
+         styles). Its own class, never .theme-seg: the settings
+         builder wires every .theme-seg button to the theme. */
+      .lang-row{min-height:64px;padding:10px 0}
+      .lang-row:active{opacity:1}
+      .lang-seg{flex:none;display:flex;gap:3px;padding:3px;
+        border-radius:99px;background:rgba(3,14,26,.45);
+        border:1px solid var(--line)}
+      html[data-theme="light"] .lang-seg{background:#e6f0f8}
+      .lang-seg button{display:inline-flex;align-items:center;gap:5px;
+        font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
+        color:var(--muted);background:none;border:none;border-radius:99px;
+        padding:7px 13px;min-height:34px}
+      .lang-seg button.on{color:#ffffff;
+        background:linear-gradient(160deg,#2ea3dd,#1473b3);
+        box-shadow:0 4px 12px rgba(20,115,179,.40),
+          inset 0 1px 0 rgba(255,255,255,.40)}
+
+      /* English (LTR) mirror. Only what direction alone cannot flip:
+         the header wave and sky strip (drawn for a right-side brand),
+         the brand lockup itself, explicit right-aligned rows, value
+         columns that sat on the left in RTL, forward chevrons, and
+         the new-company label pinned over the chevron corner.
+         Everything else already uses logical properties and flex/grid
+         order, so it mirrors on its own. Colours, sizes and places
+         are untouched in both styles. */
+      /* The app container pins its own direction, so flipping the
+         document alone would leave every row in RTL order. */
+      html[data-lang="en"] .rased-app,
+      html[data-lang="en"] .rased-widget,
+      html[data-lang="en"] .bk-overlay{direction:ltr}
+      html[data-lang="en"] header.top::before{
+        transform:translateX(-50%) scaleX(-1)}
+      html[data-theme][data-lang="en"] .sky-strip{
+        background:linear-gradient(270deg,#0a243d 0%,#0a243d 22%,
+          #0f3a5f 40%,#14507f 65%,#17639f 88%,#1a6cab 100%)}
+      html[data-theme="light"][data-lang="en"] .sky-strip{
+        background:linear-gradient(270deg,#f3feff 0%,#f3feff 22%,
+          #e0f7ff 30%,#bfe9ff 35%,#a4dcff 40%,#82ceff 50%,
+          #6dc3fe 60%,#58b9fe 70%,#4ab0f8 80%,#3ea8f4 90%,
+          #35a3f0 100%)}
+      html[data-theme][data-lang="en"] header.top .brand{
+        direction:ltr;text-align:left;align-items:flex-start}
+      html[data-theme][data-lang="en"] header.top h1{
+        direction:ltr;text-align:left;letter-spacing:.01em}
+      html[data-theme][data-lang="en"] header.top h1 .en{display:none}
+      html[data-theme][data-lang="en"] header.top .brand p{
+        direction:ltr;text-align:left}
+      html[data-lang="en"] .empty .steps{text-align:left}
+      html[data-lang="en"] .empty .steps li{padding:6px 0 6px 36px}
+      html[data-lang="en"] .empty .steps li:before{right:auto;left:0}
+      html[data-lang="en"] .tool-row,
+      html[data-lang="en"] .danger-row{text-align:left}
+      html[data-lang="en"] .kv .v,
+      html[data-lang="en"] .bk-line .v,
+      html[data-lang="en"] .rep-kv b{text-align:right}
+      html[data-lang="en"] .chev,
+      html[data-lang="en"] .notif-chev svg{transform:scaleX(-1)}
+      html[data-lang="en"] .rased-new-label{left:auto;right:14px}
+      html[data-lang="en"] .pre-en,
+      html[data-lang="en"] .splash-en,
+      html[data-lang="en"] .upd-brand i,
+      html[data-lang="en"] .upd-brand span{display:none}
+      /* The import notices keep their middle-of-screen place in
+         English too: the app-toast watcher keys that place off the
+         Arabic title, so the language layer marks the toast and
+         this rule gives it the identical position. */
+      html[data-lang="en"] .toast:not(.prep)[data-rased-en-toast="mid"]{
+        top:50%;bottom:auto;left:50%;
+        transform:translate(-50%,-50%) scale(.97)}
+      html[data-lang="en"] .toast:not(.prep)[data-rased-en-toast="mid"].show{
+        transform:translate(-50%,-50%) scale(1)}
+      html[data-lang="en"] .toast:not(.prep)[data-rased-en-toast="target"]{
+        bottom:auto;transform:translate(-50%,10px) scale(.97)}
+      html[data-lang="en"]
+        .toast:not(.prep)[data-rased-en-toast="target"].show{
+        transform:translate(-50%,0) scale(1)}
+      @media (prefers-reduced-motion:reduce){
+        html[data-lang="en"] .toast:not(.prep)[data-rased-en-toast="mid"],
+        html[data-lang="en"]
+          .toast:not(.prep)[data-rased-en-toast="mid"].show{
+          transform:translate(-50%,-50%)}
+        html[data-lang="en"] .toast:not(.prep)[data-rased-en-toast="target"],
+        html[data-lang="en"]
+          .toast:not(.prep)[data-rased-en-toast="target"].show{
+          transform:translate(-50%,0)}}
+    </style>
+    <script>
+    /* Arabic / English for the whole of RASED.
+       Arabic is the original and stays exactly as it was: this layer
+       only ever rewrites what is on screen while English is chosen,
+       remembers every original it touched, and puts each one back
+       word for word on return. Data, keys, backup, sync and the
+       design are never touched; company names and container numbers
+       are never translated. The choice is saved on this device
+       ("rased-lang"), like the appearance.
+       How it reads the app: interface strings by exact dictionary
+       and number/name patterns; goods, countries and container types
+       through the app's own dictionaries read back in reverse (plus
+       the learned goods dictionary, which maps each manifest phrase
+       to its Arabic, so English shows the manifest's own words);
+       saved smart-check reasons and summaries by phrase translation.
+       New checks while English is chosen are asked of Groq in
+       English (reasons/verify/missing/summary only; commodity_ar
+       stays Arabic so the goods dictionary and the Arabic version
+       are unaffected). A few aria-labels stay Arabic on purpose:
+       the app's own layers find their windows by them, and changing
+       them would break the windows they label. */
+    (function () {
+      var gen = (window.__rasedLangGen =
+        (window.__rasedLangGen || 0) + 1);
+      var KEY = "rased-lang";
+      var lang = "ar";
+      try {
+        if (localStorage.getItem(KEY) === "en") lang = "en";
+      } catch (e) { /* private mode: Arabic, the original */ }
+      window.__rasedLang = function () { return lang; };
+      var AR = /[\u0600-\u06FF]/;
+
+      var MONTHS = { "يناير": "January", "فبراير": "February",
+        "مارس": "March", "أبريل": "April", "مايو": "May",
+        "يونيو": "June", "يوليو": "July", "أغسطس": "August",
+        "سبتمبر": "September", "أكتوبر": "October",
+        "نوفمبر": "November", "ديسمبر": "December" };
+      var WEEKDAYS = { "السبت": "Saturday", "الأحد": "Sunday",
+        "الاثنين": "Monday", "الثلاثاء": "Tuesday",
+        "الأربعاء": "Wednesday", "الخميس": "Thursday",
+        "الجمعة": "Friday" };
+
+      var EXACT = {
+        "الراصد": "RASED",
+        "نظام تحليل ومراقبة الحاويات":
+          "Container Analysis & Monitoring System",
+        "الراصد — نظام تحليل ومراقبة الحاويات":
+          "RASED — Container Analysis & Monitoring System",
+        "شعار الراصد": "RASED logo",
+        "الرئيسية": "Home", "التحليل": "Analysis",
+        "الاستهدافات": "Targets", "الإعدادات": "Settings",
+        "التنقل": "Navigation", "العودة للأعلى": "Back to top",
+        "إغلاق النافذة": "Close window", "إغلاق": "Close",
+        "إلغاء": "Cancel", "حسنًا": "OK", "حذف": "Delete",
+        "مسح": "Erase", "استبدال": "Replace", "إيقاف": "Stop",
+        "عرض": "Show", "إخفاء": "Hide", "إزالة": "Remove",
+        "جديد": "New", "جديدة": "New", "مراقبة": "Watchlist",
+        "الآن": "Now", "أمس": "Yesterday",
+        "قبل دقيقة": "1 minute ago", "قبل ساعة": "1 hour ago",
+        "قبل ساعتين": "2 hours ago", "قبل يومين": "2 days ago",
+        "إجمالي الحاويات": "Total containers",
+        "كل حاويات المانيفست": "All manifest containers",
+        "حاويات صلالة": "Salalah containers",
+        "وجهتها صلالة": "Destined for Salalah",
+        "عالية الخطورة": "High risk",
+        "متوسطة الخطورة": "Medium risk",
+        "منخفضة الخطورة": "Low risk",
+        "فحص ذكي": "Smart check",
+        "الكل": "All", "كل الحاويات": "All containers",
+        "صلالة": "Salalah", "عالية": "High", "متوسطة": "Medium",
+        "الحاويات": "Containers", "حاوية": "container",
+        "بنود": "Items", "بند": "Item", "حاويات": "Containers",
+        "مستهدفة": "Targeted", "لم تُفحص": "Not checked",
+        "أحمر": "Red", "أصفر": "Yellow", "أخضر": "Green",
+        "قادمة إلى صلالة": "Inbound to Salalah",
+        "حاوية مبرّدة عالية": "High-cube reefer container",
+        "حاوية مبرّدة": "Reefer container",
+        "حاوية صهريج": "Tank container",
+        "حاوية مفتوحة السطح": "Open-top container",
+        "حاوية مسطّحة": "Flat-rack container",
+        "حاوية منصّة": "Platform container",
+        "حاوية مهوّاة": "Ventilated container",
+        "حاوية معزولة": "Insulated container",
+        "حاوية بسقف صلب": "Hard-top container",
+        "حاوية سائبة": "Bulk container",
+        "حاوية جافة عالية": "High-cube dry container",
+        "حاوية عالية": "High-cube container",
+        "حاوية جافة": "Dry container",
+        "قدم": "ft", "كغ": "kg", "كجم": "kg", "٪": "%",
+        "بحث سريع في كل المانيفستات: رقم حاوية...":
+          "Quick search across all manifests: container number...",
+        "بحث سريع في كل المانيفستات المحفوظة":
+          "Quick search across all saved manifests",
+        "تصفية الحاويات": "Filter containers",
+        "نتائج البحث في مانيفستات أخرى":
+          "Search results in other manifests",
+        "في مانيفستات أخرى": "In other manifests",
+        "لا نتائج مطابقة لبحثك في هذا العرض.":
+          "No results match your search in this view.",
+        "لا حاويات هنا بعد — شغّل الفحص الذكي من تبويب التحليل.":
+          "No containers here yet — run the smart check from the Analysis tab.",
+        "لا حاويات في هذا العرض.": "No containers in this view.",
+        "لا يوجد مانيفست بعد": "No manifest yet",
+        "تبديل المانيفست الحالي": "Switch current manifest",
+        "المانيفست الحالي · اضغط للتبديل":
+          "Current manifest · tap to switch",
+        "اختيار المانيفست": "Choose manifest",
+        "تعذّرت استعادة البيانات": "Could not restore your data",
+        "تحقق من الاتصال ثم حاول مجددًا. بياناتك المحفوظة لم تُمس.":
+          "Check your connection and try again. Your saved data is untouched.",
+        "إعادة المحاولة": "Try again",
+        "ابدأ باستيراد مانيفست": "Start by importing a manifest",
+        "الراصد يعمل على تلفونك بالكامل، بدون كمبيوتر. استورد ملف المانيفست وستظهر الحاويات ومؤشراتها هنا، وتبقى محفوظة عند خروجك ورجوعك.":
+          "RASED runs entirely on your phone, no computer needed. Import a manifest file and its containers and indicators will appear here, saved when you leave and return.",
+        "استورد ملف Excel أو CSV للمانيفست":
+          "Import an Excel or CSV manifest file",
+        "اضغط أي مربع مؤشر لعرض حاوياته":
+          "Tap any indicator tile to view its containers",
+        "شغّل الفحص الذكي لبنود صلالة من تبويب التحليل":
+          "Run the smart check for Salalah items from the Analysis tab",
+        "استيراد مانيفست": "Import manifest",
+        "المانيفست الحالي": "Current manifest",
+        "لا مانييفست محفوظ": "No saved manifest",
+        "اختر ملف مانييفست للبدء": "Choose a manifest file to start",
+        "بنود صلالة": "Salalah items",
+        "مستبعد": "Excluded", "فُحص": "Checked",
+        "الفحص الذكي": "Smart check",
+        "فحص مؤشرات الخطورة للحاويات القادمة إلى صلالة":
+          "Check risk indicators for containers inbound to Salalah",
+        "بدء الفحص الذكي": "Start smart check",
+        "بدء الفحص الذكي؟": "Start the smart check?",
+        "بدء الفحص": "Start check",
+        "استئناف الفحص الذكي": "Resume smart check",
+        "مكتمل الفحص": "Check complete",
+        "مكتمل الفحص — اضغط لإعادة الفحص من البداية":
+          "Check complete — tap to re-check from the start",
+        "إيقاف الفحص": "Stop check",
+        "جارٍ الإيقاف...": "Stopping...",
+        "جارٍ الفحص الذكي": "Smart check running",
+        "الفحص متوقف مؤقتًا": "Check paused",
+        "توقف الفحص": "Check stopped",
+        "الفحص مكتمل": "Check complete",
+        "تقدم الفحص الذكي": "Smart-check progress",
+        "اختيار ملف مانييفست جديد": "Choose a new manifest file",
+        "اختيار ملف المانيفست": "Choose manifest file",
+        "مقارنة المانيفستات": "Compare manifests",
+        "قارن سفينتين أو رحلتين جنبًا إلى جنب":
+          "Compare two vessels or voyages side by side",
+        "سجل الشركات": "Company registry",
+        "تاريخ الشركات من المانيفستات السابقة":
+          "Company history from previous manifests",
+        "فيه تاريخ الاستيراد الجماعي — اضغط لعرضه":
+          "Bulk-import history available — tap to view",
+        "تفاصيل الحاوية": "Container details",
+        "أسباب الاشتباه (فحص ذكي)": "Suspicion reasons (smart check)",
+        "لا أسباب اشتباه مسجلة لهذه الحاوية.":
+          "No suspicion reasons recorded for this container.",
+        "لم تُفحص بعد — شغّل الفحص الذكي من تبويب التحليل.":
+          "Not checked yet — run the smart check from the Analysis tab.",
+        "هذه الحاوية ليست وجهتها صلالة، والفحص الذكي يقتصر على بنود صلالة.":
+          "This container is not destined for Salalah, and the smart check covers Salalah items only.",
+        "يحتاج تحقق": "Needs verification",
+        "بيانات ناقصة": "Missing data",
+        "المعلومات المهمة": "Key information",
+        "المصدر": "Shipper", "المستورد": "Consignee",
+        "المصدّر": "Shipper", "قادمة من": "Coming from",
+        "نوع البضاعة": "Commodity", "الوزن": "Weight",
+        "إظهار المزيد": "Show more", "إخفاء المزيد": "Show less",
+        "وصف البضاعة": "Goods description",
+        "رمز HS": "HS code", "القيمة المعلنة": "Declared value",
+        "عدد الطرود": "Number of packages", "الكمية": "Quantity",
+        "نوع / مقاس الحاوية": "Container type / size",
+        "ميناء / مدينة التفريغ": "Port / city of discharge",
+        "مدينة التسليم": "Delivery city",
+        "استهداف الحاوية": "Target this container",
+        "لا استهداف على هذه الحاوية": "No target on this container",
+        "أسباب الاستهداف": "Targeting reasons",
+        "ملاحظة الاستهداف": "Targeting note",
+        "ملاحظة الاستهداف (اختيارية)...": "Targeting note (optional)...",
+        "حفظ الاستهداف": "Save target",
+        "جارٍ الحفظ...": "Saving...",
+        "إلغاء التعديل": "Cancel editing",
+        "اختر سببًا أو اكتب ملاحظة الاستهداف أولًا":
+          "Choose a reason or write a targeting note first",
+        "تعذّر حفظ الاستهداف — تحقق من الاتصال وحاول مجددًا":
+          "Could not save the target — check your connection and try again",
+        "بضاعة مشبوهة": "Suspicious goods",
+        "شركة جديدة": "New company",
+        "وزن غير منطقي": "Implausible weight",
+        "مسار غير معتاد": "Unusual route",
+        "وصف غامض": "Vague description", "أخرى": "Other",
+        "لا استهدافات بعد — افتح أي حاوية وشغّل مفتاح الاستهداف، وستُحفظ هنا.":
+          "No targets yet — open any container and turn on the target switch; it will be saved here.",
+        "ملخص الفحص": "Check summary",
+        "الإشعارات": "Notifications",
+        "إشعارات الفحص": "Check notifications",
+        "إشعارات الفحص — تنبيه خطورة جديد":
+          "Check notifications — new risk alert",
+        "إشعارات الفحص — يوجد ملخص جديد":
+          "Check notifications — new summary",
+        "الإشعارات — تنبيه شركة مراقبة جديد":
+          "Notifications — new watchlist company alert",
+        "لا إشعارات جديدة": "No new notifications",
+        "لا إشعارات بعد": "No notifications yet",
+        "أكمل الفحص الذكي وسيصلك ملخصه هنا.":
+          "Complete the smart check and its summary will arrive here.",
+        "ملخصات الفحص المحفوظة": "Saved check summaries",
+        "إغلاق الإشعارات": "Close notifications",
+        "تنبيه خطورة": "Risk alert",
+        "ملخص فحص جديد بانتظارك": "A new check summary is waiting for you",
+        "تنبيه شركة مراقبة بانتظارك":
+          "A watchlist company alert is waiting for you",
+        "أحمر — عالية الخطورة": "Red — high risk",
+        "أصفر — متوسطة الخطورة": "Yellow — medium risk",
+        "أخضر — منخفضة الخطورة": "Green — low risk",
+        "بنود صلالة المفحوصة": "Salalah items checked",
+        "أعلى الحاويات خطورة": "Highest-risk containers",
+        "أعلى الحاويات خطورة:": "Highest-risk containers:",
+        "الملخص": "Summary", "الملخص:": "Summary:",
+        "لا ملخص نصي محفوظ لهذا الفحص بعد.":
+          "No written summary saved for this check yet.",
+        "عرض الحاويات عالية الخطورة": "View high-risk containers",
+        "اكتمل الفحص": "Check complete",
+        "يُبنى تلقائيًا من المانيفستات المحفوظة، والفحص الذكي يقارن به كل مانيفست جديد — فإذا ظهرت بضاعة جديدة على شركة معروفة ببضائع محددة، تُذكر في أسباب الاشتباه.":
+          "Built automatically from saved manifests, and the smart check compares every new manifest against it — if new goods appear for a company known for specific goods, it is noted in the suspicion reasons.",
+        "اضغط أي شركة لعرض أكثر بضائعها وآخر ظهور لها،":
+          "Tap any company to view its most frequent goods and last appearance,",
+        "والفحص الذكي يقارن بهذا السجل.":
+          "and the smart check compares against this registry.",
+        "ابحث باسم الشركة أو البضاعة": "Search by company or goods name",
+        "بحث في سجل الشركات": "Search the company registry",
+        "مصدّرة": "Shipper", "مستوردة": "Consignee",
+        "لا شركات بعد — استورد مانيفستًا وسيُبنى السجل منه تلقائيًا.":
+          "No companies yet — import a manifest and the registry will be built from it automatically.",
+        "الشركات": "Companies",
+        "إحصائيات السجل": "Registry statistics",
+        "عرض سجل الشركات": "View company registry",
+        "ابحث في الإحصائيات": "Search statistics",
+        "بحث في إحصائيات السجل": "Search registry statistics",
+        "أكثر الشركات تكرارًا": "Most frequent companies",
+        "ترتيب الشركات": "Sort companies",
+        "الأكثر ظهورًا": "Most appearances",
+        "الأكثر بنودًا": "Most items",
+        "أكثر البضائع تكرارًا": "Most frequent goods",
+        "محسوبة من تاريخك كله.": "Calculated from your entire history.",
+        "العين تضيف الشركة إلى قائمة المراقبة.":
+          "The eye adds the company to the watchlist.",
+        "جارٍ حساب الإحصائيات من تاريخك جزءًا جزءًا…":
+          "Calculating statistics from your history, part by part…",
+        "تعذّر حساب الإحصائيات — أغلق السجل وافتحه من جديد.":
+          "Could not calculate statistics — close the registry and open it again.",
+        "لا شركة تطابق بحثك.": "No company matches your search.",
+        "لا بضاعة تطابق بحثك.": "No goods match your search.",
+        "شركة في قائمة المراقبة": "Company on the watchlist",
+        "أول ظهور في سجل الشركات":
+          "First appearance in the company registry",
+        "أكثر بضائعها": "Its most frequent goods",
+        "إخفاء الظهورات": "Hide appearances",
+        "إيقاف مراقبة هذه الشركة": "Stop watching this company",
+        "مراقبة هذه الشركة": "Watch this company",
+        "مصدّر جديد": "New shipper",
+        "مستورد جديد": "New consignee",
+        "مصدّر ومستورد جديدان": "New shipper and consignee",
+        "تحتاج مانيفستين للمقارنة": "You need two manifests to compare",
+        "استورد مانيفست ثانيًا وستقدر تقارنه بالحالي هنا.":
+          "Import a second manifest and you can compare it with the current one here.",
+        "الأول": "First", "الثاني": "Second", "الفرق": "Difference",
+        "اختر مانيفستين مختلفين للمقارنة.":
+          "Choose two different manifests to compare.",
+        "فُحص من صلالة": "Checked of Salalah",
+        "الحاويات المشتركة": "Shared containers",
+        "موجودة في الاثنين": "In both",
+        "فقط في الأول": "Only in the first",
+        "فقط في الثاني": "Only in the second",
+        "ارتفعت خطورتها في الثاني": "Risk rose in the second",
+        "انخفضت خطورتها في الثاني": "Risk fell in the second",
+        "ثابتة الخطورة": "Risk unchanged",
+        "مستوردون في الاثنين": "Consignees in both",
+        "تقرير جاهز للطباعة": "Print-ready report",
+        "المانيفست": "Manifest",
+        "مشاركة التقرير": "Share report",
+        "جارٍ التجهيز...": "Preparing...",
+        "تنزيل للطباعة": "Download for printing",
+        "نسخ نص التقرير": "Copy report text",
+        "نُسخ نص التقرير": "Report text copied",
+        "تعذّر النسخ — جرّب التنزيل": "Could not copy — try downloading",
+        "نُسخ التقرير — الصقه أينما تريد":
+          "Report copied — paste it anywhere",
+        "تعذّرت المشاركة — جرّب التنزيل":
+          "Could not share — try downloading",
+        "نُزّل التقرير — افتحه للطباعة أو المشاركة":
+          "Report downloaded — open it to print or share",
+        "تعذّر تنزيل التقرير — جرّب النسخ":
+          "Could not download the report — try copying",
+        "المظهر": "Appearance",
+        "اختر ستايل الراصد": "Choose a style",
+        "مظهر الراصد": "RASED appearance",
+        "غامق": "Dark", "فاتح": "Light",
+        "مفتاح الفحص الذكي": "Smart-check key",
+        "مفتاح Groq والفاصل بين الدفعات": "Groq key and batch interval",
+        "استخدام الفحص الذكي": "Smart-check usage",
+        "يبدأ العد من أول فحص": "Counting starts with the first check",
+        "النسخ الاحتياطي": "Backup",
+        "تصدير واسترجاع والنسخ السحابي التلقائي":
+          "Export, restore and automatic cloud backup",
+        "صفحة واحدة للمشاركة أو الطباعة": "One page to share or print",
+        "تحديث التطبيق": "App update",
+        "البيانات المحفوظة والحذف": "Saved data & deletion",
+        "حذف المانيفست الحالي أو مسح كل شيء":
+          "Delete the current manifest or erase everything",
+        "حذف الاستهدافات": "Delete targets",
+        "حذف كل الاستهدافات؟": "Delete all targets?",
+        "حذف الكل": "Delete all",
+        "جارٍ الحذف…": "Deleting…",
+        "لا استهدافات لحذفها": "No targets to delete",
+        "تعذّر حذف الاستهدافات — لم يتغير شيء":
+          "Could not delete targets — nothing changed",
+        "تعذّر قراءة الاستهدافات المحفوظة":
+          "Could not read saved targets",
+        "تم حذف كل الاستهدافات": "All targets deleted",
+        "مفتاح Groq محفوظ": "Groq key saved",
+        "ينتهي بـ": "Ends with",
+        "استبدال مفتاح Groq": "Replace Groq key",
+        "حذف المفتاح المحفوظ": "Delete saved key",
+        "تأكيد الحذف؟": "Confirm deletion?",
+        "مفتاح Groq": "Groq key",
+        "لا مفتاح محفوظ بعد — الفحص الذكي يحتاج مفتاح Groq":
+          "No key saved yet — the smart check needs a Groq key",
+        "مفتاح API": "API key",
+        "الصق مفتاحًا جديدًا": "Paste a new key",
+        "إظهار أو إخفاء المفتاح": "Show or hide key",
+        "حفظ المفتاح الجديد": "Save new key",
+        "اعتماد المفتاح وحفظه": "Confirm and save key",
+        "الفاصل بين الدفعات": "Interval between batches",
+        "3 ثوانٍ — أسرع": "3 seconds — faster",
+        "5 ثوانٍ — متوازن": "5 seconds — balanced",
+        "9 ثوانٍ — أهدأ على الحد": "9 seconds — gentler on the limit",
+        "البيانات المحفوظة": "Saved data",
+        "حذف المانيفست الحالي": "Delete current manifest",
+        "مسح كل شيء": "Erase everything",
+        "تأكيد المسح؟": "Confirm erase?",
+        "ر.ع.": "OMR",
+        "توكنز الإدخال": "Input tokens",
+        "توكنز الإخراج": "Output tokens",
+        "طلبات الفحص": "Check requests",
+        "هذا الرقم تقديري يحسبه الراصد من ردود الفحص،":
+          "This figure is an estimate RASED calculates from check responses,",
+        "ويبدأ العد من تفعيل هذه الميزة. الرقم الرسمي":
+          "and counting starts when this feature was enabled. The official figure is",
+        "في صفحة الاستخدام بحسابك في Groq.":
+          "on the usage page of your Groq account.",
+        "لا استخدام مسجل هذا الشهر بعد — يبدأ العد من أول فحص. الرقم تقديري، والرسمي في صفحة الاستخدام بحسابك في Groq.":
+          "No usage recorded this month yet — counting starts with the first check. The figure is an estimate; the official one is on the usage page of your Groq account.",
+        "هذا الرقم تقديري يحسبه الراصد من ردود الفحص، ويبدأ العد من تفعيل هذه الميزة. الرقم الرسمي في صفحة الاستخدام بحسابك في Groq.":
+          "This figure is an estimate RASED calculates from check responses, and counting starts when this feature was enabled. The official figure is on the usage page of your Groq account.",
+        "لا استخدام مسجل هذا الشهر بعد — يبدأ العد من":
+          "No usage recorded this month yet — counting starts with",
+        "أول فحص. الرقم تقديري، والرسمي في صفحة":
+          "the first check. The figure is an estimate; the official one is on the",
+        "الاستخدام بحسابك في Groq.": "usage page of your Groq account.",
+        "كل بياناتك في ملف واحد عندك، والمفاتيح لا تدخله.":
+          "All your data in one file with you; keys never enter it.",
+        "تصدير نسخة احتياطية": "Export backup",
+        "حفظ ملف في ملفاتك": "Save a file to your files",
+        "استرجاع نسخة احتياطية": "Restore backup",
+        "استبدال البيانات الحالية بملف محفوظ":
+          "Replace current data with a saved file",
+        "لا بيانات محفوظة بعد": "No saved data yet",
+        "المفاتيح لا تدخل الملف": "keys never enter the file",
+        "النسخ السحابي التلقائي": "Automatic cloud backup",
+        "مفتاح GitHub للمستودع الخاص": "GitHub key for the private repository",
+        "مفتاح GitHub للمستودع الخاص rased-backup":
+          "GitHub key for the private rased-backup repository",
+        "حفظ المفتاح وتفعيل النسخ": "Save key & enable backup",
+        "المفتاح على هذا الجهاز فقط، ولا يدخل النسخة الاحتياطية.":
+          "The key stays on this device only and never enters the backup.",
+        "مزامنة الآن": "Sync now",
+        "استرجاع من السحابة": "Restore from cloud",
+        "حذف مفتاح GitHub من هذا الجهاز":
+          "Delete the GitHub key from this device",
+        "استيراد جماعي": "Bulk import",
+        "ZIP واحد أو ملفات كثيرة — لسجل الشركات فقط":
+          "One ZIP or many files — registry only",
+        "جارٍ الاستيراد": "Importing",
+        "جارٍ الإيقاف…": "Stopping…",
+        "تقدم الاستيراد الجماعي": "Bulk-import progress",
+        "اختيار ملف ZIP أو ملفات المانيفستات للاستيراد الجماعي":
+          "Choose a ZIP file or manifest files for bulk import",
+        "استيراد جماعي — اختيار ملف ZIP أو ملفات المانيفستات":
+          "Bulk import — choose a ZIP file or manifest files",
+        "المانيفست موجود": "Manifest already exists",
+        "فتح الموجود": "Open existing",
+        "يمكنك فتح المانيفست الموجود، أو استبداله ببيانات الملف الجديد.":
+          "You can open the existing manifest, or replace it with the new file's data.",
+        "الاستبدال يحدّث بيانات المانيفست ويحافظ على نتائج الفحص والاستهدافات الحالية.":
+          "Replacing updates the manifest data and keeps current check results and targets.",
+        "تأكيد استرجاع النسخة الاحتياطية": "Confirm backup restore",
+        "استرجاع النسخة الاحتياطية؟": "Restore the backup?",
+        "ستُستبدل بيانات الراصد الحالية بالكامل بما في الملف. مفتاح Groq المحفوظ على هذا الجهاز يبقى كما هو — لا يأتي من الملف. إن أردت الرجوع للحالية، صدّر نسخة منها أولًا ثم استرجع.":
+          "Your current RASED data will be replaced entirely with the file's contents. The Groq key saved on this device stays as is — it does not come from the file. If you want to return to the current data, export a copy first, then restore.",
+        "في الملف": "In the file", "الحالية": "Current",
+        "تاريخ النسخة": "Backup date",
+        "استبدال البيانات": "Replace data",
+        "وجدنا نسختك السحابية": "We found your cloud copy",
+        "نسختان مختلفتان": "Two different copies",
+        "في السحابة نسخة أحدث": "A newer copy is in the cloud",
+        "هذا الجهاز فارغ، وفي مستودعك الخاص على GitHub نسخة محفوظة من بياناتك. استرجعها وترجع كل بياناتك كما كانت.":
+          "This device is empty, and your private GitHub repository holds a saved copy of your data. Restore it and all your data returns as it was.",
+        "اختر النسخة التي تبقى، والأخرى تُستبدل.":
+          "Choose which copy stays; the other will be replaced.",
+        "النسخة المحفوظة في مستودعك الخاص أحدث من بيانات هذا الجهاز. استرجعها لتصل لآخر حالة.":
+          "The copy in your private repository is newer than this device's data. Restore it to reach the latest state.",
+        "هذا الجهاز": "This device",
+        "رفع الحالية": "Upload current",
+        "استرجاع السحابية": "Restore cloud copy",
+        "ليس الآن": "Not now",
+        "في السحابة": "In the cloud",
+        "على هذا الجهاز": "On this device",
+        "تاريخ النسخة السحابية": "Cloud copy date",
+        "تاريخ جماعي محفوظ": "Bulk history saved",
+        "ستُستبدل بيانات الراصد الحالية بالكامل بالنسخة المحفوظة في مستودعك الخاص على GitHub. مفتاح Groq ومفتاح GitHub يبقيان على هذا الجهاز.":
+          "Your current RASED data will be replaced entirely with the copy saved in your private GitHub repository. The Groq and GitHub keys stay on this device.",
+        "السحابة": "Cloud",
+        "يتوفر تحديث جديد": "A new update is available",
+        "يتوفر تحديث للراصد": "A RASED update is available",
+        "تحديث الآن": "Update now", "لاحقًا": "Later",
+        "جارٍ التحقق من وجود تحديثات...": "Checking for updates...",
+        "الراصد محدّث": "RASED is up to date",
+        "تعذّر التحقق من التحديثات": "Could not check for updates",
+        "تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.":
+          "Check your internet connection and try again.",
+        "حاول مرة أخرى": "Try again",
+        "يتم تحديث تطبيق الراصد الآن": "Updating the RASED app now",
+        "جارٍ التحديث…": "Updating…",
+        "جارٍ استعادة بياناتك المحفوظة": "Restoring your saved data",
+        "جارٍ استعادة بياناتك المحفوظة…": "Restoring your saved data…",
+        "جارٍ تهيئة منظومة الراصد للتحليل":
+          "Initialising the RASED analysis system",
+        "استورد مانيفست أولًا": "Import a manifest first",
+        "تعذّر حفظ قراءة الإشعار — تحقق من الاتصال":
+          "Could not save notification read state — check your connection",
+        "تعذّر تبديل المانيفست": "Could not switch manifest",
+        "تعذّر تبديل المانيفست — تحقق من الاتصال":
+          "Could not switch manifest — check your connection",
+        "جارٍ قراءة الملف...": "Reading file...",
+        "لم أجد عمود رقم الحاوية في الملف — تأكد أن أول صف هو عناوين الأعمدة":
+          "Could not find the container-number column in the file — make sure the first row is the column headings",
+        "لم يُستورد الملف": "File not imported",
+        "المانيفست موجود من قبل ولم يتغيّر شيء":
+          "The manifest already exists and nothing changed",
+        "تعذّر فتح المانيفست الموجود": "Could not open the existing manifest",
+        "تم فتح المانيفست الموجود": "Existing manifest opened",
+        "تم استبدال المانيفست": "Manifest replaced",
+        "تم استيراد المانيفست": "Manifest imported",
+        "يوجد فحص جارٍ على مانيفست آخر — أوقفه أولًا أو انتظر اكتماله":
+          "A check is running on another manifest — stop it first or wait for it to finish",
+        "أدخل مفتاح Groq في الإعدادات أولًا":
+          "Enter a Groq key in Settings first",
+        "لا بنود وجهتها صلالة في هذا المانيفست":
+          "No Salalah-bound items in this manifest",
+        "تعذّرت تهيئة منظومة الراصد للتحليل — لم يبدأ الفحص":
+          "Could not initialise the RASED analysis system — the check did not start",
+        "توقف مؤقتًا": "Paused",
+        "أُوقف الفحص — اضغط استئناف": "Check stopped — tap Resume",
+        "توقف مؤقتًا — اضغط استئناف": "Paused — tap Resume",
+        "تعذّر إكمال الفحص — اضغط استئناف":
+          "Could not complete the check — tap Resume",
+        "الصق مفتاح Groq أولًا": "Paste a Groq key first",
+        "تم حفظ المفتاح — سيُستعاد تلقائيًا عند فتح التطبيق":
+          "Key saved — it will be restored automatically when the app opens",
+        "تم حذف المفتاح المحفوظ": "Saved key deleted",
+        "تم إلغاء الاستهداف": "Target removed",
+        "تعذّر حذف الاستهداف — تحقق من الاتصال":
+          "Could not delete the target — check your connection",
+        "المانيفست لم يعد محفوظًا": "The manifest is no longer saved",
+        "تعذّر حفظ الفاصل": "Could not save the interval",
+        "لا مانيفست حالي لحذفه": "No current manifest to delete",
+        "تم حذف المانيفست الحالي": "Current manifest deleted",
+        "تعذّر حذف المانيفست": "Could not delete the manifest",
+        "تم مسح كل البيانات المحفوظة والمفتاح":
+          "All saved data and the key have been erased",
+        "تعذّر مسح البيانات": "Could not erase the data",
+        "لا بيانات بعد لتصديرها — استورد مانيفست أولًا":
+          "No data to export yet — import a manifest first",
+        "نسخة احتياطية — الراصد": "RASED backup",
+        "تم تجهيز النسخة الاحتياطية — احفظها في ملفاتك":
+          "Backup prepared — save it to your files",
+        "أُلغي التصدير": "Export cancelled",
+        "تم تنزيل النسخة الاحتياطية": "Backup downloaded",
+        "تم تنزيل النسخة الاحتياطية — احفظ الملف عندك":
+          "Backup downloaded — keep the file with you",
+        "تعذّر تجهيز النسخة الاحتياطية": "Could not prepare the backup",
+        "مانيفست مسترجع": "Restored manifest",
+        "جارٍ الاسترجاع…": "Restoring…",
+        "تم الاسترجاع ✓": "Restored ✓",
+        "رجعت بياناتك من النسخة الاحتياطية. جارٍ إعادة فتح الراصد…":
+          "Your data is back from the backup. Reopening RASED…",
+        "تعذّر الاسترجاع — بياناتك الحالية لم تتغير":
+          "Restore failed — your current data is unchanged",
+        "تعذّر قراءة البيانات الحالية": "Could not read current data",
+        "اختيار ملف النسخة الاحتياطية": "Choose backup file",
+        "هذا الملف ليس نسخة احتياطية من الراصد":
+          "This file is not a RASED backup",
+        "بياناتك محدّثة — لا جديد للمزامنة":
+          "Your data is up to date — nothing new to sync",
+        "تمت المزامنة — نسختك محفوظة في مستودعك الخاص":
+          "Synced — your copy is saved in your private repository",
+        "جارٍ التحقق من النسخة السحابية…": "Checking the cloud copy…",
+        "جارٍ تنزيل النسخة السحابية…": "Downloading the cloud copy…",
+        "رجعت بياناتك من السحابة — جارٍ إعادة فتح الراصد…":
+          "Your data is back from the cloud — reopening RASED…",
+        "تعذّر تنزيل النسخة السحابية — بياناتك لم تتغير":
+          "Could not download the cloud copy — your data is unchanged",
+        "لا بيانات بعد لرفعها — استورد مانيفست أولًا":
+          "No data to upload yet — import a manifest first",
+        "لا بيانات بعد — استورد مانيفست أولًا، ولا نسخة في السحابة":
+          "No data yet — import a manifest first, and there is no cloud copy",
+        "في السحابة نسخة مختلفة — بانتظار اختيارك":
+          "A different copy is in the cloud — waiting for your choice",
+        "أدخل مفتاح GitHub أولًا": "Enter a GitHub key first",
+        "لا نسخة سحابية بعد في مستودعك الخاص":
+          "No cloud copy yet in your private repository",
+        "الصق مفتاح GitHub أولًا": "Paste a GitHub key first",
+        "حُفظ المفتاح — جارٍ التحقق من مستودعك الخاص":
+          "Key saved — checking your private repository",
+        "تأكيد حذف المفتاح؟ النسخة السحابية تبقى في مستودعك":
+          "Confirm key deletion? The cloud copy stays in your repository",
+        "حُذف المفتاح من هذا الجهاز — النسخة السحابية باقية في مستودعك":
+          "Key deleted from this device — the cloud copy remains in your repository",
+        "مانيفست محفوظ": "Saved manifest",
+        "مانيفست": "Manifest",
+        "تعذّر تجهيز تاريخ الاستيراد الجماعي — المعروض من المانيفستات المحفوظة فقط":
+          "Could not prepare bulk-import history — showing saved manifests only",
+        "جارٍ فتح الملف المضغوط…": "Opening the compressed file…",
+        "لا ملفات إكسل أو CSV في الاختيار":
+          "No Excel or CSV files in the selection",
+        "توقف الاستيراد — ما أُضيف قبل الخطأ محفوظ، اختر الملف من جديد لتكمل والمكرر يُتخطى":
+          "Import stopped — what was added before the error is saved; choose the file again to continue and duplicates are skipped",
+        "تعذّر الاستيراد الجماعي — بياناتك لم تتغير":
+          "Bulk import failed — your data is unchanged",
+        "تعذّر حفظ قائمة المراقبة": "Could not save the watchlist",
+        "مفتاح GitHub غير صحيح أو منتهٍ — استبدله في الإعدادات":
+          "GitHub key is invalid or expired — replace it in Settings",
+        "المفتاح لا يملك صلاحية الكتابة على المستودع (Contents: Read and write)":
+          "The key does not have write permission on the repository (Contents: Read and write)",
+        "المستودع الخاص rased-backup غير موجود أو المفتاح لا يصله":
+          "The private rased-backup repository does not exist or the key cannot reach it",
+        "تعارض في المستودع — أعد المحاولة":
+          "Repository conflict — try again",
+        "حجم الرفع أكبر مما يقبله GitHub":
+          "Upload size is larger than GitHub accepts",
+        "تعذّرت المزامنة السحابية": "Cloud sync failed",
+        "محفوظ ✓": "Saved ✓",
+        "غير محفوظ بعد": "Not saved yet",
+        "غير مفعّل": "Not enabled",
+        "النسخ السحابي غير مفعّل": "Cloud backup not enabled",
+        "مفعّل · لم تتم أول مزامنة بعد":
+          "Enabled · first sync not done yet",
+        "غير مفعّل — يُحفظ في مستودعك الخاص rased-backup":
+          "Cloud backup not enabled",
+        "لا مانيفستات": "No manifests",
+        "مانيفست واحد": "One manifest",
+        "مانيفستان": "Two manifests",
+        "لا استهدافات": "No targets",
+        "استهداف واحد": "One target",
+        "استهدافان": "Two targets",
+        "مانيفست واحد بالتاريخ الجماعي": "One manifest in bulk history",
+        "مانيفستان بالتاريخ الجماعي": "Two manifests in bulk history",
+        "حاوية واحدة": "One container",
+        "حاويتان": "Two containers",
+        "في مانيفستين": "In 2 manifests",
+        "مانيفستين": "2 manifests",
+        "تاريخ جماعي محفوظ — المكرر يُتخطى":
+          "Bulk history saved — duplicates are skipped",
+        "لا جديد": "Nothing new",
+        "نتيجة فحص واحدة لا تقابل بندًا في الملف الجديد":
+          "One check result does not match an item in the new file",
+        "استهداف واحد لحاوية غير موجودة في الملف الجديد":
+          "One target is for a container not in the new file",
+        "المصدّر شركة جديدة — أول ظهور في سجل الشركات":
+          "The shipper is a new company — first appearance in the company registry",
+        "المستورد شركة جديدة — أول ظهور في سجل الشركات":
+          "The consignee is a new company — first appearance in the company registry",
+        "التحقق من سبب تغيّر نوع بضاعة الشركة مقارنة بالمانيفستات السابقة":
+          "Verify why the company's goods type changed compared with previous manifests",
+        "غياب رمز HS": "Missing HS code",
+        "غياب القيمة المعلنة": "Missing declared value",
+        "غياب رمز HS والقيمة المعلنة":
+          "Missing HS code and declared value",
+        "عدم تطابق البضاعة مع نشاط الشركة":
+          "Goods do not match the company's activity",
+        "عدم تطابق وصف البضاعة مع نوع البضاعة":
+          "Goods description does not match the commodity type",
+        "التحقق من تطابق وصف البضاعة مع نوع البضاعة":
+          "Verify that the goods description matches the commodity type",
+        "وصف غامض أو عام": "Vague or general description",
+        "قيمة غير منطقية": "Implausible value",
+        "أوزان غير منطقية": "Implausible weights",
+        "بطاريات ليثيوم بدون تفاصيل": "Lithium batteries without details",
+        "مركبات مستعملة بدون تفاصيل": "Used vehicles without details",
+        "اسم السفينة": "Vessel name", "السفينة": "Vessel",
+        "رقم الرحلة": "Voyage number", "الرحلة": "Voyage",
+        "اسم البضاعة": "Commodity name", "السلعة": "Commodity",
+        "البضاعة": "Goods", "الوصف": "Description",
+        "الشاحن": "Shipper", "المرسل إليه": "Consignee",
+        "المرسل اليه": "Consignee",
+        "الوزن الاجمالي": "Gross weight",
+        "الوزن الإجمالي": "Gross weight",
+        "الوزن الصافي": "Net weight",
+        "ميناء التفريغ": "Port of discharge",
+        "مدينة التفريغ": "Discharge city",
+        "وجهة التفريغ": "Discharge destination",
+        "مكان التسليم": "Place of delivery",
+        "بلد الوجهة": "Destination country",
+        "الوجهة": "Destination",
+        "بلد المنشأ": "Country of origin",
+        "دولة المنشأ": "Country of origin",
+        "بلد الاستلام": "Receipt country",
+        "مكان الاستلام": "Place of receipt",
+        "ميناء التحميل": "Port of loading",
+        "ميناء الشحن": "Port of shipment",
+        "المنشأ": "Origin",
+        "الحاوية": "Container",
+        "رقم الحاوية": "Container number",
+        "نوع الحاوية": "Container type",
+        "سيتم فحص": "Will check",
+        "حاوية فحصًا دقيقًا": "containers in detail",
+        "حاوية فحصًا دقيقًا. إعادة الفحص تمسح النتائج الحالية.":
+          "containers in detail. Re-checking clears the current results.",
+        "حاوية)": "containers)",
+        "نهاية القائمة ·": "End of list ·",
+        "— تابع النزول": "— keep scrolling",
+        "— أكمل رقم الحاوية لتضييق النتائج":
+          "— complete the container number to narrow results",
+        "عرض ملخص فحص": "View check summary",
+        "مؤشر خطورة": "Risk score",
+        "حتى الآن": "so far",
+        "ظهرت في": "Appeared in",
+        "· آخر ظهور": "· last seen",
+        "مشتركة وعالية الخطورة (": "Shared and high risk (",
+        "كل حقول المانيفست لهذا البند (": "All manifest fields for this item (",
+        "آخر تصدير:": "Last export:",
+        "· المفاتيح لا تدخل الملف": "· keys never enter the file",
+        "شركة": "companies",
+        "مانيفست بالتاريخ": "manifests in history",
+        "تحت المراقبة": "on watchlist",
+        "بيانات النسخ السحابي": "Cloud backup data",
+        "بيانات النسخة الاحتياطية": "Backup data",
+        "المانيفستات والاستهدافات المحفوظة":
+          "Saved manifests and targets",
+        "قائمة مراقبة الشركات": "Company watchlist",
+        "قاموس ترجمة البضائع": "Goods translation dictionary",
+        "سجل غير صالح": "Invalid record",
+        "بيانات التاريخ الجماعي": "Bulk history data",
+        "التاريخ الجماعي القديم": "Legacy bulk history",
+        "تنبيهات قائمة المراقبة": "Watchlist alerts",
+        "مفاتيح شركات سجل الشركات": "Company registry keys",
+        "قراءة البيانات المحفوظة": "Reading saved data",
+        "محتوى غير قابل للقراءة": "Unreadable content",
+        "←": "→",
+        "٠": "0"
+      };
+      for (var mk in MONTHS) EXACT[mk] = MONTHS[mk];
+      for (var wk in WEEKDAYS) EXACT[wk] = WEEKDAYS[wk];
+
+      function numWord(n, one, many) {
+        return n + " " + (n === "1" ? one : many);
+      }
+      function dateEn(s) {
+        var out = String(s);
+        for (var m in MONTHS) out = out.split(m).join(MONTHS[m]);
+        for (var w in WEEKDAYS) out = out.split(w).join(WEEKDAYS[w]);
+        out = out.replace(/[\u0660-\u0669]/g, function (d) {
+          return String(d.charCodeAt(0) - 0x660);
+        }).replace(/\u066A/g, "%")
+          .replace(/\sص(?=[\s،]|$)/g, " AM")
+          .replace(/\sم(?=[\s،]|$)/g, " PM")
+          .replace(/،/g, ",");
+        return out;
+      }
+      /* Number/name templates. Captures that are names, labels or
+         dates pass through untouched (dates only lose their Arabic
+         month names and digits). */
+      var PATTERNS = [
+        [/^(\d[\d,]*) حاوية$/, function (m) {
+          return numWord(m[1], "container", "containers"); }],
+        [/^(\d[\d,]*) بندًا?$/, function (m) {
+          return numWord(m[1], "item", "items"); }],
+        [/^(\d[\d,]*) بنود$/, function (m) {
+          return numWord(m[1], "item", "items"); }],
+        [/^(\d[\d,]*) مانيفست$/, function (m) {
+          return numWord(m[1], "manifest", "manifests"); }],
+        [/^(\d[\d,]*) مانيفست بالتاريخ الجماعي$/, function (m) {
+          return m[1] + " manifests in bulk history"; }],
+        [/^(\d[\d,]*) استهدافات$/, function (m) {
+          return numWord(m[1], "target", "targets"); }],
+        [/^(\d[\d,]*) شركة$/, function (m) {
+          return numWord(m[1], "company", "companies"); }],
+        [/^(\d[\d,]*) من (\d[\d,]*)$/, "$1 of $2"],
+        [/^عرض (\d[\d,]*) من (\d[\d,]*)(.*)$/, function (m) {
+          var rest = m[3] ? translateString(m[3].trim(), {}) : "";
+          if (rest && m[2] !== "1" && /^(container|company|item|target|manifest)$/.test(rest)) {
+            rest = rest === "company" ? "companies" : rest + "s";
+          }
+          return "Showing " + m[1] + " of " + m[2] +
+            (rest ? " " + rest : m[3]); }],
+        [/^يُعرض (\d[\d,]*) من (\d[\d,]*) شركة — ابحث لتضييق النتائج$/,
+          "Showing $1 of $2 companies — search to narrow results"],
+        [/^رحلة (.+)$/, "Voyage $1"],
+        [/^…و(\d[\d,]*) حاوية عالية الخطورة أخرى( في التطبيق)?$/,
+          function (m) {
+            return "…and " + m[1] + " more high-risk containers" +
+              (m[2] ? " in the app" : ""); }],
+        [/^حاوية\s+(.+?)\s+(\d+)\s+قدم$/, function (m) {
+          var kind = EXACT[m[1]] || translateString(m[1], {}) || m[1];
+          return m[2] + " ft " + String(kind).toLowerCase() +
+            " container"; }],
+        [/^بنود صلالة (\d[\d,]*)، فُحص (\d[\d,]*) منها$/,
+          "Salalah items $1, $2 checked"],
+        [/^(\d+)\u066A — (\d[\d,]*) من (\d[\d,]*)$/, "$1% — $2 of $3"],
+        [/^(\d+)\u066A$/, "$1%"],
+        [/^فُحص (\d[\d,]*) من (\d[\d,]*)(?: بند صلالة)?$/,
+          "Checked $1 of $2 Salalah items"],
+        [/^تم فحص (\d[\d,]*) من (\d[\d,]*) بند قادمة إلى صلالة$/,
+          "Checked $1 of $2 Salalah-bound items"],
+        [/^فحص جزئي — فُحص (\d[\d,]*) من (\d[\d,]*) بند صلالة$/,
+          "Partial check — checked $1 of $2 Salalah items"],
+        [/^اكتمل الفحص — فُحص (\d[\d,]*) من (\d[\d,]*) بند صلالة$/,
+          "Check complete — checked $1 of $2 Salalah items"],
+        [/^فحص جزئي: فُحص (\d[\d,]*) من (\d[\d,]*) بند صلالة$/,
+          "Partial check: checked $1 of $2 Salalah items"],
+        [/^فحص جزئي — (.+)$/, "Partial check — $1"],
+        [/^تم فحص المانيفست$/, "Manifest checked"],
+        [/^تم فحص (.+)$/, "Checked $1"],
+        [/^قبل (\d+) دقيقة$/, "$1 minutes ago"],
+        [/^قبل (\d+) ساعات$/, "$1 hours ago"],
+        [/^قبل (\d+) أيام$/, "$1 days ago"],
+        [/^تنبيه خطورة: (\d[\d,]*) حاوية عالية الخطورة بانتظارك$/,
+          "Risk alert: $1 high-risk containers waiting for you"],
+        [/^(\d[\d,]*) ملخصات فحص جديدة بانتظارك$/,
+          "$1 new check summaries waiting for you"],
+        [/^(\d[\d,]*)\/(\d[\d,]*) بند(?: · (.+))?$/, function (m) {
+          return m[1] + "/" + m[2] + " items" +
+            (m[3] ? " · " + dateEn(m[3]) : ""); }],
+        [/^أحمر (\d[\d,]*)$/, "Red $1"],
+        [/^أصفر (\d[\d,]*)$/, "Yellow $1"],
+        [/^أخضر (\d[\d,]*)$/, "Green $1"],
+        [/^مؤشر خطورة (\d[\d,]*) حتى الآن$/, "Risk score $1 so far"],
+        [/^مؤشر الخطورة (\d+)%$/, "Risk score $1%"],
+        [/^(\d[\d,]*) شركة — يقارنها الفحص تلقائيًا$/,
+          "$1 companies — the check compares against them automatically"],
+        [/^ينتهي بـ (.+)$/, "Ends with $1"],
+        [/^محفوظ \u2713 · (.+)$/, function (m) {
+          var inner = translateString(m[1], {}) || m[1];
+          return "Saved \u2713 · " + inner; }],
+        [/^الإصدار الحالي (\d+) \u00B7 اضغط لجلب أحدث نسخة$/,
+          "Version $1 \u00B7 tap for the latest"],
+        [/^هذا الشهر: (.+) ر\.ع\. تقريبًا$/,
+          "This month: $1 OMR approx."],
+        [/^استخدام (.+) التقديري$/, function (m) {
+          return "Estimated usage for " + dateEn(m[1]); }],
+        [/^([\d.,]+) ر\.ع\.$/, "$1 OMR"],
+        [/^المتبقي على حد (.+) ر\.ع\.:$/,
+          "Remaining under the $1 OMR cap:"],
+        [/^نسبة الاستخدام من حد (.+) ر\.ع\.$/,
+          "Usage as a share of the $1 OMR cap"],
+        [/^جارٍ الرفع إلى مستودعك الخاص… \(جزء (\d[\d,]*) من (\d[\d,]*)\)$/,
+          "Uploading to your private repository… (part $1 of $2)"],
+        [/^جارٍ الاسترجاع من السحابة… \(جزء (\d[\d,]*) من (\d[\d,]*)\)$/,
+          "Restoring from the cloud… (part $1 of $2)"],
+        [/^\(جزء (\d[\d,]*) من (\d[\d,]*)\)$/, "(part $1 of $2)"],
+        [/^مفعّل · آخر مزامنة: (.+)$/, function (m) {
+          return "Enabled · last sync: " + dateEn(m[1]); }],
+        [/^تمت المزامنة جزئيًا — (.+)$/, function (m) {
+          return "Synced partially — " +
+            (translateString(m[1], {}) || m[1]); }],
+        [/^\(رمز الخطأ (\d+)\)$/, "(error code $1)"],
+        [/^في السجل: (\d[\d,]*) مانيفست — المكرر يُتخطى$/,
+          "In the registry: $1 manifests — duplicates are skipped"],
+        [/^أُضيف (\d[\d,]*)(?: · تُخطي المكرر (\d[\d,]*))?(?: · غير مدعوم (\d[\d,]*))?(?: · تعذّرت قراءة (\d[\d,]*))?$/,
+          function (m) {
+            var out = "Added " + m[1];
+            if (m[2]) out += " · skipped " + m[2] + " duplicates";
+            if (m[3]) out += " · " + m[3] + " unsupported";
+            if (m[4]) out += " · could not read " + m[4];
+            return out; }],
+        [/^(\d[\d,]*) مانيفست لسجل الشركات(?: · تُخطي (\d[\d,]*) مكرر)?(?: · (\d[\d,]*) ملف غير مدعوم)?$/,
+          function (m) {
+            var out = m[1] + " manifests for the company registry";
+            if (m[2]) out += " · skipped " + m[2] + " duplicates";
+            if (m[3]) out += " · " + m[3] + " unsupported files";
+            return out; }],
+        [/^توقف الاستيراد — (.+)$/, function (m) {
+          return "Import stopped — " +
+            (translateString(m[1], {}) || m[1]); }],
+        [/^اكتمل الاستيراد — (.+)$/, function (m) {
+          return "Import complete — " +
+            (translateString(m[1], {}) || m[1]); }],
+        [/^لا جديد\. اختر الملف من جديد لتكمل، والمكرر يُتخطى\.$/,
+          "Nothing new. Choose the file again to continue; duplicates are skipped."],
+        [/^ظهرت شركة مراقبة: (.+)$/, function (m) {
+          return "Watchlist company appeared: " +
+            (translateString(m[1], { free: true }) || m[1]); }],
+        [/^أُضيفت «(.+)» إلى قائمة المراقبة$/,
+          "Added \u201C$1\u201D to the watchlist"],
+        [/^أُزيلت «(.+)» من قائمة المراقبة$/,
+          "Removed \u201C$1\u201D from the watchlist"],
+        [/^شركة مراقبة ظهرت في (.+)$/, function (m) {
+          return "Watchlist company appeared in " +
+            (translateString(m[1], { free: true }) || m[1]); }],
+        [/^شركة مراقبة: (.+)$/, "Watchlist company: $1"],
+        [/^أول ظهور في سجل الشركات: (.+)$/,
+          "First appearance in the company registry: $1"],
+        [/^مصدّرة · (\d[\d,]*) بند$/, "Shipper · $1 items"],
+        [/^مستوردة · (\d[\d,]*) بند$/, "Consignee · $1 items"],
+        [/^مصدّرة (\d[\d,]*) بند$/, "Shipper $1 items"],
+        [/^مستوردة (\d[\d,]*) بند$/, "Consignee $1 items"],
+        [/^مصدّرة (\d[\d,]*)$/, "Shipper $1"],
+        [/^مستوردة (\d[\d,]*)$/, "Consignee $1"],
+        [/^في (\d[\d,]*) مانيفستات?$/, function (m) {
+          return "In " + numWord(m[1], "manifest", "manifests"); }],
+        [/^إظهار كل الظهورات \((\d[\d,]*)\)$/,
+          "Show all appearances ($1)"],
+        [/^قائمة المراقبة \((\d[\d,]*)\)$/, "Watchlist ($1)"],
+        [/^\+(\d[\d,]*) أخرى$/, "+$1 more"],
+        [/^(\d[\d,]*) ← (\d[\d,]*) بند$/, "$1 \u2192 $2 items"],
+        [/^بند (\d+)$/, "Item $1"],
+        [/^([\d,]+) كغ$/, "$1 kg"],
+        [/^(\d+) قدم$/, "$1 ft"],
+        [/^(\d[\d,]*) بندًا · (\d[\d,]*) بند صلالة$/,
+          "$1 items · $2 Salalah items"],
+        [/^تم استهداف الحاوية (.+)$/, "Container $1 targeted"],
+        [/^تعذّرت قراءة الملف أو حفظه: (.+)$/,
+          "Could not read or save the file: $1"],
+        [/^تعذّر حفظ المفتاح: (.+)$/, "Could not save the key: $1"],
+        [/^تعذّر حذف المفتاح: (.+)$/, "Could not delete the key: $1"],
+        [/^انتهى الحد اليومي — يتجدد (.+)$/, function (m) {
+          return "Daily limit reached — resets " + dateEn(m[1]); }],
+        [/^يستأنف الفحص (.+)$/, function (m) {
+          return "Check resumes " + dateEn(m[1]); }],
+        [/^يستأنف تلقائيًا خلال (\d+:\d+)$/,
+          "Resumes automatically in $1"],
+        [/^المفتاح غير مقبول \((\d+)\) — تحقق منه في الإعدادات\.$/,
+          "Key not accepted ($1) — check it in Settings."],
+        [/^خطأ من Groq \((\d+)\) — اضغط استئناف\.$/,
+          "Groq error ($1) — tap Resume."],
+        [/^خطأ مؤقت من Groq — اضغط استئناف\.$/,
+          "Temporary Groq error — tap Resume."],
+        [/^المانيفست غير موجود — استورده من جديد\.$/,
+          "Manifest not found — import it again."],
+        [/^اكتمل الفحص الذكي لكل بنود صلالة، والنتائج محفوظة\.$/,
+          "Smart check complete for all Salalah items; results are saved."],
+        [/^لا مفتاح محفوظ — أدخل مفتاح Groq في الإعدادات أولًا\.$/,
+          "No key saved — enter a Groq key in Settings first."],
+        [/^تعذّر الاتصال — اضغط استئناف\.$/,
+          "Connection failed — tap Resume."],
+        [/^تعذّر قراءة الرد — اضغط استئناف\.$/,
+          "Could not read the response — tap Resume."],
+        [/^تنبيه: (.+)$/, function (m) {
+          return "Note: " +
+            (translateString(m[1], { free: true }) || m[1]); }],
+        [/^(\d[\d,]*) من نتائج الفحص الحالية لا تقابل بنودًا في الملف الجديد$/,
+          "$1 of the current check results do not match items in the new file"],
+        [/^(\d[\d,]*) من الاستهدافات لحاويات غير موجودة في الملف الجديد$/,
+          "$1 of the targets are for containers not in the new file"],
+        [/^(.+) موجود في الراصد من قبل\.$/,
+          "$1 already exists in RASED."],
+        [/^سيتم حذف (\d[\d,]*) استهدافات نهائيًا\. لا يمكن التراجع عن هذا الإجراء\.$/,
+          "$1 targets will be permanently deleted. This cannot be undone."],
+        [/^الإصدار الجديد (.+) جاهز للتثبيت\.$/,
+          "New version $1 is ready to install."],
+        [/^أنت تستخدم أحدث إصدار \((.+)\)$/,
+          "You are using the latest version ($1)"],
+        [/^حاوية (\S+) في (.+) — (عالية الخطورة|متوسطة الخطورة|منخفضة الخطورة|لم تُفحص) — فتحها$/,
+          function (m) {
+            return "Container " + m[1] + " in " + m[2] + " — " +
+              EXACT[m[3]].toLowerCase() + " — open"; }],
+        [/^حاوية (\S+)(?: — (عالية الخطورة|متوسطة الخطورة|منخفضة الخطورة|لم تُفحص))?(?: — مستهدفة)?(?: — آخر حاوية فتحتها)?$/,
+          function (m) {
+            var out = "Container " + m[1];
+            if (m[2]) out += " — " + EXACT[m[2]].toLowerCase();
+            if (/مستهدفة/.test(m[0])) out += " — targeted";
+            if (/آخر حاوية/.test(m[0])) {
+              out += " — last container you opened";
+            }
+            return out; }],
+        [/^حاوية (\S+) — مستهدفة — فتحها$/,
+          "Container $1 — targeted — open"],
+        [/^تصفية: (.+) \((\d[\d,]*)\)$/, function (m) {
+          return "Filter: " + (EXACT[m[1]] || m[1]) +
+            " (" + m[2] + ")"; }],
+        [/^تنبيه خطورة: مؤشر خطورة (\d[\d,]*) حتى الآن — فتح ملخص الفحص$/,
+          "Risk alert: risk score $1 so far — open check summary"],
+        [/^اكتمل الفحص: أحمر (\d[\d,]*)، أصفر (\d[\d,]*) — فتح ملخص الفحص$/,
+          "Check complete: red $1, yellow $2 — open check summary"],
+        [/^عرض ملخص فحص (.+)$/, function (m) {
+          var rest = m[1]
+            .replace(/ — تنبيه خطورة: (\d[\d,]*) حاوية عالية الخطورة/,
+              " — risk alert: $1 high-risk containers")
+            .replace(/ — جديد$/, " — new");
+          return "View check summary " + rest; }],
+        [/^إغلاق (.+)$/, function (m) {
+          return "Close " + (EXACT[m[1]] || m[1]); }],
+        [/^إيقاف مراقبة (.+)$/, "Stop watching $1"],
+        [/^مراقبة (.+)$/, "Watch $1"],
+        [/^عرض تاريخ (.+)$/, "View history of $1"],
+        [/^إخفاء تاريخ (.+)$/, "Hide history of $1"],
+        [/^لا شركة تطابق «(.+)» في السجل\.$/,
+          "No company matches \u201C$1\u201D in the registry."],
+        [/^تقرير الراصد — (.+)$/, "RASED report — $1"],
+        [/^نسخة احتياطية — الراصد (.+)$/, "RASED backup $1"],
+        [/^تعذّرت قراءة (.+)$/, function (m) {
+          return "Could not read " +
+            (EXACT[m[1]] || translateString(m[1], {}) || m[1]); }],
+        [/^جزء التاريخ الجماعي (.+)$/, "Bulk history part $1"],
+        [/^بضاعة جديدة على (المصدّر|المستورد): «?(.+?)»?(?: لم تظهر له?ا? في (\d[\d,]*) مانيفست سابق(?: \((\d[\d,]*) بندًا\))?)?(?: — المعروف عنه: (.+))?$/,
+          function (m) {
+            var out = "New goods for the " +
+              (m[1] === "المصدّر" ? "shipper" : "consignee") +
+              ": \u201C" + goodsEn(m[2]) + "\u201D";
+            if (m[3]) {
+              out += " — not seen in " + m[3] +
+                " previous manifests";
+              if (m[4]) out += " (" + m[4] + " items)";
+            }
+            if (m[5]) out += " — known goods: " + goodsEn(m[5]);
+            return out; }],
+        [/^(?:المعروف عنه|المعروفة عنه|بضائعه المعروفة|بضائعها المعروفة): (.+)$/,
+          function (m) { return "Known goods: " + goodsEn(m[1]); }]
+      ];
+
+      /* Phrase vocabulary for saved smart-check text (reasons,
+         verify, missing, summaries) and other free Arabic. Longest
+         match first; goods words come from the reversed dictionaries
+         below and are merged in. */
+      var PHRASES = {
+        "أسباب الاشتباه": "suspicion reasons",
+        "مؤشرات الاشتباه": "suspicion indicators",
+        "مؤشر اشتباه": "suspicion indicator",
+        "عدم تطابق": "mismatch", "لا تطابق": "no match",
+        "تطابق": "match", "يتطابق": "matches", "تتطابق": "matches",
+        "نشاط الشركة": "the company's activity",
+        "الشركة المستوردة": "the importing company",
+        "الشركة المصدّرة": "the exporting company",
+        "الشركة المصدرة": "the exporting company",
+        "شركة مستقرة": "a stable company",
+        "بضائع محددة": "specific goods",
+        "بضاعة جديدة": "new goods", "نوع بضاعة جديد": "a new type of goods",
+        "نوع البضاعة": "the commodity type",
+        "اسم البضاعة": "the goods name",
+        "وصف البضاعة": "the goods description",
+        "وصف غامض": "vague description",
+        "وصف عام": "general description",
+        "رمز HS": "HS code",
+        "القيمة المعلنة": "the declared value",
+        "قيمة معلنة": "declared value",
+        "بطاريات ليثيوم": "lithium batteries",
+        "مركبات مستعملة": "used vehicles",
+        "بدون تفاصيل": "without details",
+        "أوزان غير منطقية": "implausible weights",
+        "قيم غير منطقية": "implausible values",
+        "غير منطقي": "implausible", "غير منطقية": "implausible",
+        "غير معتاد": "unusual", "غير محددة": "unspecified",
+        "غير محدد": "unspecified", "غير مجمدة": "non-frozen",
+        "غير مجمد": "non-frozen", "غير كهربائية": "non-electric",
+        "أول ظهور": "first appearance",
+        "سجل الشركات": "the company registry",
+        "سجل الشركة": "the company's history",
+        "تاريخ الشركة": "the company's history",
+        "المانيفستات السابقة": "previous manifests",
+        "المانيفستات المحفوظة": "saved manifests",
+        "مانيفست سابق": "previous manifests",
+        "البضائع المعروفة": "known goods",
+        "المعروف عنه": "known goods", "المعروفة عنه": "known goods",
+        "بضائعه المعروفة": "its known goods",
+        "بضائعها المعروفة": "its known goods",
+        "عامل حذر": "a caution factor",
+        "عامل مطمئن": "a reassuring factor",
+        "يحتاج تحقق": "needs verification",
+        "بيانات ناقصة": "missing data",
+        "عدد الطرود": "number of packages",
+        "بلد المنشأ": "country of origin",
+        "ميناء التفريغ": "port of discharge",
+        "مدينة التسليم": "delivery city",
+        "نوع الحاوية": "container type",
+        "رقم الحاوية": "container number",
+        "الوزن الإجمالي": "gross weight",
+        "الوزن الصافي": "net weight",
+        "وزن الوحدة": "unit weight",
+        "أقل من": "less than", "أكثر من": "more than",
+        "عالية الخطورة": "high risk",
+        "متوسطة الخطورة": "medium risk",
+        "منخفضة الخطورة": "low risk",
+        "التحقق من": "verify", "التحقق": "verification",
+        "غياب": "missing", "عدم وجود": "absence of",
+        "وجود": "presence of", "تعارض": "conflict",
+        "اختلاف": "difference", "تغيّر": "change",
+        "تغير": "change", "مقارنة بـ": "compared with",
+        "مقارنة": "compared with", "بالنسبة إلى": "relative to",
+        "بسبب": "because of", "لذلك": "therefore",
+        "لكن": "but", "إلا أن": "however", "بينما": "while",
+        "عندما": "when", "إذا": "if", "حيث": "where",
+        "كما": "as", "أيضًا": "also", "كذلك": "also",
+        "فقط": "only", "جدًا": "very", "كثيرًا": "much",
+        "قليلًا": "slightly", "تقريبًا": "approximately",
+        "حاليًا": "currently", "سابقًا": "previously",
+        "لاحقًا": "later", "أخيرًا": "finally",
+        "البضاعة": "the goods", "بضاعة": "goods",
+        "البضائع": "the goods", "بضائع": "goods",
+        "الشركة": "the company", "شركة": "company",
+        "الشركات": "companies",
+        "المصدّر": "the shipper", "مصدّر": "shipper",
+        "المصدر": "the shipper",
+        "المستورد": "the consignee", "مستورد": "consignee",
+        "المستوردة": "importing", "المصدّرة": "exporting",
+        "الحاوية": "the container", "حاوية": "container",
+        "الحاويات": "containers", "حاويات": "containers",
+        "الشحنة": "the shipment", "شحنة": "shipment",
+        "البنود": "the items", "بنود": "items",
+        "البند": "the item", "بند": "item",
+        "المانيفست": "the manifest", "مانيفست": "manifest",
+        "المانيفستات": "manifests",
+        "الوزن": "the weight", "وزن": "weight",
+        "الأوزان": "weights", "أوزان": "weights",
+        "القيمة": "the value", "قيمة": "value",
+        "القيم": "values", "قيم": "values",
+        "الكمية": "the quantity", "كمية": "quantity",
+        "العدد": "the number", "عدد": "number",
+        "الوصف": "the description", "وصف": "description",
+        "النوع": "the type", "نوع": "type",
+        "الاسم": "the name", "اسم": "name",
+        "البلد": "the country", "بلد": "country",
+        "الدولة": "the country", "دولة": "country",
+        "الميناء": "the port", "ميناء": "port",
+        "المدينة": "the city", "مدينة": "city",
+        "الوجهة": "the destination", "وجهة": "destination",
+        "المسار": "the route", "مسار": "route",
+        "المنشأ": "origin", "التفريغ": "discharge",
+        "التسليم": "delivery", "الشحن": "shipping",
+        "التحميل": "loading", "الاستلام": "receipt",
+        "الخطورة": "risk", "خطورة": "risk",
+        "الدرجة": "the score", "درجة": "score",
+        "المؤشر": "the indicator", "مؤشر": "indicator",
+        "المؤشرات": "indicators", "مؤشرات": "indicators",
+        "السبب": "the reason", "سبب": "reason",
+        "الأسباب": "the reasons", "أسباب": "reasons",
+        "الاشتباه": "suspicion", "مشبوهة": "suspicious",
+        "مشبوه": "suspicious", "غامض": "vague", "غامضة": "vague",
+        "عام": "general", "عامة": "general",
+        "خاص": "specific", "خاصة": "specific",
+        "محدد": "specific", "محددة": "specific",
+        "واضح": "clear", "واضحة": "clear",
+        "ناقص": "missing", "ناقصة": "missing",
+        "مفقود": "missing", "مفقودة": "missing",
+        "جديد": "new", "جديدة": "new", "جديدان": "new",
+        "قديم": "old", "قديمة": "old",
+        "مستعمل": "used", "مستعملة": "used",
+        "مجددة": "refurbished", "مجدّدة": "refurbished",
+        "عالية": "high", "عالي": "high",
+        "متوسطة": "medium", "متوسط": "medium",
+        "منخفضة": "low", "منخفض": "low",
+        "مرتفعة": "high", "مرتفع": "high",
+        "كبيرة": "large", "كبير": "large",
+        "صغيرة": "small", "صغير": "small",
+        "ثقيلة": "heavy", "ثقيل": "heavy",
+        "خفيفة": "light", "خفيف": "light",
+        "كثيرة": "many", "كثير": "many",
+        "قليلة": "few", "قليل": "few",
+        "مختلفة": "different", "مختلف": "different",
+        "متكررة": "repeated", "متكرر": "repeated",
+        "معروفة": "known", "معروف": "known",
+        "مستقرة": "stable", "ثابتة": "stable",
+        "إضافي": "additional", "إضافية": "additional",
+        "حذر": "caution", "مطمئن": "reassuring",
+        "يخفف": "reduces", "يرفع": "raises",
+        "يقلل": "reduces", "يزيد": "increases",
+        "يظهر": "appears", "تظهر": "appears",
+        "ظهر": "appeared", "ظهرت": "appeared",
+        "لم تظهر": "has not appeared", "لم يظهر": "has not appeared",
+        "يحتاج": "needs", "تحتاج": "needs",
+        "يجب": "must", "ينبغي": "should", "يمكن": "can",
+        "ممكن": "possible", "ضروري": "necessary",
+        "مهم": "important", "مهمة": "important",
+        "ملاحظة": "note", "تنبيه": "alert",
+        "تاريخ": "history", "سجل": "registry",
+        "ظهور": "appearance", "تكرار": "repetition",
+        "نتائج": "results", "نتيجة": "result",
+        "سابقة": "previous", "سابق": "previous",
+        "حالية": "current", "حالي": "current",
+        "أخرى": "other", "آخر": "other",
+        "نفس": "same", "ذات": "same",
+        "كل": "all", "جميع": "all", "بعض": "some",
+        "أي": "any", "لا": "no", "لم": "not", "لن": "will not",
+        "ما": "not", "غير": "non-", "بدون": "without",
+        "مع": "with", "من": "from", "إلى": "to", "في": "in",
+        "على": "on", "عن": "about", "عند": "at",
+        "بعد": "after", "قبل": "before", "بين": "between",
+        "لدى": "with", "له": "for it", "لها": "for it",
+        "منه": "from it", "منها": "from it",
+        "فيه": "in it", "فيها": "in it",
+        "هذا": "this", "هذه": "this", "ذلك": "that",
+        "التي": "which", "الذي": "which",
+        "قد": "may", "تم": "was", "يتم": "is",
+        "يكون": "is", "كانت": "was", "كان": "was",
+        "أصبح": "became", "تصبح": "becomes",
+        "صلالة": "Salalah", "قادمة": "inbound",
+        "وجهتها": "destined for", "وجهته": "destined for",
+        "كليًا": "entirely", "وحده": "alone", "أبدًا": "never",
+        "متاح": "available", "متاحة": "available",
+        "للمقارنة": "for comparison",
+        "معلنة": "declared", "منطقي": "plausible",
+        "منطقية": "plausible", "تفاصيل": "details",
+        "كجم": "kg", "كغ": "kg", "طن": "ton", "أطنان": "tons",
+        "متر": "meter", "قدم": "ft", "وحدة": "unit",
+        "وحدات": "units", "قطعة": "piece", "قطع": "pieces",
+        "صندوق": "box", "صناديق": "boxes",
+        "كرتون": "carton", "كراتين": "cartons",
+        "كيس": "bag", "أكياس": "bags",
+        "برميل": "barrel", "براميل": "barrels",
+        "مجمد": "frozen", "مجمدة": "frozen",
+        "مبرد": "chilled", "مبردة": "chilled",
+        "مبرّدة": "reefer", "طازج": "fresh", "طازجة": "fresh",
+        "وصف البضاعة عام": "the goods description is generic",
+        "غير محدد": "unspecified", "غير محددة": "unspecified",
+        "لا يوجد": "there is no", "ولا": "and no",
+        "لأول مرة": "for the first time", "تظهر": "appears",
+        "شركة جديدة تظهر": "a new company appears",
+        "دون إفصاح": "without disclosure", "واضح": "clear",
+        "مقارنة بنوع البضاعة": "compared with the type of goods",
+        "نوع البضاعة": "type of goods",
+        "حاويات عالية الخطورة": "high-risk containers",
+        "وغير محدد": "and unspecified",
+        "دون إفصاح واضح": "without clear disclosure",
+        "في السجل": "in the registry",
+        "مجفف": "dried", "مجففة": "dried",
+        "معلب": "canned", "معلبة": "canned",
+        "مسحوق": "powder", "سائل": "liquid", "سائلة": "liquid",
+        "حبيبات": "granules", "بلاستيك": "plastic",
+        "بلاستيكي": "plastic", "بلاستيكية": "plastic",
+        "معدن": "metal", "معدني": "metal", "معدنية": "metal",
+        "حديد": "iron", "حديدي": "iron", "حديدية": "iron",
+        "فولاذ": "steel", "فولاذي": "steel", "فولاذية": "steel",
+        "خشب": "wood", "خشبي": "wooden", "خشبية": "wooden",
+        "جلد": "leather", "جلدي": "leather", "جلدية": "leather",
+        "قطن": "cotton", "قطني": "cotton", "قطنية": "cotton",
+        "كهربائي": "electric", "كهربائية": "electric",
+        "إلكتروني": "electronic", "إلكترونية": "electronic",
+        "صناعي": "industrial", "صناعية": "industrial",
+        "زراعي": "agricultural", "زراعية": "agricultural",
+        "منزلي": "household", "منزلية": "household",
+        "تجاري": "commercial", "تجارية": "commercial",
+        "طبي": "medical", "طبية": "medical",
+        "كيميائي": "chemical", "كيميائية": "chemical",
+        "ليثيوم": "lithium", "بطاريات": "batteries",
+        "بطارية": "battery", "مركبات": "vehicles",
+        "مركبة": "vehicle", "سيارات": "cars", "سيارة": "car",
+        "آلات": "machinery", "آلة": "machine",
+        "معدات": "equipment", "أدوات": "tools",
+        "مواد": "materials", "منتجات": "products",
+        "منتج": "product", "مصنوعات": "articles",
+        "أجزاء": "parts", "قطع غيار": "spare parts"
+      };
+
+      /* The app's own English->Arabic dictionaries, read back in
+         reverse from its script text (no eval: balanced-brace scan
+         plus pair matching). Dy = countries, b1/Hy/w1/Ry = goods.
+         If a future build renames them, the phrase vocabulary above
+         still carries the translation. */
+      var reverseGoods = null, reverseCountries = null,
+        learnedReverse = null, learnedVersion = -1;
+      function extractDict(name) {
+        var scripts = document.querySelectorAll("script");
+        for (var s = 0; s < scripts.length; s++) {
+          var text = scripts[s].textContent || "";
+          var start = text.indexOf(name + "={");
+          if (start < 0) continue;
+          var i = start + name.length + 1, depth = 0,
+            inStr = false, esc = false;
+          for (; i < text.length; i++) {
+            var c = text.charAt(i);
+            if (inStr) {
+              if (esc) esc = false;
+              else if (c === "\\") esc = true;
+              else if (c === '"') inStr = false;
+            } else if (c === '"') inStr = true;
+            else if (c === "{") depth++;
+            else if (c === "}") {
+              depth--;
+              if (depth === 0) break;
+            }
+          }
+          var body = text.slice(start + name.length + 2, i);
+          var out = {}, m;
+          var re = /(?:^|,)\s*(?:"((?:[^"\\]|\\.)*)"|([A-Za-z_$][\w$]*))\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+          while ((m = re.exec(body))) {
+            var k = (m[1] !== undefined ? m[1] : m[2])
+              .replace(/\\"/g, '"');
+            out[k] = m[3].replace(/\\"/g, '"');
+          }
+          if (Object.keys(out).length) return out;
+        }
+        return {};
+      }
+      var PORTS = {
+        "صلالة": "Salalah", "مسقط": "Muscat", "صحار": "Sohar",
+        "دبي": "Dubai", "جبل علي": "Jebel Ali",
+        "الشارقة": "Sharjah", "أبوظبي": "Abu Dhabi",
+        "أبو ظبي": "Abu Dhabi", "الدوحة": "Doha",
+        "المنامة": "Manama", "جدة": "Jeddah", "الدمام": "Dammam",
+        "الرياض": "Riyadh", "العقبة": "Aqaba", "بيروت": "Beirut",
+        "اللاذقية": "Latakia", "عدن": "Aden",
+        "الحديدة": "Hodeidah", "جيبوتي": "Djibouti",
+        "مومباسا": "Mombasa", "دار السلام": "Dar es Salaam",
+        "دوربان": "Durban", "لاغوس": "Lagos",
+        "أبيدجان": "Abidjan", "كيب تاون": "Cape Town",
+        "بورت لويس": "Port Louis", "فيكتوريا": "Victoria",
+        "بندر عباس": "Bandar Abbas", "كراتشي": "Karachi",
+        "جوادر": "Gwadar", "مومباي": "Mumbai",
+        "تشيناي": "Chennai", "كولومبو": "Colombo",
+        "شنغهاي": "Shanghai", "شنتشن": "Shenzhen",
+        "نينغبو": "Ningbo", "تشينغداو": "Qingdao",
+        "تيانجين": "Tianjin", "غوانزو": "Guangzhou",
+        "بوسان": "Busan", "روتردام": "Rotterdam",
+        "هامبورغ": "Hamburg", "أنتويرب": "Antwerp",
+        "جنوة": "Genoa", "إسطنبول": "Istanbul",
+        "الإسكندرية": "Alexandria", "بورسعيد": "Port Said",
+        "نيويورك": "New York", "لوس أنجلوس": "Los Angeles",
+        "هيوستن": "Houston", "سانتوس": "Santos",
+        "بوينس آيرس": "Buenos Aires", "بانكوك": "Bangkok",
+        "جاكرتا": "Jakarta", "مانيلا": "Manila",
+        "يوكوهاما": "Yokohama", "طوكيو": "Tokyo",
+        "أوساكا": "Osaka", "كوبي": "Kobe", "ناغويا": "Nagoya",
+        "شيتاغونغ": "Chattogram", "يانغون": "Yangon",
+        "موندرا": "Mundra", "كولكاتا": "Kolkata",
+        "كوتشي": "Kochi", "هونغ كونغ": "Hong Kong",
+        "سنغافورة": "Singapore"
+      };
+      function buildReverse() {
+        if (reverseGoods) return;
+        reverseGoods = {};
+        ["b1", "Hy", "w1", "Ry"].forEach(function (name) {
+          var d = extractDict(name);
+          for (var k in d) {
+            if (!reverseGoods[d[k]]) reverseGoods[d[k]] = k;
+          }
+        });
+        reverseCountries = {};
+        var dy = extractDict("Dy");
+        for (var en in dy) {
+          var ar = dy[en];
+          /* Prefer the full country name over its two-letter code. */
+          if (!reverseCountries[ar] ||
+              (reverseCountries[ar].length <= 2 && en.length > 2)) {
+            reverseCountries[ar] = en;
+          }
+        }
+        for (var p in PORTS) reverseCountries[p] = PORTS[p];
+      }
+      function refreshLearned() {
+        var v = window.__rasedGoodsDictVersion || 0;
+        if (learnedReverse && v === learnedVersion) return;
+        learnedVersion = v;
+        learnedReverse = {};
+        var d = window.__rasedGoodsDict || {};
+        for (var k in d) {
+          if (d[k] && !learnedReverse[d[k]]) {
+            learnedReverse[d[k]] = k;
+          }
+        }
+      }
+      function cap(s) {
+        return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+      }
+      function titleCase(s) {
+        return String(s).split(" ").map(function (w, i) {
+          if (i > 0 && /^(of|and|the|de|da|di)$/i.test(w)) {
+            return w.toLowerCase();
+          }
+          return cap(w.toLowerCase());
+        }).join(" ");
+      }
+      /* Goods phrase -> English: the manifest's own words when the
+         learned dictionary knows them, else word-by-word through
+         the reversed dictionaries and the phrase vocabulary. */
+      function goodsEn(text) {
+        var t = String(text || "").trim();
+        if (!t) return t;
+        buildReverse();
+        refreshLearned();
+        if (learnedReverse[t]) return cap(learnedReverse[t]);
+        if (reverseGoods[t]) return cap(reverseGoods[t]);
+        var parts = t.split(/\s*(?:،|,|\/)\s*/).filter(Boolean);
+        if (parts.length > 1) {
+          return parts.map(function (p) { return goodsEn(p); })
+            .join(", ");
+        }
+        var joined = t.split(/\s+و\s+/).filter(Boolean);
+        if (joined.length > 1) {
+          return joined.map(function (p) { return goodsEn(p); })
+            .join(" and ");
+        }
+        return cap(freeText(t));
+      }
+      /* Token phrase translation for free Arabic. Longest n-gram
+         first (phrase vocabulary, then reversed goods words), with
+         the attached و / ال / ب / ل prefixes understood. Unknown
+         tokens pass through unchanged. */
+      function freeText(text) {
+        buildReverse();
+        var tokens = String(text).split(/(\s+|[،؛:؟!().«»"'])/)
+          .filter(function (x) { return x !== ""; });
+        var words = [], seps = [], i;
+        for (i = 0; i < tokens.length; i++) {
+          if (/^[\s،؛:؟!().«»"']+$/.test(tokens[i])) seps.push(tokens[i]);
+          else { words.push(tokens[i]); seps.push(null); }
+        }
+        /* Rebuild as a flat list of word/separator slots. */
+        var slots = tokens.map(function (tok) {
+          return { tok: tok, word: !/^[\s،؛:؟!().«»"']+$/.test(tok) };
+        });
+        var wordIdx = [];
+        slots.forEach(function (s, idx) {
+          if (s.word) wordIdx.push(idx);
+        });
+        var out = slots.map(function (s) { return s.tok; });
+        var wi = 0;
+        while (wi < wordIdx.length) {
+          var matched = false;
+          for (var n = Math.min(6, wordIdx.length - wi); n >= 1; n--) {
+            var phrase = wordIdx.slice(wi, wi + n)
+              .map(function (idx) { return slots[idx].tok; })
+              .join(" ");
+            var en = PHRASES[phrase] || reverseGoods[phrase] ||
+              reverseCountries[phrase];
+            if (en) {
+              out[wordIdx[wi]] = en;
+              for (var j = 1; j < n; j++) {
+                out[wordIdx[wi + j]] = "";
+                /* Drop the spaces inside a matched phrase. */
+                for (var q = wordIdx[wi + j - 1] + 1;
+                     q < wordIdx[wi + j]; q++) out[q] = "";
+              }
+              wi += n;
+              matched = true;
+              break;
+            }
+          }
+          if (matched) continue;
+          var tok = slots[wordIdx[wi]].tok;
+          out[wordIdx[wi]] = tokenEn(tok);
+          wi++;
+        }
+        var result = out.join("")
+          .replace(/،/g, ",").replace(/؛/g, ";")
+          .replace(/؟/g, "?").replace(/[«»]/g, '"')
+          .replace(/\s+([,;:?!.])/g, "$1")
+          .replace(/\(\s+/g, "(").replace(/\s+\)/g, ")")
+          .replace(/\s{2,}/g, " ").trim();
+        result = dateEn(result);
+        return result;
+      }
+      function tokenEn(tok) {
+        if (!AR.test(tok)) return tok;
+        var m;
+        if ((m = tok.match(/^و(.+)$/)) && m[1].length > 1) {
+          var inner = PHRASES[m[1]] || reverseGoods[m[1]] ||
+            reverseCountries[m[1]] || tokenEn(m[1]);
+          if (inner !== m[1]) return "and " + inner;
+        }
+        if ((m = tok.match(/^ال(.+)$/)) && m[1].length > 1) {
+          var bare = PHRASES[m[1]] || reverseGoods[m[1]] ||
+            reverseCountries[m[1]];
+          if (bare) return bare;
+        }
+        if ((m = tok.match(/^[بل](.+)$/)) && m[1].length > 2) {
+          var rest = PHRASES[m[1]] || reverseGoods[m[1]] ||
+            reverseCountries[m[1]] || PHRASES["ال" + m[1]];
+          if (rest) {
+            return (tok.charAt(0) === "ب" ? "with " : "for ") + rest;
+          }
+        }
+        return tok;
+      }
+
+      /* One string -> English, or null when it should stay as it is
+         (names, numbers, already English, untranslatable data). */
+      function translateString(raw, ctx) {
+        ctx = ctx || {};
+        var s = String(raw == null ? "" : raw);
+        var t = s.trim();
+        if (!t || !AR.test(t)) {
+          if (t === "←") return "→";
+          return null;
+        }
+        if (EXACT[t]) return EXACT[t];
+        for (var i = 0; i < PATTERNS.length; i++) {
+          var m = t.match(PATTERNS[i][0]);
+          if (m) {
+            var rep = PATTERNS[i][1];
+            return typeof rep === "function"
+              ? rep(m)
+              : t.replace(PATTERNS[i][0], rep);
+          }
+        }
+        buildReverse();
+        refreshLearned();
+        if (reverseCountries[t]) return titleCase(reverseCountries[t]);
+        if (ctx.goods || learnedReverse[t] || reverseGoods[t]) {
+          var g = goodsEn(t);
+          if (g && g !== t) return g;
+        }
+        /* Compound lines joined by · or — : part by part. */
+        if (t.indexOf(" ← ") > 0) {
+          var legs = t.split(" ← ").map(function (p) {
+            return translateString(p, ctx) || p;
+          });
+          var route = legs.join(" \u2192 ");
+          if (route !== t && (!AR.test(route) || ctx.free)) return route;
+        }
+        var seps = [" · ", " — "];
+        for (var si = 0; si < seps.length; si++) {
+          if (t.indexOf(seps[si]) > 0) {
+            var parts = t.split(seps[si]);
+            var done = parts.map(function (p) {
+              return translateString(p, ctx) || p;
+            });
+            var joined = done.join(seps[si]);
+            if (joined !== t && !AR.test(joined)) return joined;
+            if (joined !== t && ctx.free) return joined;
+          }
+        }
+        var free = freeText(t);
+        if (free && free !== t) {
+          if (!AR.test(free)) return cap(free);
+          if (ctx.free) return cap(free);
+        }
+        var dated = dateEn(t);
+        if (dated !== t && !AR.test(dated)) return dated;
+        return null;
+      }
+
+      /* ---- DOM application, with exact restore ---- */
+      var textOrig = new WeakMap(), attrOrig = new WeakMap();
+      var touchedText = new Set(), touchedAttr = new Set();
+      var delayed = new Set(), delayScheduled = false;
+      /* aria-labels the app's own layers use to find their windows;
+         translating them would break the windows they label. */
+      var SKIP_ARIA = {
+        "تفاصيل الحاوية": 1, "الإعدادات": 1, "سجل الشركات": 1,
+        "الاستهدافات": 1, "الرئيسية": 1, "التحليل": 1,
+        "تحديث التطبيق": 1, "استخدام الفحص الذكي": 1
+      };
+      var DELAY_SEL = ".kv .k, .key-card > h3, .data-card > h3, " +
+        ".notif-subtitle, .key-slim-hint, #cloud-hint, #bk-sub, " +
+        "#bk-export-hint";
+      var GOODS_SEL = ".row-goods, .co-chip, .rased-co-chip, " +
+        ".d-card .g, .rep-goods, .item-head .g, " +
+        "[data-list=\"goods\"] .rased-stat-name";
+      var FREE_SEL = ".reasons li, .sum-p, .rep-summary, .summary, " +
+        ".note-text, .toast-title, .toast-sub, .notif-meta-txt, " +
+        ".co-appearance-txt, .rased-watch-meta, .bk-modal p, " +
+        ".modal p, .empty p";
+      var PROTECT_SEL = ".co-name, .cnum, .x-manifest, .vessel, " +
+        ".manifest-chip b, .mf-name, select option, " +
+        "[data-list=\"companies\"] .rased-stat-name";
+
+      function ctxFor(el) {
+        if (!el || el.nodeType !== 1) return {};
+        var ctx = {};
+        if (el.closest && el.closest(GOODS_SEL)) ctx.goods = true;
+        if (el.closest && el.closest(FREE_SEL)) ctx.free = true;
+        var kv = el.closest ? el.closest(".kv") : null;
+        if (kv) {
+          var k = kv.querySelector(".k");
+          var label = k ? k.textContent.trim() : "";
+          if (label === "نوع البضاعة" || label === "وصف البضاعة" ||
+              label === "Commodity" ||
+              label === "Goods description") ctx.goods = true;
+          if (label === "المصدر" || label === "المستورد" ||
+              label === "Shipper" || label === "Consignee") {
+            if (el.closest(".kv-val, .v")) ctx.protect = true;
+          }
+        }
+        if (el.closest && el.closest(PROTECT_SEL)) ctx.protect = true;
+        return ctx;
+      }
+      function processTextNode(node, force) {
+        if (lang !== "en" || !node || node.nodeType !== 3) return;
+        var parent = node.parentElement;
+        if (!parent) return;
+        var tag = parent.tagName;
+        if (tag === "SCRIPT" || tag === "STYLE" ||
+            tag === "TEXTAREA" || tag === "INPUT") return;
+        var rec = textOrig.get(node);
+        var current = node.textContent;
+        if (rec && current === rec.en) return;
+        if (!force && parent.closest &&
+            parent.closest(DELAY_SEL) &&
+            (current.trim() === "المصدر" ||
+             current.trim() === "المستورد" ||
+             parent.closest(".key-card > h3, .data-card > h3, " +
+               ".notif-subtitle, .key-slim-hint, #cloud-hint, " +
+               "#bk-sub, #bk-export-hint"))) {
+          delayed.add(node);
+          scheduleDelayed();
+          return;
+        }
+        var ctx = ctxFor(parent);
+        var orig = current;
+        var en = null;
+        if (ctx.protect) {
+          en = EXACT[orig.trim()] || null;
+        } else {
+          en = translateString(orig, ctx);
+        }
+        if (en == null) {
+          if (rec) { textOrig.delete(node); touchedText.delete(node); }
+          return;
+        }
+        var lead = orig.match(/^\s*/)[0];
+        var trail = orig.match(/\s*$/)[0];
+        var full = lead + en + trail;
+        if (full === current) return;
+        textOrig.set(node, { orig: orig, en: full });
+        touchedText.add(node);
+        node.textContent = full;
+        markToast(parent, orig);
+      }
+      function processAttrs(el) {
+        if (lang !== "en" || !el || el.nodeType !== 1) return;
+        ["aria-label", "placeholder", "title", "alt"].forEach(
+          function (attr) {
+            var val = el.getAttribute && el.getAttribute(attr);
+            if (!val || !AR.test(val)) return;
+            if (attr === "aria-label" && SKIP_ARIA[val.trim()]) return;
+            var recs = attrOrig.get(el) || {};
+            if (recs[attr] && val === recs[attr].en) return;
+            var en = translateString(val, { free: attr === "title" });
+            if (en == null) return;
+            recs[attr] = { orig: val, en: en };
+            attrOrig.set(el, recs);
+            touchedAttr.add(el);
+            el.setAttribute(attr, en);
+          });
+      }
+      function processTree(root) {
+        if (lang !== "en" || !root) return;
+        if (root.nodeType === 3) { processTextNode(root); return; }
+        if (root.nodeType !== 1 && root.nodeType !== 9 &&
+            root.nodeType !== 11) return;
+        if (root.nodeType === 1) processAttrs(root);
+        var walker = document.createTreeWalker(root,
+          NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+        var node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeType === 3) processTextNode(node);
+          else processAttrs(node);
+        }
+      }
+      function scheduleDelayed() {
+        if (delayScheduled) return;
+        delayScheduled = true;
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            delayScheduled = false;
+            if (lang !== "en" || gen !== window.__rasedLangGen) {
+              delayed.clear();
+              return;
+            }
+            var nodes = Array.from(delayed);
+            delayed.clear();
+            nodes.forEach(function (n) {
+              if (n.isConnected) processTextNode(n, true);
+            });
+          });
+        });
+      }
+      /* Keep the import/target notices in their settled places in
+         English (see the style block): mark the toast from its
+         original Arabic title before it is translated. */
+      function markToast(parent, origTitle) {
+        var toast = parent.closest ? parent.closest(".toast") : null;
+        if (!toast || !parent.closest(".toast-title")) return;
+        var t = origTitle.trim();
+        if (t === "لم يُستورد الملف" ||
+            /^تم استيراد الماني+فست$/.test(t)) {
+          toast.setAttribute("data-rased-en-toast", "mid");
+        } else if (/^تم استهداف الحاوية /.test(t) ||
+                   t === "تم إلغاء الاستهداف") {
+          toast.setAttribute("data-rased-en-toast", "target");
+          placeTargetToast(toast);
+        } else {
+          toast.removeAttribute("data-rased-en-toast");
+          toast.style.top = "";
+          toast.style.left = "";
+        }
+      }
+      function placeTargetToast(toast) {
+        var tries = 0;
+        (function place() {
+          if (lang !== "en" || !toast.isConnected ||
+              toast.getAttribute("data-rased-en-toast") !== "target") {
+            return;
+          }
+          var card = document.querySelector(
+            '.sheet[aria-label="تفاصيل الحاوية"] .note-card') ||
+            document.querySelector(".note-card");
+          if (card) {
+            var r = card.getBoundingClientRect();
+            var h = toast.offsetHeight;
+            if (r.width && r.height && h) {
+              var head = document.querySelector(
+                '.sheet[aria-label="تفاصيل الحاوية"] .sheet-head');
+              var minTop = head
+                ? Math.max(10, head.getBoundingClientRect().bottom + 6)
+                : 10;
+              toast.style.top =
+                Math.max(minTop, r.top - h - 10) + "px";
+              toast.style.left = (r.left + r.width / 2) + "px";
+            }
+          }
+          if (++tries < 20) setTimeout(place, 90);
+        })();
+      }
+      function restoreAll() {
+        touchedText.forEach(function (node) {
+          var rec = textOrig.get(node);
+          if (rec && node.textContent === rec.en) {
+            node.textContent = rec.orig;
+          }
+          textOrig.delete(node);
+        });
+        touchedText.clear();
+        touchedAttr.forEach(function (el) {
+          var recs = attrOrig.get(el) || {};
+          for (var attr in recs) {
+            if (el.getAttribute(attr) === recs[attr].en) {
+              el.setAttribute(attr, recs[attr].orig);
+            }
+          }
+          attrOrig.delete(el);
+        });
+        touchedAttr.clear();
+        delayed.clear();
+        document.querySelectorAll("[data-rased-en-toast]")
+          .forEach(function (toast) {
+            toast.removeAttribute("data-rased-en-toast");
+            toast.style.top = "";
+            toast.style.left = "";
+          });
+      }
+
+      /* ---- the settings row ---- */
+      function langRowHtml() {
+        var en = lang === "en";
+        return '<span class="tool-ico" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" ' +
+          'stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z' +
+          'M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18' +
+          'M12 3a15 15 0 0 0 0 18"/></svg></span>' +
+          '<span class="tool-txt"><span class="tool-label">' +
+          (en ? "Language" : "اللغة") + '</span>' +
+          '<span class="tool-hint">' +
+          (en ? "Choose a language" : "اختر لغة الراصد") +
+          '</span></span>' +
+          '<span class="lang-seg" role="group" aria-label="' +
+          (en ? "RASED language" : "لغة الراصد") + '">' +
+          '<button type="button" data-lang-choice="ar" class="' +
+          (en ? "" : "on") + '" aria-pressed="' + (!en) +
+          '">عربي</button>' +
+          '<button type="button" data-lang-choice="en" class="' +
+          (en ? "on" : "") + '" aria-pressed="' + en +
+          '">English</button></span>';
+      }
+      function ensureLangRow() {
+        var nav = document.querySelector(".set-nav");
+        if (!nav) return;
+        var row = nav.querySelector(".lang-row");
+        if (!row) {
+          row = document.createElement("div");
+          row.className = "tool-row lang-row";
+          row.innerHTML = langRowHtml();
+          var themeRow = nav.querySelector(".theme-row");
+          if (themeRow && themeRow.nextSibling) {
+            nav.insertBefore(row, themeRow.nextSibling);
+          } else if (themeRow) {
+            nav.appendChild(row);
+          } else {
+            nav.insertBefore(row, nav.firstChild);
+          }
+          row.querySelectorAll("[data-lang-choice]")
+            .forEach(function (btn) {
+              btn.addEventListener("click", function () {
+                setLang(btn.getAttribute("data-lang-choice"), true);
+              });
+            });
+        }
+      }
+      function paintLangRow() {
+        document.querySelectorAll(".lang-row").forEach(function (row) {
+          row.innerHTML = langRowHtml();
+          row.querySelectorAll("[data-lang-choice]")
+            .forEach(function (btn) {
+              btn.addEventListener("click", function () {
+                setLang(btn.getAttribute("data-lang-choice"), true);
+              });
+            });
+        });
+      }
+
+      function setLang(name, save) {
+        var next = name === "en" ? "en" : "ar";
+        if (next === lang && save) { paintLangRow(); return; }
+        lang = next;
+        if (save) {
+          try { localStorage.setItem(KEY, lang); }
+          catch (e) { /* session only */ }
+        }
+        var html = document.documentElement;
+        html.setAttribute("data-lang", lang);
+        html.setAttribute("lang", lang === "en" ? "en" : "ar");
+        html.setAttribute("dir", lang === "en" ? "ltr" : "rtl");
+        document.title = lang === "en" ? "RASED" : "الراصد";
+        var meta = document.querySelector(
+          'meta[name="apple-mobile-web-app-title"]');
+        if (meta) {
+          meta.setAttribute("content",
+            lang === "en" ? "RASED" : "الراصد");
+        }
+        if (lang === "en") {
+          ensureLangRow();
+          processTree(document.body);
+        } else {
+          restoreAll();
+        }
+        paintLangRow();
+      }
+      window.__rasedSetLang = function (name) { setLang(name, true); };
+
+      /* ---- English smart check, report and share ---- */
+      if (!window.__rasedLangWrapped) {
+        window.__rasedLangWrapped = true;
+        var origFetch = window.fetch;
+        if (origFetch) {
+          window.fetch = function (input, init) {
+            try {
+              var url = typeof input === "string" ? input
+                : (input && input.url) || "";
+              if (window.__rasedLang && window.__rasedLang() === "en" &&
+                  url.indexOf("api.groq.com") !== -1 && init &&
+                  typeof init.body === "string") {
+                var body = JSON.parse(init.body);
+                if (body && Array.isArray(body.messages)) {
+                  body.messages.forEach(function (msg) {
+                    if (msg && msg.role === "system" &&
+                        typeof msg.content === "string") {
+                      msg.content += "\nLANGUAGE OVERRIDE: the user " +
+                        "chose English. Write reasons, verify, " +
+                        "missing and summary in clear, concise " +
+                        "English only, with the exact true meaning " +
+                        "and nothing added or removed. Keep " +
+                        "commodity_ar in Arabic exactly as " +
+                        "instructed above. Company names, container " +
+                        "numbers and HS codes stay as they are. " +
+                        "Every other rule above still applies.";
+                    }
+                  });
+                  init = Object.assign({}, init,
+                    { body: JSON.stringify(body) });
+                }
+              }
+            } catch (e) { /* never disturb the check itself */ }
+            return origFetch.apply(this, [input, init]);
+          };
+        }
+        var OrigBlob = window.Blob;
+        if (OrigBlob) {
+          var LangBlob = function (parts, options) {
+            try {
+              if (window.__rasedLang &&
+                  window.__rasedLang() === "en" && options &&
+                  /text\/html/.test(options.type || "") &&
+                  Array.isArray(parts) && parts.length === 1 &&
+                  typeof parts[0] === "string" &&
+                  parts[0].indexOf("تقرير الراصد") !== -1) {
+                parts = [translateReportHtml(parts[0])];
+              }
+            } catch (e) { /* the Arabic report still downloads */ }
+            return new OrigBlob(parts, options);
+          };
+          LangBlob.prototype = OrigBlob.prototype;
+          window.Blob = LangBlob;
+        }
+        if (navigator.share) {
+          var origShare = navigator.share.bind(navigator);
+          navigator.share = function (data) {
+            try {
+              if (window.__rasedLang &&
+                  window.__rasedLang() === "en" && data &&
+                  typeof data.text === "string" &&
+                  AR.test(data.text)) {
+                data = Object.assign({}, data, {
+                  title: data.title
+                    ? (translateString(data.title, {}) || data.title)
+                    : data.title,
+                  text: translateReportText(data.text)
+                });
+              }
+            } catch (e) { /* share as it was */ }
+            return origShare(data);
+          };
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          var origWrite = navigator.clipboard.writeText
+            .bind(navigator.clipboard);
+          navigator.clipboard.writeText = function (text) {
+            try {
+              if (window.__rasedLang &&
+                  window.__rasedLang() === "en" &&
+                  typeof text === "string" && AR.test(text) &&
+                  text.indexOf("تقرير الراصد") !== -1) {
+                text = translateReportText(text);
+              }
+            } catch (e) { /* copy as it was */ }
+            return origWrite(text);
+          };
+        }
+        document.addEventListener("click", function (e) {
+          var a = e.target && e.target.closest
+            ? e.target.closest("a[download]") : null;
+          if (a && window.__rasedLang &&
+              window.__rasedLang() === "en" &&
+              /^تقرير-الراصد/.test(a.getAttribute("download") || "")) {
+            a.setAttribute("download",
+              a.getAttribute("download")
+                .replace(/^تقرير-الراصد/, "RASED-report"));
+          }
+        }, true);
+      }
+      function translateReportText(text) {
+        return String(text).split("\n").map(function (line) {
+          if (!AR.test(line)) return line;
+          return translateString(line, { free: true }) || line;
+        }).join("\n");
+      }
+      function translateReportHtml(html) {
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        doc.documentElement.setAttribute("lang", "en");
+        doc.documentElement.setAttribute("dir", "ltr");
+        var walker = doc.createTreeWalker(doc,
+          NodeFilter.SHOW_TEXT);
+        var node, nodes = [];
+        while ((node = walker.nextNode())) nodes.push(node);
+        nodes.forEach(function (n) {
+          var parent = n.parentElement;
+          if (!parent || parent.tagName === "STYLE" ||
+              parent.tagName === "SCRIPT") return;
+          var en = translateString(n.textContent,
+            { free: true, goods: true });
+          if (en != null) {
+            var lead = n.textContent.match(/^\s*/)[0];
+            var trail = n.textContent.match(/\s*$/)[0];
+            n.textContent = lead + en + trail;
+          }
+        });
+        return "<!doctype html>\n" + doc.documentElement.outerHTML;
+      }
+
+      /* Scroll stability for the English start/stop labels, mirroring
+         the Arabic guard: hold the page where the user left it
+         across the smart-check transition. */
+      document.addEventListener("click", function (e) {
+        if (lang !== "en" || gen !== window.__rasedLangGen) return;
+        var btn = e.target && e.target.closest
+          ? e.target.closest("button") : null;
+        if (!btn) return;
+        var label = (btn.textContent || "").trim();
+        var hit = (btn.closest(".modal") && label === "Start check") ||
+          (btn.closest(".mf-card") &&
+           label.indexOf("Stop check") === 0);
+        if (!hit) return;
+        var y = window.scrollY, until = performance.now() + 450;
+        (function hold() {
+          if (Math.abs(window.scrollY - y) > 1) {
+            try {
+              window.scrollTo({ top: y, behavior: "instant" });
+            } catch (err) { window.scrollTo(0, y); }
+          }
+          if (performance.now() < until) requestAnimationFrame(hold);
+        })();
+      }, true);
+
+      /* ---- observe and start ---- */
+      var observer = new MutationObserver(function (records) {
+        if (gen !== window.__rasedLangGen) return;
+        ensureLangRow();
+        if (lang !== "en") return;
+        records.forEach(function (rec) {
+          if (rec.type === "characterData") {
+            processTextNode(rec.target);
+          } else if (rec.type === "attributes") {
+            processAttrs(rec.target);
+          } else {
+            rec.addedNodes.forEach(function (node) {
+              processTree(node);
+            });
+          }
+        });
+      });
+      observer.observe(document.documentElement, {
+        childList: true, subtree: true, characterData: true,
+        attributes: true,
+        attributeFilter: ["aria-label", "placeholder", "title", "alt"]
+      });
+      if (lang === "en") {
+        document.documentElement.setAttribute("data-lang", "en");
+        document.documentElement.setAttribute("lang", "en");
+        document.documentElement.setAttribute("dir", "ltr");
+        document.title = "RASED";
+        processTree(document.body);
+      } else {
+        document.documentElement.setAttribute("data-lang", "ar");
+      }
+      ensureLangRow();
     })();
     </script>
 </body>
