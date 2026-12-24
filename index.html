@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612241830" />
+    <meta name="rased-build" content="202612241935" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -2738,6 +2738,36 @@ Error generating stack: `+a.message+`
       var bulkCountsError = null;
       var bulkCompanies = null, bulkHistoryIndex = null;
       var bulkRegistryPromise = null, bulkSmartPromise = null;
+      /* Light database memory: bulkHistoryIndex only ever retains the
+         active manifest's companies, bound by bulkHistoryFor to that
+         manifest and bulk generation — never an aggregate of the
+         whole company base, which is what got the webview killed
+         for memory on the التحليل tab. The sentinel entry marks
+         "bulk history was scanned" when none of the active
+         manifest's companies appear in it, so new-company detection
+         still sees a non-empty scanned index. */
+      var BULK_SCANNED_KEY = "__rased_bulk_scanned__";
+      var bulkHistoryFor = "", bulkHistoryFailedFor = "",
+          bulkHistoryFailedAt = 0, bulkMonthlyPromise = null;
+      function resetBulkMemory() {
+        bulkCompanies = null;
+        bulkHistoryIndex = null;
+        bulkHistoryFor = "";
+        bulkHistoryFailedFor = "";
+        bulkGoodsWeights = null;
+        goodsWeightsCollect = null;
+        goodsWeightsFor = null;
+        bulkMonthly = null;
+        bulkMonthlyGen = "";
+        bulkPairs = null;
+        bulkPairsGen = "";
+        bulkPairsCollect = null;
+        window.__rasedBulkCompanies = null;
+        window.__rasedBulkHistoryIndex = null;
+        if (typeof intel !== "undefined" && intel) {
+          intel.statsCache = null;
+        }
+      }
       var bulkCard = null, backupCard = null;
       var importing = false, stopImport = false, lastRun = null;
       /* Saved targeting count for the settings «حذف الاستهدافات» row;
@@ -3429,6 +3459,10 @@ Error generating stack: `+a.message+`
           }
           var i = 0;
           function step() {
+            if (opts && opts.done && opts.done()) {
+              return Promise.resolve(
+                { failures: failures, files: delivered });
+            }
             if (i >= bulkMeta.chunks) {
               return Promise.resolve({ failures: failures, files: delivered });
             }
@@ -4243,12 +4277,7 @@ Error generating stack: `+a.message+`
             var oldGen = bulkMeta && bulkMeta.gen;
             bulkMeta = meta;
             bulkLegacyPending = false;
-            bulkCompanies = null;
-            bulkHistoryIndex = null;
-            bulkGoodsWeights = null;
-            bulkMonthly = null; bulkMonthlyGen = "";
-            window.__rasedBulkCompanies = null;
-            window.__rasedBulkHistoryIndex = null;
+            resetBulkMemory();
             publishBulkCounts();
             var cleanup = [idbDelete(BULK_KEY).catch(function () {})];
             if (oldGen && oldGen !== gen) {
@@ -5763,8 +5792,11 @@ Error generating stack: `+a.message+`
       /* Smart-check history aggregate, keyed "shipper:<key>"/"consignee:<key>"
          like the bundle's own index. Manifest ids collapse to a count:
          bulk manifests are disjoint from saved ones (fingerprints), and
-         the bundle only ever reads the count. */
-      function addBulkFileToHistory(index, fp, f, companyKeys) {
+         the bundle only ever reads the count. Only the active
+         manifest's companies (neededKeys) are retained; every other
+         tuple is read and dropped chunk by chunk, so scanning
+         thousands of bulk manifests stays light in memory. */
+      function addBulkFileToHistory(index, fp, f, neededKeys) {
         var seenRole = new Set();
         f.tuples.forEach(function (t) {
           if (!Array.isArray(t) || t.length < 5) return;
@@ -5774,7 +5806,10 @@ Error generating stack: `+a.message+`
           if (!role || !company || !isFinite(count) || count < 1) return;
           var key = normalizeCompany(company);
           if (!key) return;
-          companyKeys.add(key);
+          if (neededKeys && !neededKeys.has(key)) {
+            collectGoodsWeight(t);
+            return;
+          }
           var goods = typeof t[2] === "string" ? t[2].trim().slice(0, 80) : "";
           var mapKey = role + ":" + key;
           var entry = index.get(mapKey);
@@ -5888,6 +5923,11 @@ Error generating stack: `+a.message+`
         });
       }
       function beginBulkPairsCollect() {
+        if (bulkPairs &&
+            bulkPairsGen === (bulkMeta ? bulkMeta.gen : "")) {
+          bulkPairsCollect = null;
+          return;
+        }
         bulkPairsCollect = new Set();
       }
       function finishBulkPairsCollect() {
@@ -5902,10 +5942,12 @@ Error generating stack: `+a.message+`
         }
       }
       function readBulkPairsCache() {
-        if (bulkPairs) return Promise.resolve(bulkPairs);
         return readBulkCounts().then(function () {
           if (!bulkMeta || !bulkMeta.manifestCount) {
             bulkPairs = new Set(); bulkPairsGen = "";
+            return bulkPairs;
+          }
+          if (bulkPairs && bulkPairsGen === bulkMeta.gen) {
             return bulkPairs;
           }
           return idbGetRetry(DB_PAIRS_KEY, "علاقات الشاحنين والمستوردين")
@@ -5915,6 +5957,9 @@ Error generating stack: `+a.message+`
                   return typeof x === "string";
                 }));
                 bulkPairsGen = rec.gen;
+              } else {
+                bulkPairs = null;
+                bulkPairsGen = "";
               }
               return bulkPairs;
             }).catch(function () { return null; });
@@ -5922,123 +5967,176 @@ Error generating stack: `+a.message+`
       }
 
       /* ---- monthly intelligence + per-goods weight ranges ----
-         Collected during the registry/smart-history passes that already
-         stream every bulk chunk, finalized to small top lists, and
-         cached by bulk generation — the monthly report never re-streams
-         thousands of manifests. Goods weights come from consignee
-         tuples only, so one item is never counted twice. ---- */
+         The monthly report builds its aggregate only when opened,
+         in one slim streaming pass (per-month company counts, never
+         per-company objects), resolves the top companies' display
+         names in a second targeted pass, and caches the small
+         result by bulk generation. It is never collected during
+         the التحليل or smart-check passes. Goods weight ranges are
+         collected during the light smart-history scan, for the
+         active manifest's goods only, from consignee tuples so one
+         item is never counted twice. ---- */
       var DB_MONTHLY_KEY = "db-monthly";
-      var bulkMonthly = null, bulkMonthlyGen = "", monthlyCollect = null;
-      var bulkGoodsWeights = null, goodsWeightsCollect = null;
+      var bulkMonthly = null, bulkMonthlyGen = "";
+      var bulkGoodsWeights = null, goodsWeightsCollect = null,
+          goodsWeightsFor = null;
       function monthKeyOf(iso) {
         var d = new Date(iso || "");
         if (isNaN(d.getTime())) return "";
         return d.getFullYear() + "-" +
           (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1);
       }
-      function beginMonthlyCollect() {
-        if (monthlyCollect) return;
-        if (bulkMonthly && bulkMonthlyGen === (bulkMeta ? bulkMeta.gen : "")) return;
-        monthlyCollect = { months: new Map(), firstSeen: new Map() };
-      }
-      function collectMonthlyFile(f) {
-        if (!monthlyCollect || !f || !Array.isArray(f.tuples)) return;
-        var mk = monthKeyOf(f.at);
-        if (!mk) return;
-        var m = monthlyCollect.months.get(mk);
-        if (!m) {
-          m = { manifests: 0, shipItems: 0, consItems: 0,
-            companies: new Map(), goods: new Map(), origins: new Map() };
-          monthlyCollect.months.set(mk, m);
-        }
-        m.manifests++;
-        f.tuples.forEach(function (t) {
-          if (!Array.isArray(t) || t.length < 5) return;
-          var company = typeof t[1] === "string" ? t[1].trim() : "";
-          var count = Math.floor(Number(t[4]));
-          if (!company || !isFinite(count) || count < 1) return;
-          if (t[0] === 1) m.consItems += count; else m.shipItems += count;
-          var key = normalizeCompany(company);
-          if (key) {
-            var co = m.companies.get(key);
-            if (!co) { co = { name: company, items: 0 }; m.companies.set(key, co); }
-            co.items += count;
-            var seen = monthlyCollect.firstSeen.get(key);
-            if (!seen || mk < seen) monthlyCollect.firstSeen.set(key, mk);
-          }
-          var goods = typeof t[2] === "string" ? t[2].trim().slice(0, 80) : "";
-          if (goods) {
-            var gk = goods.toLowerCase();
-            var g = m.goods.get(gk);
-            if (!g) { g = { name: goods, ship: 0, cons: 0 }; m.goods.set(gk, g); }
-            if (t[0] === 1) g.cons += count; else g.ship += count;
-          }
-          if (t[0] === 1 && typeof t[5] === "string" && t[5].trim()) {
-            var org = t[5].trim();
-            m.origins.set(org, (m.origins.get(org) || 0) + count);
-          }
-        });
-      }
-      function finishMonthlyCollect() {
-        if (!monthlyCollect) return;
-        var collect = monthlyCollect;
-        monthlyCollect = null;
-        var months = {};
-        collect.months.forEach(function (m, mk) {
-          var newCount = 0;
-          collect.firstSeen.forEach(function (seen) {
-            if (seen === mk) newCount++;
-          });
-          months[mk] = {
-            manifests: m.manifests,
-            items: Math.max(m.shipItems, m.consItems),
-            companiesActive: m.companies.size,
-            newCompanies: newCount,
-            topCompanies: Array.from(m.companies.values())
-              .sort(function (a, b) { return b.items - a.items; })
-              .slice(0, 12).map(function (c) { return [c.name, c.items]; }),
-            topGoods: Array.from(m.goods.values())
-              .map(function (g) {
-                return [g.name, Math.max(g.ship, g.cons)];
-              })
-              .sort(function (a, b) { return b[1] - a[1]; })
-              .slice(0, 12),
-            topOrigins: Array.from(m.origins.entries())
-              .sort(function (a, b) { return b[1] - a[1]; })
-              .slice(0, 8)
-          };
-        });
-        bulkMonthly = months;
-        bulkMonthlyGen = bulkMeta ? bulkMeta.gen : "";
-        idbPut(DB_MONTHLY_KEY, { gen: bulkMonthlyGen, months: months })
-          .catch(function () {});
-      }
       function readMonthlyCache() {
-        if (bulkMonthly) return Promise.resolve(bulkMonthly);
         return readBulkCounts().then(function () {
           if (!bulkMeta || !bulkMeta.manifestCount) return null;
+          if (bulkMonthly && bulkMonthlyGen === bulkMeta.gen) {
+            return bulkMonthly;
+          }
           return idbGetRetry(DB_MONTHLY_KEY, "تقرير ذكاء القاعدة الشهري")
             .then(function (rec) {
               if (rec && rec.gen === bulkMeta.gen && rec.months) {
                 bulkMonthly = rec.months;
                 bulkMonthlyGen = rec.gen;
+              } else {
+                bulkMonthly = null;
+                bulkMonthlyGen = "";
               }
               return bulkMonthly;
             }).catch(function () { return null; });
         });
       }
-      function beginGoodsWeightsCollect() {
-        if (!bulkGoodsWeights && !goodsWeightsCollect) {
-          goodsWeightsCollect = new Map();
-        }
+      function ensureBulkMonthly() {
+        if (bulkMonthlyPromise) return bulkMonthlyPromise;
+        bulkMonthlyPromise = readMonthlyCache().then(function () {
+          if (bulkMonthly && bulkMeta &&
+              bulkMonthlyGen === bulkMeta.gen) return true;
+          if (!bulkMeta && !bulkLegacyPending) return true;
+          if (bulkMeta && !bulkMeta.manifestCount) return true;
+          var gen = bulkMeta ? bulkMeta.gen : "";
+          var months = new Map(), firstSeen = new Map();
+          return iterateBulkFiles(function (fp, f) {
+            var mk = monthKeyOf(f.at);
+            if (!mk) return;
+            var m = months.get(mk);
+            if (!m) {
+              m = { manifests: 0, shipItems: 0, consItems: 0,
+                companies: new Map(), goods: new Map(),
+                origins: new Map() };
+              months.set(mk, m);
+            }
+            m.manifests++;
+            f.tuples.forEach(function (t) {
+              if (!Array.isArray(t) || t.length < 5) return;
+              var company = typeof t[1] === "string" ? t[1].trim() : "";
+              var count = Math.floor(Number(t[4]));
+              if (!company || !isFinite(count) || count < 1) return;
+              if (t[0] === 1) m.consItems += count;
+              else m.shipItems += count;
+              var key = normalizeCompany(company);
+              if (key) {
+                m.companies.set(key,
+                  (m.companies.get(key) || 0) + count);
+                var seen = firstSeen.get(key);
+                if (!seen || mk < seen) firstSeen.set(key, mk);
+              }
+              var goods = typeof t[2] === "string"
+                ? t[2].trim().slice(0, 80) : "";
+              if (goods) {
+                var gk = goods.toLowerCase();
+                var g = m.goods.get(gk);
+                if (!g) {
+                  g = { name: goods, ship: 0, cons: 0 };
+                  m.goods.set(gk, g);
+                }
+                if (t[0] === 1) g.cons += count;
+                else g.ship += count;
+              }
+              if (t[0] === 1 && typeof t[5] === "string" &&
+                  t[5].trim()) {
+                var org = t[5].trim();
+                m.origins.set(org,
+                  (m.origins.get(org) || 0) + count);
+              }
+            });
+          }).then(function () {
+            gen = bulkMeta ? bulkMeta.gen : gen;
+            var tops = {}, topKeys = new Set();
+            months.forEach(function (m, mk) {
+              var top = Array.from(m.companies.entries())
+                .sort(function (a, b) { return b[1] - a[1]; })
+                .slice(0, 12);
+              tops[mk] = top;
+              top.forEach(function (e) { topKeys.add(e[0]); });
+            });
+            var names = new Map();
+            return iterateBulkFiles(function (fp, f) {
+              f.tuples.forEach(function (t) {
+                if (!Array.isArray(t) || t.length < 5) return;
+                var company = typeof t[1] === "string"
+                  ? t[1].trim() : "";
+                if (!company) return;
+                var key = normalizeCompany(company);
+                if (key && topKeys.has(key) && !names.has(key)) {
+                  names.set(key, company);
+                }
+              });
+            }, { done: function () {
+              return names.size >= topKeys.size;
+            } }).then(function () {
+              var newByMonth = {};
+              firstSeen.forEach(function (mk) {
+                newByMonth[mk] = (newByMonth[mk] || 0) + 1;
+              });
+              var out = {};
+              months.forEach(function (m, mk) {
+                out[mk] = {
+                  manifests: m.manifests,
+                  items: Math.max(m.shipItems, m.consItems),
+                  companiesActive: m.companies.size,
+                  newCompanies: newByMonth[mk] || 0,
+                  topCompanies: tops[mk].map(function (e) {
+                    return [names.get(e[0]) || e[0], e[1]];
+                  }),
+                  topGoods: Array.from(m.goods.values())
+                    .map(function (g) {
+                      return [g.name, Math.max(g.ship, g.cons)];
+                    })
+                    .sort(function (a, b) { return b[1] - a[1]; })
+                    .slice(0, 12),
+                  topOrigins: Array.from(m.origins.entries())
+                    .sort(function (a, b) { return b[1] - a[1]; })
+                    .slice(0, 8)
+                };
+              });
+              bulkMonthly = out;
+              bulkMonthlyGen = gen;
+              idbPut(DB_MONTHLY_KEY,
+                { gen: gen, months: out }).catch(function () {});
+              return true;
+            });
+          });
+        }).then(function (ok) {
+          bulkMonthlyPromise = null;
+          return ok;
+        }).catch(function () {
+          bulkMonthlyPromise = null;
+          return false;
+        });
+        return bulkMonthlyPromise;
+      }
+      function beginGoodsWeightsCollect(goodsKeys) {
+        goodsWeightsCollect = new Map();
+        goodsWeightsFor = goodsKeys || null;
       }
       function collectGoodsWeight(t) {
         if (!goodsWeightsCollect || t[0] !== 1) return;
         var goods = typeof t[2] === "string" ? t[2].trim().slice(0, 80) : "";
-        var wN = Math.floor(Number(t[8]));
-        if (!goods || !(wN > 0) || !(Number(t[6]) > 0) ||
-            !(Number(t[7]) > 0)) return;
+        if (!goods) return;
         var key = goods.toLowerCase();
+        if (goodsWeightsFor && !goodsWeightsFor.has(key)) return;
+        var wN = Math.floor(Number(t[8]));
+        if (!(wN > 0) || !(Number(t[6]) > 0) ||
+            !(Number(t[7]) > 0)) return;
         var w = goodsWeightsCollect.get(key);
         if (!w) {
           w = { n: 0, min: Number(t[6]), max: Number(t[7]) };
@@ -6052,26 +6150,24 @@ Error generating stack: `+a.message+`
         if (!goodsWeightsCollect) return;
         bulkGoodsWeights = goodsWeightsCollect;
         goodsWeightsCollect = null;
+        goodsWeightsFor = null;
       }
 
       function ensureBulkRegistry() {
         if (bulkCompanies) return Promise.resolve(true);
         if (bulkRegistryPromise) return bulkRegistryPromise;
         var agg = createRegistryAgg(), companyKeys = new Set();
-        beginBulkPairsCollect();
-        beginMonthlyCollect();
         if ((bulkMeta && bulkMeta.manifestCount) || bulkLegacyPending) {
           toast("جارٍ تهيئة منظومة الراصد للتحليل");
         }
         bulkRegistryPromise = readBulkCounts().then(function () {
+          beginBulkPairsCollect();
           return iterateBulkFiles(function (fp, f) {
             addBulkFileToRegistry(agg, fp, f, companyKeys);
             collectBulkPairs(f);
-            collectMonthlyFile(f);
           });
         }).then(function () {
           finishBulkPairsCollect();
-          finishMonthlyCollect();
           bulkCompanies = finalizeRegistry(agg);
           window.__rasedBulkCompanies = bulkCompanies;
           return updateBulkTotalCompanyCount(companyKeys);
@@ -6080,45 +6176,127 @@ Error generating stack: `+a.message+`
           return true;
         }).catch(function () {
           bulkRegistryPromise = null;
+          bulkPairsCollect = null;
           toast("تعذّر تجهيز تاريخ الاستيراد الجماعي — المعروض من المانيفستات المحفوظة فقط");
           return false;
         });
         return bulkRegistryPromise;
       }
-      function ensureBulkSmartHistory(opts) {
-        if (bulkHistoryIndex) return Promise.resolve(true);
-        if (bulkSmartPromise) return bulkSmartPromise;
-        var index = new Map(), companyKeys = new Set();
-        beginBulkPairsCollect();
-        beginMonthlyCollect();
-        beginGoodsWeightsCollect();
-        if (!(opts && opts.silent) &&
-            ((bulkMeta && bulkMeta.manifestCount) || bulkLegacyPending)) {
-          toast("جارٍ تهيئة منظومة الراصد للتحليل");
-        }
-        bulkSmartPromise = readBulkCounts().then(function () {
-          return iterateBulkFiles(function (fp, f) {
-            addBulkFileToHistory(index, fp, f, companyKeys);
-            collectMonthlyFile(f);
-          });
-        }).then(function () {
-          finishBulkPairsCollect();
-          finishMonthlyCollect();
-          finishGoodsWeightsCollect();
-          bulkHistoryIndex = index;
-          window.__rasedBulkHistoryIndex = index;
-          return updateBulkTotalCompanyCount(companyKeys);
-        }).then(function () {
-          bulkSmartPromise = null;
-          /* ذكاء القاعدة reads this index; refresh its alerts now so the
-             smart check that follows already carries the signals. */
-          return refreshDbIntel(true).then(function () { return true; });
-        }).catch(function () {
-          bulkSmartPromise = null;
-          bulkPairsCollect = null;
-          return false;
+      /* What the light database memory must cover: the active
+         manifest's companies and goods only. The signature binds
+         the retained index to that manifest and the bulk
+         generation, so switching manifests or importing more bulk
+         history rebuilds it instead of silently reusing another
+         manifest's memory. */
+      function historySig(need) {
+        return (bulkMeta ? bulkMeta.gen : "") + "|" + need.activeId +
+          "|" + need.keys.size + "|" + need.hash;
+      }
+      function activeHistoryNeed(state, items) {
+        var active = activeManifest(state);
+        var keys = new Set(), goods = new Set();
+        var list = items || (active ? parseItems(active) : []);
+        list.forEach(function (it) {
+          if (!it) return;
+          var a = normalizeCompany(it.shipper);
+          var b = normalizeCompany(it.consignee);
+          if (a) keys.add(a);
+          if (b) keys.add(b);
+          var g = String(it.commodity || "").trim()
+            .slice(0, 80).toLowerCase();
+          if (g) goods.add(g);
         });
-        return bulkSmartPromise;
+        var joined = Array.from(keys).sort().join("\u0001");
+        var h = 0x811c9dc5;
+        for (var i = 0; i < joined.length; i++) {
+          h = Math.imul(h ^ joined.charCodeAt(i), 0x01000193) >>> 0;
+        }
+        var need = { activeId: active ? active.id : "",
+          keys: keys, goods: goods, hash: h.toString(36) };
+        need.sig = historySig(need);
+        return need;
+      }
+      /* Light database memory build: stream every bulk chunk, but
+         retain only the active manifest's companies (and its goods'
+         weight ranges). Nothing else is aggregated here — no
+         monthly collect, no whole-base company set, no count
+         rewrite — so opening التحليل or starting the smart check
+         can no longer exhaust the webview's memory however large
+         the bulk history grows. */
+      function buildBulkSmartHistory(opts) {
+        var silent = !!(opts && opts.silent);
+        return readBulkCounts().then(function () {
+          return readState().catch(function () { return null; });
+        }).then(function (state) {
+          if (!state) return false;
+          var need = activeHistoryNeed(state);
+          if (bulkHistoryIndex && bulkHistoryFor === need.sig) {
+            return true;
+          }
+          if (silent && bulkHistoryFailedFor === need.sig &&
+              Date.now() - bulkHistoryFailedAt < 60000) {
+            return false;
+          }
+          if (!silent &&
+              ((bulkMeta && bulkMeta.manifestCount) ||
+               bulkLegacyPending)) {
+            toast("جارٍ تهيئة منظومة الراصد للتحليل");
+          }
+          var index = new Map();
+          beginBulkPairsCollect();
+          beginGoodsWeightsCollect(need.goods);
+          return iterateBulkFiles(function (fp, f) {
+            addBulkFileToHistory(index, fp, f, need.keys);
+          }).then(function (res) {
+            finishBulkPairsCollect();
+            finishGoodsWeightsCollect();
+            if (bulkCount() > 0 && res && res.files > 0 &&
+                !index.size) {
+              index.set(BULK_SCANNED_KEY, null);
+            }
+            bulkHistoryIndex = index;
+            bulkHistoryFor = historySig(need);
+            bulkHistoryFailedFor = "";
+            window.__rasedBulkHistoryIndex = index;
+            /* ذكاء القاعدة reads this index; refresh its alerts now
+               so the smart check that follows already carries the
+               signals. */
+            return refreshDbIntel(true).then(function () {
+              return true;
+            });
+          }).catch(function () {
+            bulkPairsCollect = null;
+            goodsWeightsCollect = null;
+            goodsWeightsFor = null;
+            bulkHistoryFailedFor = historySig(need);
+            bulkHistoryFailedAt = Date.now();
+            if (typeof dbIntel !== "undefined" && dbIntel) {
+              dbIntel.bulkFailed = true;
+              paintDbCard();
+            }
+            return false;
+          });
+        }).catch(function () { return false; });
+      }
+      function ensureBulkSmartHistory(opts) {
+        /* A silent background prepare never queues behind itself;
+           an explicit smart check always waits for a build that
+           covers the manifest being checked. */
+        if (bulkSmartPromise && opts && opts.silent) {
+          return bulkSmartPromise;
+        }
+        var run = function () {
+          return buildBulkSmartHistory(opts);
+        };
+        var p = bulkSmartPromise
+          ? bulkSmartPromise.then(run, run) : run();
+        bulkSmartPromise = p;
+        p.then(function () {
+          if (bulkSmartPromise === p) bulkSmartPromise = null;
+        }, function () {
+          if (bulkSmartPromise === p) bulkSmartPromise = null;
+        });
+        return p;
       }
       window.__rasedBulkPending = false;
       window.__rasedBulkCompanyTotal = 0;
@@ -6542,12 +6720,7 @@ Error generating stack: `+a.message+`
           if (pickRow) pickRow.disabled = false;
           hideProgress();
           if (stats.added) {
-            bulkCompanies = null;
-            bulkHistoryIndex = null;
-            bulkGoodsWeights = null;
-            bulkMonthly = null; bulkMonthlyGen = "";
-            window.__rasedBulkCompanies = null;
-            window.__rasedBulkHistoryIndex = null;
+            resetBulkMemory();
           }
           publishBulkCounts();
           var parts = [];
@@ -6733,16 +6906,34 @@ Error generating stack: `+a.message+`
           }
           var active = activeManifest(state);
           var bulkKnown = res[2] !== null;
-          var known = new Set(res[2] || []);
+          /* Membership is only ever tested for the active
+             manifest's companies, so intersect the bulk key list
+             with those instead of retaining a Set of the whole
+             company base. */
+          var savedKnown = new Set(), activeKeys = new Set();
           state.manifests.forEach(function (m) {
             if (!m || (active && m.id === active.id)) return;
             parseItems(m).forEach(function (it) {
               var a = normalizeCompany(it && it.shipper);
               var b = normalizeCompany(it && it.consignee);
-              if (a) known.add(a);
-              if (b) known.add(b);
+              if (a) savedKnown.add(a);
+              if (b) savedKnown.add(b);
             });
           });
+          if (active) {
+            parseItems(active).forEach(function (it) {
+              var a = normalizeCompany(it && it.shipper);
+              var b = normalizeCompany(it && it.consignee);
+              if (a) activeKeys.add(a);
+              if (b) activeKeys.add(b);
+            });
+          }
+          var activeBulkKnown = new Set();
+          (res[2] || []).forEach(function (k) {
+            if (activeKeys.has(k)) activeBulkKnown.add(k);
+          });
+          var knownSize = (res[2] ? res[2].length : 0) +
+            savedKnown.size;
           intel.newKeys = new Set();
           intel.containers = new Map();
           if (active) {
@@ -6754,7 +6945,8 @@ Error generating stack: `+a.message+`
                 var name = String(pair[0] || "").trim();
                 var key = normalizeCompany(name);
                 if (!key) return;
-                var isNew = bulkKnown && known.size > 0 && !known.has(key);
+                var isNew = bulkKnown && knownSize > 0 &&
+                  !savedKnown.has(key) && !activeBulkKnown.has(key);
                 if (isNew) intel.newKeys.add(key);
                 if (!number || (!isNew && !intel.watch.has(key))) return;
                 var entry = intel.containers.get(number);
@@ -7615,9 +7807,10 @@ Error generating stack: `+a.message+`
       var dbIntel = {
         ready: false, signature: "", building: false,
         activeId: "", alerts: [], counts: null, ctx: null,
-        top10: [], prescreen: null, bulkKeysSet: new Set(),
+        top10: [], prescreen: null, savedInBulkKeys: new Set(),
         outcomesById: new Map(), notesById: new Map(),
-        lastState: null, bulkReady: false, pairsFromBulk: false
+        lastState: null, bulkReady: false, bulkFailed: false,
+        activeHistorySig: "", pairsFromBulk: false
       };
       var dbCard = null, dbRefreshTimer = null, dbParsedCache = new Map();
       var dbOpenGroups = new Set();
@@ -7690,16 +7883,20 @@ Error generating stack: `+a.message+`
           weights: mergeWeights(savedEntry.weights, bulkEntry.weights) };
       }
 
-      /* Build the comparison context for one manifest: every other saved
-         manifest in full, plus the bulk index/pairs when they are built.
-         The manifest itself never counts against itself. */
-      function buildDbCtx(state, outcomes, bulkKeys, excludeId) {
-        var roles = new Map(), pairs = new Set(), allPairs = new Set(),
-            known = new Set(bulkKeys || []), allKnown = new Set(bulkKeys || []),
-            consOrigins = new Map(), goodsWeights = new Map(),
-            descPatterns = new Map();
+      /* Build the comparison context for one manifest: every other
+         saved manifest in full, plus the light bulk memory when it
+         covers this manifest. The manifest itself never counts
+         against itself. Bulk membership is tested only for this
+         manifest's companies (need.keys) and the saved companies,
+         by scanning the stored key list once — no Set of the whole
+         company base is ever retained. */
+      function buildDbCtx(state, outcomes, bulkKeys, excludeId, need) {
+        var roles = new Map(), pairs = new Set(),
+            savedPairsAll = new Set(), savedKnown = new Set(),
+            savedAll = new Set(), consOrigins = new Map(),
+            goodsWeights = new Map(), descPatterns = new Map();
         if (bulkPairs) {
-          bulkPairs.forEach(function (pk) { pairs.add(pk); allPairs.add(pk); });
+          bulkPairs.forEach(function (pk) { pairs.add(pk); });
         }
         state.manifests.forEach(function (m) {
           if (!m) return;
@@ -7709,12 +7906,14 @@ Error generating stack: `+a.message+`
             if (!it) return;
             var shipKey = normalizeCompany(it.shipper);
             var consKey = normalizeCompany(it.consignee);
-            if (shipKey) allKnown.add(shipKey);
-            if (consKey) allKnown.add(consKey);
-            if (shipKey && consKey) allPairs.add(pairKey(shipKey, consKey));
+            if (shipKey) savedAll.add(shipKey);
+            if (consKey) savedAll.add(consKey);
+            if (shipKey && consKey) {
+              savedPairsAll.add(pairKey(shipKey, consKey));
+            }
             if (m.id === excludeId) return;
-            if (shipKey) known.add(shipKey);
-            if (consKey) known.add(consKey);
+            if (shipKey) savedKnown.add(shipKey);
+            if (consKey) savedKnown.add(consKey);
             if (shipKey && consKey) pairs.add(pairKey(shipKey, consKey));
             /* Per-goods weight range + usual description wording,
                from the other saved manifests (bulk tuples carry no
@@ -7765,6 +7964,22 @@ Error generating stack: `+a.message+`
             });
           });
         });
+        var bulkKeyCount = bulkKeys ? bulkKeys.length : 0;
+        var activeBulkKnown = new Set(), savedInBulk = new Set();
+        var savedKnownInBulk = 0;
+        (bulkKeys || []).forEach(function (k) {
+          if (need && need.keys.has(k)) activeBulkKnown.add(k);
+          if (savedAll.has(k)) savedInBulk.add(k);
+          if (savedKnown.has(k)) savedKnownInBulk++;
+        });
+        var companiesCount = bulkKeyCount +
+          (savedAll.size - savedInBulk.size);
+        var knownSize = bulkKeyCount +
+          (savedKnown.size - savedKnownInBulk);
+        var pairsCount = pairs.size;
+        savedPairsAll.forEach(function (pk) {
+          if (!pairs.has(pk)) pairsCount++;
+        });
         var notesById = new Map();
         state.containerNotes.forEach(function (n) {
           if (n && n.manifestId && n.containerNumber) {
@@ -7775,11 +7990,15 @@ Error generating stack: `+a.message+`
         var patterns = outcomes.filter(function (o) {
           return notesById.has(o.id);
         });
-        return { roles: roles, pairs: pairs, allPairs: allPairs,
-          known: known, allKnown: allKnown, consOrigins: consOrigins,
+        return { roles: roles, pairs: pairs, pairsCount: pairsCount,
+          known: { size: knownSize, has: function (k) {
+            return savedKnown.has(k) || activeBulkKnown.has(k);
+          } },
+          companiesCount: companiesCount, savedInBulk: savedInBulk,
+          consOrigins: consOrigins,
           goodsWeights: goodsWeights, descPatterns: descPatterns,
           patterns: patterns, notesById: notesById,
-          hasHistory: known.size > 0,
+          hasHistory: knownSize > 0,
           hasSavedHistory: state.manifests.some(function (m) {
             return m && m.id !== excludeId;
           }) };
@@ -7788,7 +8007,7 @@ Error generating stack: `+a.message+`
         var key = normalizeCompany(name);
         if (!key) return null;
         var saved = ctx.roles.get(role + ":" + key) || null;
-        var bulk = bulkHistoryIndex
+        var bulk = dbIntel.bulkReady && bulkHistoryIndex
           ? bulkHistoryIndex.get(role + ":" + key) || null : null;
         return combineRole(saved, bulk);
       }
@@ -7900,7 +8119,8 @@ Error generating stack: `+a.message+`
         if (!goods || !weight) return "";
         var key = goods.toLowerCase();
         var saved = ctx.goodsWeights ? ctx.goodsWeights.get(key) : null;
-        var bulk = bulkGoodsWeights ? bulkGoodsWeights.get(key) : null;
+        var bulk = dbIntel.bulkReady && bulkGoodsWeights
+          ? bulkGoodsWeights.get(key) : null;
         var w = mergeWeights(saved, bulk);
         if (!w || w.n < 8) return "";
         if (weight <= w.max * 1.6 && weight >= w.min * 0.5) return "";
@@ -8022,6 +8242,8 @@ Error generating stack: `+a.message+`
           var outcomes = res[1] || [];
           var bulkKeys = res[2];
           var active = activeManifest(state);
+          var need = activeHistoryNeed(state,
+            active ? dbParseItems(active) : []);
           var sig = [
             active ? active.id : "",
             state.manifests.map(function (m) {
@@ -8030,7 +8252,7 @@ Error generating stack: `+a.message+`
             state.containerNotes.length,
             outcomes.map(function (o) { return o.id + o.outcome; }).join(","),
             bulkMeta ? bulkMeta.gen : "",
-            bulkHistoryIndex ? "idx" : "",
+            bulkHistoryFor,
             bulkPairs ? bulkPairs.size : -1,
             bulkKeys ? bulkKeys.length : -1
           ].join("|");
@@ -8045,19 +8267,22 @@ Error generating stack: `+a.message+`
           }
           dbIntel.signature = sig;
           dbIntel.activeId = active ? active.id : "";
-          dbIntel.bulkReady = !!bulkHistoryIndex;
+          dbIntel.activeHistorySig = need.sig;
+          dbIntel.bulkReady = !!(bulkHistoryIndex &&
+            bulkHistoryFor === need.sig);
+          dbIntel.bulkFailed = bulkHistoryFailedFor === need.sig;
           dbIntel.pairsFromBulk = !!(bulkPairs && bulkPairs.size);
           var ctx = buildDbCtx(state, outcomes, bulkKeys || [],
-            dbIntel.activeId);
+            dbIntel.activeId, need);
           dbIntel.ctx = ctx;
           dbIntel.notesById = ctx.notesById;
           dbIntel.counts = {
             manifests: state.manifests.length + bulkCount(),
-            companies: ctx.allKnown.size,
-            pairs: ctx.allPairs.size,
+            companies: ctx.companiesCount,
+            pairs: ctx.pairsCount,
             outcomes: ctx.patterns.length
           };
-          dbIntel.bulkKeysSet = new Set(bulkKeys || []);
+          dbIntel.savedInBulkKeys = ctx.savedInBulk;
           dbIntel.alerts = [];
           dbIntel.top10 = [];
           dbIntel.prescreen = null;
@@ -8262,6 +8487,7 @@ Error generating stack: `+a.message+`
         var cnumEl = sheet.querySelector(".sheet-title .cnum");
         var container = cnumEl ? cnumEl.textContent.trim() : "";
         if (!container || !dbIntel.activeId) return;
+        maybeEnsureLightMemory();
         var state = dbIntel.lastState;
         var active = state ? state.manifests.filter(function (m) {
           return m.id === dbIntel.activeId;
@@ -8367,7 +8593,8 @@ Error generating stack: `+a.message+`
       function paintDbCard() {
         if (!dbCard) return;
         var counts = dbIntel.counts;
-        var preparing = bulkCount() > 0 && !dbIntel.bulkReady;
+        var preparing = bulkCount() > 0 && !dbIntel.bulkReady &&
+          !dbIntel.bulkFailed;
         var alerts = dbIntel.alerts;
         var sig = [dbIntel.ready, preparing,
           counts ? [counts.manifests, counts.companies, counts.pairs,
@@ -8619,6 +8846,20 @@ Error generating stack: `+a.message+`
             });
           });
       }
+      /* Demand points for the light company memory (the التحليل
+         card and the container detail): prepare it in the
+         background, chunk by chunk, retaining only this
+         manifest's companies, so نمط غير معتاد covers the whole
+         bulk history without holding it in memory. A failed build
+         cools down instead of retrying on every render. */
+      function maybeEnsureLightMemory() {
+        if (bulkCount() > 0 && dbIntel.ready && !dbIntel.bulkReady &&
+            !bulkSmartPromise &&
+            !(dbIntel.bulkFailed &&
+              Date.now() - bulkHistoryFailedAt < 60000)) {
+          ensureBulkSmartHistory({ silent: true });
+        }
+      }
       function ensureDbCard(section) {
         if (!dbCard) dbCard = buildDbCard();
         if (dbCard.parentNode !== section ||
@@ -8627,11 +8868,7 @@ Error generating stack: `+a.message+`
         }
         paintDbCard();
         if (!dbIntel.ready) refreshDbIntel();
-        else if (bulkCount() > 0 && !bulkHistoryIndex && !bulkSmartPromise) {
-          /* Prepare company memory in the background, chunk by chunk,
-             so نمط غير معتاد covers the whole bulk history on this tab. */
-          ensureBulkSmartHistory({ silent: true });
-        }
+        else maybeEnsureLightMemory();
       }
       /* ---- الفحص المحلي قبل الذكي (local pre-screen) ----
          Clearly-clean known-pattern items pass on this phone and never
@@ -8790,7 +9027,7 @@ Error generating stack: `+a.message+`
           });
         });
         firstSeen.forEach(function (mk, key) {
-          if (dbIntel.bulkKeysSet.has(key)) return;
+          if (dbIntel.savedInBulkKeys.has(key)) return;
           if (months[mk]) months[mk].newCompanies++;
         });
         return months;
@@ -8961,10 +9198,13 @@ Error generating stack: `+a.message+`
         var body = scrim.querySelector(".rased-report-body");
         readMonthlyCache().then(function () {
           if (bulkCount() > 0 && !bulkMonthly) {
-            return ensureBulkSmartHistory({ silent: true });
+            return ensureBulkMonthly();
           }
           return true;
-        }).then(function () {
+        }).then(function (ok) {
+          if (!ok && bulkCount() > 0 && !bulkMonthly) {
+            throw new Error("monthly report unavailable");
+          }
           return readState().catch(function () {
             return dbIntel.lastState;
           });
