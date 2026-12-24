@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612242154" />
+    <meta name="rased-build" content="202612242203" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -17450,7 +17450,8 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
           noKey: "أدخل مفتاح Groq في الإعدادات أولًا",
           badKey: "مفتاح Groq غير صالح — راجعه في الإعدادات",
           failed: "تعذّر تجهيز الشرح الآن",
-          failedSub: "تحقق من الاتصال ثم حاول مرة أخرى",
+          failedSub: "حاول مرة أخرى بعد قليل",
+          errorCode: "رمز الخطأ",
           busy: "الخدمة مشغولة الآن",
           busySub: "انتظر قليلًا ثم حاول مرة أخرى"
         },
@@ -17466,7 +17467,8 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
           noKey: "Enter a Groq key in Settings first",
           badKey: "The Groq key is not valid — check it in Settings",
           failed: "Could not prepare the explanation",
-          failedSub: "Check the connection and try again",
+          failedSub: "Try again in a little while",
+          errorCode: "Error code",
           busy: "The service is busy right now",
           busySub: "Wait a little and try again"
         }
@@ -17886,7 +17888,7 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
         }
         return null;
       }
-      function sanitize(d) {
+      function sanitize(d, fallbackTitle) {
         if (!d || typeof d !== "object") return null;
         function arr(v, n, max) {
           return (Array.isArray(v) ? v : [])
@@ -17910,8 +17912,9 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
           confidence: ["high", "medium", "low"]
             .indexOf(d.confidence) !== -1 ? d.confidence : "low"
         };
+        if (!out.what && out.subtitle) out.what = out.subtitle;
         if (!out.what) return null;
-        if (out.clear && !out.title) return null;
+        if (!out.title) out.title = clean(fallbackTitle, 120);
         return out;
       }
       function explain(payload, lng) {
@@ -17919,13 +17922,33 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
           if (!key) {
             var e = new Error("no-key"); e.kind = "noKey"; throw e;
           }
+          /* The reply is long Arabic text and reasoning tokens count
+             against the same cap, so the cap must leave room for
+             both; a tight cap truncates the JSON and Groq then
+             rejects it (json_validate_failed) or returns it cut. */
+          var jsonRule = lng === "en"
+            ? "\nReply with JSON only, an object with exactly " +
+              "these keys: clear (boolean), title, subtitle, " +
+              "category, what, uses, use_chips (array of strings), " +
+              "packaging, caution, checks (array of strings), " +
+              "wiki_title, commons_file, image_terms (array of " +
+              "strings), confidence (\"high\", \"medium\" or " +
+              "\"low\"). No text outside the JSON."
+            : "\nأعد JSON فقط: كائن بالمفاتيح التالية حرفيًا: " +
+              "clear (قيمة منطقية)، title، subtitle، category، " +
+              "what، uses، use_chips (مصفوفة نصوص)، packaging، " +
+              "caution، checks (مصفوفة نصوص)، wiki_title، " +
+              "commons_file، image_terms (مصفوفة نصوص)، " +
+              "confidence (\"high\" أو \"medium\" أو \"low\"). " +
+              "بدون أي نص خارج JSON.";
           function attempt(format) {
             var body = {
               model: MODEL, temperature: 0.1,
               reasoning_effort: "low", include_reasoning: false,
-              max_completion_tokens: 1500,
+              max_completion_tokens: 4000,
               messages: [
-                { role: "system", content: systemPrompt(lng) },
+                { role: "system",
+                  content: systemPrompt(lng) + jsonRule },
                 { role: "user", content: userPrompt(payload, lng) }
               ]
             };
@@ -17945,48 +17968,104 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
                 "Authorization": "Bearer " + key
               },
               body: JSON.stringify(body)
-            }, 50000);
+            }, 60000);
           }
-          function handle(res, format) {
-            return res.text().then(function (text) {
-              var data = null;
-              try { data = JSON.parse(text); } catch (e) { /* raw */ }
-              if (!res.ok) {
-                var msg = data && data.error && data.error.message
-                  ? String(data.error.message) : "";
-                if (res.status === 400 && format !== "none" &&
-                    /response_format|json_schema|schema|structured/i
-                      .test(msg)) {
-                  return attempt(format === "schema" ? "json" : "none")
-                    .then(function (r2) {
-                      return handle(r2,
-                        format === "schema" ? "json" : "none");
-                    });
-                }
-                var err = new Error(msg || ("HTTP " + res.status));
-                err.kind = res.status === 401 || res.status === 403
-                  ? "badKey"
-                  : res.status === 429 ? "busy" : "failed";
-                throw err;
-              }
-              var content = data && data.choices && data.choices[0] &&
-                data.choices[0].message
-                ? data.choices[0].message.content : "";
-              var parsed = sanitize(parseReply(content));
-              if (!parsed) {
-                var e2 = new Error("unreadable");
-                e2.kind = "failed"; throw e2;
-              }
-              return parsed;
+          function nextFormat(format) {
+            return format === "schema" ? "json"
+              : format === "json" ? "none" : null;
+          }
+          function wait(ms) {
+            return new Promise(function (resolve) {
+              setTimeout(resolve, ms);
             });
           }
-          return attempt("schema").then(function (res) {
-            return handle(res, "schema");
-          }, function (err) {
-            if (err && err.kind) throw err;
-            var e = new Error("network"); e.kind = "failed";
-            throw e;
-          });
+          function retryAfterMs(res) {
+            var raw = res.headers &&
+              res.headers.get("retry-after");
+            var secs = raw ? Number(raw) : NaN;
+            return isFinite(secs) && secs >= 0
+              ? Math.round(secs * 1000) : null;
+          }
+          /* One run in one format. A 400 (schema rejected, JSON
+             validation failed, ...) or an unreadable reply falls
+             back to the next, looser format instead of failing;
+             temporary errors and short rate limits retry once. */
+          function run(format, retried) {
+            return attempt(format).then(function (res) {
+              return res.text().then(function (text) {
+                var data = null;
+                try { data = JSON.parse(text); }
+                catch (e) { /* raw */ }
+                if (!res.ok) {
+                  var msg = data && data.error &&
+                    data.error.message
+                    ? String(data.error.message) : "";
+                  var code = data && data.error && data.error.code
+                    ? String(data.error.code) : "";
+                  if (res.status === 400 && code ===
+                      "json_validate_failed" && data.error &&
+                      data.error.failed_generation) {
+                    var salvaged = sanitize(parseReply(
+                      data.error.failed_generation), payload.name);
+                    if (salvaged) return salvaged;
+                  }
+                  if (res.status === 400 && nextFormat(format)) {
+                    return run(nextFormat(format), retried);
+                  }
+                  if (!retried && (res.status === 408 ||
+                      res.status === 409 || res.status === 425 ||
+                      res.status >= 500)) {
+                    return wait(1600).then(function () {
+                      return run(format, true);
+                    });
+                  }
+                  if (res.status === 429 && !retried) {
+                    var after = retryAfterMs(res);
+                    if (after !== null && after <= 12000) {
+                      return wait(after + 400).then(function () {
+                        return run(format, true);
+                      });
+                    }
+                  }
+                  var err = new Error(msg ||
+                    ("HTTP " + res.status));
+                  err.kind = res.status === 401 ||
+                      res.status === 403 ? "badKey"
+                    : res.status === 429 ? "busy" : "failed";
+                  err.detail = code || String(res.status);
+                  throw err;
+                }
+                var content = data && data.choices &&
+                  data.choices[0] && data.choices[0].message
+                  ? data.choices[0].message.content : "";
+                var parsed = sanitize(parseReply(content),
+                  payload.name);
+                if (!parsed) {
+                  if (nextFormat(format)) {
+                    return run(nextFormat(format), retried);
+                  }
+                  var e2 = new Error("unreadable");
+                  e2.kind = "failed";
+                  e2.detail = "unreadable";
+                  throw e2;
+                }
+                return parsed;
+              });
+            }, function (err) {
+              if (err && err.kind) throw err;
+              var aborted = err && err.name === "AbortError";
+              if (!retried && !aborted) {
+                return wait(1600).then(function () {
+                  return run(format, true);
+                });
+              }
+              var e = new Error(aborted ? "timeout" : "network");
+              e.kind = "failed";
+              e.detail = aborted ? "timeout" : "network";
+              throw e;
+            });
+          }
+          return run("schema", false);
         });
       }
 
@@ -18216,7 +18295,7 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
             esc(t.loading) + '</p><p class="gi-state-sub">' +
             esc(t.loadingSub) + "</p></div>";
         }
-        function showError(kind) {
+        function showError(kind, detail) {
           var title = kind === "noKey" ? t.noKey
             : kind === "badKey" ? t.badKey
             : kind === "busy" ? t.busy : t.failed;
@@ -18226,6 +18305,9 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
             esc(title) + "</p>" +
             (sub ? '<p class="gi-state-sub">' + esc(sub) + "</p>"
                  : "") +
+            (detail ? '<p class="gi-state-sub" dir="ltr">' +
+              esc(t.errorCode) + ": " + esc(detail) + "</p>"
+              : "") +
             (kind === "noKey" || kind === "badKey" ? ""
               : '<button type="button" class="gi-retry">' +
                 esc(t.retry) + "</button>") + "</div>";
@@ -18296,7 +18378,8 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
               if (openScrim === scrim) showResult(r.d, r.image);
             }).catch(function (err) {
               if (openScrim === scrim) {
-                showError(err && err.kind ? err.kind : "failed");
+                showError(err && err.kind ? err.kind : "failed",
+                  err && err.detail ? err.detail : "");
               }
             });
           });
