@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612241522" />
+    <meta name="rased-build" content="202612241530" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -282,8 +282,10 @@
          exactly, horizontally and vertically, and light on the
          eye, NO card and no radar. Just «الراصد | RASED», a thin
          progress line, and «يتم تحديث تطبيق الراصد الآن».)
-         Shown the instant «تحديث التطبيق» is tapped (.upd-screen
-         overlay from the updater script) and, via the
+         Shown opaque in the same frame the update starts
+         (.upd-screen overlay from the updater script — no fade
+         from transparent, which used to expose the settings
+         page and its spinning row first) and, via the
          rased-updating-boot class the head script sets from the
          flag saved before the reload, it is also the boot screen
          after the reload — the same design on both sides, so the
@@ -291,7 +293,7 @@
          A normal launch keeps the restore screen untouched. */
       .upd-screen{position:fixed;inset:0;z-index:120;display:flex;
         align-items:center;justify-content:center;padding:24px;
-        text-align:center;opacity:0;transition:opacity .22s ease;
+        text-align:center;opacity:1;
         font-family:"IBM Plex Sans Arabic",-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,sans-serif}
       .upd-screen.show{opacity:1}
       .upd-screen,html.rased-updating-boot .pre-splash{
@@ -8324,67 +8326,30 @@ Error generating stack: `+a.message+`
           toast("تعذّر قراءة الاستهدافات المحفوظة");
         });
       }
-      /* «تحديث التطبيق» row: the same centred card as «حذف
-         الاستهدافات». It opens at once and checks the live build
-         stamp inside the card; «تحديث الآن» is offered only when a
-         newer build really exists, and a check that cannot run
-         says so instead of claiming the app is up to date. */
-      function openUpdateDialog(row) {
-        if (document.querySelector(".upd-overlay")) return;
+      /* «تحديث التطبيق» row: ONE tap does the whole update, the
+         same as the capsule's «تحديث الآن». It used to open a card
+         that checked, then asked «تحديث الآن / لاحقًا» again, so
+         one update took three taps and three loading screens and
+         read as disorganised. Now the row itself spins with
+         «جارٍ التحقق…»; a newer build goes straight to the
+         update screen, and already-current or offline answer
+         with a toast in place — no card, no second question. */
+      function updateFromSettings(row) {
+        if (!row || row.classList.contains("updating")) return;
         var buildMeta = document.querySelector('meta[name="rased-build"]');
-        var currentBuild = buildMeta ? buildMeta.getAttribute("content") : "";
-        var currentNo = parseInt(currentBuild, 10) || 0;
-        var overlay = document.createElement("div");
-        overlay.className = "bk-overlay upd-overlay";
-        overlay.innerHTML =
-          '<div class="bk-modal" role="dialog" aria-modal="true" ' +
-            'aria-label="تحديث التطبيق" aria-live="polite"></div>';
-        document.body.appendChild(overlay);
-        var modal = overlay.querySelector(".bk-modal");
-        var checkGen = 0, closed = false;
-
-        function close(restoreFocus) {
-          if (closed) return;
-          closed = true;
-          checkGen++;
-          document.removeEventListener("keydown", onKey, true);
-          closeModal(overlay);
-          if (restoreFocus && row && row.isConnected) {
-            try { row.focus({ preventScroll: true }); }
-            catch (e) { /* ignore */ }
-          }
+        var currentNo = buildMeta
+          ? parseInt(buildMeta.getAttribute("content"), 10) || 0 : 0;
+        var hint = row.querySelector(".tool-hint");
+        var hintWas = hint ? hint.textContent : "";
+        row.classList.add("updating");
+        row.setAttribute("aria-disabled", "true");
+        if (hint) hint.textContent = "جارٍ التحقق من وجود تحديثات...";
+        function settle(msg) {
+          row.classList.remove("updating");
+          row.removeAttribute("aria-disabled");
+          if (hint) hint.textContent = hintWas;
+          if (msg) toast(msg);
         }
-        function onKey(e) {
-          if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopPropagation();
-            close(true);
-          }
-        }
-        document.addEventListener("keydown", onKey, true);
-        overlay.addEventListener("click", function (e) {
-          if (e.target === overlay) close(true);
-        });
-
-        function btn(id, cls, text) {
-          return '<button type="button" class="btn ' + cls +
-            '" id="' + id + '">' + text + "</button>";
-        }
-        function ver(n) {
-          return '<span class="upd-ver" dir="ltr">' + n + "</span>";
-        }
-        function render(label, title, bodyHtml, buttons, focusId) {
-          modal.setAttribute("aria-label", label);
-          modal.innerHTML =
-            "<h3>" + title + "</h3><p>" + bodyHtml + "</p>" +
-            '<div class="btn-row">' + buttons + "</div>";
-          var f = focusId && modal.querySelector("#" + focusId);
-          if (f) {
-            try { f.focus({ preventScroll: true }); }
-            catch (e) { /* ignore */ }
-          }
-        }
-
         function fetchText(url, useRange) {
           var opts = { cache: "no-store", credentials: "same-origin" };
           if (useRange) opts.headers = { Range: "bytes=0-8191" };
@@ -8426,75 +8391,30 @@ Error generating stack: `+a.message+`
             return fetchText(url, false).then(parse);
           });
         }
-
-        function showChecking() {
-          render("تحديث التطبيق", "تحديث التطبيق",
-            '<span class="upd-spin-ico" aria-hidden="true">' +
-              '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1' +
-              '-2.34-5.66M20 3v4h-4"/></svg></span>' +
-            "جارٍ التحقق من وجود تحديثات...",
-            btn("upd-cancel", "ghost", "إلغاء"), "upd-cancel");
-          modal.querySelector("#upd-cancel")
-            .addEventListener("click", function () { close(true); });
-        }
-        function showNewer(live) {
-          render("يتوفر تحديث جديد", "يتوفر تحديث جديد",
-            "الإصدار الجديد " + ver(live) + " جاهز للتثبيت.",
-            btn("upd-now", "primary", "تحديث الآن") +
-            btn("upd-later", "ghost", "لاحقًا"), "upd-later");
-          modal.querySelector("#upd-later")
-            .addEventListener("click", function () { close(true); });
-          modal.querySelector("#upd-now")
-            .addEventListener("click", function () {
-              close(false);
-              if (window.rasedReloadFresh) {
-                window.rasedReloadFresh(row);
-              } else {
-                if (row) {
-                  row.classList.add("updating");
-                  var hint = row.querySelector(".tool-hint");
-                  if (hint) hint.textContent = "جارٍ التحديث…";
-                }
-                try { sessionStorage.setItem("rased-updating", "1"); }
-                catch (e) { /* ignore */ }
-                if (window.__rasedSaveTab) window.__rasedSaveTab();
-                location.replace(
-                  location.pathname + "?u=" + Date.now());
-              }
-            });
-        }
-        function showCurrent() {
-          render("الراصد محدّث", "الراصد محدّث",
-            "أنت تستخدم أحدث إصدار (" + ver(currentBuild) + ").",
-            btn("upd-ok", "primary", "حسنًا"), "upd-ok");
-          modal.querySelector("#upd-ok")
-            .addEventListener("click", function () { close(true); });
-        }
-        function showError() {
-          render("تعذّر التحقق من التحديثات",
-            "تعذّر التحقق من التحديثات",
-            "تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.",
-            btn("upd-retry", "primary", "حاول مرة أخرى") +
-            btn("upd-close", "ghost", "إغلاق"), "upd-retry");
-          modal.querySelector("#upd-retry")
-            .addEventListener("click", function () { check(); });
-          modal.querySelector("#upd-close")
-            .addEventListener("click", function () { close(true); });
-        }
-        function check() {
-          var gen = ++checkGen;
-          showChecking();
-          liveBuild().then(function (live) {
-            if (closed || gen !== checkGen) return;
-            if (!live) { showError(); return; }
-            if (live > currentNo) showNewer(live);
-            else showCurrent();
-          }, function () {
-            if (closed || gen !== checkGen) return;
-            showError();
-          });
-        }
-        check();
+        liveBuild().then(function (live) {
+          if (!live) {
+            settle("تعذّر التحقق من التحديثات\n" +
+              "تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.");
+            return;
+          }
+          if (live <= currentNo) {
+            settle("أنت على أحدث إصدار");
+            return;
+          }
+          if (hint) hint.textContent = "جارٍ التحديث…";
+          if (window.rasedReloadFresh) {
+            window.rasedReloadFresh(row);
+          } else {
+            try { sessionStorage.setItem("rased-updating", "1"); }
+            catch (e) { /* ignore */ }
+            if (window.__rasedSaveTab) window.__rasedSaveTab();
+            location.replace(
+              location.pathname + "?u=" + Date.now());
+          }
+        }, function () {
+          settle("تعذّر التحقق من التحديثات\n" +
+            "تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.");
+        });
       }
       /* «استخدام الفحص الذكي»: Groq does not expose account usage
          through the API key, so the head script counts the tokens
@@ -8714,7 +8634,7 @@ Error generating stack: `+a.message+`
               return;
             }
             if (row.getAttribute("data-set-kind") === "update") {
-              openUpdateDialog(row);
+              updateFromSettings(row);
               return;
             }
             if (row.getAttribute("data-set-kind") === "usage") {
@@ -8878,9 +8798,14 @@ Error generating stack: `+a.message+`
     </script>
 
     <script>
-    /* In-app updater: iOS caches the home-screen copy hard, so the app
-       quietly compares its build stamp (meta rased-build) with the live
-       copy and, only when a newer build exists, offers a slim banner.
+    /* In-app updater — one flow, whichever entry starts it: the
+       slim banner's «تحديث الآن» or one tap on the settings
+       «تحديث التطبيق» row, both land here and go straight to the
+       update screen. iOS caches the home-screen copy hard, so the
+       app quietly compares its build stamp (meta rased-build)
+       with the live copy (a range request for the first bytes,
+       where the stamp sits — never the whole page) and, only when
+       a newer build exists, offers the banner.
        Updating swaps the fresh copy in place inside the same
        home-screen app — no Safari trip and, crucially, no reload:
        a reload shrinks the iOS standalone viewport by the status-bar
@@ -8905,7 +8830,7 @@ Error generating stack: `+a.message+`
 
       /* Fetch the live copy and, only if it is a complete RASED
          document at least as new as this one, swap it in place.
-         fallback() runs on any failure or after 6s, exactly as
+         fallback() runs on any failure or after 30s, exactly as
          the old reload path behaved. */
       function swapInPlace(fallback) {
         if (swapping) return;
@@ -8918,6 +8843,8 @@ Error generating stack: `+a.message+`
           return;
         }
         var done = false;
+        var ctrl = window.AbortController
+          ? new AbortController() : null;
         var finish = function (text) {
           if (done) return;
           done = true;
@@ -8936,9 +8863,19 @@ Error generating stack: `+a.message+`
           document.write(text);
           document.close();
         };
-        setTimeout(function () { finish(null); }, 6000);
+        /* The page is ~1.7MB: the old 6s ceiling cut slow
+           connections mid-download, then the fallback navigation
+           downloaded the whole page a second time — the update
+           visibly loaded, opened, and loaded again. Aborting on
+           timeout keeps the fallback the only download running. */
+        setTimeout(function () {
+          if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } }
+          finish(null);
+        }, 30000);
         try {
-          fetch(url, { credentials: "same-origin", cache: "no-store" })
+          var opts = { credentials: "same-origin", cache: "no-store" };
+          if (ctrl) opts.signal = ctrl.signal;
+          fetch(url, opts)
             .then(function (res) { return res.ok ? res.text() : ""; })
             .then(function (text) {
               var m = text.match(/name="rased-build"\s+content="(\d+)"/);
@@ -8996,6 +8933,8 @@ Error generating stack: `+a.message+`
         try { sessionStorage.setItem("rased-updating", "1"); }
         catch (e) { /* ignore */ }
         showUpdateScreen();
+        var capsule = document.querySelector(".upd-banner");
+        if (capsule) capsule.remove();
         if (window.__rasedSaveTab) window.__rasedSaveTab();
         if (el) {
           el.classList.add("updating");
@@ -9042,20 +8981,78 @@ Error generating stack: `+a.message+`
         if (checking) return;
         checking = true;
         lastCheck = Date.now();
-        fetch(location.pathname + "?v=" + lastCheck, {
-          cache: "no-store", credentials: "same-origin"
-        }).then(function (res) {
-          return res.ok ? res.text() : "";
-        }).then(function (text) {
+        /* Range first: the stamp sits in the first bytes, so the
+           quiet check costs kilobytes, not the whole ~1.7MB page
+           it used to download on every launch and every return.
+           Only a reply with no stamp falls back to a plain fetch. */
+        var url = location.pathname + "?v=" + lastCheck;
+        function parse(text) {
+          var m = text &&
+            text.match(/name="rased-build"\s+content="(\d+)"/);
+          return m ? parseInt(m[1], 10) : 0;
+        }
+        function grab(useRange) {
+          var opts = { cache: "no-store",
+            credentials: "same-origin" };
+          if (useRange) opts.headers = { Range: "bytes=0-8191" };
+          return fetch(url, opts).then(function (res) {
+            return res.ok ? res.text() : "";
+          });
+        }
+        grab(true).then(function (text) {
+          var live = parse(text);
+          return live || grab(false).then(parse);
+        }).then(function (live) {
           if (gen !== window.__rasedUpdGen) return;
-          var m = text.match(/name="rased-build"\s+content="(\d+)"/);
-          var live = m ? parseInt(m[1], 10) : 0;
           if (live > BUILD) showBanner(live);
         }).catch(function () { /* offline: stay silent */ })
           .then(function () { checking = false; });
       }
 
-      setTimeout(check, 2500);
+      if (window.__rasedUpdating) {
+        /* This copy was just fetched as the update: checking
+           again at once only re-downloads and can re-offer an
+           update the user just took, with nothing saying the
+           update even landed. Skip to the usual visibility
+           recheck, and close the loop with one confirmation
+           once the app is revealed. */
+        lastCheck = Date.now();
+        var told = false;
+        var tellTimer = setInterval(function () {
+          if (gen !== window.__rasedUpdGen || told) {
+            clearInterval(tellTimer);
+            return;
+          }
+          if (document.querySelector(".pre-splash")) return;
+          if (document.querySelector(".toast.show")) return;
+          told = true;
+          clearInterval(tellTimer);
+          var t = document.createElement("div");
+          t.className = "toast bk-toast ok";
+          t.setAttribute("role", "status");
+          t.innerHTML =
+            '<span class="toast-ico" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" fill="none" ' +
+              'stroke="currentColor" stroke-width="2.7" ' +
+              'stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="m5 12.5 4.5 4.5L19 7"/></svg></span>' +
+            '<span class="toast-txt"><span class="toast-title">' +
+              "تم التحديث إلى أحدث إصدار</span></span>";
+          document.body.appendChild(t);
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              t.classList.add("show");
+            });
+          });
+          setTimeout(function () {
+            t.classList.remove("show");
+            setTimeout(function () { t.remove(); }, 400);
+          }, 3400);
+        }, 500);
+        setTimeout(function () { clearInterval(tellTimer); }, 30000);
+      } else {
+        setTimeout(check, 2500);
+      }
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible" &&
             Date.now() - lastCheck > 5 * 60 * 1000) check();
@@ -12833,6 +12830,8 @@ Error generating stack: `+a.message+`
         "السحابة": "Cloud",
         "يتوفر تحديث جديد": "A new update is available",
         "يتوفر تحديث للراصد": "A RASED update is available",
+        "أنت على أحدث إصدار": "You are on the latest version",
+        "تم التحديث إلى أحدث إصدار": "Updated to the latest version",
         "تحديث الآن": "Update now", "لاحقًا": "Later",
         "جارٍ التحقق من وجود تحديثات...": "Checking for updates...",
         "الراصد محدّث": "RASED is up to date",
