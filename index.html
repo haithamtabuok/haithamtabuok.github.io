@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612242046" />
+    <meta name="rased-build" content="202612242154" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -17247,5 +17247,1110 @@ function suBasis(e){return suDescName(e&&e.description)||String((e&&e.commodity)
         html[data-theme] #sky-strip.sky-strip{
           display:none!important}}
     </style>
+    <style>
+      /* Goods explanation: tapping the goods name in the container
+         detail (اسم البضاعة in المعلومات المهمة, وصف البضاعة in each
+         item card) opens a glass sheet explaining what the goods
+         are, with an illustrative photo when an exact one exists.
+         The detail design is untouched except the name itself turns
+         blue with a small info mark beside it, as approved. */
+      .gi-tap{color:var(--blue)!important;cursor:pointer;
+        -webkit-tap-highlight-color:transparent}
+      .gi-tap:active{opacity:.6}
+      .gi-tap:focus-visible{outline:2px solid var(--blue);
+        outline-offset:2px;border-radius:6px}
+      .gi-ico{display:inline-flex;vertical-align:-3px;
+        margin-inline-end:5px;color:var(--blue)}
+      .gi-ico svg{width:15px;height:15px}
+      .gi-scrim{position:fixed;inset:0;z-index:2000004;
+        background:rgba(4,14,26,.45);
+        backdrop-filter:blur(14px) saturate(150%);
+        -webkit-backdrop-filter:blur(14px) saturate(150%);
+        display:flex;align-items:flex-end;justify-content:center;
+        touch-action:none;animation:gi-fade .3s ease backwards}
+      .gi-scrim.closing{opacity:0;transition:opacity .24s ease}
+      @keyframes gi-fade{from{opacity:0}to{opacity:1}}
+      .gi-sheet{width:100%;max-width:560px;max-height:92dvh;
+        display:flex;flex-direction:column;overflow:hidden;
+        border:1px solid var(--line2);border-bottom:none;
+        border-radius:26px 26px 0 0;color:var(--ink);
+        background:linear-gradient(170deg,#183652eb,#061322f5);
+        backdrop-filter:blur(26px) saturate(160%);
+        -webkit-backdrop-filter:blur(26px) saturate(160%);
+        box-shadow:0 -16px 48px #0000008c;
+        font-family:"IBM Plex Sans Arabic",-apple-system,
+          BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,sans-serif;
+        animation:gi-in .36s cubic-bezier(.32,.72,.24,1) backwards}
+      .gi-scrim.closing .gi-sheet{transform:translateY(26px);
+        transition:transform .24s ease}
+      @keyframes gi-in{from{transform:translateY(34px);opacity:.4}
+        to{transform:none;opacity:1}}
+      html[data-theme="light"] .gi-sheet{
+        background:linear-gradient(170deg,#ffffff,#f2f8fc);
+        box-shadow:0 -16px 44px rgba(21,74,117,.25)}
+      .gi-grab{flex:none;width:40px;height:5px;border-radius:99px;
+        margin:9px auto 2px;background:var(--muted);opacity:.45}
+      .gi-head{flex:none;display:flex;align-items:flex-start;gap:11px;
+        padding:10px 18px 4px}
+      .gi-head-ico{flex:none;width:42px;height:42px;border-radius:14px;
+        display:grid;place-items:center;color:#eaf6ff;
+        background:linear-gradient(155deg,#3d9bd8,#1a6396);
+        box-shadow:inset 0 1px 0 #ffffff40,0 8px 18px #0d4a7333}
+      .gi-head-ico svg{width:22px;height:22px}
+      .gi-head-txt{flex:1;min-width:0}
+      .gi-head-txt h3{margin:1px 0 0;font-size:17.5px;font-weight:800;
+        line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+      .gi-sub{margin:2px 0 0;font-size:12.5px;line-height:1.65;
+        color:var(--ink2)}
+      .gi-cat{display:inline-flex;align-items:center;gap:5px;
+        margin-top:7px;padding:2px 11px;border-radius:99px;
+        font-size:11.5px;font-weight:700;color:var(--blue);
+        background:var(--blue-soft);border:1px solid var(--line)}
+      .gi-cat i{flex:none;width:5px;height:5px;border-radius:50%;
+        background:var(--blue)}
+      .gi-close{flex:none;width:36px;height:36px;border-radius:50%;
+        border:1px solid var(--line);background:transparent;
+        color:var(--ink2);cursor:pointer;display:grid;
+        place-items:center;-webkit-tap-highlight-color:transparent}
+      .gi-close svg{width:16px;height:16px}
+      .gi-body{flex:1 1 auto;min-height:0;overflow-y:auto;
+        -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+        touch-action:pan-y;padding:12px 18px 16px}
+      .gi-img{position:relative;border-radius:18px;overflow:hidden;
+        border:1px solid var(--line);background:var(--blue-soft)}
+      .gi-img img{display:block;width:100%;height:212px;
+        object-fit:cover}
+      .gi-img-badge{position:absolute;bottom:10px;
+        inset-inline-end:10px;display:inline-flex;align-items:center;
+        gap:5px;padding:4px 11px;border-radius:99px;font-size:11.5px;
+        font-weight:700;color:#0d2f4f;
+        background:rgba(255,255,255,.82);
+        backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+        border:1px solid rgba(255,255,255,.65)}
+      .gi-img-badge svg{width:14px;height:14px}
+      .gi-img-src{margin:6px 2px 0;font-size:11px;color:var(--muted)}
+      .gi-img-src a{color:var(--blue);text-decoration:none}
+      .gi-sec{display:flex;gap:11px;margin-top:19px}
+      .gi-sec-ico{flex:none;width:34px;height:34px;border-radius:50%;
+        display:grid;place-items:center;color:var(--blue);
+        background:var(--blue-soft);border:1px solid var(--line)}
+      .gi-sec-ico svg{width:17px;height:17px}
+      .gi-sec-txt{flex:1;min-width:0}
+      .gi-sec-txt h4{margin:3px 0 3px;font-size:15px;font-weight:800;
+        color:var(--ink)}
+      .gi-sec-txt p{margin:0;font-size:13.5px;line-height:1.85;
+        color:var(--ink2)}
+      .gi-uses{margin-top:19px;padding:14px 14px 15px;
+        border-radius:18px;background:var(--blue-soft);
+        border:1px solid var(--line)}
+      .gi-uses .gi-sec{margin-top:0}
+      .gi-chips{display:flex;flex-wrap:wrap;gap:7px;
+        margin-top:11px;margin-inline-start:45px}
+      .gi-chip{padding:4px 12px;border-radius:99px;font-size:12px;
+        font-weight:700;color:var(--blue);
+        background:var(--blue-soft);border:1px solid var(--line)}
+      .gi-thumb{flex:none;width:92px;height:74px;border-radius:14px;
+        object-fit:cover;border:1px solid var(--line);
+        align-self:center}
+      .gi-caution{margin-top:19px;padding:14px;border-radius:18px;
+        background:var(--amber-soft);
+        border:1px solid var(--amber-line)}
+      .gi-caution .gi-sec{margin-top:0}
+      .gi-caution .gi-sec-ico{color:var(--amber);
+        background:var(--amber-soft);border-color:var(--amber-line)}
+      .gi-checks{list-style:none;margin:10px 0 0;padding:0;
+        padding-inline-start:45px}
+      .gi-checks li{display:flex;align-items:center;gap:7px;
+        padding:2.5px 0;font-size:13px;font-weight:600;
+        color:var(--ink2)}
+      .gi-checks svg{flex:none;width:15px;height:15px;
+        color:var(--green)}
+      .gi-unclear{margin-top:6px;padding:15px;border-radius:18px;
+        background:var(--amber-soft);
+        border:1px solid var(--amber-line)}
+      .gi-unclear h4{margin:0 0 5px;font-size:15px;font-weight:800;
+        color:var(--amber)}
+      .gi-unclear p{margin:0;font-size:13.5px;line-height:1.85;
+        color:var(--ink2)}
+      .gi-state{padding:36px 10px 30px;text-align:center}
+      .gi-spin{width:38px;height:38px;margin:0 auto 15px;
+        border-radius:50%;border:3px solid var(--line);
+        border-top-color:var(--blue);animation:gi-rot .8s linear infinite}
+      @keyframes gi-rot{to{transform:rotate(360deg)}}
+      .gi-state p{margin:0;font-size:14px;font-weight:700;
+        color:var(--ink)}
+      .gi-state .gi-state-sub{margin-top:5px;font-size:12.5px;
+        font-weight:400;line-height:1.7;color:var(--muted)}
+      .gi-retry{margin-top:16px;min-height:44px;padding:9px 26px;
+        border-radius:14px;border:1px solid var(--line);
+        background:var(--blue-soft);color:var(--blue);
+        font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+      .gi-foot{flex:none;padding:10px 18px
+        calc(14px + max(env(safe-area-inset-bottom,0px),
+          var(--bottom-padding,0px)))}
+      .gi-ok{width:100%;min-height:52px;border-radius:16px;
+        border:1px solid #7cc4ec59;cursor:pointer;font:inherit;
+        font-size:15.5px;font-weight:800;color:#eaf6ff;
+        background:linear-gradient(160deg,#2f86bd,#1a6396);
+        box-shadow:0 8px 20px #0d4a732e,inset 0 1px #ffffff38;
+        display:flex;align-items:center;justify-content:center;gap:8px;
+        -webkit-tap-highlight-color:transparent}
+      .gi-ok svg{width:18px;height:18px}
+      .gi-ok:active{opacity:.85}
+      @media (prefers-reduced-motion:reduce){
+        .gi-scrim,.gi-sheet{animation:none}
+        .gi-spin{animation-duration:1.6s}}
+      @media print{.gi-scrim{display:none}}
+    </style>
+    <script>
+    (function () {
+      "use strict";
+      if (window.__rasedGoodsInfo) return;
+      window.__rasedGoodsInfo = true;
+
+      var DB_NAME = "rased-home", STORE = "kv",
+          CACHE_KEY = "goods-info", CACHE_MAX = 240;
+      var GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+      var MODEL = "openai/gpt-oss-120b";
+
+      function lang() {
+        return window.__rasedLang && window.__rasedLang() === "en"
+          ? "en" : "ar";
+      }
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+      function clean(s, max) {
+        s = String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+        return max && s.length > max ? s.slice(0, max) : s;
+      }
+      var ICON = {
+        info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>',
+        box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>',
+        help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.4V14"/><path d="M12 17h.01"/></svg>',
+        gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+        pack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="m4 7 8 4 8-4"/><path d="M12 11v10"/></svg>',
+        warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5"/><path d="M12 17.2h.01"/></svg>',
+        cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4V8Z"/><circle cx="12" cy="13" r="3.4"/></svg>',
+        check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>',
+        close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+      };
+      var T = {
+        ar: {
+          explain: "شرح البضاعة", loading: "جارٍ تجهيز الشرح…",
+          loadingSub: "يقرأ اسم البضاعة ووصفها ورمز HS والوزن",
+          what: "ايش هي؟", uses: "تستخدم لوين؟",
+          pack: "شكلها المتوقع", caution: "انتبه",
+          unclear: "غير واضح من بيانات المانيفست",
+          illustrative: "صورة توضيحية", source: "المصدر",
+          wiki: "ويكيبيديا", commons: "ويكيميديا كومنز",
+          ok: "فهمت", retry: "حاول مرة أخرى", close: "إغلاق",
+          noKey: "أدخل مفتاح Groq في الإعدادات أولًا",
+          badKey: "مفتاح Groq غير صالح — راجعه في الإعدادات",
+          failed: "تعذّر تجهيز الشرح الآن",
+          failedSub: "تحقق من الاتصال ثم حاول مرة أخرى",
+          busy: "الخدمة مشغولة الآن",
+          busySub: "انتظر قليلًا ثم حاول مرة أخرى"
+        },
+        en: {
+          explain: "Goods explanation", loading: "Preparing the explanation…",
+          loadingSub: "Reading the goods name, description, HS code and weight",
+          what: "What is it?", uses: "What is it used for?",
+          pack: "Expected form & packaging", caution: "Watch out",
+          unclear: "Not clear from the manifest data",
+          illustrative: "Illustrative image", source: "Source",
+          wiki: "Wikipedia", commons: "Wikimedia Commons",
+          ok: "Got it", retry: "Try again", close: "Close",
+          noKey: "Enter a Groq key in Settings first",
+          badKey: "The Groq key is not valid — check it in Settings",
+          failed: "Could not prepare the explanation",
+          failedSub: "Check the connection and try again",
+          busy: "The service is busy right now",
+          busySub: "Wait a little and try again"
+        }
+      };
+
+      /* ---- IndexedDB: same database the app uses; the Groq key is
+         read from the saved settings row, explanations are cached
+         under their own key so a goods name explains once. ---- */
+      var dbPromise = null;
+      function openDb() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise(function (resolve, reject) {
+          var req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = function () {
+            if (!req.result.objectStoreNames.contains(STORE)) {
+              req.result.createObjectStore(STORE);
+            }
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () {
+            dbPromise = null; reject(req.error);
+          };
+        });
+        return dbPromise;
+      }
+      function idbGet(key) {
+        return openDb().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            var req = db.transaction(STORE).objectStore(STORE).get(key);
+            req.onsuccess = function () { resolve(req.result); };
+            req.onerror = function () { reject(req.error); };
+          });
+        });
+      }
+      function idbPut(key, value) {
+        return openDb().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            var tx = db.transaction(STORE, "readwrite");
+            tx.objectStore(STORE).put(value, key);
+            tx.oncomplete = function () { resolve(); };
+            tx.onerror = function () { reject(tx.error); };
+          });
+        });
+      }
+      var cachedKey = "";
+      function groqKey() {
+        if (cachedKey) return Promise.resolve(cachedKey);
+        return idbGet("state").then(function (state) {
+          var rows = state && Array.isArray(state.settings)
+            ? state.settings : [];
+          var row = rows.filter(function (r) {
+            return r && r.id === 1;
+          })[0] || rows[0] || {};
+          cachedKey = typeof row.groqKey === "string"
+            ? row.groqKey.trim() : "";
+          return cachedKey;
+        }).catch(function () { return ""; });
+      }
+      function cacheId(payload, lng) {
+        var raw = lng + "|" + JSON.stringify(payload);
+        var h = 5381;
+        for (var i = 0; i < raw.length; i++) {
+          h = ((h << 5) + h + raw.charCodeAt(i)) >>> 0;
+        }
+        return h.toString(36) + "-" + raw.length;
+      }
+      function cacheRead(id, payload, lng) {
+        return idbGet(CACHE_KEY).then(function (rec) {
+          var entry = rec && rec.entries && rec.entries[id];
+          if (!entry || entry.lang !== lng) return null;
+          if (JSON.stringify(entry.payload) !==
+              JSON.stringify(payload)) return null;
+          return entry;
+        }).catch(function () { return null; });
+      }
+      function cacheWrite(id, entry) {
+        return idbGet(CACHE_KEY).catch(function () { return null; })
+          .then(function (rec) {
+            var entries = rec && rec.entries &&
+              typeof rec.entries === "object" ? rec.entries : {};
+            entries[id] = entry;
+            var keys = Object.keys(entries);
+            if (keys.length > CACHE_MAX) {
+              keys.sort(function (a, b) {
+                return (entries[a].at || 0) - (entries[b].at || 0);
+              });
+              while (keys.length > CACHE_MAX) {
+                delete entries[keys.shift()];
+              }
+            }
+            return idbPut(CACHE_KEY, { v: 1, entries: entries });
+          }).catch(function () { /* cache is best-effort */ });
+      }
+
+      /* ---- reading the tapped goods from the detail sheet ---- */
+      var LBL = {
+        name: ["اسم البضاعة", "Commodity name"],
+        desc: ["وصف البضاعة", "Goods description"],
+        type: ["نوع البضاعة", "Commodity"],
+        hs: ["رمز HS", "HS code"],
+        weight: ["الوزن", "Weight"]
+      };
+      function labelIs(text, names) {
+        text = clean(text);
+        return names.indexOf(text) !== -1;
+      }
+      function rowValue(kv) {
+        var v = kv.querySelector(".v");
+        if (!v) return { val: "", orig: "" };
+        var origEl = v.querySelector(".orig");
+        var clone = v.cloneNode(true);
+        clone.querySelectorAll(".orig,.gi-ico,.rased-badge")
+          .forEach(function (n) { n.remove(); });
+        return {
+          val: clean(clone.textContent),
+          orig: origEl ? clean(origEl.textContent) : ""
+        };
+      }
+      function cardRows(card) {
+        var map = {};
+        card.querySelectorAll(":scope > .kv").forEach(function (kv) {
+          var k = kv.querySelector(".k");
+          if (!k) return;
+          map[clean(k.textContent)] = rowValue(kv);
+        });
+        return map;
+      }
+      function pick(map, names) {
+        for (var i = 0; i < names.length; i++) {
+          if (map[names[i]]) return map[names[i]];
+        }
+        return { val: "", orig: "" };
+      }
+      function sheetWeight(sheet) {
+        var out = [];
+        sheet.querySelectorAll(".kv").forEach(function (kv) {
+          var k = kv.querySelector(".k");
+          if (!k || !labelIs(k.textContent, LBL.weight)) return;
+          kv.querySelectorAll(".kv-val").forEach(function (val) {
+            var clone = val.cloneNode(true);
+            clone.querySelectorAll(".orig,.gi-ico")
+              .forEach(function (n) { n.remove(); });
+            var t = clean(clone.textContent);
+            if (t && t !== "—") out.push(t);
+          });
+          if (!out.length) {
+            var r = rowValue(kv);
+            if (r.val && r.val !== "—") out.push(r.val);
+          }
+        });
+        return out.join("، ");
+      }
+      function payloadFromItem(card, sheet) {
+        var rows = cardRows(card);
+        var desc = pick(rows, LBL.desc);
+        var type = pick(rows, LBL.type);
+        var hs = pick(rows, LBL.hs);
+        return {
+          name: clean(desc.val, 160),
+          description: clean(desc.orig || desc.val, 420),
+          commodity: clean(type.orig || type.val, 200),
+          hs: clean(hs.val, 40),
+          weight: clean(sheetWeight(sheet), 80)
+        };
+      }
+      function payloadFromTap(el) {
+        var sheet = el.closest('.sheet[aria-label="تفاصيل الحاوية"]');
+        if (!sheet) return null;
+        var kv = el.closest(".kv");
+        var k = kv ? kv.querySelector(".k") : null;
+        var label = k ? clean(k.textContent) : "";
+        if (labelIs(label, LBL.desc)) {
+          var card = el.closest(".d-card");
+          if (card) return payloadFromItem(card, sheet);
+        }
+        /* اسم البضاعة in المعلومات المهمة: enrich from the matching
+           item card when «إظهار المزيد» is expanded. */
+        var clone = el.cloneNode(true);
+        clone.querySelectorAll(".orig,.gi-ico")
+          .forEach(function (n) { n.remove(); });
+        var name = clean(clone.textContent, 160);
+        var origEl = el.querySelector(".orig");
+        var orig = origEl ? clean(origEl.textContent, 420) : "";
+        var cards = sheet.querySelectorAll(".d-card");
+        for (var i = 0; i < cards.length; i++) {
+          var head = cards[i].querySelector(".item-head .g");
+          var rows = cardRows(cards[i]);
+          var desc = pick(rows, LBL.desc);
+          if ((head && clean(head.textContent) === name) ||
+              desc.val === name) {
+            return payloadFromItem(cards[i], sheet);
+          }
+        }
+        return {
+          name: name,
+          description: orig || name,
+          commodity: "",
+          hs: "",
+          weight: clean(sheetWeight(sheet), 80)
+        };
+      }
+
+      /* ---- marking the tappable names, design otherwise intact ---- */
+      function markTap(el, name) {
+        if (!name || name === "—") return;
+        el.classList.add("gi-tap");
+        el.setAttribute("role", "button");
+        el.setAttribute("tabindex", "0");
+        el.setAttribute("aria-label",
+          T[lang()].explain + ": " + name);
+        if (!el.querySelector(":scope > .gi-ico")) {
+          var ico = document.createElement("span");
+          ico.className = "gi-ico";
+          ico.setAttribute("aria-hidden", "true");
+          ico.innerHTML = ICON.info;
+          el.insertBefore(ico, el.firstChild);
+        }
+      }
+      function scan() {
+        var sheet = document.querySelector(
+          '.sheet[aria-label="تفاصيل الحاوية"]');
+        if (!sheet) return;
+        sheet.querySelectorAll(".kv").forEach(function (kv) {
+          var k = kv.querySelector(".k");
+          if (!k) return;
+          var label = clean(k.textContent);
+          if (labelIs(label, LBL.name)) {
+            kv.querySelectorAll(".kv-val").forEach(function (val) {
+              var clone = val.cloneNode(true);
+              clone.querySelectorAll(".orig,.gi-ico")
+                .forEach(function (n) { n.remove(); });
+              markTap(val, clean(clone.textContent));
+            });
+          } else if (labelIs(label, LBL.desc)) {
+            var v = kv.querySelector(".v");
+            if (v) markTap(v, rowValue(kv).val);
+          }
+        });
+      }
+      var scanQueued = false;
+      function queueScan() {
+        if (scanQueued) return;
+        scanQueued = true;
+        requestAnimationFrame(function () {
+          scanQueued = false;
+          scan();
+        });
+      }
+
+      /* ---- Groq explanation ---- */
+      var SCHEMA = {
+        type: "object",
+        additionalProperties: false,
+        required: ["clear", "title", "subtitle", "category", "what",
+          "uses", "use_chips", "packaging", "caution", "checks",
+          "wiki_title", "commons_file", "image_terms", "confidence"],
+        properties: {
+          clear: { type: "boolean" },
+          title: { type: "string" },
+          subtitle: { type: "string" },
+          category: { type: "string" },
+          what: { type: "string" },
+          uses: { type: "string" },
+          use_chips: { type: "array", items: { type: "string" } },
+          packaging: { type: "string" },
+          caution: { type: "string" },
+          checks: { type: "array", items: { type: "string" } },
+          wiki_title: { type: "string" },
+          commons_file: { type: "string" },
+          image_terms: { type: "array", items: { type: "string" } },
+          confidence: { type: "string",
+            enum: ["high", "medium", "low"] }
+        }
+      };
+      function systemPrompt(lng) {
+        if (lng === "en") {
+          return "You are a goods and international-trade expert " +
+            "helping a customs inspector at Salalah port understand " +
+            "goods from a shipping manifest. Explain the goods " +
+            "using ONLY the data given: goods name, description as " +
+            "written in the manifest, commodity type, HS code, and " +
+            "weight. Strict rules:\n" +
+            "- Never guess. If the description is generic, vague or " +
+            "conflicting so the goods cannot be identified exactly, " +
+            "set clear=false, explain in what why it is unclear and " +
+            "what needs confirming, and leave the other text fields " +
+            "and arrays empty.\n" +
+            "- HS code: interpret the heading (first 4-6 digits) by " +
+            "its real meaning only if you are sure of it, and compare " +
+            "it with the description; if the code conflicts with the " +
+            "description or the commodity type, state the conflict " +
+            "plainly in caution.\n" +
+            "- The weight may be the whole container's weight, not " +
+            "this item alone; do not draw exact size conclusions " +
+            "from it.\n" +
+            "- Never mention companies, containers or ports, and " +
+            "never invent a brand, manufacturer or country of " +
+            "origin. A product name written in the description " +
+            "itself may be quoted as-is.\n" +
+            "- Clear professional English, short plain sentences.\n" +
+            "- title: the exact goods name, short. subtitle: one " +
+            "line summarising what it is. category: a short general " +
+            "class (e.g. Building materials, Foodstuffs, " +
+            "Electronics).\n" +
+            "- what: exactly what these goods are and what they " +
+            "consist of, two to three sentences.\n" +
+            "- uses: where they are used and for what purpose, two " +
+            "to three sentences. use_chips: up to three very short " +
+            "uses or benefits.\n" +
+            "- packaging: the expected form and packaging when " +
+            "shipped (bags, cartons, drums, on pallets...), phrased " +
+            "as expected, never as certain; relate it to the weight " +
+            "only if useful.\n" +
+            "- caution: the most important practical points for the " +
+            "inspector (hazard, leakage, moisture, expiry, heat, " +
+            "conflicting data...), one or two sentences, only what " +
+            "genuinely applies. checks: up to three short checks.\n" +
+            "- wiki_title: the exact English Wikipedia article " +
+            "title for this product, only if you are certain the " +
+            "article exists and its main image shows the product " +
+            "itself; otherwise leave it empty. Never a broader " +
+            "category or a related topic.\n" +
+            "- commons_file: a Wikimedia Commons file name you know " +
+            "for certain shows the product, otherwise empty.\n" +
+            "- image_terms: two to four English words describing " +
+            "the product, to verify the image.\n" +
+            "- confidence: high only if the goods' identity is " +
+            "certain from the description and HS code together; " +
+            "medium if likely; low if vague.";
+        }
+        return "أنت خبير بضائع وتجارة دولية يساعد مفتش جمارك في " +
+          "ميناء صلالة على فهم بضاعة وردت في مانيفست شحنة. اشرح " +
+          "البضاعة اعتمادًا فقط على البيانات المعطاة: اسم البضاعة، " +
+          "وصفها كما في المانيفست، نوعها، رمز HS، والوزن. " +
+          "قواعد صارمة:\n" +
+          "- لا تخمّن أبدًا. إذا كان الوصف عامًا أو غامضًا أو " +
+          "متعارضًا بحيث لا يمكن تحديد ماهية البضاعة بدقة، اجعل " +
+          "clear=false واشرح في what سبب الغموض وما الذي يحتاج " +
+          "تأكيدًا، واترك بقية الحقول النصية والمصفوفات فارغة.\n" +
+          "- رمز HS: فسّر البند (أول أربعة إلى ستة أرقام) بمعناه " +
+          "الحقيقي إذا كنت متأكدًا منه، وقارنه بالوصف؛ إذا تعارض " +
+          "الرمز مع الوصف أو مع نوع البضاعة فاذكر التعارض صراحة " +
+          "في caution.\n" +
+          "- الوزن المعطى قد يكون وزن الحاوية الإجمالي لا وزن هذا " +
+          "البند وحده، فلا تبنِ عليه استنتاجًا دقيقًا عن حجم البند.\n" +
+          "- لا تذكر شركات أو حاويات أو موانئ، ولا تخترع علامة " +
+          "تجارية أو مصنّعًا أو بلد منشأ. اسم منتج مذكور في الوصف " +
+          "نفسه يمكن ذكره كما هو.\n" +
+          "- العربية الفصحى البسيطة المهنية، جمل قصيرة واضحة، " +
+          "وبدون كلمات إنجليزية إلا رمز HS أو اسم منتج كما ورد.\n" +
+          "- title: اسم البضاعة الدقيق بالعربية باختصار. subtitle: " +
+          "سطر واحد يلخّص ماهيتها. category: تصنيف عام قصير " +
+          "(مثل: مواد البناء، مواد غذائية، إلكترونيات).\n" +
+          "- what: ما هي هذه البضاعة بالضبط وممّ تتكوّن، جملتان " +
+          "إلى ثلاث.\n" +
+          "- uses: أين تُستخدم ولأي غرض، جملتان إلى ثلاث. " +
+          "use_chips: حتى ثلاث فوائد أو استخدامات قصيرة جدًا.\n" +
+          "- packaging: شكلها وتغليفها المتوقع عند الشحن (أكياس، " +
+          "كراتين، براميل، على منصّات...) بصيغة التوقع لا الجزم، " +
+          "واربطه بالوزن فقط إن كان مفيدًا.\n" +
+          "- caution: أهم ما ينتبه له المفتش عمليًا (خطورة، تسرب، " +
+          "رطوبة، انتهاء صلاحية، حرارة، تعارض بيانات...) جملة أو " +
+          "جملتان، فقط ما ينطبق فعلًا. checks: حتى ثلاث نقاط " +
+          "تحقق قصيرة.\n" +
+          "- wiki_title: عنوان مقالة ويكيبيديا الإنجليزية عن هذا " +
+          "المنتج بالضبط، فقط إذا كنت متأكدًا أن المقالة موجودة " +
+          "وأن صورتها الرئيسية تُظهر المنتج نفسه؛ وإلا اتركه " +
+          "فارغًا. لا تضع مقالة عن فئة أوسع أو موضوع مرتبط.\n" +
+          "- commons_file: اسم ملف صورة في ويكيميديا كومنز تعرفه " +
+          "يقينًا ويُظهر المنتج، وإلا اتركه فارغًا.\n" +
+          "- image_terms: كلمتان إلى أربع كلمات إنجليزية تصف " +
+          "المنتج للتحقق من الصورة.\n" +
+          "- confidence: high فقط إذا كانت ماهية البضاعة مؤكدة من " +
+          "الوصف ورمز HS معًا؛ medium إذا كانت مرجحة؛ low إذا " +
+          "كانت غامضة.";
+      }
+      function userPrompt(payload, lng) {
+        var rows = lng === "en"
+          ? [["Goods name", payload.name],
+             ["Description as in the manifest", payload.description],
+             ["Commodity type", payload.commodity],
+             ["HS code", payload.hs],
+             ["Weight shown in the detail", payload.weight]]
+          : [["اسم البضاعة", payload.name],
+             ["وصف البضاعة كما في المانيفست", payload.description],
+             ["نوع البضاعة", payload.commodity],
+             ["رمز HS", payload.hs],
+             ["الوزن المذكور في التفاصيل", payload.weight]];
+        return rows.filter(function (r) { return r[1]; })
+          .map(function (r) { return r[0] + ": " + r[1]; }).join("\n");
+      }
+      function fetchWithTimeout(url, init, ms) {
+        var ctrl = typeof AbortController !== "undefined"
+          ? new AbortController() : null;
+        var timer = null;
+        if (ctrl) {
+          init = Object.assign({}, init, { signal: ctrl.signal });
+          timer = setTimeout(function () { ctrl.abort(); }, ms);
+        }
+        return fetch(url, init).then(function (res) {
+          if (timer) clearTimeout(timer);
+          return res;
+        }, function (err) {
+          if (timer) clearTimeout(timer);
+          throw err;
+        });
+      }
+      function parseReply(text) {
+        if (!text) return null;
+        var t = String(text).trim()
+          .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+        try { return JSON.parse(t); } catch (e) { /* fall through */ }
+        var a = t.indexOf("{"), b = t.lastIndexOf("}");
+        if (a !== -1 && b > a) {
+          try { return JSON.parse(t.slice(a, b + 1)); }
+          catch (e) { return null; }
+        }
+        return null;
+      }
+      function sanitize(d) {
+        if (!d || typeof d !== "object") return null;
+        function arr(v, n, max) {
+          return (Array.isArray(v) ? v : [])
+            .map(function (x) { return clean(x, max); })
+            .filter(Boolean).slice(0, n);
+        }
+        var out = {
+          clear: d.clear === true,
+          title: clean(d.title, 120),
+          subtitle: clean(d.subtitle, 220),
+          category: clean(d.category, 60),
+          what: clean(d.what, 900),
+          uses: clean(d.uses, 900),
+          use_chips: arr(d.use_chips, 3, 60),
+          packaging: clean(d.packaging, 700),
+          caution: clean(d.caution, 700),
+          checks: arr(d.checks, 3, 90),
+          wiki_title: clean(d.wiki_title, 120),
+          commons_file: clean(d.commons_file, 200),
+          image_terms: arr(d.image_terms, 4, 40),
+          confidence: ["high", "medium", "low"]
+            .indexOf(d.confidence) !== -1 ? d.confidence : "low"
+        };
+        if (!out.what) return null;
+        if (out.clear && !out.title) return null;
+        return out;
+      }
+      function explain(payload, lng) {
+        return groqKey().then(function (key) {
+          if (!key) {
+            var e = new Error("no-key"); e.kind = "noKey"; throw e;
+          }
+          function attempt(format) {
+            var body = {
+              model: MODEL, temperature: 0.1,
+              reasoning_effort: "low", include_reasoning: false,
+              max_completion_tokens: 1500,
+              messages: [
+                { role: "system", content: systemPrompt(lng) },
+                { role: "user", content: userPrompt(payload, lng) }
+              ]
+            };
+            if (format === "schema") {
+              body.response_format = {
+                type: "json_schema",
+                json_schema: { name: "rased_goods", strict: true,
+                  schema: SCHEMA }
+              };
+            } else if (format === "json") {
+              body.response_format = { type: "json_object" };
+            }
+            return fetchWithTimeout(GROQ_URL, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + key
+              },
+              body: JSON.stringify(body)
+            }, 50000);
+          }
+          function handle(res, format) {
+            return res.text().then(function (text) {
+              var data = null;
+              try { data = JSON.parse(text); } catch (e) { /* raw */ }
+              if (!res.ok) {
+                var msg = data && data.error && data.error.message
+                  ? String(data.error.message) : "";
+                if (res.status === 400 && format !== "none" &&
+                    /response_format|json_schema|schema|structured/i
+                      .test(msg)) {
+                  return attempt(format === "schema" ? "json" : "none")
+                    .then(function (r2) {
+                      return handle(r2,
+                        format === "schema" ? "json" : "none");
+                    });
+                }
+                var err = new Error(msg || ("HTTP " + res.status));
+                err.kind = res.status === 401 || res.status === 403
+                  ? "badKey"
+                  : res.status === 429 ? "busy" : "failed";
+                throw err;
+              }
+              var content = data && data.choices && data.choices[0] &&
+                data.choices[0].message
+                ? data.choices[0].message.content : "";
+              var parsed = sanitize(parseReply(content));
+              if (!parsed) {
+                var e2 = new Error("unreadable");
+                e2.kind = "failed"; throw e2;
+              }
+              return parsed;
+            });
+          }
+          return attempt("schema").then(function (res) {
+            return handle(res, "schema");
+          }, function (err) {
+            if (err && err.kind) throw err;
+            var e = new Error("network"); e.kind = "failed";
+            throw e;
+          });
+        });
+      }
+
+      /* ---- illustrative image: exact match or nothing ---- */
+      var IMG_BAN = /(map|diagram|logo|icon|chart|flag|coat[_ ]of[_ ]arms|locator|seal[_ ]of|emblem)/i;
+      function imgExtOk(url) {
+        return /\.(jpe?g|png|webp)(\?|$)/i.test(url || "");
+      }
+      function normTitle(s) {
+        return clean(String(s || "").replace(/_/g, " "))
+          .toLowerCase();
+      }
+      function wikiImage(title) {
+        var url = "https://en.wikipedia.org/w/api.php?action=query" +
+          "&prop=pageimages&piprop=thumbnail%7Coriginal" +
+          "&pithumbsize=900&format=json&origin=*&titles=" +
+          encodeURIComponent(title);
+        return fetchWithTimeout(url, {}, 14000)
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            var pages = data && data.query && data.query.pages;
+            if (!pages) return null;
+            var page = null;
+            Object.keys(pages).forEach(function (id) {
+              if (pages[id] && !pages[id].missing) page = pages[id];
+            });
+            if (!page || !page.thumbnail) return null;
+            /* Redirects and near-matches are rejected: the article
+               must be exactly the one named. */
+            if (normTitle(page.title) !== normTitle(title)) return null;
+            var thumb = page.thumbnail;
+            if (!thumb.source || (thumb.width || 0) < 500) return null;
+            if (!imgExtOk(thumb.source)) return null;
+            var file = decodeURIComponent(
+              thumb.source.split("/").pop() || "");
+            if (IMG_BAN.test(file)) return null;
+            return {
+              url: thumb.source, source: "wiki",
+              href: "https://en.wikipedia.org/wiki/" +
+                encodeURIComponent(
+                  page.title.replace(/ /g, "_"))
+            };
+          }).catch(function () { return null; });
+      }
+      function commonsImage(file, terms) {
+        var name = file.replace(/^File:/i, "");
+        var url = "https://commons.wikimedia.org/w/api.php" +
+          "?action=query&prop=imageinfo" +
+          "&iiprop=url%7Cmime%7Csize&iiurlwidth=900" +
+          "&format=json&origin=*&titles=" +
+          encodeURIComponent("File:" + name);
+        return fetchWithTimeout(url, {}, 14000)
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            var pages = data && data.query && data.query.pages;
+            if (!pages) return null;
+            var page = null;
+            Object.keys(pages).forEach(function (id) {
+              if (pages[id] && !pages[id].missing) page = pages[id];
+            });
+            var info = page && page.imageinfo && page.imageinfo[0];
+            if (!info || !info.thumburl) return null;
+            if (["image/jpeg", "image/png", "image/webp"]
+                .indexOf(info.mime) === -1) return null;
+            if ((info.width || 0) < 700) return null;
+            if (IMG_BAN.test(name)) return null;
+            var low = name.toLowerCase();
+            var hit = (terms || []).some(function (t) {
+              return t && low.indexOf(t.toLowerCase()) !== -1;
+            });
+            if (!hit) return null;
+            return {
+              url: info.thumburl, source: "commons",
+              href: info.descriptionurl || ""
+            };
+          }).catch(function () { return null; });
+      }
+      function findImage(d) {
+        if (!d.clear || d.confidence !== "high") {
+          return Promise.resolve(null);
+        }
+        var first = d.wiki_title
+          ? wikiImage(d.wiki_title) : Promise.resolve(null);
+        return first.then(function (img) {
+          if (img || !d.commons_file) return img;
+          return commonsImage(d.commons_file, d.image_terms);
+        });
+      }
+
+      /* ---- the glass sheet ---- */
+      var openScrim = null, lastFocus = null;
+      function sectionHtml(icon, title, text) {
+        return '<div class="gi-sec"><span class="gi-sec-ico">' +
+          icon + '</span><div class="gi-sec-txt"><h4>' +
+          esc(title) + "</h4><p>" + esc(text) + "</p></div></div>";
+      }
+      function resultHtml(d, image, lng) {
+        var t = T[lng];
+        var html = "";
+        if (image && image.url) {
+          html += '<div class="gi-img"><img src="' +
+            esc(image.url) + '" alt="' + esc(d.title) +
+            '" loading="lazy"><span class="gi-img-badge">' +
+            ICON.cam + esc(t.illustrative) + "</span></div>" +
+            '<p class="gi-img-src">' + esc(t.source) + ": " +
+            (image.href
+              ? '<a href="' + esc(image.href) +
+                '" target="_blank" rel="noopener">' +
+                esc(t[image.source] || t.wiki) + "</a>"
+              : esc(t[image.source] || t.wiki)) + "</p>";
+        }
+        if (!d.clear) {
+          html += '<div class="gi-unclear"><h4>' +
+            esc(t.unclear) + "</h4><p>" + esc(d.what) +
+            "</p></div>";
+          return html;
+        }
+        html += sectionHtml(ICON.help, t.what, d.what);
+        if (d.uses) {
+          html += '<div class="gi-uses">' +
+            sectionHtml(ICON.gear, t.uses, d.uses);
+          if (d.use_chips.length) {
+            html += '<div class="gi-chips">' + d.use_chips
+              .map(function (c) {
+                return '<span class="gi-chip">' + esc(c) + "</span>";
+              }).join("") + "</div>";
+          }
+          html += "</div>";
+        }
+        if (d.packaging) {
+          html += '<div class="gi-sec"><span class="gi-sec-ico">' +
+            ICON.pack + '</span><div class="gi-sec-txt"><h4>' +
+            esc(t.pack) + "</h4><p>" + esc(d.packaging) +
+            "</p></div>" +
+            (image && image.url
+              ? '<img class="gi-thumb" src="' + esc(image.url) +
+                '" alt="" loading="lazy">'
+              : "") + "</div>";
+        }
+        if (d.caution || d.checks.length) {
+          html += '<div class="gi-caution">' +
+            sectionHtml(ICON.warn, t.caution, d.caution);
+          if (d.checks.length) {
+            html += '<ul class="gi-checks">' + d.checks
+              .map(function (c) {
+                return "<li>" + ICON.check + "<span>" + esc(c) +
+                  "</span></li>";
+              }).join("") + "</ul>";
+          }
+          html += "</div>";
+        }
+        return html;
+      }
+      function openSheet(payload) {
+        var lng = lang(), t = T[lng];
+        closeSheet(true);
+        lastFocus = document.activeElement;
+        var scrim = document.createElement("div");
+        scrim.className = "gi-scrim";
+        scrim.innerHTML =
+          '<div class="gi-sheet" role="dialog" aria-modal="true" ' +
+            'aria-label="' + esc(t.explain) + '">' +
+            '<div class="gi-grab" aria-hidden="true"></div>' +
+            '<div class="gi-head">' +
+              '<span class="gi-head-ico" aria-hidden="true">' +
+                ICON.box + "</span>" +
+              '<div class="gi-head-txt"><h3 dir="auto">' +
+                esc(payload.name) + "</h3>" +
+                '<p class="gi-sub" hidden></p>' +
+                '<span class="gi-cat" hidden><i></i><span></span></span>' +
+              "</div>" +
+              '<button type="button" class="gi-close" aria-label="' +
+                esc(t.close) + '">' + ICON.close + "</button>" +
+            "</div>" +
+            '<div class="gi-body"></div>' +
+            '<div class="gi-foot"><button type="button" ' +
+              'class="gi-ok">' + ICON.check + esc(t.ok) +
+              "</button></div>" +
+          "</div>";
+        document.body.appendChild(scrim);
+        openScrim = scrim;
+        var sheet = scrim.querySelector(".gi-sheet");
+        var body = scrim.querySelector(".gi-body");
+        var titleEl = scrim.querySelector(".gi-head-txt h3");
+        var subEl = scrim.querySelector(".gi-sub");
+        var catEl = scrim.querySelector(".gi-cat");
+
+        function onKey(e) { if (e.key === "Escape") closeSheet(); }
+        document.addEventListener("keydown", onKey);
+        scrim._giKey = onKey;
+        scrim.addEventListener("click", function (e) {
+          if (e.target === scrim) closeSheet();
+        });
+        scrim.querySelector(".gi-close")
+          .addEventListener("click", function () { closeSheet(); });
+        scrim.querySelector(".gi-ok")
+          .addEventListener("click", function () { closeSheet(); });
+
+        /* Drag down from the grab/head to dismiss, like the other
+           sheets; the body keeps its own scroll. */
+        var dragY = null, dragDy = 0;
+        [scrim.querySelector(".gi-grab"),
+         scrim.querySelector(".gi-head")].forEach(function (zone) {
+          zone.addEventListener("pointerdown", function (e) {
+            if (e.target.closest(".gi-close")) return;
+            dragY = e.clientY; dragDy = 0;
+            sheet.style.transition = "none";
+          });
+        });
+        document.addEventListener("pointermove", function (e) {
+          if (dragY === null || openScrim !== scrim) return;
+          dragDy = Math.max(0, e.clientY - dragY);
+          sheet.style.transform = "translateY(" + dragDy + "px)";
+        });
+        document.addEventListener("pointerup", function () {
+          if (dragY === null || openScrim !== scrim) return;
+          var dy = dragDy;
+          dragY = null; dragDy = 0;
+          sheet.style.transition = "";
+          sheet.style.transform = "";
+          if (dy > 90) closeSheet();
+        });
+
+        function showLoading() {
+          body.innerHTML = '<div class="gi-state">' +
+            '<div class="gi-spin" aria-hidden="true"></div><p>' +
+            esc(t.loading) + '</p><p class="gi-state-sub">' +
+            esc(t.loadingSub) + "</p></div>";
+        }
+        function showError(kind) {
+          var title = kind === "noKey" ? t.noKey
+            : kind === "badKey" ? t.badKey
+            : kind === "busy" ? t.busy : t.failed;
+          var sub = kind === "busy" ? t.busySub
+            : kind === "failed" ? t.failedSub : "";
+          body.innerHTML = '<div class="gi-state"><p>' +
+            esc(title) + "</p>" +
+            (sub ? '<p class="gi-state-sub">' + esc(sub) + "</p>"
+                 : "") +
+            (kind === "noKey" || kind === "badKey" ? ""
+              : '<button type="button" class="gi-retry">' +
+                esc(t.retry) + "</button>") + "</div>";
+          var retry = body.querySelector(".gi-retry");
+          if (retry) {
+            retry.addEventListener("click", function () {
+              load(true);
+            });
+          }
+        }
+        function showResult(d, image) {
+          if (d.title) titleEl.textContent = d.title;
+          if (d.subtitle) {
+            subEl.textContent = d.subtitle;
+            subEl.hidden = false;
+          }
+          if (d.category) {
+            catEl.querySelector("span").textContent = d.category;
+            catEl.hidden = false;
+          }
+          body.innerHTML = resultHtml(d, image, lng);
+          var img = body.querySelector(".gi-img img");
+          if (img) {
+            img.addEventListener("error", function () {
+              var wrap = body.querySelector(".gi-img");
+              var src = body.querySelector(".gi-img-src");
+              var thumb = body.querySelector(".gi-thumb");
+              if (wrap) wrap.remove();
+              if (src) src.remove();
+              if (thumb) thumb.remove();
+            });
+          }
+        }
+        function load(force) {
+          showLoading();
+          var id = cacheId(payload, lng);
+          var cached = force
+            ? Promise.resolve(null)
+            : cacheRead(id, payload, lng);
+          cached.then(function (entry) {
+            if (openScrim !== scrim) return;
+            if (entry && entry.data) {
+              showResult(entry.data, entry.image || null);
+              if (!entry.image && entry.imgPending) {
+                findImage(entry.data).then(function (image) {
+                  entry.image = image;
+                  entry.imgPending = false;
+                  cacheWrite(id, entry);
+                  if (image && openScrim === scrim) {
+                    showResult(entry.data, image);
+                  }
+                });
+              }
+              return;
+            }
+            explain(payload, lng).then(function (d) {
+              return findImage(d).then(function (image) {
+                return { d: d, image: image };
+              }, function () { return { d: d, image: null }; });
+            }).then(function (r) {
+              cacheWrite(id, {
+                at: Date.now(), lang: lng, payload: payload,
+                data: r.d, image: r.image,
+                imgPending: !r.image && r.d.clear &&
+                  r.d.confidence === "high" &&
+                  !!(r.d.wiki_title || r.d.commons_file)
+              });
+              if (openScrim === scrim) showResult(r.d, r.image);
+            }).catch(function (err) {
+              if (openScrim === scrim) {
+                showError(err && err.kind ? err.kind : "failed");
+              }
+            });
+          });
+        }
+        load(false);
+      }
+      function closeSheet(instant) {
+        var scrim = openScrim;
+        if (!scrim) return;
+        openScrim = null;
+        if (scrim._giKey) {
+          document.removeEventListener("keydown", scrim._giKey);
+        }
+        if (instant) { scrim.remove(); return; }
+        scrim.classList.add("closing");
+        setTimeout(function () { scrim.remove(); }, 250);
+        if (lastFocus && lastFocus.focus) {
+          try { lastFocus.focus({ preventScroll: true }); }
+          catch (e) { /* ignore */ }
+        }
+      }
+
+      /* A swipe that starts on the name (the detail sheet's
+         swipe-left exit) must not also open the explanation. */
+      var tapStart = null;
+      document.addEventListener("pointerdown", function (e) {
+        tapStart = { x: e.clientX, y: e.clientY };
+      }, true);
+      document.addEventListener("click", function (e) {
+        var el = e.target && e.target.closest
+          ? e.target.closest(".gi-tap") : null;
+        if (!el) return;
+        if (tapStart && (Math.abs(e.clientX - tapStart.x) > 12 ||
+            Math.abs(e.clientY - tapStart.y) > 12)) return;
+        var payload = payloadFromTap(el);
+        if (!payload || !payload.name) return;
+        e.stopPropagation();
+        openSheet(payload);
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        var el = e.target && e.target.closest
+          ? e.target.closest(".gi-tap") : null;
+        if (!el) return;
+        var payload = payloadFromTap(el);
+        if (!payload || !payload.name) return;
+        e.preventDefault();
+        openSheet(payload);
+      });
+      new MutationObserver(queueScan).observe(document.body, {
+        childList: true, subtree: true
+      });
+      queueScan();
+    })();
+    </script>
 </body>
 </html>
