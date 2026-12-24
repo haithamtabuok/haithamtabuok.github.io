@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240405" />
+    <meta name="rased-build" content="202612240406" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -10211,6 +10211,76 @@ Error generating stack: `+a.message+`
         html[data-theme] .sky-strip{transition:none!important}}
       @media print{
         html[data-theme] .sky-strip{display:none!important}}
+    </style>
+    <style>
+      /* Top gradient ends before the header (Haitham: the colour
+         gradient had come down as far as «الراصد» and the bell).
+         The shared --top-surface now dissolves fully into the
+         page colour by the bottom of the status slice
+         (--sat + 2px, before the header's 8px top pad), instead
+         of holding its blue through the brand row and dissolving
+         at the vessel line. The dissolve is a smoothstep ramp
+         over the last 40px of the status slice, so the strip
+         stays light and merged with no shading line where it
+         hands over to the page — in both styles, since every
+         painter of the surface (header::before, .sky-strip,
+         html/body) reads this one variable. The strip's own
+         fade extension below the status slice also shortens
+         from 30px to 10px, ending before the bell (which starts
+         16px below the slice) while still dissolving its edge
+         into an open window's dim instead of ending in a line.
+         With the blue gone from behind the brand row, the light
+         style's name/RASED/subtitle take navy/blue ink on the
+         pale page (they were white on the blue) and the bell
+         gains a visible hairline; dark keeps white on navy,
+         unchanged. Sizes and places untouched. */
+      html[data-theme]{--top-surface:
+        linear-gradient(180deg,rgba(7,28,49,0) 0,
+          rgba(7,28,49,0) calc(var(--sat,0px) - 38px),
+          rgba(7,28,49,.16) calc(var(--sat,0px) - 27px),
+          rgba(7,28,49,.44) calc(var(--sat,0px) - 16px),
+          rgba(7,28,49,.76) calc(var(--sat,0px) - 7px),
+          rgba(7,28,49,.94) calc(var(--sat,0px) - 1px),
+          #071c31 calc(var(--sat,0px) + 2px),#071c31 100%),
+        linear-gradient(90deg,#0b2742 0,#0e3355 22%,#124a78 45%,
+          #17639f 68%,#1a6cab 85%,#1d74b8 100%)}
+      html[data-theme="light"]{--top-surface:
+        linear-gradient(180deg,rgba(238,246,252,0) 0,
+          rgba(238,246,252,0) calc(var(--sat,0px) - 38px),
+          rgba(238,246,252,.16) calc(var(--sat,0px) - 27px),
+          rgba(238,246,252,.44) calc(var(--sat,0px) - 16px),
+          rgba(238,246,252,.76) calc(var(--sat,0px) - 7px),
+          rgba(238,246,252,.94) calc(var(--sat,0px) - 1px),
+          #eef6fc calc(var(--sat,0px) + 2px),#eef6fc 100%),
+        linear-gradient(90deg,#f6fcff 0,#e3f4fc 16%,#b9e0f5 30%,
+          #7cc0ea 45%,#4aa6de 62%,#2f93d4 80%,#2788c9 100%)}
+      html[data-theme] .sky-strip{
+        height:calc(var(--sat,0px) + 10px)!important;
+        -webkit-mask-image:linear-gradient(180deg,#000 0,
+          #000 var(--sat,0px),
+          rgba(0,0,0,.72) calc(var(--sat,0px) + 3px),
+          rgba(0,0,0,.42) calc(var(--sat,0px) + 6px),
+          rgba(0,0,0,.16) calc(var(--sat,0px) + 8.5px),
+          transparent calc(var(--sat,0px) + 10px))!important;
+        mask-image:linear-gradient(180deg,#000 0,
+          #000 var(--sat,0px),
+          rgba(0,0,0,.72) calc(var(--sat,0px) + 3px),
+          rgba(0,0,0,.42) calc(var(--sat,0px) + 6px),
+          rgba(0,0,0,.16) calc(var(--sat,0px) + 8.5px),
+          transparent calc(var(--sat,0px) + 10px))!important}
+      html[data-theme="light"] header.top h1 .brand-name{
+        color:#0e3a5c;-webkit-text-fill-color:#0e3a5c;filter:none}
+      html[data-theme="light"] header.top h1 .en{
+        color:#2c6ea3;-webkit-text-fill-color:#2c6ea3;
+        text-shadow:none}
+      html[data-theme="light"] header.top h1 .en::before{
+        background:rgba(44,110,163,.55)}
+      html[data-theme="light"] header.top .brand p{
+        color:#4a6f8c;text-shadow:none}
+      html[data-theme="light"] header.top .bell-btn{
+        border-color:rgba(23,74,117,.16);
+        box-shadow:0 8px 22px rgba(21,74,117,.14),
+          inset 0 1px 0 #ffffff}
     </style>
 </body>
 </html>
