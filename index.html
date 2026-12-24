@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612242255" />
+    <meta name="rased-build" content="202612242303" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -18084,7 +18084,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       var DB_NAME = "rased-home", STORE = "kv",
-          CACHE_KEY = "goods-info-v3", CACHE_MAX = 240;
+          CACHE_KEY = "goods-info-v5", CACHE_MAX = 240;
       var GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
       var MODEL = "openai/gpt-oss-120b";
 
@@ -18123,8 +18123,40 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           .replace(/([.؟!])\s*،\s*/g, "$1 ")
           .replace(/\s+([،؛:.])/g, "$1");
       }
+      /* A damaged reply once leaked its raw fields into the sheet
+         («false,,,,,, الوصف عام… ,,,,, low»): structural values,
+         key labels, braces and stray comma runs are debris, never
+         prose, and are stripped from every displayed field. */
+      function scrubRaw(s, lng) {
+        var t = String(s == null ? "" : s)
+          .replace(/[{}[\]]/g, " ")
+          .replace(/\b(clear|title|subtitle|category|what|uses|use_chips|packaging|caution|checks|wiki_title|commons_file|image_terms|confidence)\s*:/gi, " ")
+          .replace(/\b(false|true|null|undefined|nan)\b/gi, " ");
+        if (lng !== "en") {
+          /* A Latin confidence word inside Arabic prose is debris. */
+          t = t.replace(/\b(high|medium|low)\b/gi, " ");
+        } else {
+          /* English keeps «low pressure» but not a confidence value
+             stranded at an edge or among punctuation. */
+          t = t.replace(/(^|[\s,،;:.(])(high|medium|low)(?=$|[\s,،;:.)])/gi,
+            function (m, pre, w, off, whole) {
+              var before = whole.slice(0, off).trim();
+              var after = whole.slice(off + m.length).trim();
+              return ((!before && !after) ||
+                /[,،;:(]$/.test(before) || /^[,،;:]/.test(after))
+                ? pre : m;
+            });
+        }
+        return t
+          .replace(/[,،;؛]{2,}/g, "،")
+          .replace(/\s+([،؛:.])/g, "$1")
+          .replace(/([،؛])\s*([،؛:.])/g, "$2")
+          .replace(/^[,،;؛:.\s-]+/, "")
+          .replace(/[,،;؛:\s-]+$/, "")
+          .replace(/\s+/g, " ").trim();
+      }
       function brief(s, maxChars, lng) {
-        var t = stripMd(s);
+        var t = scrubRaw(stripMd(s), lng);
         if (lng !== "en") {
           /* Latin parentheticals («(CHILLED BEEF MEAT)») add
              nothing beside the Arabic name. */
@@ -18136,6 +18168,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           /^(ما هي البضاعة\s*؟?|ما هي \S+\s*؟?|ايش هي\s*؟?|إيش هي\s*؟?|what is it\s*\??)\s*/i,
           "").trim();
         if (!t) return "";
+        /* A decimal point is not a sentence end: «13.06 كغ» was
+           split and rejoined as «13. 06». Shield digit.digit
+           while splitting, then restore it. */
+        t = t.replace(/(\d)\.(\d)/g, "$1\u0003$2");
         var parts = t.match(/[^.!؟?]+[.!؟?]+|[^.!؟?]+$/g) || [t];
         var out = "";
         for (var i = 0; i < parts.length && i < 2; i++) {
@@ -18150,10 +18186,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           out = (at > maxChars * 0.5 ? head.slice(0, at) : head)
             .replace(/[\s،؛:.-]+$/, "") + ".";
         }
-        return out;
+        return out.replace(/\u0003/g, ".");
       }
       function tidyTitle(s) {
-        var t = stripMd(s);
+        var t = scrubRaw(stripMd(s), "ar");
         if (/لحم/.test(t)) {
           t = t.replace(/(^|\s)لحوم(?=\s|$)/g, " ")
             .replace(/(^|\s)مبردة(?=\s|$)/, "$1مبرّد")
@@ -18176,8 +18212,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         ar: {
           explain: "شرح البضاعة", loading: "جارٍ تجهيز الشرح…",
           loadingSub: "يقرأ اسم البضاعة ووصفها ورمز HS والوزن",
-          what: "ايش هي؟", uses: "تستخدم لوين",
-          pack: "شكلها المتوقع", caution: "انتبه",
+          what: "شرح البضاعة", uses: "الاستخدام",
+          pack: "الشكل المتوقع", caution: "ملاحظة للفحص",
           unclear: "غير واضح من بيانات المانيفست",
           illustrative: "صورة توضيحية", source: "المصدر",
           wiki: "ويكيبيديا", commons: "ويكيميديا كومنز",
@@ -18194,8 +18230,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         en: {
           explain: "Goods explanation", loading: "Preparing the explanation…",
           loadingSub: "Reading the goods name, description, HS code and weight",
-          what: "What is it?", uses: "What is it used for?",
-          pack: "Expected form & packaging", caution: "Watch out",
+          what: "Definition", uses: "Use",
+          pack: "Expected form & packaging",
+          caution: "Inspection note",
           unclear: "Not clear from the manifest data",
           illustrative: "Illustrative image", source: "Source",
           wiki: "Wikipedia", commons: "Wikimedia Commons",
@@ -18490,9 +18527,17 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "weight. Strict rules:\n" +
             "- Never guess. If the description is generic, vague or " +
             "conflicting so the goods cannot be identified exactly, " +
-            "set clear=false, explain in what why it is unclear and " +
-            "what needs confirming, and leave the other text fields " +
-            "and arrays empty.\n" +
+            "set clear=false and still write one professional " +
+            "sentence in each of the four sections: in what, why " +
+            "it is unclear; in uses, that the exact field of use " +
+            "cannot be determined from the current description; " +
+            "in packaging, that the form of packaging is not shown " +
+            "in the manifest data; in caution, what must be " +
+            "confirmed (the description or the HS code). Leave " +
+            "use_chips and checks empty.\n" +
+            "- Never write technical values such as false, true, " +
+            "low or high inside any text field; they belong only " +
+            "in clear and confidence.\n" +
             "- HS code: interpret the heading (first 4-6 digits) by " +
             "its real meaning only if you are sure of it, and compare " +
             "it with the description; if the code conflicts with the " +
@@ -18505,7 +18550,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "never invent a brand, manufacturer or country of " +
             "origin. A product name written in the description " +
             "itself may be quoted as-is.\n" +
-            "- Clear professional English. Plain text only: no " +
+            "- Clear, polished professional English: one complete, " +
+            "well-formed sentence per section, no filler and no " +
+            "repetition. Plain text only: no " +
             "markdown, no bold, no headings, no bullet lists " +
             "inside any field.\n" +
             "- title: the exact specific goods name, short, never " +
@@ -18554,8 +18601,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           "قواعد صارمة:\n" +
           "- لا تخمّن أبدًا. إذا كان الوصف عامًا أو غامضًا أو " +
           "متعارضًا بحيث لا يمكن تحديد ماهية البضاعة بدقة، اجعل " +
-          "clear=false واشرح في what سبب الغموض وما الذي يحتاج " +
-          "تأكيدًا، واترك بقية الحقول النصية والمصفوفات فارغة.\n" +
+          "clear=false واكتب مع ذلك جملة مهنية واحدة في كل قسم " +
+          "من الأقسام الأربعة: في what سبب الغموض، وفي uses أن " +
+          "مجال الاستخدام لا يتحدد بدقة من الوصف الحالي، وفي " +
+          "packaging أن شكل التعبئة لا يظهر من بيانات المانيفست، " +
+          "وفي caution ما يجب تأكيده (الوصف أو رمز HS). واترك " +
+          "use_chips وchecks فارغتين.\n" +
+          "- لا تكتب أبدًا قيمًا تقنية مثل false أو true أو low " +
+          "أو high داخل أي حقل نصي؛ مكانها clear وconfidence " +
+          "فقط.\n" +
           "- رمز HS: فسّر البند (أول أربعة إلى ستة أرقام) بمعناه " +
           "الحقيقي إذا كنت متأكدًا منه، وقارنه بالوصف؛ إذا تعارض " +
           "الرمز مع الوصف أو مع نوع البضاعة فاذكر التعارض صراحة " +
@@ -18565,7 +18619,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           "- لا تذكر شركات أو حاويات أو موانئ، ولا تخترع علامة " +
           "تجارية أو مصنّعًا أو بلد منشأ. اسم منتج مذكور في الوصف " +
           "نفسه يمكن ذكره كما هو.\n" +
-          "- العربية الفصحى البسيطة المهنية، وبدون كلمات " +
+          "- العربية الفصحى المهنية الراقية: جملة مكتملة المعنى " +
+          "في كل قسم، بلا حشو وبلا تكرار، وبدون كلمات " +
           "إنجليزية إلا رمز HS أو اسم منتج كما ورد. نص عادي " +
           "فقط: ممنوع markdown وممنوع التغليظ بالنجوم وممنوع " +
           "العناوين والقوائم داخل أي حقل.\n" +
@@ -18576,10 +18631,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           "كحد أقصى، أو فارغ إن كان سيكرر العنوان. category: " +
           "تصنيف عام قصير.\n" +
           "- أربعة أقسام قصيرة فقط، جملة قصيرة واحدة لكل قسم، " +
-          "١٨ كلمة كحد أقصى للحقل: what (ايش هي)، uses (تستخدم " +
-          "لوين)، packaging (شكلها المتوقع عند الشحن بصيغة " +
-          "التوقع لا الجزم)، caution (انتبه: أهم نقطة واحدة فقط " +
-          "إن انطبقت فعلًا، وإلا فارغ).\n" +
+          "١٨ كلمة كحد أقصى للحقل: what (شرح البضاعة)، uses " +
+          "(الاستخدام)، packaging (الشكل المتوقع عند الشحن " +
+          "بصيغة التوقع لا الجزم)، caution (ملاحظة للفحص: أهم " +
+          "نقطة واحدة فقط إن انطبقت فعلًا، وإلا فارغ).\n" +
+          "- فصحى مهنية خالصة: ممنوع العامية تمامًا (مثل ايش، " +
+          "لوين، عشان، كذا)، وممنوع مخاطبة القارئ بصيغة " +
+          "الأمر.\n" +
+          "- الأرقام تُكتب أرقامًا مع وحدتها بعدها مباشرة، " +
+          "والفاصلة العشرية نقطة بين رقمين دون مسافات (مثل " +
+          "13.06 كغ).\n" +
           "- لا تكرر العنوان أو أي عنوان قسم داخل الحقل، ولا " +
           "تذكر الوزن إلا إذا تعارض مع الوصف.\n" +
           "- use_chips وchecks: اتركهما مصفوفتين فارغتين.\n" +
@@ -18639,10 +18700,31 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         if (!text) return null;
         var t = String(text).trim()
           .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-        try { return JSON.parse(t); } catch (e) { /* repair below */ }
+        function tryJson(x) {
+          try { return JSON.parse(x); } catch (e) { return null; }
+        }
+        var direct = tryJson(t);
+        if (direct) return direct;
         var a = t.indexOf("{");
         if (a === -1) return null;
         t = t.slice(a);
+        /* The model sometimes answers with unquoted keys or
+           single-quoted strings; requote those instead of letting
+           the reply fall through to raw-text display, which is how
+           «false,,,,,, … ,,,,, low» reached the sheet. */
+        function requote(x) {
+          var y = x.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:/g,
+            '$1"$2":');
+          if (/'[A-Za-z_][A-Za-z0-9_]*'\s*:|:\s*'/.test(y)) {
+            y = y.replace(/'((?:[^'\\]|\\.)*)'/g,
+              function (m, g) {
+                return JSON.stringify(g.replace(/\\'/g, "'"));
+              });
+          }
+          return y;
+        }
+        var rq = tryJson(requote(t));
+        if (rq) return rq;
         /* Repair the usual damage instead of discarding the whole
            explanation: literal newlines inside strings, trailing
            commas, and a reply cut off mid-string or mid-array by
@@ -18676,7 +18758,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
         }
         t = t.replace(/,\s*([}\]])/g, "$1");
-        try { return JSON.parse(t); } catch (e) { return null; }
+        return tryJson(t) || tryJson(requote(t));
       }
       function sanitize(d, fallbackTitle, lng) {
         if (!d || typeof d !== "object") return null;
@@ -18685,32 +18767,74 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             .map(function (x) { return clean(x, max); })
             .filter(Boolean).slice(0, n);
         }
+        /* A section with no real words in the sheet's language is
+           debris (a leaked value, a code, punctuation), not prose. */
+        function hasWords(x) {
+          return lng === "en" ? /[A-Za-z]{3,}/.test(x || "")
+            : /[\u0600-\u06FF]{3,}/.test(x || "");
+        }
+        function sec(v, max) {
+          var x = brief(v, max, lng);
+          return hasWords(x) ? x : "";
+        }
         var out = {
           clear: d.clear === true,
           title: tidyTitle(d.title),
-          subtitle: brief(d.subtitle, 110, lng),
-          category: clean(stripMd(d.category), 60),
-          what: brief(d.what, 150, lng),
-          uses: brief(d.uses, 150, lng),
+          subtitle: sec(d.subtitle, 110),
+          category: clean(scrubRaw(stripMd(d.category), lng), 60),
+          what: sec(d.what, 150),
+          uses: sec(d.uses, 150),
           use_chips: arr(d.use_chips, 3, 60)
-            .map(function (x) { return stripMd(x); })
-            .filter(Boolean),
-          packaging: brief(d.packaging, 135, lng),
-          caution: brief(d.caution, 135, lng),
+            .map(function (x) { return scrubRaw(stripMd(x), lng); })
+            .filter(hasWords),
+          packaging: sec(d.packaging, 135),
+          caution: sec(d.caution, 135),
           checks: arr(d.checks, 3, 90)
-            .map(function (x) { return stripMd(x); })
-            .filter(Boolean),
+            .map(function (x) { return scrubRaw(stripMd(x), lng); })
+            .filter(hasWords),
           wiki_title: clean(d.wiki_title, 120),
           commons_file: clean(d.commons_file, 200),
           image_terms: arr(d.image_terms, 4, 40),
           confidence: ["high", "medium", "low"]
             .indexOf(d.confidence) !== -1 ? d.confidence : "low"
         };
+        if (!hasWords(out.title)) {
+          out.title = tidyTitle(fallbackTitle);
+        }
+        /* Missing sections are completed with one honest,
+           professional sentence each — never left as a lone
+           section, and never filled with a guess about the goods. */
+        var DEF = lng === "en" ? {
+          what: "The description given is general and does not " +
+            "identify the goods precisely; confirmation is needed.",
+          uses: "Its exact field of use cannot be determined " +
+            "from the current description.",
+          packaging: "The form of packaging is not shown in " +
+            "the manifest data.",
+          caution: "Confirm the description and the HS code " +
+            "before relying on this identification."
+        } : {
+          what: "الوصف الوارد عام ولا يحدد ماهية البضاعة بدقة، " +
+            "ويحتاج إلى تأكيد.",
+          uses: "لا يمكن تحديد مجال استخدامها بدقة من الوصف " +
+            "الحالي.",
+          packaging: "لا يظهر شكل التعبئة أو التغليف من بيانات " +
+            "المانيفست.",
+          caution: "يُفضَّل تأكيد الوصف ورمز HS قبل اعتماد " +
+            "تحديد البضاعة."
+        };
         if (!out.what) {
           out.what = out.subtitle || out.uses || out.packaging;
+          if (!out.what) {
+            out.what = DEF.what;
+            out.clear = false;
+          }
         }
-        if (!out.what) return null;
-        if (!out.title) out.title = tidyTitle(fallbackTitle);
+        if (!out.clear || (!out.uses && !out.packaging)) {
+          if (!out.uses) out.uses = DEF.uses;
+          if (!out.packaging) out.packaging = DEF.packaging;
+          if (!out.caution) out.caution = DEF.caution;
+        }
         /* No duplicated heading line: a subtitle that repeats
            the title or the start of «ايش هي» is dropped. */
         if (out.subtitle &&
@@ -18718,39 +18842,65 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
              out.subtitle === out.title)) {
           out.subtitle = "";
         }
+        ["what", "uses", "packaging", "caution"]
+          .forEach(function (k) {
+            if (out[k] && !/[.؟?!…]$/.test(out[k])) {
+              out[k] += ".";
+            }
+          });
         return out;
       }
-      /* Last resort instead of «unreadable»: any non-empty reply is
-         shown as the explanation. JSON-shaped damage is salvaged
-         field by field; plain prose is cleaned and displayed as
-         is. Only an empty or purely structural reply returns null,
-         and explain() then retries once with a simpler prompt. */
+      /* Last resort instead of «unreadable»: JSON-shaped damage is
+         salvaged field by field (quoted or not, single or double
+         quotes, keeping the real clear/confidence values); plain
+         prose is split into sections. A JSON-shaped reply with no
+         salvageable field returns null so explain() retries with
+         the simpler prompt — raw structure is never displayed. */
       function plainFallback(content, fallbackTitle, lng) {
         var t = String(content || "").trim()
           .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")
           .trim();
         if (t.length < 25) return null;
         function field(name) {
-          var m = new RegExp('"' + name +
-            '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"').exec(t);
+          var m = new RegExp("[\"']?" + name +
+            "[\"']?\\s*:\\s*(?:\"((?:[^\"\\\\]|\\\\.)*)\"|'([^']*)')")
+            .exec(t);
           if (!m) return "";
-          try { return clean(JSON.parse('"' + m[1] + '"'), 1200); }
-          catch (e) { return clean(m[1], 1200); }
+          if (m[1] != null) {
+            try {
+              return clean(JSON.parse('"' + m[1] + '"'), 1200);
+            } catch (e) { return clean(m[1], 1200); }
+          }
+          return clean(m[2].replace(/\\'/g, "'"), 1200);
         }
-        var what = field("what") || field("subtitle") ||
-          field("uses") || field("packaging");
-        if (what) {
+        var f = {
+          title: field("title"), subtitle: field("subtitle"),
+          category: field("category"), what: field("what"),
+          uses: field("uses"), packaging: field("packaging"),
+          caution: field("caution")
+        };
+        if (f.what || f.uses || f.packaging || f.caution ||
+            f.subtitle) {
+          var cm = /["']?clear["']?\s*:\s*(true|false)/i.exec(t);
+          var conf = /["']?confidence["']?\s*:\s*["']?(high|medium|low)/i
+            .exec(t);
           return sanitize({
-            clear: true, title: field("title") || fallbackTitle,
-            subtitle: field("subtitle"), category: field("category"),
-            what: what, uses: field("uses"),
-            packaging: field("packaging"),
-            caution: field("caution"), confidence: "low"
+            clear: cm ? cm[1].toLowerCase() === "true"
+              : !!(f.uses && f.packaging),
+            title: f.title || fallbackTitle,
+            subtitle: f.subtitle, category: f.category,
+            what: f.what, uses: f.uses,
+            packaging: f.packaging, caution: f.caution,
+            confidence: conf ? conf[1].toLowerCase() : "low"
           }, fallbackTitle, lng);
         }
-        /* Pure JSON debris with no salvageable text is not prose. */
+        if (/^\s*\{/.test(t) ||
+            /["']?(clear|confidence)["']?\s*:/i.test(t)) {
+          return null;
+        }
         var prose = t.replace(/[{}\[\]"]/g, " ")
-          .replace(/\b(clear|title|subtitle|category|what|uses|use_chips|packaging|caution|checks|wiki_title|commons_file|image_terms|confidence)\s*:/gi, " ")
+          .replace(/\b(false|true|null|undefined)\b/gi, " ")
+          .replace(/[,،;؛]{2,}/g, "،")
           .trim();
         var hasLang = lng === "en"
           ? /[A-Za-z]{4,}/.test(prose)
@@ -18761,17 +18911,24 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
            انتبه) instead of one wall under «ايش هي؟»; the weight
            paragraph is dropped, and sanitize() briefs each part. */
         var HEAD = [
-          ["what", /ما هي البضاعة\s*؟?|ما هي\s*؟|ايش هي\s*؟?|إيش هي\s*؟?|ماهيتها|what is it\s*\??/i],
-          ["uses", /استخداماتها|استخدامها|استعمالاتها|استعمالها|استخدامه|تستخدم لوين\s*؟?|أين تستخدم|اين تستخدم|uses|used for/i],
-          ["packaging", /طريقة التعبئة الشائعة|طريقة التعبئة المعتادة|طريقة التعبئة|شكلها المتوقع|التعبئة الشائعة|packaging|packing/i],
-          ["caution", /انتبه|ملاحظات مهمة|تحذير|caution|watch out/i],
+          ["what", /شرح البضاعة|التعريف|ما هي البضاعة\s*؟?|ما هي\s*؟|ايش هي\s*؟?|إيش هي\s*؟?|ماهيتها|definition\s*:|what is it\s*\??/i],
+          ["uses", /الاستخدام|استخداماتها|استخدامها|استعمالاتها|استعمالها|استخدامه|تستخدم لوين\s*؟?|أين تستخدم|اين تستخدم|used for|uses?\s*:/i],
+          ["packaging", /الشكل المتوقع|طريقة التعبئة الشائعة|طريقة التعبئة المعتادة|طريقة التعبئة|شكلها المتوقع|التعبئة الشائعة|expected form\s*:|packaging\s*:|packing\s*:/i],
+          ["caution", /ملاحظة للفحص|انتبه|ملاحظات مهمة|تحذير|inspection note\s*:|caution\s*:|watch out/i],
           ["drop", /الوزن المذكور|الوزن الإجمالي|الوزن الاجمالي|weight mentioned/i]
         ];
         var marked = prose;
+        /* A heading is bold, or stands at a line start, or is
+           followed by a colon — a word like «استخدامها» inside a
+           sentence is body text and must never be eaten. */
         HEAD.forEach(function (h) {
+          var src = h[1].source;
           marked = marked.replace(
-            new RegExp("\\*{0,2}\s*(?:" + h[1].source +
-              ")\\s*\\*{0,2}\s*[:：]?", "gi"),
+            new RegExp("\\*\\*\\s*(?:" + src +
+              ")\\s*[:：]?\\s*\\*\\*\\s*[:：]?\\s*" +
+              "|(?:^|\\n)\\s*(?:" + src +
+              ")\\s*(?:[:：؟?])\\s*" +
+              "|\\s(?:" + src + ")\\s*[:：]\\s*", "gim"),
             "\n\u0001" + h[0] + "\u0002");
         });
         var secs = {}, cur = "what";
@@ -18785,7 +18942,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           secs.what = secs.uses || secs.packaging || prose;
         }
         return sanitize({
-          clear: true, title: fallbackTitle,
+          clear: !!(secs.uses && secs.packaging),
+          title: fallbackTitle,
           what: secs.what, uses: secs.uses || "",
           packaging: secs.packaging || "",
           caution: secs.caution || "", confidence: "low"
@@ -18817,16 +18975,24 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               "بدون أي نص خارج JSON.";
           function attempt(format, simple) {
             var simpleRule = lng === "en"
-              ? "Explain this cargo in plain English in exactly " +
-                "four labelled lines, one short sentence each, " +
-                "plain text only, no markdown, no bold, no JSON:\n" +
-                "What is it: ...\nUsed for: ...\n" +
-                "Packaging: ...\nWatch out: ..."
-              : "اشرح هذه البضاعة بعربية واضحة في أربعة أسطر " +
-                "مُعنوَنة فقط، جملة قصيرة واحدة لكل سطر، نص عادي " +
-                "فقط، ممنوع markdown وممنوع التغليظ بالنجوم، " +
-                "بدون JSON:\nايش هي: ...\nتستخدم لوين: ...\n" +
-                "شكلها المتوقع: ...\nانتبه: ...";
+              ? "Explain this cargo in polished professional " +
+                "English in exactly four labelled lines, one short " +
+                "complete sentence each; if the description is too " +
+                "general to identify the goods, say so plainly in " +
+                "each line and state what needs confirming. Plain " +
+                "text only, no markdown, no bold, no JSON, and no " +
+                "technical values such as false or low:\n" +
+                "Definition: ...\nUse: ...\n" +
+                "Expected form: ...\nInspection note: ..."
+              : "اشرح هذه البضاعة بعربية فصحى مهنية راقية في " +
+                "أربعة أسطر مُعنوَنة فقط، جملة قصيرة مكتملة واحدة " +
+                "لكل سطر؛ وإن كان الوصف عامًا لا يحدد البضاعة " +
+                "بدقة فاذكر ذلك بوضوح في كل سطر وبيّن ما يحتاج " +
+                "تأكيدًا. نص عادي فقط، ممنوع markdown وممنوع " +
+                "التغليظ بالنجوم وممنوع كتابة قيم تقنية مثل " +
+                "false أو low، وبدون JSON:\nشرح البضاعة: ...\n" +
+                "الاستخدام: ...\n" +
+                "الشكل المتوقع: ...\nملاحظة للفحص: ...";
             var body = {
               model: MODEL, temperature: 0.1,
               reasoning_effort: "low", include_reasoning: false,
@@ -19232,10 +19398,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       /* ---- the glass sheet ---- */
       var openScrim = null, lastFocus = null;
       function sectionHtml(icon, title, text, cls) {
+        /* Numbers (13.06, HS codes, weights) are bidi-isolated so
+           they always render left-to-right inside Arabic text. */
+        var body = esc(text).replace(
+          /[0-9]+(?:[.,][0-9]+)*/g,
+          '<bdi dir="ltr">$&</bdi>');
         return '<div class="gi-sec' + (cls ? " " + cls : "") +
           '"><span class="gi-sec-ico">' + icon +
           '</span><div class="gi-sec-txt"><h4>' + esc(title) +
-          "</h4><p>" + esc(text) + "</p></div></div>";
+          "</h4><p>" + body + "</p></div></div>";
       }
       function resultHtml(d, image, lng) {
         var t = T[lng];
@@ -19253,11 +19424,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                 badge + "</a>"
               : '<span class="gi-img-badge">' + badge +
                 "</span>") + "</div>";
-        }
-        if (!d.clear) {
-          html += sectionHtml(ICON.warn, t.unclear, d.what,
-            "gi-sec-warn");
-          return html;
         }
         html += sectionHtml(ICON.help, t.what, d.what);
         if (d.uses) {
