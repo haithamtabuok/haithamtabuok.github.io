@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240430" />
+    <meta name="rased-build" content="202612240440" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -7826,6 +7826,54 @@ Error generating stack: `+a.message+`
        field or a horizontally scrollable strip are ignored. */
     (function () {
       var drag = null, suppressClickUntil = 0;
+      /* The backdrop's blur does not fade with its opacity in
+         WebKit, and the sky strip's dim used to fade only after
+         the window had closed — together they left a blurred,
+         darkened page behind that "closed late" with a flash
+         on every swipe-exit. So the swipe now drives all three
+         on one factor: window, dim colour + blur, and the sky
+         strip's dim alpha (via the --rased-sky-* variables the
+         unified-motion block reads; at rest they are unset and
+         the header is exactly as it was). */
+      var skyToken = 0, skyRaf = 0;
+      function setSkyFactor(f) {
+        var r = document.documentElement.style;
+        r.setProperty("--rased-sky-a", String(0.62 * f));
+        r.setProperty("--rased-sky-al", String(0.42 * f));
+        r.setProperty("--rased-sky-ad", String(0.30 * f));
+        r.setProperty("--rased-sky-adl", String(0.18 * f));
+      }
+      function clearSky() {
+        if (skyRaf) cancelAnimationFrame(skyRaf);
+        skyRaf = 0;
+        var r = document.documentElement.style;
+        r.removeProperty("--rased-sky-a");
+        r.removeProperty("--rased-sky-al");
+        r.removeProperty("--rased-sky-ad");
+        r.removeProperty("--rased-sky-adl");
+      }
+      function tweenSky(from, to, dur, tok, done) {
+        if (skyRaf) cancelAnimationFrame(skyRaf);
+        skyRaf = 0;
+        if (dur <= 0) { setSkyFactor(to); if (done) done(); return; }
+        var start = performance.now();
+        var step = function () {
+          if (tok !== skyToken) { skyRaf = 0; return; }
+          var t = Math.min(1, (performance.now() - start) / dur);
+          var e = 1 - Math.pow(1 - t, 3);
+          setSkyFactor(from + (to - from) * e);
+          if (t < 1) skyRaf = requestAnimationFrame(step);
+          else { skyRaf = 0; if (done) done(); }
+        };
+        skyRaf = requestAnimationFrame(step);
+      }
+      function applyBlur(d, f) {
+        if (!d.overlay) return;
+        var v = "blur(" + (d.blurPx * f).toFixed(2) +
+          "px) saturate(" + (1 + (d.sat - 1) * f).toFixed(3) + ")";
+        d.overlay.style.backdropFilter = v;
+        d.overlay.style.webkitBackdropFilter = v;
+      }
       var reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)").matches;
       var SURFACES = ".sheet.show,.card.set-sheet-open,.modal.show," +
@@ -7919,6 +7967,7 @@ Error generating stack: `+a.message+`
       function captureBase(d) {
         d.baseX = 0; d.baseY = 0; d.baseScale = 1;
         d.baseOpacity = 1; d.overlayOpacity = 1;
+        d.blurPx = 0; d.sat = 1;
         try {
           var cs = getComputedStyle(d.el);
           var m = /matrix\(([^)]+)\)/.exec(cs.transform || "");
@@ -7933,8 +7982,15 @@ Error generating stack: `+a.message+`
           var op = parseFloat(cs.opacity);
           if (isFinite(op)) d.baseOpacity = op;
           if (d.overlay) {
-            var oo = parseFloat(getComputedStyle(d.overlay).opacity);
+            var ocs = getComputedStyle(d.overlay);
+            var oo = parseFloat(ocs.opacity);
             if (isFinite(oo)) d.overlayOpacity = oo;
+            var bf = ocs.backdropFilter ||
+              ocs.webkitBackdropFilter || "";
+            var bm = /blur\(([\d.]+)px\)/.exec(bf);
+            var sm = /saturate\(([\d.]+)\)/.exec(bf);
+            d.blurPx = bm ? parseFloat(bm[1]) : 0;
+            d.sat = sm ? parseFloat(sm[1]) : 1;
           }
         } catch (err) { /* rest position, as before */ }
       }
@@ -7949,7 +8005,41 @@ Error generating stack: `+a.message+`
           d.overlay.classList.remove("rased-swipe-veil");
           d.overlay.style.opacity = "";
           d.overlay.style.transition = "";
+          d.overlay.style.visibility = "";
+          d.overlay.style.backdropFilter = "";
+          d.overlay.style.webkitBackdropFilter = "";
         }
+      }
+      /* Clearing the throw's inline styles while the window's
+         own exit is still running (notifications/settings/
+         picker keep their backdrop in the DOM for ~330ms)
+         resurrects that layer for a frame — the delayed-page
+         flash. Wait until the exit has actually finished (or
+         the layer is gone / reopened) before clearing. */
+      function stillExiting(d) {
+        if (d.el.isConnected &&
+            (d.el.classList.contains("closing") ||
+             d.el.classList.contains("set-sheet-closing"))) {
+          return true;
+        }
+        var ov = d.overlay;
+        if (ov && ov.isConnected &&
+            (ov.classList.contains("fading") ||
+             (ov.classList.contains("mf-pick-veil") &&
+              !ov.classList.contains("show")))) {
+          return true;
+        }
+        return false;
+      }
+      function scheduleClear(d, delay, tries) {
+        setTimeout(function () {
+          if (d.token !== d.el.__rasedSwipeToken) return;
+          if (stillExiting(d) && tries < 20) {
+            scheduleClear(d, 60, tries + 1);
+            return;
+          }
+          clearInline(d);
+        }, delay);
       }
       function cancelChoice(el) {
         var btns = el.querySelectorAll("button");
@@ -8043,9 +8133,15 @@ Error generating stack: `+a.message+`
             (drag.el.__rasedSwipeToken || 0) + 1);
           drag.el.classList.add("rased-swipe-live");
           drag.el.style.transition = "none";
+          drag.skyF = 1;
+          drag.skyToken = ++skyToken;
+          if (skyRaf) cancelAnimationFrame(skyRaf);
+          skyRaf = 0;
           if (drag.overlay) {
             drag.overlay.classList.add("rased-swipe-veil");
             drag.overlay.style.transition = "none";
+            applyBlur(drag, 1);
+            setSkyFactor(1);
           }
           try { drag.el.setPointerCapture(e.pointerId); }
           catch (err) { /* capture is a nicety, not a need */ }
@@ -8068,9 +8164,13 @@ Error generating stack: `+a.message+`
             String(drag.baseOpacity * (1 - fade * 0.55));
         }
         if (drag.overlay) {
-          drag.overlay.style.opacity = String(drag.overlayOpacity *
-            Math.max(0.04,
-              1 - Math.min(1, adx / (drag.width * 0.9)) * 0.92));
+          var f = Math.max(0.04,
+            1 - Math.min(1, adx / (drag.width * 0.9)) * 0.92);
+          drag.skyF = f;
+          drag.overlay.style.opacity =
+            String(drag.overlayOpacity * f);
+          applyBlur(drag, f);
+          setSkyFactor(f);
         }
       }, { passive: false });
 
@@ -8128,32 +8228,36 @@ Error generating stack: `+a.message+`
           d.el.style.opacity = "0";
           if (d.overlay) {
             d.overlay.style.transition = reduced ? "none"
-              : "opacity " + dur + "ms ease";
+              : "opacity " + dur + "ms ease,backdrop-filter " +
+                dur + "ms ease,-webkit-backdrop-filter " + dur +
+                "ms ease";
             d.overlay.style.opacity = "0";
+            applyBlur(d, 0);
+            tweenSky(d.skyF == null ? 1 : d.skyF, 0, dur, d.skyToken, null);
           }
           setTimeout(function () {
             if (d.token !== d.el.__rasedSwipeToken) return;
-            /* Sheets whose own close path slides them down
-               (notifications, settings) must not reappear from
-               below after the sideways throw — that slide-down
-               used to replay visibly once the throw handed over
-               to it. Hide the surface first: it is already
-               off-screen and faded out, so nothing visibly
-               changes and the close is simply final. */
-            if (d.kind === "sheet") {
-              d.el.style.visibility = "hidden";
-              d.el.classList.remove("rased-swipe-live");
-            }
+            /* Atomic hand-over: window and backdrop are already
+               off-screen, transparent and unblurred; hide both
+               before the window's own close path starts its
+               exit, so that exit (slide-down, fading dim) can
+               never replay visibly behind the throw. Keeping
+               .rased-swipe-live on until the safe clear below
+               also keeps the notifications/settings
+               opacity/visibility !important rules from
+               overriding the hidden state mid-hand-over. */
+            d.el.style.visibility = "hidden";
+            if (d.overlay) d.overlay.style.visibility = "hidden";
             closeThroughOwnPath(d);
-            setTimeout(function () {
-              if (d.token !== d.el.__rasedSwipeToken) return;
-              /* The notifications sheet unmounts itself 320ms
-                 after its close starts; clearing its inline
-                 styles before that would resurrect it. */
-              if (d.el.isConnected &&
-                  d.el.classList.contains("closing")) return;
-              clearInline(d);
-            }, 340);
+            /* The sky dim is already at zero; release the
+               variables shortly after the close so a window
+               opened next dims the strip normally. */
+            if (d.overlay) {
+              setTimeout(function () {
+                if (d.skyToken === skyToken) clearSky();
+              }, 140);
+            }
+            scheduleClear(d, 340, 0);
           }, Math.max(0, dur - 30));
         } else {
           /* One spring-back time for every window, landing on
@@ -8167,12 +8271,17 @@ Error generating stack: `+a.message+`
           d.el.style.opacity = "";
           if (d.overlay) {
             d.overlay.style.transition = reduced ? "none"
-              : "opacity " + back + "ms ease";
+              : "opacity " + back + "ms ease,backdrop-filter " +
+                back + "ms ease,-webkit-backdrop-filter " + back +
+                "ms ease";
             d.overlay.style.opacity = "";
+            applyBlur(d, 1);
+            tweenSky(d.skyF == null ? 1 : d.skyF, 1, back,
+              d.skyToken, function () {
+                if (d.skyToken === skyToken) clearSky();
+              });
           }
-          setTimeout(function () {
-            if (d.token === d.el.__rasedSwipeToken) clearInline(d);
-          }, reduced ? 0 : back + 40);
+          scheduleClear(d, reduced ? 0 : back + 40, 0);
         }
       }
       document.addEventListener("pointerup", function (e) {
@@ -10531,27 +10640,27 @@ Error generating stack: `+a.message+`
         transition:height var(--rased-win) ease,
           background-image var(--rased-win) ease!important}
       html[data-theme]:not(.rased-updating-boot):has(.sheet.show:not(.closing):not(.rased-ghost),.modal.show:not(.rased-ghost),.card.set-sheet-open:not(.set-sheet-closing),.bk-overlay:not(.rased-ghost),.mf-pick-veil.show:not(.mf-pick-drop)):not(:has(.upd-screen.show)) .sky-strip{
-        background-image:linear-gradient(rgba(2,8,16,.62),
-          rgba(2,8,16,.62)),var(--top-surface)!important;
+        background-image:linear-gradient(rgba(2,8,16,var(--rased-sky-a,.62)),
+          rgba(2,8,16,var(--rased-sky-a,.62))),var(--top-surface)!important;
         background-size:100% 100%,100% calc(95px + var(--sat,0px))!important;
         background-position:0 0!important;background-repeat:no-repeat!important;
         height:calc(var(--sat,0px) + 30px)!important;
         -webkit-mask-image:linear-gradient(180deg,#000 0,#000 var(--sat,0px),rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),transparent calc(var(--sat,0px) + 30px))!important;
         mask-image:linear-gradient(180deg,#000 0,#000 var(--sat,0px),rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),transparent calc(var(--sat,0px) + 30px))!important}
       html[data-theme="light"]:not(.rased-updating-boot):has(.sheet.show:not(.closing):not(.rased-ghost),.modal.show:not(.rased-ghost),.card.set-sheet-open:not(.set-sheet-closing),.bk-overlay:not(.rased-ghost),.mf-pick-veil.show:not(.mf-pick-drop)):not(:has(.upd-screen.show)) .sky-strip{
-        background-image:linear-gradient(rgba(13,47,79,.42),
-          rgba(13,47,79,.42)),var(--top-surface)!important}
+        background-image:linear-gradient(rgba(13,47,79,var(--rased-sky-al,.42)),
+          rgba(13,47,79,var(--rased-sky-al,.42))),var(--top-surface)!important}
       html[data-theme]:not(.rased-updating-boot):has(.mf-pick-veil.mf-pick-drop.show):not(:has(.upd-screen.show)) .sky-strip{
-        background-image:linear-gradient(rgba(4,20,38,.30),
-          rgba(4,20,38,.30)),var(--top-surface)!important;
+        background-image:linear-gradient(rgba(4,20,38,var(--rased-sky-ad,.30)),
+          rgba(4,20,38,var(--rased-sky-ad,.30))),var(--top-surface)!important;
         background-size:100% 100%,100% calc(95px + var(--sat,0px))!important;
         background-position:0 0!important;background-repeat:no-repeat!important;
         height:calc(var(--sat,0px) + 30px)!important;
         -webkit-mask-image:linear-gradient(180deg,#000 0,#000 var(--sat,0px),rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),transparent calc(var(--sat,0px) + 30px))!important;
         mask-image:linear-gradient(180deg,#000 0,#000 var(--sat,0px),rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),transparent calc(var(--sat,0px) + 30px))!important}
       html[data-theme="light"]:not(.rased-updating-boot):has(.mf-pick-veil.mf-pick-drop.show):not(:has(.upd-screen.show)) .sky-strip{
-        background-image:linear-gradient(rgba(21,74,117,.18),
-          rgba(21,74,117,.18)),var(--top-surface)!important}
+        background-image:linear-gradient(rgba(21,74,117,var(--rased-sky-adl,.18)),
+          rgba(21,74,117,var(--rased-sky-adl,.18))),var(--top-surface)!important}
       html[data-theme]:not(.rased-updating-boot):has(.rased-ghost,.sheet.show.closing,.card.set-sheet-open.set-sheet-closing,.mf-pick-veil:not(.show),.overlay.fading):not(:has(.sheet.show:not(.closing):not(.rased-ghost),.modal.show:not(.rased-ghost),.card.set-sheet-open:not(.set-sheet-closing),.bk-overlay:not(.rased-ghost),.mf-pick-veil.show:not(.mf-pick-drop),.mf-pick-veil.mf-pick-drop.show,.upd-screen.show)) .sky-strip{
         background-image:linear-gradient(rgba(0,0,0,0),
           rgba(0,0,0,0)),var(--top-surface)!important;
