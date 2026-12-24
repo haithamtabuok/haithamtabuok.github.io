@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612241935" />
+    <meta name="rased-build" content="202612241942" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -1469,34 +1469,6 @@ Error generating stack: `+a.message+`
       .set-nav .set-row.danger .tool-ico svg{stroke:var(--red)}
       .set-nav .set-row.delete-targets .tool-label{color:var(--red)}
       .set-nav .set-row.delete-targets[disabled]{opacity:.45;cursor:default}
-      /* In-app update notice: a small glass capsule floating centred
-         above the bottom bar, shown only when a newer build is
-         live. It used to sit at the top, covering the الراصد
-         title and vessel line. */
-      .upd-banner{position:fixed;bottom:calc(var(--sab) + 104px);left:50%;
-        transform:translateX(-50%);z-index:80;width:max-content;
-        max-width:calc(100vw - 24px);display:flex;align-items:center;
-        gap:8px;padding:6px;padding-inline-start:16px;border-radius:999px;
-        background:linear-gradient(170deg,#1b4066f2,#0a2240f5);
-        border:1px solid var(--line2);
-        backdrop-filter:blur(22px)saturate(160%);
-        -webkit-backdrop-filter:blur(22px)saturate(160%);
-        box-shadow:0 12px 32px #00000066,inset 0 1px 0 #ffffff24;
-        animation:upd-in .34s cubic-bezier(.32,.72,.24,1)}
-      .upd-banner .upd-txt{flex:none;font-size:13.5px;font-weight:700;
-        color:#fff;white-space:nowrap}
-      .upd-banner .upd-go{flex:none;border:0;cursor:pointer;font:inherit;
-        font-size:13px;font-weight:800;color:#eaf6ff;padding:7px 14px;
-        border-radius:999px;background:linear-gradient(180deg,#2b8fd9,#1c6fb4);
-        box-shadow:0 6px 16px #1c6fb455}
-      .upd-banner .upd-x{flex:none;border:0;cursor:pointer;background:none;
-        color:var(--ink2);width:26px;height:26px;display:grid;place-items:center;
-        border-radius:999px;padding:0}
-      .upd-banner .upd-x:active{background:#ffffff1f}
-      .upd-banner .upd-x svg{width:12px;height:12px;stroke:currentColor}
-      @keyframes upd-in{from{transform:translate(-50%,160%);opacity:0}
-        to{transform:translate(-50%,0);opacity:1}}
-      @media (prefers-reduced-motion:reduce){.upd-banner{animation:none}}
       .set-scrim{touch-action:none}
       section[aria-label="الإعدادات"] .card.set-sheet-open{
         position:fixed;left:0;right:0;bottom:0;z-index:61;
@@ -2471,11 +2443,6 @@ Error generating stack: `+a.message+`
       html[data-theme="light"] .notify-ico.risk{box-shadow:none}
       html[data-theme="light"] .notify-txt b,
       html[data-theme="light"] .sum-first{color:var(--ink)}
-      html[data-theme="light"] .upd-banner{
-        background:linear-gradient(170deg,rgba(255,255,255,.97),rgba(240,248,253,.97));
-        box-shadow:0 12px 30px rgba(21,74,117,.22),inset 0 1px 0 #ffffff}
-      html[data-theme="light"] .upd-banner .upd-txt{color:var(--ink)}
-      html[data-theme="light"] .upd-banner .upd-x:active{background:#e2eef8}
 
       /* ---- notifications sheet ---- */
       html[data-theme="light"] .notif-sheet{
@@ -9690,9 +9657,9 @@ Error generating stack: `+a.message+`
           toast("تعذّر قراءة الاستهدافات المحفوظة");
         });
       }
-      /* «تحديث التطبيق» row: ONE tap does the whole update, the
-         same as the capsule's «تحديث الآن». It used to open a card
-         that checked, then asked «تحديث الآن / لاحقًا» again, so
+      /* «تحديث التطبيق» row: ONE tap does the whole update —
+         the only update entry (no capsule). It used to open a
+         card that checked, then asked «تحديث الآن / لاحقًا», so
          one update took three taps and three loading screens and
          read as disorganised. Now the row itself spins with
          «جارٍ التحقق…»; a newer build goes straight to the
@@ -10176,14 +10143,12 @@ Error generating stack: `+a.message+`
     </script>
 
     <script>
-    /* In-app updater — one flow, whichever entry starts it: the
-       slim banner's «تحديث الآن» or one tap on the settings
-       «تحديث التطبيق» row, both land here and go straight to the
-       update screen. iOS caches the home-screen copy hard, so the
-       app quietly compares its build stamp (meta rased-build)
-       with the live copy (a range request for the first bytes,
-       where the stamp sits — never the whole page) and, only when
-       a newer build exists, offers the banner.
+    /* In-app updater — one entry only: one tap on the settings
+       «تحديث التطبيق» row lands here and goes straight to the
+       update screen. There is no update capsule/banner and no
+       background update check: Haitham removed the capsule as
+       annoying, so a newer build is discovered only when he taps
+       that row. Do not re-add a capsule.
        Updating swaps the fresh copy in place inside the same
        home-screen app — no Safari trip and, crucially, no reload:
        a reload shrinks the iOS standalone viewport by the status-bar
@@ -10306,7 +10271,7 @@ Error generating stack: `+a.message+`
             var live = buildOf(text);
             /* Exactly this build only: a newer live build is
                an update the user has not tapped yet, and must
-               arrive through the capsule, never by being
+               arrive through الإعدادات ← تحديث التطبيق, never by being
                stored here and swapped in on the next launch. */
             if (live === BUILD && text.length > 200000 &&
                 text.indexOf("rased-boot-splash") !== -1 &&
@@ -10536,8 +10501,6 @@ Error generating stack: `+a.message+`
         try { sessionStorage.setItem("rased-updating", "1"); }
         catch (e) { /* ignore */ }
         showUpdateScreen();
-        var capsule = document.querySelector(".upd-banner");
-        if (capsule) capsule.remove();
         if (window.__rasedSaveTab) window.__rasedSaveTab();
         if (el) {
           el.classList.add("updating");
@@ -10552,66 +10515,7 @@ Error generating stack: `+a.message+`
         }, { expected: target, text: opts.text || null, attempts: 4 });
       };
       if (!BUILD || !/^https?:$/.test(location.protocol)) return;
-      var lastCheck = 0, checking = false, dismissedBuild = 0, banner = null;
-
-      function hideBanner() {
-        if (banner) { banner.remove(); banner = null; }
-      }
-      function showBanner(newBuild) {
-        if (banner || dismissedBuild === newBuild) return;
-        banner = document.createElement("div");
-        banner.className = "upd-banner";
-        banner.setAttribute("role", "status");
-        banner.innerHTML =
-          '<span class="upd-txt">يتوفر تحديث للراصد</span>' +
-          '<button type="button" class="upd-go">تحديث الآن</button>' +
-          '<button type="button" class="upd-x" aria-label="إغلاق">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" ' +
-            'stroke-linecap="round" aria-hidden="true">' +
-            '<path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-        banner.querySelector(".upd-go").addEventListener("click", function (e) {
-          window.rasedReloadFresh(e.currentTarget,
-            { expected: newBuild });
-        });
-        banner.querySelector(".upd-x").addEventListener("click", function () {
-          dismissedBuild = newBuild;
-          hideBanner();
-        });
-        document.body.appendChild(banner);
-      }
-
-      function check() {
-        if (gen !== window.__rasedUpdGen) return;
-        if (checking || swapping) return;
-        checking = true;
-        lastCheck = Date.now();
-        /* Range first: the stamp sits in the first bytes, so the
-           quiet check costs kilobytes, not the whole ~1.7MB page
-           it used to download on every launch and every return.
-           Only a reply with no stamp falls back to a plain fetch. */
-        var url = location.pathname + "?v=" + lastCheck;
-        function parse(text) {
-          var m = text &&
-            text.match(/name="rased-build"\s+content="(\d+)"/);
-          return m ? parseInt(m[1], 10) : 0;
-        }
-        function grab(useRange) {
-          var opts = { cache: "no-store",
-            credentials: "same-origin" };
-          if (useRange) opts.headers = { Range: "bytes=0-8191" };
-          return fetch(url, opts).then(function (res) {
-            return res.ok ? res.text() : "";
-          });
-        }
-        grab(true).then(function (text) {
-          var live = parse(text);
-          return live || grab(false).then(parse);
-        }).then(function (live) {
-          if (gen !== window.__rasedUpdGen) return;
-          if (live > BUILD) showBanner(live);
-        }).catch(function () { /* offline: stay silent */ })
-          .then(function () { checking = false; });
-      }
+      var lastCheck = 0;
 
       var pending = window.__rasedPending || null;
       function clearPending() {
@@ -10665,14 +10569,14 @@ Error generating stack: `+a.message+`
         /* The tapped update was interrupted and this old copy
            relaunched: finish it now, under the same update
            screen, back on the tab it started from — no second
-           tap, no capsule re-offering the same update. A few
-           interrupted resumes give up to the capsule instead of
-           looping. */
+           tap. A few interrupted resumes give up instead of
+           looping; the update stays available from
+           الإعدادات ← تحديث التطبيق. */
         lastCheck = Date.now();
         var tries = (pending.tries || 0) + 1;
         if (tries > 3) {
           clearPending();
-          setTimeout(check, 2500);
+          ensureStored();
         } else {
           pending.tries = tries;
           try {
@@ -10698,7 +10602,7 @@ Error generating stack: `+a.message+`
            which the head script is holding. No capsule, no
            tap, no update screen — the update stays installed.
            Any failure releases the screen and falls through to
-           the pending/capsule paths exactly as before. */
+           the pending path exactly as before. */
         lastCheck = Date.now();
         var bootSettled = false, bootFellBack = false;
         function bootFallback() {
@@ -10713,7 +10617,7 @@ Error generating stack: `+a.message+`
             tellUpdated();
             ensureStored();
           } else {
-            setTimeout(check, 2500);
+            ensureStored();
           }
         }
         var bootTimer = setTimeout(bootFallback, 6000);
@@ -10743,12 +10647,7 @@ Error generating stack: `+a.message+`
         ensureStored();
       } else {
         ensureStored();
-        setTimeout(check, 2500);
       }
-      document.addEventListener("visibilitychange", function () {
-        if (document.visibilityState === "visible" &&
-            Date.now() - lastCheck > 5 * 60 * 1000) check();
-      });
     })();
     </script>
     <style>
@@ -10809,7 +10708,7 @@ Error generating stack: `+a.message+`
          change): every open window — sheets (container detail,
          notifications, comparison, registry, import, report),
          settings sub-sheets, centred confirmations (.modal /
-         .bk-modal), the manifest picker and the update capsule —
+         .bk-modal) and the manifest picker —
          follows the finger sideways from anywhere on it, or from
          its dimmed backdrop. touch-action:pan-y hands horizontal
          movement to the page while vertical scrolling stays
@@ -10821,8 +10720,7 @@ Error generating stack: `+a.message+`
          on every frame — that re-blur was the heaviness. */
       .sheet.show,.sheet.show *,.card.set-sheet-open,
       .card.set-sheet-open *,.modal.show,.modal.show *,
-      .bk-modal,.bk-modal *,.mf-pick,.mf-pick *,
-      .upd-banner,.upd-banner *{touch-action:pan-y}
+      .bk-modal,.bk-modal *,.mf-pick,.mf-pick *{touch-action:pan-y}
       .sheet.show,.card.set-sheet-open,.modal.show,.bk-modal,
       .mf-pick{overscroll-behavior-x:none}
       .sheet.show textarea,.sheet.show input,.sheet.show select,
@@ -10908,19 +10806,17 @@ Error generating stack: `+a.message+`
       var reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)").matches;
       var SURFACES = ".sheet.show,.card.set-sheet-open,.modal.show," +
-        ".bk-modal,.mf-pick,.upd-banner";
+        ".bk-modal,.mf-pick";
 
       function kindOf(el) {
         if (el.classList.contains("modal")) return "modal";
         if (el.classList.contains("bk-modal")) return "bk";
         if (el.classList.contains("mf-pick")) return "pick";
-        if (el.classList.contains("upd-banner")) return "banner";
         return "sheet";
       }
       function overlayFor(el, kind) {
         if (kind === "bk") return el.closest(".bk-overlay");
         if (kind === "pick") return el.closest(".mf-pick-veil");
-        if (kind === "banner") return null;
         /* Each window fades its own backdrop only: a settings
            sub-sheet owns the .set-scrim, every other sheet/modal
            owns the shared app overlay — never whichever overlay
@@ -11088,11 +10984,6 @@ Error generating stack: `+a.message+`
           var close = d.el.querySelector(".sheet-close");
           if (close) { close.click(); return; }
           if (d.overlay) d.overlay.click();
-          return;
-        }
-        if (d.kind === "banner") {
-          var x = d.el.querySelector(".upd-x");
-          if (x) x.click();
           return;
         }
         if (d.kind === "modal") {
@@ -12186,7 +12077,6 @@ Error generating stack: `+a.message+`
         animation:rased-upd-spin .8s linear infinite;
         transform-origin:50% 50%}
       .tool-row.updating .tool-hint{color:var(--blue-d);font-weight:700}
-      .upd-banner .upd-go.updating{pointer-events:none;opacity:.85}
       @keyframes rased-upd-spin{to{transform:rotate(360deg)}}
       @media (prefers-reduced-motion:reduce){
         .tool-row.updating .tool-ico svg{animation-duration:2s}}
@@ -13279,12 +13169,7 @@ Error generating stack: `+a.message+`
         background-color:rgba(21,74,117,.18)}
       .mf-pick-veil:not(.show) .mf-pick{
         transform:translateY(16px) scale(.97)}
-      /* Update capsule and summary banner slide in opaque. */
-      .upd-banner{
-        animation:rased-upd-in .34s cubic-bezier(.32,.72,.24,1)}
-      @keyframes rased-upd-in{
-        from{transform:translate(-50%,-160%)}
-        to{transform:translate(-50%,0)}}
+      /* Summary banner slides in opaque. */
       .notify-banner{
         animation:rased-notify-in .6s cubic-bezier(.22,1,.36,1)}
       @keyframes rased-notify-in{
@@ -13298,7 +13183,7 @@ Error generating stack: `+a.message+`
       .toast.show{opacity:1;visibility:visible}
       @media (prefers-reduced-motion:reduce){
         .notif-sheet,.sheet.show:not(.notif-sheet),.modal.show,
-        .bk-overlay,.bk-modal,.upd-banner,.notify-banner{
+        .bk-overlay,.bk-modal,.notify-banner{
           animation:none}
         .notif-sheet{transition:none}
         .mf-pick-veil{transition:none}
@@ -13547,7 +13432,7 @@ Error generating stack: `+a.message+`
          One time and one easing for every window's entry and
          exit — sheets, notifications, settings sub-sheets,
          centred confirmations (.modal / .bk-modal), the
-         manifest picker, the update capsule, banners, toast,
+         manifest picker, banners, toast,
          tab pages, the restore and update screens — and for
          every backdrop dim and blur behind them, the sky
          strip's dim included, so a window and its shading
@@ -13605,15 +13490,6 @@ Error generating stack: `+a.message+`
         -webkit-backdrop-filter:blur(0) saturate(1)}
       .mf-pick{transition:transform var(--rased-win)
         var(--rased-win-ease)}
-
-      /* Update capsule: slides in/out on the same clock, and
-         steps aside while any window is open instead of
-         floating over it, returning as the window exits. */
-      .upd-banner{animation:rased-upd-in var(--rased-win)
-          var(--rased-win-ease);
-        transition:transform var(--rased-win) var(--rased-win-ease)}
-      html:has(.sheet.show:not(.closing):not(.rased-ghost),.modal.show:not(.rased-ghost),.card.set-sheet-open:not(.set-sheet-closing),.bk-overlay:not(.rased-ghost),.mf-pick-veil.show:not(.mf-pick-drop)) .upd-banner:not(.rased-ghost){
-        transform:translate(-50%,-160%);pointer-events:none}
 
       /* Summary banner + toast. */
       .notify-banner{animation:rased-notify-in var(--rased-win)
@@ -13710,11 +13586,11 @@ Error generating stack: `+a.message+`
 
       @media (prefers-reduced-motion:reduce){
         .view.active,.sheet.show,.notif-sheet,.modal.show,
-        .bk-overlay,.bk-modal,.upd-banner,.notify-banner,
+        .bk-overlay,.bk-modal,.notify-banner,
         section[aria-label="الإعدادات"] .card.set-sheet-open{
           animation:none}
         .notif-sheet,.overlay.show,.overlay.fading,.mf-pick-veil,
-        .mf-pick,.upd-banner,.notify-banner.returning,
+        .mf-pick,.notify-banner.returning,
         .notify-banner.leaving,.toast,.pre-splash,
         .pre-splash.leaving,nav.bottom,body::after,.upd-screen,
         .upd-screen .upd-inner,
@@ -13728,7 +13604,7 @@ Error generating stack: `+a.message+`
        used to vanish the instant it closed — container detail,
        comparison, registry, import, report and summary sheets,
        the smart-check confirmation, every .bk dialog and the
-       update capsule. When such a window is removed, an inert
+       dialogs. When such a window is removed, an inert
        clone (a ghost) plays its exit on the unified clock —
        sheets slide down opaque, dialogs settle back, the dim
        and its blur fade with them — and is then removed, so
@@ -13748,12 +13624,11 @@ Error generating stack: `+a.message+`
       if (reduced || !document.body) return;
       var DUR = 320, EASE = "cubic-bezier(.32,.72,.24,1)";
       var GHOSTABLE = ".sheet.show,.modal.show,.bk-overlay," +
-        ".upd-banner,.overlay.show";
+        ".overlay.show";
       var samples = new WeakMap(), scrolls = new WeakMap();
 
       function kindOf(el) {
         if (el.classList.contains("bk-overlay")) return "bk";
-        if (el.classList.contains("upd-banner")) return "banner";
         if (el.classList.contains("modal")) return "modal";
         if (el.classList.contains("overlay")) return "overlay";
         return "sheet";
@@ -13833,10 +13708,6 @@ Error generating stack: `+a.message+`
           animate(clone, [
             { transform: from || "translateY(-50%) scale(1)" },
             { transform: "translateY(-47.5%) scale(.965)" }]);
-        } else if (kind === "banner") {
-          animate(clone, [
-            { transform: from || "translate(-50%,0)" },
-            { transform: "translate(-50%,-160%)" }]);
         } else if (kind === "overlay") {
           animate(clone, [
             { opacity: fresh ? rec.opacity : "1",
@@ -14522,7 +14393,6 @@ Error generating stack: `+a.message+`
           "Your current RASED data will be replaced entirely with the copy saved in your private GitHub repository. The Groq and GitHub keys stay on this device.",
         "السحابة": "Cloud",
         "يتوفر تحديث جديد": "A new update is available",
-        "يتوفر تحديث للراصد": "A RASED update is available",
         "أنت على أحدث إصدار": "You are on the latest version",
         "تم التحديث إلى أحدث إصدار": "Updated to the latest version",
         "تحديث الآن": "Update now", "لاحقًا": "Later",
@@ -16773,7 +16643,7 @@ Error generating stack: `+a.message+`
         .card.set-sheet-open{z-index:2000002!important}
       .modal{z-index:2000003!important}
       .notify-banner{z-index:2000004!important}
-      .toast,.upd-banner{z-index:2000005!important}
+      .toast{z-index:2000005!important}
       .pre-splash{z-index:2000006!important}
       .bk-overlay{z-index:2000007!important}
       .bk-toast{z-index:2000008!important}
