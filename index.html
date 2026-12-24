@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612240412" />
+    <meta name="rased-build" content="202612240416" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -10139,12 +10139,14 @@ Error generating stack: `+a.message+`
          — page, sheets, dialogs, manifest wheel (1000000), update
          screen — as the themed surface itself: light sky in light,
          navy in dark, opaque through the whole status slice.
-         The shading line is fixed the other way: the strip now
-         extends 30px below the status slice and a mask fades it
-         out across that extension, so its bottom edge dissolves
-         into whatever is beneath instead of ending in a hard line.
-         At rest what is beneath is the identical header surface,
-         so nothing shows; while a window is open the strip carries
+         The shading line is fixed the other way: while a window
+         is open the strip extends 30px below the status slice
+         and a mask fades it out across that extension, so its
+         bottom edge dissolves into the backdrop instead of
+         ending in a hard line. At rest there is no extension:
+         the strip ends at the status slice, before the name
+         and the bell, so nothing paints over them. While a
+         window is open the strip carries
          that window's own dim colour over the same surface and
          fades into the backdrop's dim below — one continuous
          shading, no separator, in both styles. The manifest wheel
@@ -10155,15 +10157,17 @@ Error generating stack: `+a.message+`
          colour is relied on for any of this. */
       html[data-theme] .sky-strip{
         z-index:2000000!important;
-        height:calc(var(--sat,0px) + 30px)!important;
-        -webkit-mask-image:linear-gradient(180deg,#000 0,
-          #000 var(--sat,0px),
-          rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),
-          transparent calc(var(--sat,0px) + 30px))!important;
-        mask-image:linear-gradient(180deg,#000 0,
-          #000 var(--sat,0px),
-          rgba(0,0,0,.55) calc(var(--sat,0px) + 16px),
-          transparent calc(var(--sat,0px) + 30px))!important;
+        /* Ends exactly at the status slice, before the header
+           content (name at --sat+8, bell at --sat+13). The 30px
+           fade extension this rule used to carry unconditionally
+           painted the sky surface OVER the white name and bell
+           at rest — the shading Haitham saw reaching them. That
+           extension now exists only while a window is open
+           (final style block), where it dissolves the backdrop
+           line and the header is dimmed anyway. */
+        height:var(--sat,0px)!important;
+        -webkit-mask-image:none!important;
+        mask-image:none!important;
         background-image:linear-gradient(rgba(0,0,0,0),
           rgba(0,0,0,0)),var(--top-surface)!important;
         background-size:100% 100%,
@@ -10245,7 +10249,21 @@ Error generating stack: `+a.message+`
         background-image:var(--top-surface);
         background-size:100% calc(95px + var(--sat,0px));
         background-position:0 0;background-repeat:no-repeat}
+      /* At rest the strip is the status slice only — it ends
+         before «الراصد» and the bell and never shades them; the
+         sky behind them is header.top::before, under the white
+         name and the white bell, exactly as the reference. */
       html[data-theme] .sky-strip{
+        height:var(--sat,0px)!important;
+        -webkit-mask-image:none!important;
+        mask-image:none!important}
+      /* Only while a window/update screen is open does the strip
+         extend 30px and fade out, dissolving the line where its
+         dimmed surface meets the backdrop's dim below. */
+      html[data-theme]:has(.sheet.show,.modal.show,
+          .card.set-sheet-open,.overlay.fading,.bk-overlay,
+          .mf-pick-veil,.upd-screen.show) .sky-strip,
+      html[data-theme].rased-updating-boot .sky-strip{
         height:calc(var(--sat,0px) + 30px)!important;
         -webkit-mask-image:linear-gradient(180deg,#000 0,
           #000 var(--sat,0px),
