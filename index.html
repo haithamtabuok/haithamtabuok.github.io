@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612271000" />
+    <meta name="rased-build" content="202612271100" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -20928,6 +20928,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         ".co-appearance-txt, .rased-watch-meta, .bk-modal p, " +
         ".modal p, .empty p";
       var PROTECT_SEL = ".co-name, .cnum, .x-manifest, .vessel, " +
+        ".ca-protect, " +
         ".manifest-chip b, .mf-name, select option, " +
         "[data-list=\"companies\"] .rased-stat-name";
 
@@ -27411,6 +27412,1079 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           background:#ffffff;box-shadow:none;
           -webkit-backdrop-filter:none;backdrop-filter:none}}
     </style>
+    <style>
+      /* Company activity: tapping the shipper/consignee name in
+         the container detail (المصدر / المستورد in المعلومات
+         المهمة) opens a glass sheet in the goods-explanation
+         style — نشاط الشركة، أكثر البضائع، بلدان المنشأ
+         والشركاء، توزيع الخطورة، ملاحظة للفحص — computed on
+         the device from the saved manifests plus the bulk
+         history (tuples and shipper<->consignee pairs), never
+         invented. The name wears the same line-height glass
+         pill as the goods name, with a building glyph instead
+         of the AI mark: this is the company's own record, not
+         an AI explanation. Both styles, both languages. */
+      .ca-tap{color:var(--blue)!important;cursor:pointer;
+        -webkit-tap-highlight-color:transparent}
+      .ca-tap:active{opacity:.6}
+      .ca-tap:focus-visible{outline:2px solid var(--blue);
+        outline-offset:2px;border-radius:6px}
+      .ca-link{display:inline-flex;align-items:center;gap:7px;
+        max-width:100%;min-height:1lh;box-sizing:border-box;
+        padding:0 11px;border-radius:999px;vertical-align:middle;
+        border:1px solid
+          color-mix(in srgb,var(--blue) 24%,transparent);
+        background:linear-gradient(160deg,
+          color-mix(in srgb,var(--blue) 14%,transparent),
+          color-mix(in srgb,var(--blue) 7%,transparent));
+        box-shadow:inset 0 1px 0
+            color-mix(in srgb,#ffffff 55%,transparent),
+          0 2px 8px color-mix(in srgb,var(--blue) 12%,transparent);
+        backdrop-filter:blur(10px) saturate(150%);
+        -webkit-backdrop-filter:blur(10px) saturate(150%)}
+      .ca-name{min-width:0;overflow-wrap:anywhere}
+      .ca-ico{display:inline-grid;flex:none;width:1.05em;
+        height:1.05em;color:var(--blue)}
+      html[data-theme="light"] .ca-ico{color:#14507f}
+      .ca-ico svg{width:100%;height:100%}
+      .ca-role{margin:2px 0 0;font-size:12px;font-weight:600;
+        color:var(--muted)}
+      .ca-sec{margin-top:22px}
+      .ca-sec-head{display:flex;align-items:center;gap:10px}
+      .ca-sec-ico{flex:none;width:26px;color:var(--blue);
+        display:grid;place-items:center}
+      .ca-sec-ico svg{width:24px;height:24px}
+      .ca-sec-warn .ca-sec-ico{color:var(--amber)}
+      .ca-sec h4{margin:0;font-size:15.5px;font-weight:800;
+        color:var(--ink)}
+      .ca-sec p{margin:5px 0 0;font-size:13.5px;line-height:1.8;
+        color:var(--ink2)}
+      .ca-sec p.ca-denom{margin-top:3px;font-size:12px;
+        line-height:1.65;color:var(--muted)}
+      .ca-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+      .ca-chip{display:inline-flex;align-items:center;gap:6px;
+        max-width:100%;padding:3px 11px;border-radius:99px;
+        font-size:12.5px;font-weight:700;color:var(--blue-d);
+        background:var(--blue-soft);
+        border:1px solid
+          color-mix(in srgb,var(--blue) 20%,transparent)}
+      .ca-chip bdi{font-weight:800;font-variant-numeric:tabular-nums}
+      .ca-chip .ca-chip-n{color:var(--muted);font-weight:600;
+        font-size:11.5px}
+      .ca-chip-name{min-width:0;overflow-wrap:anywhere}
+      .ca-stats{display:grid;grid-template-columns:repeat(4,1fr);
+        gap:8px;margin-top:20px}
+      .ca-stat{border-radius:16px;padding:11px 4px 9px;
+        text-align:center;border:1px solid var(--line);
+        background:linear-gradient(160deg,
+          color-mix(in srgb,var(--blue) 9%,transparent),
+          color-mix(in srgb,var(--blue) 4%,transparent))}
+      html[data-theme="light"] .ca-stat{
+        background:linear-gradient(160deg,#f4fafd,#eaf4fb)}
+      .ca-stat-ico{color:var(--blue);display:grid;
+        place-items:center;margin-bottom:4px}
+      .ca-stat-ico svg{width:20px;height:20px}
+      .ca-stat-v{font-size:16.5px;font-weight:800;color:var(--ink);
+        line-height:1.3;font-variant-numeric:tabular-nums;
+        overflow-wrap:anywhere}
+      .ca-stat-v.ca-stat-date{font-size:13.5px}
+      .ca-stat-l{font-size:11.5px;font-weight:600;
+        color:var(--muted);line-height:1.4}
+      .ca-stats-note{margin:7px 2px 0;font-size:11.5px;
+        line-height:1.6;color:var(--muted);text-align:center}
+      .ca-risk-bar{display:flex;height:10px;border-radius:99px;
+        overflow:hidden;margin-top:12px;background:var(--blue-soft)}
+      .ca-risk-bar span{display:block;height:100%}
+      .ca-risk-bar .ca-r-red{background:#f04438}
+      .ca-risk-bar .ca-r-amber{background:#f5a623}
+      .ca-risk-bar .ca-r-green{background:#1db584}
+      .ca-risk-legend{display:flex;flex-wrap:wrap;gap:6px 16px;
+        margin-top:9px;font-size:12.5px;font-weight:700;
+        color:var(--ink2)}
+      .ca-risk-legend i{display:inline-block;width:9px;height:9px;
+        border-radius:50%;margin-inline-end:6px}
+      .ca-risk-legend .ca-d-red{background:#f04438}
+      .ca-risk-legend .ca-d-amber{background:#f5a623}
+      .ca-risk-legend .ca-d-green{background:#1db584}
+      .ca-risk-legend bdi{font-variant-numeric:tabular-nums}
+      .ca-load-ico{width:46px;height:46px;margin:0 auto 15px;
+        color:var(--blue);display:grid;place-items:center;
+        animation:gi-pulse 1.15s ease-in-out infinite}
+      .ca-load-ico svg{width:40px;height:40px}
+      @media (prefers-reduced-motion:reduce){
+        .ca-load-ico{animation:none}}
+      @media print{.ca-scrim{display:none}}
+    </style>
+    <script>
+    (function () {
+      "use strict";
+      /* Generation guard, like the goods sheet: an in-place
+         update swap re-executes this block in the same window,
+         and only the newest copy's observer and tap handlers
+         may act. */
+      var GEN = (window.__rasedCompanyGen || 0) + 1;
+      window.__rasedCompanyGen = GEN;
+      function current() {
+        return window.__rasedCompanyGen === GEN;
+      }
+
+      var DB_NAME = "rased-home", STORE = "kv";
+      function lang() {
+        return window.__rasedLang && window.__rasedLang() === "en"
+          ? "en" : "ar";
+      }
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+      function clean(s, max) {
+        var v = String(s == null ? "" : s)
+          .replace(/\s+/g, " ").trim();
+        return max && v.length > max ? v.slice(0, max).trim() : v;
+      }
+      function num(n) {
+        return Number(n || 0).toLocaleString("en-US");
+      }
+      /* Numbers stay left-to-right inside Arabic text. */
+      function nhtml(n) {
+        return '<bdi dir="ltr">' + num(n) + "</bdi>";
+      }
+
+      var ICON = {
+        building: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5.5A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5V21"/><path d="M15 10h3.5A1.5 1.5 0 0 1 20 11.5V21"/><path d="M2.5 21h19"/><path d="M7.5 8h2M7.5 11.5h2M7.5 15h2M11 8h.01M11 11.5h.01M11 15h.01"/></svg>',
+        box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>',
+        globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5Z"/></svg>',
+        shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6Z"/><path d="M12 8v4.5M12 15.8h.01"/></svg>',
+        warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2h.01"/></svg>',
+        doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7L18.5 8v12.5h-11.5Z"/><path d="M14 3.5V8h4.5M10 12.5h5M10 16h5"/></svg>',
+        layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 3 8l9 4.5L21 8Z"/><path d="m3.5 12.5 8.5 4.2 8.5-4.2M3.5 16.5 12 20.7l8.5-4.2"/></svg>',
+        cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>',
+        calClock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M12 12.5v3l2 1.2"/></svg>',
+        check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>',
+        close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+      };
+      var T = {
+        ar: {
+          activity: "نشاط الشركة", goods: "أكثر البضائع",
+          originsPartners: "بلدان المنشأ والشركاء",
+          risk: "توزيع الخطورة", caution: "ملاحظة للفحص",
+          ok: "فهمت", close: "إغلاق", retry: "حاول مرة أخرى",
+          loading: "جارٍ جمع نشاط الشركة…",
+          loadingSub: "من المانيفستات المحفوظة والتاريخ الجماعي",
+          failed: "تعذّر جمع نشاط الشركة الآن",
+          failedSub: "حاول مرة أخرى بعد قليل",
+          insufficient: "بيانات غير كافية",
+          manifests: "مانيفستات", items: "بنود",
+          firstSeen: "أول ظهور", lastSeen: "آخر ظهور",
+          datesNote: "التواريخ حسب إدخال المانيفست في الراصد",
+          shipperHere: "مصدّر في هذه الحاوية",
+          consigneeHere: "مستورد في هذه الحاوية",
+          red: "أحمر", amber: "أصفر", green: "أخضر",
+          origin: "المنشأ", partners: "الشركاء"
+        },
+        en: {
+          activity: "Company activity", goods: "Most common goods",
+          originsPartners: "Origins & partners",
+          risk: "Risk distribution", caution: "Inspection note",
+          ok: "Got it", close: "Close", retry: "Try again",
+          loading: "Gathering the company's activity…",
+          loadingSub: "From the saved manifests and bulk history",
+          failed: "Could not gather the company's activity",
+          failedSub: "Try again in a little while",
+          insufficient: "Not enough data",
+          manifests: "Manifests", items: "Items",
+          firstSeen: "First seen", lastSeen: "Last seen",
+          datesNote: "Dates are when each manifest entered RASED",
+          shipperHere: "Shipper on this container",
+          consigneeHere: "Consignee on this container",
+          red: "Red", amber: "Amber", green: "Green",
+          origin: "Origin", partners: "Partners"
+        }
+      };
+
+      /* Same company normalization the registry uses, so the
+         tapped name matches its record exactly. */
+      var SUFFIXES = {};
+      ("llc ltd limited inc corp corporation co company gmbh " +
+       "sarl sa srl bv nv pte pvt sdn bhd fze fzc fz fzco dmcc " +
+       "jsc ojsc ooo zao as ab oy kk gk pty plc lp llp sro sp " +
+       "zoo شركة مؤسسة للمقاولات للتجارة التجارية")
+        .split(" ").forEach(function (w) { SUFFIXES[w] = 1; });
+      var normCache = new Map();
+      function normalizeCompany(name) {
+        var k = String(name || "");
+        var hit = normCache.get(k);
+        if (hit !== undefined) return hit;
+        var parts = k.toLowerCase()
+          .replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+          .split(/\s+/).filter(Boolean);
+        while (parts.length > 1 &&
+               SUFFIXES[parts[parts.length - 1]]) parts.pop();
+        var v = parts.join(" ");
+        if (normCache.size > 8000) normCache.clear();
+        normCache.set(k, v);
+        return v;
+      }
+      function goodsKey(raw) {
+        return String(raw || "").toLowerCase()
+          .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ")
+          .replace(/\s+/g, " ").trim().replace(/^the /, "")
+          .replace(/\bnon (frozen|electric)\b/g, "non$1");
+      }
+      function learnedAr(raw) {
+        var dict = window.__rasedGoodsDict || {};
+        var k = goodsKey(raw);
+        return k && typeof dict[k] === "string" ? dict[k] : "";
+      }
+
+      /* ---- IndexedDB: the app's own database, read only ---- */
+      var dbPromise = null;
+      function openDb() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise(function (resolve, reject) {
+          var req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = function () {
+            if (!req.result.objectStoreNames.contains(STORE)) {
+              req.result.createObjectStore(STORE);
+            }
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () {
+            dbPromise = null; reject(req.error);
+          };
+        });
+        return dbPromise;
+      }
+      function idbGet(key) {
+        return openDb().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            var req = db.transaction(STORE)
+              .objectStore(STORE).get(key);
+            req.onsuccess = function () { resolve(req.result); };
+            req.onerror = function () { reject(req.error); };
+          });
+        });
+      }
+      function yieldTurn() {
+        return new Promise(function (r) { setTimeout(r, 0); });
+      }
+
+      /* ---- the aggregate: only this company is retained ---- */
+      function newAgg(name, key) {
+        return {
+          name: name, key: key,
+          savedManifests: 0, bulkManifests: 0,
+          shipItems: 0, consItems: 0,
+          containers: new Set(), firstAt: "", lastAt: "",
+          goods: new Map(), goodsKnown: 0,
+          origins: new Map(), originKnown: 0,
+          partnersIn: new Map(), partnersOut: new Map(),
+          bulkPairsSeen: false,
+          bulkPairsUsed: 0, bulkFailures: 0,
+          checked: 0, red: 0, amber: 0, green: 0,
+          targeted: 0, violation: 0, cleanOutcome: 0
+        };
+      }
+      function bump(map, rawKey, display, count) {
+        if (!rawKey) return;
+        var e = map.get(rawKey);
+        if (!e) {
+          e = { name: display, names: new Map(), count: 0 };
+          map.set(rawKey, e);
+        }
+        e.count += count;
+        e.names.set(display,
+          (e.names.get(display) || 0) + count);
+        var best = -1;
+        e.names.forEach(function (n, candidate) {
+          if (n > best) { best = n; e.name = candidate; }
+        });
+      }
+      function addGoods(agg, raw, ar, count) {
+        raw = clean(raw, 90); ar = clean(ar, 90);
+        if (!raw && !ar) return;
+        var key = goodsKey(raw) || ar.toLowerCase();
+        if (!key) return;
+        var e = agg.goods.get(key);
+        if (!e) {
+          e = { raw: raw, ar: ar, count: 0 };
+          agg.goods.set(key, e);
+        }
+        if (!e.raw && raw) e.raw = raw;
+        if (!e.ar && ar) e.ar = ar;
+        e.count += count;
+        agg.goodsKnown += count;
+      }
+      function addOrigin(agg, raw, count) {
+        raw = clean(raw, 80);
+        if (!raw) return;
+        bump(agg.origins, raw.toLowerCase(), raw, count);
+        agg.originKnown += count;
+      }
+      /* Direction matters: partnersIn shipped TO this company
+         (it was consignee), partnersOut received FROM it. */
+      function addPartner(agg, raw, count, inbound) {
+        raw = clean(raw, 300);
+        var key = normalizeCompany(raw);
+        if (!key || key === agg.key) return;
+        bump(inbound ? agg.partnersIn : agg.partnersOut,
+          key, raw, count);
+      }
+      function seenAt(agg, at) {
+        at = typeof at === "string" ? at : "";
+        if (!at || isNaN(new Date(at).getTime())) return;
+        if (!agg.firstAt || at < agg.firstAt) agg.firstAt = at;
+        if (!agg.lastAt || at > agg.lastAt) agg.lastAt = at;
+      }
+      function parseJson(text, fallback) {
+        try {
+          var v = JSON.parse(text || "");
+          return v == null ? fallback : v;
+        } catch (e) { return fallback; }
+      }
+
+      function addSaved(agg, state, outcomes) {
+        var notes = Array.isArray(state.containerNotes)
+          ? state.containerNotes : [];
+        var noteKeys = new Set();
+        notes.forEach(function (n) {
+          if (n && n.manifestId && n.containerNumber) {
+            noteKeys.add(n.manifestId + "|" +
+              String(n.containerNumber).trim().toUpperCase());
+          }
+        });
+        var outcomeByKey = new Map();
+        (outcomes || []).forEach(function (o) {
+          if (o && o.manifestId && o.container) {
+            outcomeByKey.set(o.manifestId + "|" +
+              String(o.container).trim().toUpperCase(), o.outcome);
+          }
+        });
+        var targetedSeen = new Set();
+        (Array.isArray(state.manifests) ? state.manifests : [])
+          .forEach(function (man) {
+            if (!man || typeof man !== "object") return;
+            var items = parseJson(man.itemsJson, []);
+            if (!Array.isArray(items)) return;
+            var results = parseJson(man.resultsJson, {});
+            var inManifest = false;
+            items.forEach(function (it) {
+              if (!it || typeof it !== "object") return;
+              var isShip = normalizeCompany(it.shipper) === agg.key;
+              var isCons =
+                normalizeCompany(it.consignee) === agg.key;
+              if (!isShip && !isCons) return;
+              inManifest = true;
+              if (isShip) {
+                agg.shipItems++;
+                addPartner(agg, it.consignee, 1, false);
+              }
+              if (isCons) {
+                agg.consItems++;
+                addPartner(agg, it.shipper, 1, true);
+              }
+              var number = clean(it.container, 40).toUpperCase();
+              if (number) {
+                agg.containers.add(number);
+                var noteKey = man.id + "|" + number;
+                if (noteKeys.has(noteKey) &&
+                    !targetedSeen.has(noteKey)) {
+                  targetedSeen.add(noteKey);
+                  agg.targeted++;
+                  var outcome = outcomeByKey.get(noteKey);
+                  if (outcome === "violation") agg.violation++;
+                  else if (outcome === "clean") agg.cleanOutcome++;
+                }
+              }
+              var res = it.uid && results ? results[it.uid] : null;
+              var ar = res && typeof res.commodity_ar === "string"
+                ? res.commodity_ar : "";
+              if (!ar && window.__rasedInferGoodsAr) {
+                try {
+                  ar = window.__rasedInferGoodsAr(it) || "";
+                } catch (e) { ar = ""; }
+              }
+              var rawGoods = clean(it.commodity, 90) ||
+                clean(it.description, 90);
+              if (!ar && rawGoods) ar = learnedAr(rawGoods);
+              addGoods(agg, rawGoods, ar, 1);
+              addOrigin(agg, it.origin, 1);
+              if (res && typeof res.score === "number" &&
+                  isFinite(res.score)) {
+                agg.checked++;
+                if (res.score >= 70) agg.red++;
+                else if (res.score >= 40) agg.amber++;
+                else agg.green++;
+              }
+            });
+            if (inManifest) {
+              agg.savedManifests++;
+              seenAt(agg, man.importedAt);
+            }
+          });
+      }
+
+      function addBulkFile(agg, f) {
+        if (!f || !Array.isArray(f.tuples)) return;
+        var inFile = false;
+        f.tuples.forEach(function (t) {
+          if (!Array.isArray(t) || t.length < 5) return;
+          var count = Math.floor(Number(t[4]));
+          if (!isFinite(count) || count < 1) return;
+          if (normalizeCompany(t[1]) !== agg.key) return;
+          inFile = true;
+          if (t[0] === 1) agg.consItems += count;
+          else if (t[0] === 0) agg.shipItems += count;
+          else return;
+          var rawGoods = clean(t[2], 90);
+          addGoods(agg, rawGoods,
+            rawGoods ? learnedAr(rawGoods) : "", count);
+          if (typeof t[5] === "string") {
+            addOrigin(agg, t[5], count);
+          }
+        });
+        if (Array.isArray(f.pairs) && f.pairs.length) {
+          agg.bulkPairsSeen = true;
+          f.pairs.forEach(function (pr) {
+            if (!Array.isArray(pr) || pr.length < 2) return;
+            var count = Math.floor(Number(pr[3])) || 1;
+            if (count < 1) count = 1;
+            if (normalizeCompany(pr[0]) === agg.key) {
+              addPartner(agg, pr[1], count, false);
+              agg.bulkPairsUsed += count;
+              inFile = true;
+            } else if (normalizeCompany(pr[1]) === agg.key) {
+              addPartner(agg, pr[0], count, true);
+              agg.bulkPairsUsed += count;
+              inFile = true;
+            }
+          });
+        }
+        if (inFile) {
+          agg.bulkManifests++;
+          seenAt(agg, f.at);
+        }
+      }
+
+      /* Stream the bulk history chunk by chunk, retaining only
+         this company, so thousands of manifests stay light. */
+      function addBulk(agg, meta, onProgress) {
+        if (meta && meta.gen && meta.chunks > 0) {
+          var i = 0;
+          var step = function () {
+            if (i >= meta.chunks) return Promise.resolve();
+            var idx = i++;
+            return idbGet("bulk-chunk:" + meta.gen + ":" + idx)
+              .then(function (chunk) {
+                var files = chunk && chunk.files &&
+                  typeof chunk.files === "object"
+                  ? chunk.files : null;
+                if (!files) { agg.bulkFailures++; return; }
+                Object.keys(files).forEach(function (fp) {
+                  addBulkFile(agg, files[fp]);
+                });
+              }).catch(function () { agg.bulkFailures++; })
+              .then(function () {
+                if (onProgress) {
+                  onProgress(idx + 1, meta.chunks);
+                }
+              }).then(yieldTurn).then(step);
+          };
+          return step();
+        }
+        /* Legacy single-blob history, before chunking. */
+        return idbGet("bulk-history").then(function (raw) {
+          var files = raw && raw.files &&
+            typeof raw.files === "object" ? raw.files : null;
+          if (!files) return;
+          Object.keys(files).forEach(function (fp) {
+            addBulkFile(agg, files[fp]);
+          });
+        }).catch(function () { agg.bulkFailures++; });
+      }
+
+      var aggCache = { sig: "", agg: null };
+      function collect(name, role, onProgress) {
+        var key = normalizeCompany(name);
+        return Promise.all([
+          idbGet("state"),
+          idbGet("bulk-meta").catch(function () { return null; }),
+          idbGet("target-outcomes")
+            .catch(function () { return null; })
+        ]).then(function (res) {
+          var state = res[0] && typeof res[0] === "object"
+            ? res[0] : { manifests: [], containerNotes: [] };
+          var meta = res[1] && typeof res[1] === "object" &&
+            typeof res[1].gen === "string" ? res[1] : null;
+          var outcomes = res[2] && Array.isArray(res[2].outcomes)
+            ? res[2].outcomes : [];
+          var sig = key + "|" + (meta ? meta.gen : "-") + "|" +
+            (Array.isArray(state.manifests)
+              ? state.manifests.map(function (m) {
+                  return String(m && m.itemsJson || "").length +
+                    ":" + String(m && m.resultsJson || "").length;
+                }).join(",")
+              : "") + "|" +
+            (Array.isArray(state.containerNotes)
+              ? state.containerNotes.length : 0) +
+            "|" + outcomes.length;
+          if (aggCache.sig === sig && aggCache.agg) {
+            return aggCache.agg;
+          }
+          var agg = newAgg(name, key);
+          addSaved(agg, state, outcomes);
+          return addBulk(agg, meta, onProgress).then(function () {
+            aggCache = { sig: sig, agg: agg };
+            return agg;
+          });
+        });
+      }
+
+      /* ---- rendering ---- */
+      function topOf(map, limit) {
+        return Array.from(map.values())
+          .sort(function (a, b) { return b.count - a.count; })
+          .slice(0, limit);
+      }
+      function monthYear(iso, lng) {
+        var d = new Date(iso || "");
+        if (isNaN(d.getTime())) return "—";
+        return d.toLocaleString(lng === "en" ? "en-US" : "ar",
+          { month: "long", year: "numeric" });
+      }
+      function section(icon, title, bodyHtml, cls) {
+        return '<div class="ca-sec' + (cls ? " " + cls : "") +
+          '"><div class="ca-sec-head"><span class="ca-sec-ico">' +
+          icon + "</span><h4>" + esc(title) + "</h4></div>" +
+          bodyHtml + "</div>";
+      }
+      function chipsHtml(entries, lng) {
+        if (!entries.length) return "";
+        return '<div class="ca-chips">' + entries.map(function (e) {
+          return '<span class="ca-chip"><span class="ca-chip-name ' +
+            'ca-protect" dir="auto">' + esc(e.label) +
+            '</span><span class="ca-chip-n">' + nhtml(e.count) +
+            "</span></span>";
+        }).join("") + "</div>";
+      }
+      function goodsLabel(e, lng) {
+        return lng === "en" ? (e.raw || e.ar) : (e.ar || e.raw);
+      }
+      function resultHtml(agg, role, lng) {
+        var t = T[lng], ar = lng !== "en";
+        var manifests = agg.savedManifests + agg.bulkManifests;
+        var items = agg.shipItems + agg.consItems;
+        var html = "";
+
+        /* نشاط الشركة */
+        var act;
+        if (!manifests) {
+          act = "<p>" + esc(t.insufficient) + (ar
+            ? " — لا ظهور لهذه الشركة في المانيفستات المحفوظة " +
+              "ولا في التاريخ الجماعي."
+            : " — this company does not appear in the saved " +
+              "manifests or the bulk history.") + "</p>";
+        } else {
+          var parts = [];
+          parts.push(ar
+            ? "ظهرت في " + nhtml(manifests) + " مانيفست في سجل " +
+              "الراصد (" + nhtml(agg.savedManifests) +
+              " محفوظ كامل و" + nhtml(agg.bulkManifests) +
+              " بالتاريخ الجماعي)، بـ" + nhtml(items) + " بندًا"
+            : "Appears in " + nhtml(manifests) +
+              " manifests in RASED's record (" +
+              nhtml(agg.savedManifests) + " fully saved, " +
+              nhtml(agg.bulkManifests) + " in the bulk history), " +
+              "with " + nhtml(items) + " items");
+          if (agg.shipItems && agg.consItems) {
+            parts.push(ar
+              ? "مصدّرة " + nhtml(agg.shipItems) + " بندًا " +
+                "ومستوردة " + nhtml(agg.consItems) + " بندًا"
+              : nhtml(agg.shipItems) + " as shipper and " +
+                nhtml(agg.consItems) + " as consignee");
+          } else if (agg.shipItems) {
+            parts.push(ar ? "تظهر كمصدّر فقط في هذا السجل"
+              : "appears as shipper only in this record");
+          } else {
+            parts.push(ar ? "تظهر كمستورد فقط في هذا السجل"
+              : "appears as consignee only in this record");
+          }
+          if (agg.containers.size) {
+            parts.push(ar
+              ? "حاوياتها بالمانيفستات المحفوظة " +
+                nhtml(agg.containers.size) + " حاوية"
+              : nhtml(agg.containers.size) +
+                " containers in the fully saved manifests");
+          }
+          act = "<p>" + parts.join(ar ? "؛ " : "; ") + ".</p>";
+          if (agg.targeted) {
+            act += "<p>" + (ar
+              ? (agg.targeted === 1
+                  ? "استهدفتَها مرة واحدة"
+                  : "استهدفتَها " + nhtml(agg.targeted) + " مرة") +
+                (agg.violation || agg.cleanOutcome
+                  ? " (ضبطنا مخالفة " + nhtml(agg.violation) +
+                    "، سليمة " + nhtml(agg.cleanOutcome) + ")"
+                  : "")
+              : (agg.targeted === 1
+                  ? "You have targeted it once"
+                  : "You have targeted it " +
+                    nhtml(agg.targeted) + " times") +
+                (agg.violation || agg.cleanOutcome
+                  ? " (violation found " + nhtml(agg.violation) +
+                    ", clean " + nhtml(agg.cleanOutcome) + ")"
+                  : "")) + ".</p>";
+          }
+          if (agg.bulkFailures) {
+            act += '<p class="ca-denom">' + (ar
+              ? "تعذّرت قراءة " + nhtml(agg.bulkFailures) +
+                " جزء من التاريخ الجماعي؛ الأرقام مما قُرئ فقط."
+              : nhtml(agg.bulkFailures) + " parts of the bulk " +
+                "history could not be read; figures cover what " +
+                "was read only.") + "</p>";
+          }
+        }
+        html += section(ICON.building, t.activity, act);
+
+        /* Counts: manifests / items / first / last. Containers
+           are not a card — the bulk history holds no container
+           numbers, so its card would understate; the saved
+           container count is in the activity text above. */
+        function stat(icon, value, label, isDate) {
+          return '<div class="ca-stat"><span class="ca-stat-ico">' +
+            icon + '</span><div class="ca-stat-v' +
+            (isDate ? " ca-stat-date" : "") + '">' + value +
+            '</div><div class="ca-stat-l">' + esc(label) +
+            "</div></div>";
+        }
+        html += '<div class="ca-stats">' +
+          stat(ICON.doc, nhtml(manifests), t.manifests) +
+          stat(ICON.layers, nhtml(items), t.items) +
+          stat(ICON.cal, esc(monthYear(agg.firstAt, lng)),
+            t.firstSeen, true) +
+          stat(ICON.calClock, esc(monthYear(agg.lastAt, lng)),
+            t.lastSeen, true) +
+          '</div><p class="ca-stats-note">' +
+          esc(t.datesNote) + "</p>";
+
+        /* أكثر البضائع */
+        var goods = topOf(agg.goods, 5).map(function (e) {
+          return { label: goodsLabel(e, lng), count: e.count };
+        }).filter(function (e) { return e.label; });
+        var goodsBody;
+        if (!goods.length) {
+          goodsBody = "<p>" + esc(t.insufficient) + (ar
+            ? " — لا أسماء بضائع مسجلة لبنودها."
+            : " — no goods names recorded for its items.") +
+            "</p>";
+        } else {
+          goodsBody = "<p>" + (ar
+            ? "أكثر ما يظهر لها: " + goods.map(function (e) {
+                return '<span class="ca-protect" dir="auto">' +
+                  esc(e.label) + "</span>";
+              }).join("، ") + "."
+            : "Most often: " + goods.map(function (e) {
+                return '<span class="ca-protect" dir="auto">' +
+                  esc(e.label) + "</span>";
+              }).join(", ") + ".") + "</p>" +
+            chipsHtml(goods, lng) +
+            (agg.goodsKnown < items
+              ? '<p class="ca-denom">' + (ar
+                  ? "الأعداد من " + nhtml(agg.goodsKnown) +
+                    " بند له اسم بضاعة، من أصل " + nhtml(items) +
+                    " بندًا."
+                  : "Counts cover " + nhtml(agg.goodsKnown) +
+                    " items with a goods name, of " +
+                    nhtml(items) + " items.") + "</p>"
+              : "");
+        }
+        html += section(ICON.box, t.goods, goodsBody);
+
+        /* بلدان المنشأ والشركاء */
+        var origins = topOf(agg.origins, 5).map(function (e) {
+          return { label: e.name, count: e.count };
+        });
+        /* Partners for the tapped role; the other direction
+           only when this side has none recorded. */
+        var inbound = role !== "shipper";
+        var partnerMap = inbound ? agg.partnersIn : agg.partnersOut;
+        if (!partnerMap.size) {
+          partnerMap = inbound ? agg.partnersOut : agg.partnersIn;
+          inbound = !inbound;
+        }
+        var partners = topOf(partnerMap, 5).map(function (e) {
+          return { label: e.name, count: e.count };
+        });
+        var opBody = "";
+        if (!origins.length && !partners.length) {
+          opBody = "<p>" + esc(t.insufficient) + (ar
+            ? " — لا بلدان منشأ ولا شركاء مسجلون لبنودها."
+            : " — no origins or partners recorded for its " +
+              "items.") + "</p>";
+        } else {
+          if (origins.length) {
+            opBody += "<p>" + (ar
+              ? "أكثر بلدان المنشأ: " + origins.map(function (e) {
+                  return '<span class="ca-protect" dir="auto">' +
+                    esc(e.label) + "</span>";
+                }).join("، ") + "."
+              : "Top origins: " + origins.map(function (e) {
+                  return '<span class="ca-protect" dir="auto">' +
+                    esc(e.label) + "</span>";
+                }).join(", ") + ".") + "</p>" +
+              chipsHtml(origins, lng);
+            if (agg.originKnown < items) {
+              opBody += '<p class="ca-denom">' + (ar
+                ? "المنشأ مسجل في " + nhtml(agg.originKnown) +
+                  " بند من أصل " + nhtml(items) + " بندًا."
+                : "Origin is recorded on " +
+                  nhtml(agg.originKnown) + " of " + nhtml(items) +
+                  " items.") + "</p>";
+            }
+          }
+          if (partners.length) {
+            var partnerWord = inbound
+              ? (ar ? "أكثر المصدّرين إليها" : "Top shippers")
+              : (ar ? "أكثر المستوردين منها" : "Top consignees");
+            opBody += "<p>" + esc(partnerWord) + ": " +
+              partners.map(function (e) {
+                return '<span class="ca-protect" dir="auto">' +
+                  esc(e.label) + "</span>";
+              }).join(ar ? "، " : ", ") + ".</p>" +
+              chipsHtml(partners, lng);
+          }
+          if (agg.bulkManifests && !agg.bulkPairsSeen) {
+            opBody += '<p class="ca-denom">' + (ar
+              ? "الشركاء من المانيفستات المحفوظة فقط؛ ملفات " +
+                "التاريخ الجماعي القديمة لا تحمل أزواج " +
+                "المصدّر والمستورد."
+              : "Partners come from the fully saved manifests " +
+                "only; older bulk-history files carry no " +
+                "shipper–consignee pairs.") + "</p>";
+          }
+        }
+        html += section(ICON.globe, t.originsPartners, opBody);
+
+        /* توزيع الخطورة — saved check results only, with the
+           denominator in the open. */
+        var riskBody;
+        if (!agg.checked) {
+          riskBody = "<p>" + esc(t.insufficient) + (ar
+            ? " — لا نتائج فحص محفوظة لبنودها بعد."
+            : " — no saved check results for its items yet.") +
+            "</p>";
+        } else {
+          function pct(n) {
+            return Math.max(0, Math.min(100,
+              n * 100 / agg.checked));
+          }
+          riskBody = '<div class="ca-risk-bar" aria-hidden="true">' +
+            '<span class="ca-r-red" style="width:' +
+              pct(agg.red) + '%"></span>' +
+            '<span class="ca-r-amber" style="width:' +
+              pct(agg.amber) + '%"></span>' +
+            '<span class="ca-r-green" style="width:' +
+              pct(agg.green) + '%"></span></div>' +
+            '<div class="ca-risk-legend">' +
+            "<span><i class=\"ca-d-red\"></i>" + esc(t.red) +
+              " " + nhtml(agg.red) + "</span>" +
+            "<span><i class=\"ca-d-amber\"></i>" + esc(t.amber) +
+              " " + nhtml(agg.amber) + "</span>" +
+            "<span><i class=\"ca-d-green\"></i>" + esc(t.green) +
+              " " + nhtml(agg.green) + "</span></div>" +
+            '<p class="ca-denom">' + (ar
+              ? "من " + nhtml(agg.checked) +
+                " بند له نتيجة فحص في المانيفستات المحفوظة" +
+                (items > agg.checked
+                  ? "، من أصل " + nhtml(items) + " بندًا في " +
+                    "السجل كله"
+                  : "") + "."
+              : "Of " + nhtml(agg.checked) +
+                " items with a check result in the fully saved " +
+                "manifests" +
+                (items > agg.checked
+                  ? ", out of " + nhtml(items) +
+                    " items in the whole record"
+                  : "") + ".") + "</p>";
+        }
+        html += section(ICON.shield, t.risk, riskBody);
+
+        /* ملاحظة للفحص — one honest rule, from the numbers
+           above, never a canned verdict on the company. */
+        var note;
+        if (manifests <= 1) {
+          note = ar
+            ? "ظهورها في السجل محدود؛ قارن بضاعتها ومنشأها " +
+              "وشريكها بعناية قبل اعتماد الشحنة."
+            : "Its record here is thin; compare its goods, " +
+              "origin and partner carefully before clearing " +
+              "the shipment.";
+        } else if (agg.checked >= 5 &&
+                   agg.red * 100 / agg.checked >= 30) {
+          note = ar
+            ? "نسبة الأحمر مرتفعة بين بنودها المفحوصة (" +
+              nhtml(agg.red) + " من " + nhtml(agg.checked) +
+              ")؛ راجع أسباب الاشتباه في هذه الحاوية قبل " +
+              "اعتمادها."
+            : "Red is frequent among its checked items (" +
+              nhtml(agg.red) + " of " + nhtml(agg.checked) +
+              "); review this container's suspicion reasons " +
+              "before clearing it.";
+        } else if (agg.goods.size >= 8) {
+          note = ar
+            ? "بضائعها متنوعة (" + nhtml(agg.goods.size) +
+              " نوعًا مسجلًا)؛ أي نوع جديد عليها يستحق التحقق " +
+              "من الوصف ورمز HS."
+            : "Its goods are varied (" + nhtml(agg.goods.size) +
+              " kinds recorded); any kind new to it deserves a " +
+              "description and HS-code check.";
+        } else {
+          note = ar
+            ? "طابق بضاعة هذه الحاوية ومنشأها وشريكها مع " +
+              "نشاطها المعتاد أعلاه قبل اعتماد الشحنة."
+            : "Match this container's goods, origin and partner " +
+              "against its usual activity above before clearing " +
+              "the shipment.";
+        }
+        html += section(ICON.warn, t.caution,
+          "<p>" + note + "</p>", "ca-sec-warn");
+        return html;
+      }
+
+      /* ---- the glass sheet (goods-explanation surface) ---- */
+      var openScrim = null, lastFocus = null;
+      function closeSheet(instant) {
+        var scrim = openScrim;
+        if (!scrim) return;
+        openScrim = null;
+        if (scrim._caKey) {
+          document.removeEventListener("keydown", scrim._caKey);
+        }
+        if (instant) { scrim.remove(); return; }
+        scrim.classList.add("closing");
+        setTimeout(function () { scrim.remove(); }, 250);
+        if (lastFocus && lastFocus.focus) {
+          try { lastFocus.focus({ preventScroll: true }); }
+          catch (e) { /* ignore */ }
+        }
+      }
+      function openSheet(name, role) {
+        var lng = lang(), t = T[lng];
+        closeSheet(true);
+        lastFocus = document.activeElement;
+        var scrim = document.createElement("div");
+        scrim.className = "gi-scrim ca-scrim";
+        scrim.innerHTML =
+          '<div class="gi-sheet" role="dialog" aria-modal="true" ' +
+            'aria-label="' + esc(t.activity) + '">' +
+            '<div class="gi-grab" aria-hidden="true"></div>' +
+            '<div class="gi-head">' +
+              '<div class="gi-head-txt"><h3 class="ca-protect" ' +
+                'dir="auto">' + esc(name) + "</h3>" +
+                '<p class="ca-role">' +
+                esc(role === "shipper" ? t.shipperHere
+                                       : t.consigneeHere) +
+                "</p></div>" +
+              '<button type="button" class="gi-close" aria-label="' +
+                esc(t.close) + '">' + ICON.close + "</button>" +
+            "</div>" +
+            '<div class="gi-body"></div>' +
+            '<div class="gi-foot"><button type="button" ' +
+              'class="gi-ok">' + esc(t.ok) + ICON.check +
+              "</button></div>" +
+          "</div>";
+        document.body.appendChild(scrim);
+        openScrim = scrim;
+        var sheet = scrim.querySelector(".gi-sheet");
+        var body = scrim.querySelector(".gi-body");
+
+        function onKey(e) { if (e.key === "Escape") closeSheet(); }
+        document.addEventListener("keydown", onKey);
+        scrim._caKey = onKey;
+        scrim.addEventListener("click", function (e) {
+          if (e.target === scrim) closeSheet();
+        });
+        scrim.querySelector(".gi-close")
+          .addEventListener("click", function () { closeSheet(); });
+        scrim.querySelector(".gi-ok")
+          .addEventListener("click", function () { closeSheet(); });
+
+        /* Drag down from the grab/head to dismiss, like the
+           goods sheet; the body keeps its own scroll. */
+        var dragY = null, dragDy = 0;
+        [scrim.querySelector(".gi-grab"),
+         scrim.querySelector(".gi-head")].forEach(function (zone) {
+          zone.addEventListener("pointerdown", function (e) {
+            if (e.target.closest(".gi-close")) return;
+            dragY = e.clientY; dragDy = 0;
+            sheet.style.transition = "none";
+          });
+        });
+        document.addEventListener("pointermove", function (e) {
+          if (dragY === null || openScrim !== scrim) return;
+          dragDy = Math.max(0, e.clientY - dragY);
+          sheet.style.transform = "translateY(" + dragDy + "px)";
+        });
+        document.addEventListener("pointerup", function () {
+          if (dragY === null || openScrim !== scrim) return;
+          var dy = dragDy;
+          dragY = null; dragDy = 0;
+          sheet.style.transition = "";
+          sheet.style.transform = "";
+          if (dy > 90) closeSheet();
+        });
+
+        function showLoading(done, total) {
+          var sub = total
+            ? (lng === "en"
+                ? "Reading the bulk history: " + num(done) +
+                  " of " + num(total) + " parts"
+                : "قراءة التاريخ الجماعي: " + num(done) +
+                  " من " + num(total) + " جزءًا")
+            : t.loadingSub;
+          body.innerHTML = '<div class="gi-state">' +
+            '<div class="ca-load-ico" aria-hidden="true">' +
+            ICON.building + "</div><p>" + esc(t.loading) +
+            '</p><p class="gi-state-sub">' + esc(sub) +
+            "</p></div>";
+        }
+        function showError() {
+          body.innerHTML = '<div class="gi-state"><p>' +
+            esc(t.failed) + '</p><p class="gi-state-sub">' +
+            esc(t.failedSub) + "</p>" +
+            '<button type="button" class="gi-retry">' +
+            esc(t.retry) + "</button></div>";
+          body.querySelector(".gi-retry")
+            .addEventListener("click", function () { load(); });
+        }
+        function load() {
+          showLoading(0, 0);
+          collect(name, role, function (done, total) {
+            if (openScrim === scrim) showLoading(done, total);
+          }).then(function (agg) {
+            if (openScrim !== scrim) return;
+            body.innerHTML = resultHtml(agg, role, lng);
+            body.scrollTop = 0;
+          }).catch(function () {
+            if (openScrim === scrim) showError();
+          });
+        }
+        load();
+      }
+
+      /* ---- marking the tappable names, design otherwise
+         intact: المصدر / المستورد values in the detail sheet
+         wear the goods pill; the original-language line and
+         any new/watch badge stay outside it. ---- */
+      var LBL = {
+        shipper: ["المصدر", "Shipper"],
+        consignee: ["المستورد", "Consignee"]
+      };
+      function roleOfLabel(text) {
+        text = clean(text);
+        if (LBL.shipper.indexOf(text) !== -1) return "shipper";
+        if (LBL.consignee.indexOf(text) !== -1) return "consignee";
+        return "";
+      }
+      function valueName(val) {
+        var clone = val.cloneNode(true);
+        clone.querySelectorAll(".orig,.rased-badge,.ca-ico")
+          .forEach(function (n) { n.remove(); });
+        return clean(clone.textContent, 300);
+      }
+      function markTap(val, name, role) {
+        if (!name || name === "—") return;
+        val.classList.add("ca-tap");
+        val.setAttribute("role", "button");
+        val.setAttribute("tabindex", "0");
+        val.dataset.caRole = role;
+        val.setAttribute("aria-label",
+          T[lang()].activity + ": " + name);
+        var link = val.querySelector(":scope > .ca-link");
+        if (!link) {
+          link = document.createElement("span");
+          link.className = "ca-link";
+          var ico = document.createElement("span");
+          ico.className = "ca-ico";
+          ico.setAttribute("aria-hidden", "true");
+          ico.innerHTML = ICON.building;
+          var nameSpan = document.createElement("span");
+          nameSpan.className = "ca-name";
+          Array.prototype.slice.call(val.childNodes)
+            .forEach(function (n) {
+              if (n.nodeType === 1 &&
+                  (n.classList.contains("orig") ||
+                   n.classList.contains("rased-badge"))) return;
+              nameSpan.appendChild(n);
+            });
+          link.appendChild(ico);
+          link.appendChild(nameSpan);
+          val.insertBefore(link, val.firstChild);
+        }
+      }
+      function scan() {
+        var sheet = document.querySelector(
+          '.sheet[aria-label="تفاصيل الحاوية"]');
+        if (!sheet) return;
+        sheet.querySelectorAll(".kv").forEach(function (kv) {
+          var k = kv.querySelector(".k");
+          if (!k) return;
+          var role = roleOfLabel(k.textContent);
+          if (!role) return;
+          kv.querySelectorAll(".kv-val").forEach(function (val) {
+            markTap(val, valueName(val), role);
+          });
+        });
+      }
+      var scanQueued = false;
+      function queueScan() {
+        if (!current() || scanQueued) return;
+        scanQueued = true;
+        requestAnimationFrame(function () {
+          scanQueued = false;
+          scan();
+        });
+      }
+
+      /* A swipe that starts on the name (the detail sheet's
+         swipe-left exit) must not also open the sheet. */
+      var tapStart = null;
+      document.addEventListener("pointerdown", function (e) {
+        if (!current()) return;
+        tapStart = { x: e.clientX, y: e.clientY };
+      }, true);
+      function activate(el) {
+        var name = valueName(el);
+        if (!name || name === "—") return false;
+        openSheet(name, el.dataset.caRole || "consignee");
+        return true;
+      }
+      document.addEventListener("click", function (e) {
+        if (!current()) return;
+        if (document.querySelector(".ca-scrim")) return;
+        var el = e.target && e.target.closest
+          ? e.target.closest(".ca-tap") : null;
+        if (!el) return;
+        if (tapStart && (Math.abs(e.clientX - tapStart.x) > 12 ||
+            Math.abs(e.clientY - tapStart.y) > 12)) return;
+        if (activate(el)) e.stopPropagation();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (!current()) return;
+        if (document.querySelector(".ca-scrim")) return;
+        if (e.key !== "Enter" && e.key !== " ") return;
+        var el = e.target && e.target.closest
+          ? e.target.closest(".ca-tap") : null;
+        if (!el) return;
+        if (activate(el)) e.preventDefault();
+      });
+      new MutationObserver(queueScan).observe(document.body, {
+        childList: true, subtree: true
+      });
+      queueScan();
+    })();
+    </script>
   </body>
 
 
