@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612251720" />
+    <meta name="rased-build" content="202612251740" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -21692,15 +21692,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       html.rased-searching .to-top{
         opacity:0!important;visibility:hidden!important;
         pointer-events:none!important}
-      /* Room to scroll the last results above the keyboard: the
-         measured keyboard height when visualViewport reports it,
-         never less than a generous slice of the screen. */
-      html.rased-searching{scroll-padding-bottom:
-        calc(max(var(--rased-kb,0px),45vh) + 24px)}
+      /* Room to scroll the last results above the keyboard: a
+         FIXED generous slice of the screen, set once when the
+         session starts and never resized while typing. Feeding
+         the measured keyboard height back into this padding on
+         every viewport event changed the page height under iOS
+         while it panned for the keyboard, and the two kept
+         correcting each other — the page moved and came back
+         by itself (Haitham's video). Nothing here moves now. */
+      html.rased-searching{scroll-padding-bottom:calc(50vh + 24px)}
       html.rased-searching .rased-app{
-        padding-bottom:calc(max(var(--rased-kb,0px),45vh) + 24px)}
+        padding-bottom:calc(50vh + 24px)}
       .sheet-body.rased-searching-body{
-        padding-bottom:calc(max(var(--rased-kb,0px),45vh) + 20px)}
+        padding-bottom:calc(50vh + 20px)}
       /* Registry / statistics search pins to the top of its sheet
          while typing, full-bleed over the scrolling results. */
       .searchbar.rased-search-sticky{position:sticky;top:-14px;z-index:6;
@@ -21838,6 +21842,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           return;
         }
         var start = performance.now();
+        var lastY = fromY;
         var step = function (now) {
           if (gen !== animGen) return;
           var t = Math.min(1, (now - start) / DUR);
@@ -21846,7 +21851,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             r.f = r.fromF + (toF - r.fromF) * e;
             applyFold(r, r.f);
           });
-          setScroll(a, fromY + (toY - fromY) * e);
+          /* Only move the scroll when it truly has somewhere to
+             go: re-setting the same scrollTop every frame while
+             iOS pans the viewport for the keyboard is a fight
+             the page visibly loses and wins in turns. */
+          var y = fromY + (toY - fromY) * e;
+          if (Math.abs(y - lastY) > 0.5) { lastY = y; setScroll(a, y); }
           if (t < 1) { a.raf = requestAnimationFrame(step); }
           else { a.raf = 0; if (done) done(); }
         };
@@ -21867,11 +21877,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
            height is simply what the visual viewport lost. */
         return Math.max(0, window.innerHeight - vv.height);
       }
-      function updateKb() {
-        document.documentElement.style.setProperty(
-          "--rased-kb", Math.round(kbHeight()) + "px");
-      }
-
       /* Where the scroller must sit for the field to pin at the top:
          home = page top (vessel name, then the search under it);
          sheet = the search bar flush with the sheet body's top. */
@@ -21921,7 +21926,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             : 0;
           applyFold(rec, rec.f);
         });
-        updateKb();
         var target = pinnedY(a);
         var fromY = scrollPos(a);
         /* A long way down the list: land at the top at once, then
@@ -21945,7 +21949,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               el.style.pointerEvents = "none";
               el.setAttribute("aria-hidden", "true");
               if ("inert" in el) el.inert = true;
-              animate(a, 0, scrollPos(a), pinnedY(a));
+              /* Fold the fresh copy instantly, in the same
+                 microtask it appeared, and touch nothing else:
+                 animating it (and re-pinning the scroll) on
+                 every re-render while typing moved the page
+                 under his fingers for no reason. */
+              rec.f = 0;
+              applyFold(rec, 0);
             });
           });
           a.observer.observe(document.body,
@@ -21972,7 +21982,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         clearTimeout(a.kbTimer);
         if (a.observer) a.observer.disconnect();
         document.documentElement.classList.remove("rased-searching");
-        document.documentElement.style.removeProperty("--rased-kb");
         if (a.body) {
           a.body.classList.remove("rased-searching-body");
           var bar = a.input.closest(".searchbar");
@@ -22074,37 +22083,42 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             if (kb > 120 && isSearch(el)) enter(el);
             return;
           }
-          updateKb();
           var a = active;
           if (kb > 120) {
             a.kbSeen = true;
             clearTimeout(a.kbTimer);
-            /* iOS pans/scrolls the page for the keyboard: hold the
-               pinned position (search at the top, results under
-               it, above the keyboard) until he scrolls himself. */
-            if (!a.userScrolled &&
-                document.activeElement === a.input &&
-                Date.now() - a.enteredAt > 350) {
-              var y = pinnedY(a);
-              if (Math.abs(scrollPos(a) - y) > 2) setScroll(a, y);
-            }
+            /* Deliberately nothing else. The session entered
+               once, folded once and pinned once; while the
+               keyboard is up this handler never scrolls, never
+               re-pins and never resizes anything. Re-setting
+               the scroll on every viewport pan was the loop in
+               Haitham's video: iOS panned for the keyboard, we
+               snapped the page back, iOS panned again — the
+               page moved and returned by itself, over and over,
+               with nobody touching it. iOS owns the pan now;
+               the folded layout already keeps the search at
+               the top and the results above the keyboard. */
           } else if (kb < 40 && a.kbSeen &&
               Date.now() - a.enteredAt > 900) {
             /* Keyboard dismissed while the field kept focus:
                unfold, and blur so the next tap starts fresh. Only
-               on a sustained collapse, never on a transient
-               viewport wobble while it is still rising. */
+               on a sustained collapse (700ms, re-checked), never
+               on a transient viewport wobble while it is still
+               rising or settling. */
             clearTimeout(a.kbTimer);
             a.kbTimer = setTimeout(function () {
               if (active !== a || kbHeight() >= 40) return;
               var input = a.input;
               exit(false);
               if (document.activeElement === input) input.blur();
-            }, 300);
+            }, 700);
           }
         };
+        /* Resize only. The visualViewport "scroll" event is
+           iOS panning for the keyboard; answering it with any
+           scroll or layout correction starts the oscillation
+           above, so it is not listened to at all. */
         window.visualViewport.addEventListener("resize", onViewport);
-        window.visualViewport.addEventListener("scroll", onViewport);
       }
     })();
     </script>
