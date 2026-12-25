@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612260400" />
+    <meta name="rased-build" content="202612260500" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -3598,35 +3598,216 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       /* الفحص المحلي: one slim line under the smart-check card. */
       .rased-prescreen-line{margin:10px 2px 0;font-size:12px;
         color:var(--ink2);line-height:1.6;text-align:center}
-      /* Monthly intelligence report sheet: same glass sheet family. */
-      .rased-report-scrim{position:fixed;inset:0;z-index:2000003;
-        background:rgba(4,14,26,.45);
-        backdrop-filter:blur(14px) saturate(150%);
-        -webkit-backdrop-filter:blur(14px) saturate(150%);
+      /* ---- لوحة الشهر: تقرير ذكاء الراصد الشهري as a full
+         page over ذكاء الراصد (same seamless sky top, tab bar
+         still live above it), calm small type like the ذكاء
+         الراصد page. KPI glass cards with real month deltas,
+         weekly activity bars, ranked proportion rows. Both
+         complete styles ride the shared palette vars. ---- */
+      .rased-month-page{position:fixed;inset:0;z-index:31;
+        color:var(--ink);
+        background:
+          var(--top-surface),
+          radial-gradient(130% 36% at 50% 44%,
+            rgba(93,185,236,.30),rgba(93,185,236,0) 62%),
+          linear-gradient(180deg,#071c31 0,
+            #071c31 calc(56px + var(--sat,0px)),
+            #081f36 55%,#061322 100%);
+        background-size:100% calc(56px + var(--sat,0px)),
+          100% calc(56px + var(--sat,0px)),100% 100%,100% 100%;
+        background-repeat:no-repeat;background-color:#061322;
+        animation:rased-db-fade .3s ease both}
+      html[data-theme="light"] .rased-month-page{
+        background:
+          var(--top-surface),
+          radial-gradient(130% 36% at 50% 44%,
+            rgba(125,195,245,.42),rgba(125,195,245,0) 62%),
+          linear-gradient(180deg,#eef6fc 0,
+            #eef6fc calc(56px + var(--sat,0px)),
+            #e9f4fb 55%,#e2eff9 100%);
+        background-size:100% calc(56px + var(--sat,0px)),
+          100% calc(56px + var(--sat,0px)),100% 100%,100% 100%;
+        background-repeat:no-repeat;background-color:#e2eff9}
+      .rased-month-page.closing{opacity:0;
+        transform:translateY(14px);
+        transition:opacity .24s ease,transform .24s ease}
+      .rased-month-scroll{position:absolute;inset:0;
+        overflow-y:auto;overscroll-behavior:contain;
+        -webkit-overflow-scrolling:touch;touch-action:pan-y}
+      .rased-month-in{max-width:560px;margin:0 auto;
+        padding:calc(14px + max(env(safe-area-inset-top,0px),
+            var(--sat,0px))) 18px
+          calc(118px + max(env(safe-area-inset-bottom,0px),
+            var(--bottom-padding,0px)))}
+      .rased-month-head{display:flex;align-items:center;gap:12px}
+      .rased-month-title{margin:0;font-size:19px;font-weight:800;
+        color:var(--ink);line-height:1.35}
+      .rased-month-sub{margin:2px 0 0;font-size:12.5px;
+        color:var(--ink2);line-height:1.55}
+      @keyframes rased-month-rise{
+        from{opacity:0;transform:translateY(14px)}
+        to{opacity:1;transform:none}}
+      .rased-month-body>*{animation:rased-month-rise .45s
+        cubic-bezier(.32,.72,.24,1) both}
+      .rased-month-body>*:nth-child(2){animation-delay:.06s}
+      .rased-month-body>*:nth-child(3){animation-delay:.12s}
+      .rased-month-body>*:nth-child(4){animation-delay:.18s}
+      .rased-month-body>*:nth-child(5){animation-delay:.24s}
+      .rased-month-body>*:nth-child(6){animation-delay:.30s}
+      /* Month selector pill */
+      .rased-month-pick{display:flex;align-items:center;gap:6px;
+        max-width:320px;margin:16px auto 2px;padding:6px;
+        border:1px solid var(--line);border-radius:999px;
+        background:var(--glass);box-shadow:var(--shadow)}
+      .rased-month-nav{flex:none;width:36px;height:36px;padding:0;
+        display:grid;place-items:center;border:none;
+        border-radius:50%;background:var(--blue-soft);
+        color:var(--blue-d);cursor:pointer;
+        -webkit-tap-highlight-color:transparent;
+        transition:transform .12s ease,opacity .15s ease}
+      .rased-month-nav svg{width:17px;height:17px}
+      [dir="ltr"] .rased-month-nav svg{transform:scaleX(-1)}
+      .rased-month-nav:active{transform:scale(.93)}
+      .rased-month-nav:disabled{opacity:.32;cursor:default}
+      .rased-month-pick-txt{flex:1;min-width:0;display:flex;
+        flex-direction:column;align-items:center;gap:0}
+      .rased-month-pick-lab{display:inline-flex;align-items:center;
+        gap:6px;font-size:15px;font-weight:800;color:var(--ink);
+        line-height:1.4;white-space:nowrap}
+      .rased-month-pick-lab svg{width:15px;height:15px;
+        color:var(--blue-d);flex:none}
+      .rased-month-pick-sub{font-size:10.5px;color:var(--muted);
+        line-height:1.4}
+      /* KPI cards */
+      .rased-month-kpis{display:grid;
+        grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+      .rased-month-kpi{display:flex;flex-direction:column;
+        align-items:center;gap:2px;padding:12px 6px 10px;
+        border:1px solid var(--line);border-radius:18px;
+        background:var(--glass);box-shadow:var(--shadow);
+        text-align:center}
+      .rased-month-kpi-ico{width:21px;height:21px}
+      .rased-month-kpi-ico svg{width:21px;height:21px}
+      .rased-month-kpi-ico.blue{color:var(--blue-d)}
+      .rased-month-kpi-ico.teal{color:var(--teal)}
+      .rased-month-kpi-ico.amber{color:var(--amber)}
+      .rased-month-kpi-num{font-size:21px;font-weight:800;
+        color:var(--ink);line-height:1.25;
+        font-variant-numeric:tabular-nums}
+      .rased-month-kpi-lab{font-size:11px;font-weight:700;
+        color:var(--ink2);line-height:1.45;min-height:32px;
+        display:flex;align-items:flex-start;justify-content:center}
+      .rased-month-delta{display:inline-flex;align-items:center;
+        gap:3px;min-height:20px;padding:2px 9px;border-radius:999px;
+        font-size:11px;font-weight:800;line-height:1.4;
+        font-variant-numeric:tabular-nums}
+      .rased-month-delta.up{color:var(--green);
+        background:var(--green-soft)}
+      .rased-month-delta.down{color:var(--red);
+        background:var(--red-soft)}
+      .rased-month-delta.flat{color:var(--ink2);
+        background:var(--blue-soft);font-weight:700}
+      .rased-month-delta-cap{font-size:9.5px;color:var(--muted);
+        line-height:1.4;min-height:13px}
+      /* Section cards */
+      .rased-month-card{margin-top:14px;padding:14px 14px 12px;
+        border:1px solid var(--line);border-radius:18px;
+        background:var(--glass);box-shadow:var(--shadow)}
+      .rased-month-card-head{display:flex;align-items:flex-start;
+        gap:10px}
+      .rased-month-card-titles{flex:1;min-width:0}
+      .rased-month-card-head h3{margin:0;font-size:15px;
+        font-weight:800;color:var(--ink);line-height:1.4}
+      .rased-month-card-sub{margin:1px 0 0;font-size:11.5px;
+        color:var(--muted);line-height:1.5}
+      .rased-month-total{flex:none;display:inline-flex;
+        align-items:center;gap:5px;padding:4px 10px;
+        border-radius:999px;background:var(--blue-soft);
+        color:var(--blue-d);font-size:11.5px;font-weight:700;
+        font-variant-numeric:tabular-nums;white-space:nowrap}
+      /* Weekly activity bars */
+      .rased-month-weeks{display:flex;gap:8px;margin-top:14px;
+        padding:0 2px;border-bottom:1px solid var(--line)}
+      .rased-month-week{flex:1;min-width:0;display:flex;
+        flex-direction:column;align-items:center;gap:5px}
+      .rased-month-week-val{font-size:11px;font-weight:800;
+        color:var(--ink2);font-variant-numeric:tabular-nums;
+        white-space:nowrap}
+      .rased-month-week-track{width:100%;height:104px;
         display:flex;align-items:flex-end;justify-content:center}
-      .rased-report-sheet{width:100%;max-width:560px;max-height:88vh;
-        max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
-        border:1px solid var(--line2);border-bottom:none;
-        border-radius:26px 26px 0 0;
-        background:linear-gradient(170deg,#183652eb,#061322f5);
-        backdrop-filter:blur(26px) saturate(160%);
-        -webkit-backdrop-filter:blur(26px) saturate(160%);
-        color:var(--ink);padding:18px 18px
-        calc(18px + max(env(safe-area-inset-bottom,0px),
-          var(--bottom-padding,0px)))}
-      .rased-report-head{display:flex;align-items:flex-start;gap:10px}
-      .rased-report-head h3{flex:1;margin:0;font-size:17px;
-        font-weight:800;color:var(--ink)}
-      .rased-report-sub{margin:4px 0 0;font-size:12.5px;color:var(--ink2);
-        line-height:1.65}
-      .rased-report-close{flex:none;width:36px;height:36px;border-radius:50%;
-        border:1px solid var(--line);background:transparent;
-        color:var(--ink2);font:inherit;font-size:16px;cursor:pointer;
-        display:grid;place-items:center}
-      .rased-report h4{margin:18px 0 8px;font-size:14.5px;
-        font-weight:800;color:var(--ink)}
-      .rased-report-note{margin:14px 2px 0;font-size:11.5px;
+      @keyframes rased-month-bar{from{transform:scaleY(0)}}
+      .rased-month-week-bar{width:min(44px,78%);height:var(--h,0%);
+        min-height:3px;border-radius:8px 8px 3px 3px;
+        transform-origin:bottom;
+        background:linear-gradient(180deg,
+          rgba(125,195,245,.85),rgba(23,121,184,.45));
+        animation:rased-month-bar .7s
+          cubic-bezier(.32,.72,.24,1) both}
+      .rased-month-week-bar.max{background:linear-gradient(180deg,
+          #2f9be0,#0f639e)}
+      html[data-theme="light"] .rased-month-week-bar{
+        background:linear-gradient(180deg,#a8d3f3,#6db3e4)}
+      html[data-theme="light"] .rased-month-week-bar.max{
+        background:linear-gradient(180deg,#2f9be0,#0f639e)}
+      .rased-month-week-lab{padding:6px 0 2px;font-size:11px;
+        color:var(--muted);white-space:nowrap;
+        font-variant-numeric:tabular-nums}
+      /* Ranked proportion rows */
+      .rased-month-rows{margin-top:6px}
+      .rased-month-row{display:flex;align-items:center;gap:10px;
+        padding:9px 0;border-top:1px solid var(--line)}
+      .rased-month-row:first-child{border-top:none}
+      .rased-month-rank{flex:none;width:25px;height:25px;
+        display:grid;place-items:center;border-radius:50%;
+        background:var(--blue-soft);color:var(--blue-d);
+        font-size:12px;font-weight:800;
+        font-variant-numeric:tabular-nums}
+      .rased-month-rank.first{background:linear-gradient(150deg,
+          #1a86c8,#0f639e);color:#ffffff}
+      .rased-month-row-main{flex:1;min-width:0}
+      .rased-month-row-name{display:block;font-size:13.5px;
+        font-weight:700;color:var(--ink);line-height:1.45;
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .rased-month-row-bar{height:6px;margin-top:6px;
+        border-radius:999px;background:var(--line);
+        overflow:hidden}
+      @keyframes rased-month-fill{from{width:0}}
+      .rased-month-row-fill{display:block;height:100%;
+        width:var(--w,0%);border-radius:999px;
+        background:linear-gradient(90deg,#6db3e4,#0f639e);
+        animation:rased-month-fill .7s
+          cubic-bezier(.32,.72,.24,1) both}
+      [dir="rtl"] .rased-month-row-fill{
+        background:linear-gradient(270deg,#6db3e4,#0f639e)}
+      .rased-month-row-count{flex:none;text-align:end;
+        font-size:13.5px;font-weight:800;color:var(--ink);
+        font-variant-numeric:tabular-nums;line-height:1.35}
+      .rased-month-row-pct{display:block;font-size:11px;
+        font-weight:700;color:var(--muted)}
+      .rased-month-showall{display:flex;align-items:center;
+        justify-content:center;gap:4px;width:100%;
+        min-height:38px;margin-top:2px;padding:6px;
+        border:none;border-top:1px solid var(--line);
+        background:transparent;color:var(--blue);font:inherit;
+        font-size:13px;font-weight:700;cursor:pointer;
+        -webkit-tap-highlight-color:transparent}
+      .rased-month-showall svg{width:15px;height:15px;
+        transition:transform .25s ease}
+      .rased-month-showall[aria-expanded="true"] svg{
+        transform:rotate(180deg)}
+      .rased-month-note{margin:10px 2px 0;font-size:11.5px;
         color:var(--muted);line-height:1.7}
+      .rased-month-empty{margin-top:14px;padding:16px 14px;
+        border:1px solid var(--line);border-radius:18px;
+        background:var(--glass);font-size:13px;color:var(--ink2);
+        line-height:1.7;text-align:center}
+      @media (prefers-reduced-motion:reduce){
+        .rased-month-page,.rased-month-body>*,
+        .rased-month-week-bar,.rased-month-row-fill{
+          animation:none}
+        .rased-month-page.closing,.rased-month-nav,
+        .rased-month-showall svg{transition:none}}
+      @media print{.rased-month-page{display:none}}
       /* Company timeline inside the expanded registry history. */
       .rased-co-timeline{margin-top:10px;padding-top:10px;
         border-top:1px solid var(--line)}
@@ -3638,9 +3819,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .rased-co-tl-date{flex:none;color:var(--muted);min-width:86px}
       .rased-co-tl-txt{flex:1;min-width:0}
       .rased-co-tl-txt b{color:var(--ink);font-weight:700}
-      html[data-theme="light"] .rased-report-sheet{
-        background:linear-gradient(170deg,#ffffff,#f2f8fc);
-        box-shadow:0 -16px 44px rgba(21,74,117,.25)}
       @media (prefers-reduced-motion:reduce){
         .rased-db-tool .rased-db-chev svg{transition:none}}
     </style>
@@ -8327,7 +8505,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
           return idbGetRetry(DB_MONTHLY_KEY, "تقرير ذكاء الراصد الشهري")
             .then(function (rec) {
-              if (rec && rec.gen === bulkMeta.gen && rec.months) {
+              if (rec && rec.gen === bulkMeta.gen && rec.months &&
+                  Object.keys(rec.months).every(function (k) {
+                    return Array.isArray(rec.months[k].weeks);
+                  })) {
                 bulkMonthly = rec.months;
                 bulkMonthlyGen = rec.gen;
               } else {
@@ -8352,19 +8533,21 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             if (!mk) return;
             var m = months.get(mk);
             if (!m) {
-              m = { manifests: 0, shipItems: 0, consItems: 0,
+              m = { manifests: 0, items: 0,
+                weeks: [0, 0, 0, 0, 0],
                 companies: new Map(), goods: new Map(),
                 origins: new Map() };
               months.set(mk, m);
             }
             m.manifests++;
+            var fileShip = 0, fileCons = 0;
             f.tuples.forEach(function (t) {
               if (!Array.isArray(t) || t.length < 5) return;
               var company = typeof t[1] === "string" ? t[1].trim() : "";
               var count = Math.floor(Number(t[4]));
               if (!company || !isFinite(count) || count < 1) return;
-              if (t[0] === 1) m.consItems += count;
-              else m.shipItems += count;
+              if (t[0] === 1) fileCons += count;
+              else fileShip += count;
               var key = normalizeCompany(company);
               if (key) {
                 m.companies.set(key,
@@ -8391,6 +8574,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                   (m.origins.get(org) || 0) + count);
               }
             });
+            /* One manifest's items, counted once (the fuller
+               side), into its week of the month — so the weekly
+               bars always sum to the month's item total. */
+            var fileItems = Math.max(fileShip, fileCons);
+            m.items += fileItems;
+            var day = new Date(f.at || "").getDate();
+            var wi = Math.min(4, Math.floor((day - 1) / 7));
+            if (wi >= 0) m.weeks[wi] += fileItems;
           }).then(function () {
             gen = bulkMeta ? bulkMeta.gen : gen;
             var tops = {}, topKeys = new Set();
@@ -8424,7 +8615,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               months.forEach(function (m, mk) {
                 out[mk] = {
                   manifests: m.manifests,
-                  items: Math.max(m.shipItems, m.consItems),
+                  items: m.items,
+                  weeks: m.weeks.slice(),
                   companiesActive: m.companies.size,
                   newCompanies: newByMonth[mk] || 0,
                   topCompanies: tops[mk].map(function (e) {
@@ -8435,10 +8627,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                       return [g.name, Math.max(g.ship, g.cons)];
                     })
                     .sort(function (a, b) { return b[1] - a[1]; })
-                    .slice(0, 12),
+                    .slice(0, 60),
                   topOrigins: Array.from(m.origins.entries())
                     .sort(function (a, b) { return b[1] - a[1]; })
-                    .slice(0, 8)
+                    .slice(0, 40)
                 };
               });
               bulkMonthly = out;
@@ -12213,7 +12405,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         /* A window above the page (container detail, monthly
            report) takes Escape first; the page stays. */
         if (document.querySelector(".sheet.show") ||
-            document.querySelector(".rased-report-scrim")) return;
+            document.querySelector(".rased-month-page")) return;
         closeDbPage(true);
       }
       /* The tab bar stays live above the page: tapping any tab
@@ -12634,14 +12826,17 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (!mk) return;
           var m = months[mk];
           if (!m) {
-            m = { manifests: 0, items: 0, companies: new Map(),
-              goods: new Map(), origins: new Map(), newCompanies: 0 };
+            m = { manifests: 0, items: 0, weeks: [0, 0, 0, 0, 0],
+              companies: new Map(), goods: new Map(),
+              origins: new Map(), newCompanies: 0 };
             months[mk] = m;
           }
           m.manifests++;
+          var manItems = 0;
           dbParseItems(man).forEach(function (it) {
             if (!it) return;
             m.items++;
+            manItems++;
             [it.shipper, it.consignee].forEach(function (raw) {
               var name = String(raw || "").trim();
               var key = normalizeCompany(name);
@@ -12664,6 +12859,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               m.origins.set(origin, (m.origins.get(origin) || 0) + 1);
             }
           });
+          var sday = new Date(man.importedAt || "").getDate();
+          var swi = Math.min(4, Math.floor((sday - 1) / 7));
+          if (swi >= 0) m.weeks[swi] += manItems;
         });
         firstSeen.forEach(function (mk, key) {
           if (dbIntel.savedInBulkKeys.has(key)) return;
@@ -12675,6 +12873,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var out = {};
         function blank() {
           return { manifests: 0, items: 0, newCompanies: 0,
+            weeks: [0, 0, 0, 0, 0],
             companies: new Map(), goods: new Map(), origins: new Map() };
         }
         function addTop(map, list, isCompany) {
@@ -12696,6 +12895,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           m.manifests += b.manifests || 0;
           m.items += b.items || 0;
           m.newCompanies += b.newCompanies || 0;
+          (b.weeks || []).forEach(function (n, i) {
+            if (i < 5) m.weeks[i] += n || 0;
+          });
           addTop(m.companies, b.topCompanies, true);
           addTop(m.goods, b.topGoods, false);
           addTop(m.origins, b.topOrigins, false);
@@ -12706,6 +12908,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           m.manifests += sv.manifests;
           m.items += sv.items;
           m.newCompanies += sv.newCompanies;
+          (sv.weeks || []).forEach(function (n, i) {
+            if (i < 5) m.weeks[i] += n || 0;
+          });
           sv.companies.forEach(function (co, key) {
             var entry = m.companies.get(key);
             if (!entry) {
@@ -12733,108 +12938,458 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         });
         return out;
       }
-      function monthlyReportHtml(months) {
-        var keys = Object.keys(months).sort();
-        if (!keys.length) {
-          return '<p class="rased-db-empty">' +
+      /* ---- لوحة الشهر: full-page monthly dashboard ----
+         Month selector over the months that actually hold saved
+         manifests, KPI cards with the real change vs the
+         previous calendar month (plain «جديد هذا الشهر» when
+         that month has no data — never an invented percent),
+         items by week of month, and ranked proportion rows for
+         companies, goods (Arabic names, noise filtered out)
+         and origin countries (Arabic, with share of total).
+         Computed once on open from the existing monthly
+         aggregation; switching months reuses it. */
+      var MONTH_GOODS_AR = {
+        "wheat flour": "دقيق قمح", "rice": "أرز",
+        "sugar": "سكر", "car parts": "قطع غيار سيارات",
+        "auto parts": "قطع غيار سيارات",
+        "spare parts": "قطع غيار",
+        "copper scrap": "خردة نحاس",
+        "copper scrap birch": "خردة نحاس",
+        "shredded steel scrap": "خردة حديد مقطعة",
+        "steel scrap": "خردة حديد",
+        "iron scrap": "خردة حديد",
+        "aluminium scrap": "خردة ألمنيوم",
+        "aluminum scrap": "خردة ألمنيوم",
+        "used cars": "سيارات مستعملة",
+        "used vehicles": "سيارات مستعملة",
+        "new cars": "سيارات جديدة",
+        "tyres": "إطارات", "tires": "إطارات",
+        "cement": "أسمنت", "timber": "أخشاب",
+        "wood": "أخشاب", "plywood": "خشب رقائقي",
+        "frozen chicken": "دجاج مجمد",
+        "frozen meat": "لحوم مجمدة",
+        "cooking oil": "زيت طهي",
+        "sunflower oil": "زيت دوار الشمس",
+        "palm oil": "زيت نخيل",
+        "tea": "شاي", "coffee": "قهوة",
+        "dates": "تمر", "onions": "بصل",
+        "potatoes": "بطاطس", "garlic": "ثوم",
+        "tiles": "بلاط", "ceramic tiles": "بلاط سيراميك",
+        "furniture": "أثاث", "textiles": "منسوجات",
+        "garments": "ملابس", "shoes": "أحذية",
+        "electronics": "إلكترونيات",
+        "machinery": "معدات وآلات",
+        "building materials": "مواد بناء",
+        "animal feed": "أعلاف حيوانية",
+        "fertilizer": "أسمدة", "fertiliser": "أسمدة"
+      };
+      function monthlyNoiseGoods(raw) {
+        var t = String(raw || "").replace(/\s+/g, " ").trim();
+        if (!t) return true;
+        var up = t.toUpperCase();
+        /* Paperwork and routing phrases, never goods. */
+        if (/\b(PURCHASE ORDER|SALES ORDER|EQUIPMENT DIVISION|DIVISION OF GOODS|PACKING LIST|BILL OF LADING|CERTIFICATE OF ORIGIN|COMMERCIAL INVOICE|DELIVERY ORDER|FREIGHT PREPAID|FREIGHT COLLECT|AS PER INVOICE|AS PER ATTACHED|GOODS IN TRANSIT|TRANSHIPMENT|TRANSSHIPMENT)\b/.test(up)) {
+          return true;
+        }
+        if (/^(INVOICE|ORDER|DOCUMENTS?|PAPERS?|FREIGHT|CHARGES?)$/.test(up)) {
+          return true;
+        }
+        /* Code-like single tokens: WWGC-KHI, ABC/123, KHI1234. */
+        if (!/\s/.test(t) &&
+            (/^[A-Za-z]{2,}[-/][A-Za-z0-9]{2,}$/.test(t) ||
+             /^[A-Za-z]{1,6}\d{3,}$/.test(t) ||
+             /^\d+[-/][A-Za-z0-9]+$/.test(t))) {
+          return true;
+        }
+        return false;
+      }
+      function monthlyGoodsList(map) {
+        var merged = new Map();
+        Array.from(map.values()).forEach(function (entry) {
+          if (monthlyNoiseGoods(entry.name)) return;
+          var label = cleanGoodsLabel(entry.name);
+          if (!label || monthlyNoiseGoods(label)) return;
+          var ar = MONTH_GOODS_AR[label.toLowerCase()];
+          if (ar) label = ar;
+          var key = label.toLowerCase();
+          var cur = merged.get(key);
+          if (!cur) {
+            cur = { name: label, count: 0 };
+            merged.set(key, cur);
+          }
+          cur.count += entry.count;
+        });
+        return Array.from(merged.values())
+          .sort(function (a, b) { return b.count - a.count; });
+      }
+      function monthlyOriginsList(map) {
+        var merged = new Map(), total = 0;
+        Array.from(map.values()).forEach(function (entry) {
+          var name = dbCountryAr(entry.name);
+          if (!name) return;
+          total += entry.count;
+          var cur = merged.get(name);
+          if (!cur) {
+            cur = { name: name, count: 0 };
+            merged.set(name, cur);
+          }
+          cur.count += entry.count;
+        });
+        return { total: total,
+          list: Array.from(merged.values())
+            .sort(function (a, b) { return b.count - a.count; }) };
+      }
+      function monthlyDeltaHtml(now, before, prevExists) {
+        if (!prevExists || (!before && now)) {
+          return '<span class="rased-month-delta flat">' +
+            "جديد هذا الشهر</span>" +
+            '<span class="rased-month-delta-cap"></span>';
+        }
+        if (!before && !now) {
+          return '<span class="rased-month-delta flat">' +
+            "لا تغيّر</span>" +
+            '<span class="rased-month-delta-cap"></span>';
+        }
+        var d = now - before;
+        if (!d) {
+          return '<span class="rased-month-delta flat">' +
+            "مثل الشهر السابق</span>" +
+            '<span class="rased-month-delta-cap"></span>';
+        }
+        var pct = Math.abs(d) / before * 100;
+        var pctTxt = pct >= 10 ? String(Math.round(pct))
+          : String(Math.round(pct * 10) / 10).replace(/\.0$/, "");
+        return '<span class="rased-month-delta ' +
+            (d > 0 ? "up" : "down") + '">' +
+            '<span aria-hidden="true">' +
+            (d > 0 ? "▲" : "▼") + "</span>" +
+            '<span dir="ltr">' + pctTxt + "%</span></span>" +
+          '<span class="rased-month-delta-cap">' +
+            "مقارنة بالشهر السابق</span>";
+      }
+      function monthlyRankSection(id, title, sub, list, expanded,
+          total) {
+        var shown = expanded ? list.slice(0, 8) : list.slice(0, 5);
+        var top = list.length ? list[0].count : 0;
+        var rows = shown.map(function (entry, i) {
+          var w = top ? Math.max(3,
+            Math.round(entry.count * 1000 / top) / 10) : 0;
+          var pct = total
+            ? Math.round(entry.count * 1000 / total) / 10 : null;
+          return '<div class="rased-month-row">' +
+            '<span class="rased-month-rank' +
+              (i === 0 ? " first" : "") + '">' + num(i + 1) +
+              "</span>" +
+            '<span class="rased-month-row-main">' +
+              '<span class="rased-month-row-name" dir="auto">' +
+                esc(entry.name) + "</span>" +
+              '<span class="rased-month-row-bar">' +
+                '<span class="rased-month-row-fill" style="--w:' +
+                  w + '%"></span></span>' +
+            "</span>" +
+            '<span class="rased-month-row-count">' +
+              num(entry.count) +
+              (pct === null ? "" :
+                '<span class="rased-month-row-pct" dir="ltr">' +
+                  String(pct).replace(/\.0$/, "") + "%</span>") +
+            "</span></div>";
+        }).join("");
+        return '<section class="rased-month-card">' +
+          '<div class="rased-month-card-head">' +
+            '<div class="rased-month-card-titles">' +
+              "<h3>" + esc(title) + "</h3>" +
+              '<p class="rased-month-card-sub">' + esc(sub) +
+                "</p></div></div>" +
+          (list.length
+            ? '<div class="rased-month-rows">' + rows + "</div>" +
+              (list.length > 5
+                ? '<button type="button" ' +
+                    'class="rased-month-showall" ' +
+                    'data-month-all="' + id + '" aria-expanded="' +
+                    expanded + '"><span>' +
+                    (expanded ? "عرض أقل" : "عرض الكل") +
+                    '</span><svg viewBox="0 0 24 24" fill="none" ' +
+                    'stroke="currentColor" stroke-width="2.2" ' +
+                    'stroke-linecap="round" ' +
+                    'stroke-linejoin="round" aria-hidden="true">' +
+                    '<path d="M6 9l6 6 6-6"/></svg></button>'
+                : "")
+            : '<p class="rased-db-empty">لا بيانات هذا الشهر.</p>') +
+          "</section>";
+      }
+      function monthDashboardHtml(st) {
+        if (!st.keys.length) {
+          return '<p class="rased-month-empty">' +
             "لا بيانات كافية بعد لبناء التقرير الشهري.</p>";
         }
-        var mk = keys[keys.length - 1];
-        var cur = months[mk];
-        var prev = months[prevMonthKey(mk)] ||
-          { manifests: 0, items: 0, newCompanies: 0 };
-        function delta(now, before) {
-          var d = now - before;
-          if (!before && !now) return "لا تغيّر";
-          if (!before) return "جديد هذا الشهر";
-          var pct = Math.round(Math.abs(d) / before * 100);
-          if (!d) return "مثل الشهر السابق";
-          return (d > 0 ? "زاد " : "نقص ") + num(Math.abs(d)) +
-            " (" + num(pct) + "٪) عن الشهر السابق";
+        var mk = st.keys[st.idx];
+        var cur = st.months[mk];
+        var prev = st.months[prevMonthKey(mk)] || null;
+        var calSvg = '<svg viewBox="0 0 24 24" fill="none" ' +
+          'stroke="currentColor" stroke-width="1.9" ' +
+          'stroke-linecap="round" stroke-linejoin="round" ' +
+          'aria-hidden="true"><rect x="3" y="5" width="18" ' +
+          'height="16" rx="3"/><path d="M3 10h18"/>' +
+          '<path d="M8 3v4M16 3v4"/></svg>';
+        var chevPrev = '<svg viewBox="0 0 24 24" fill="none" ' +
+          'stroke="currentColor" stroke-width="2.2" ' +
+          'stroke-linecap="round" stroke-linejoin="round" ' +
+          'aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+        var chevNext = '<svg viewBox="0 0 24 24" fill="none" ' +
+          'stroke="currentColor" stroke-width="2.2" ' +
+          'stroke-linecap="round" stroke-linejoin="round" ' +
+          'aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+        var pick = '<div class="rased-month-pick">' +
+          '<button type="button" class="rased-month-nav" ' +
+            'data-month-nav="-1" aria-label="الشهر السابق"' +
+            (st.idx <= 0 ? " disabled" : "") + ">" + chevPrev +
+            "</button>" +
+          '<span class="rased-month-pick-txt">' +
+            '<span class="rased-month-pick-lab">' + calSvg +
+              "<span>" + esc(monthLabel(mk)) + "</span></span>" +
+            '<span class="rased-month-pick-sub">الشهر</span>' +
+          "</span>" +
+          '<button type="button" class="rased-month-nav" ' +
+            'data-month-nav="1" aria-label="الشهر التالي"' +
+            (st.idx >= st.keys.length - 1 ? " disabled" : "") +
+            ">" + chevNext + "</button></div>";
+        function kpi(iconCls, icon, value, label, before) {
+          return '<div class="rased-month-kpi">' +
+            '<span class="rased-month-kpi-ico ' + iconCls +
+              '" aria-hidden="true">' + icon + "</span>" +
+            '<b class="rased-month-kpi-num" data-count="' + value +
+              '">' + num(value) + "</b>" +
+            '<span class="rased-month-kpi-lab">' + esc(label) +
+              "</span>" +
+            monthlyDeltaHtml(value, before, !!prev) +
+            "</div>";
         }
-        function topList(map, unit, clean) {
-          var list = Array.from(map.values())
-            .sort(function (a, b) { return b.count - a.count; })
-            .slice(0, 8);
-          if (!list.length) {
-            return '<p class="rased-db-empty">لا بيانات هذا الشهر.</p>';
-          }
-          return list.map(function (entry, i) {
-            return statRow(i + 1,
-              clean ? (cleanGoodsLabel(entry.name) || entry.name)
-                : entry.name,
-              unit, entry.count, "");
-          }).join("");
-        }
-        var origins = Array.from(cur.origins.values())
-          .sort(function (a, b) { return b.count - a.count; })
-          .slice(0, 8);
-        return '<p class="rased-report-sub">' + esc(monthLabel(mk)) +
-            " — محسوب من قاعدة الراصد على هذا الجهاز حسب تاريخ كل " +
-            "مانيفست المحفوظ.</p>" +
-          '<div class="rased-db-stats">' +
-            '<span class="rased-db-stat"><b>' + num(cur.manifests) +
-              "</b><span>مانيفست هذا الشهر</span></span>" +
-            '<span class="rased-db-stat"><b>' + num(cur.items) +
-              "</b><span>بند</span></span>" +
-            '<span class="rased-db-stat"><b>' + num(cur.newCompanies) +
-              "</b><span>شركة ظهرت أول مرة</span></span>" +
+        var docSvg = '<svg viewBox="0 0 24 24" fill="none" ' +
+          'stroke="currentColor" stroke-width="1.8" ' +
+          'stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10' +
+          'a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>' +
+          '<path d="M9 13h6M9 17h6"/></svg>';
+        var layersSvg = '<svg viewBox="0 0 24 24" fill="none" ' +
+          'stroke="currentColor" stroke-width="1.8" ' +
+          'stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="m12 3 9 5-9 5-9-5z"/>' +
+          '<path d="m3 13 9 5 9-5"/></svg>';
+        var buildingSvg = '<svg viewBox="0 0 24 24" fill="none" ' +
+          'stroke="currentColor" stroke-width="1.8" ' +
+          'stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/>' +
+          '<path d="M16 9h3a1 1 0 0 1 1 1v11"/>' +
+          '<path d="M2 21h20"/>' +
+          '<path d="M8 7h2M8 11h2M8 15h2M12 7h0M12 11h0M12 15h0"/>' +
+          "</svg>";
+        var kpis = '<div class="rased-month-kpis">' +
+          kpi("blue", docSvg, cur.manifests, "مانيفستات الشهر",
+            prev ? prev.manifests : 0) +
+          kpi("teal", layersSvg, cur.items, "البنود",
+            prev ? prev.items : 0) +
+          kpi("amber", buildingSvg, cur.newCompanies,
+            "شركات ظهرت أول مرة",
+            prev ? prev.newCompanies : 0) +
+          "</div>";
+        /* Weekly activity: real items per week of this month. */
+        var parts = mk.split("-");
+        var daysInMonth = new Date(Number(parts[0]),
+          Number(parts[1]), 0).getDate();
+        var weekCount = Math.ceil(daysInMonth / 7);
+        var weeks = (cur.weeks || []).slice(0, weekCount);
+        while (weeks.length < weekCount) weeks.push(0);
+        var weekMax = Math.max.apply(null, weeks.concat([0]));
+        var weeksHtml = weeks.map(function (n, i) {
+          var h = weekMax ? Math.round(n * 1000 / weekMax) / 10 : 0;
+          return '<div class="rased-month-week">' +
+            '<span class="rased-month-week-val">' + num(n) +
+              "</span>" +
+            '<span class="rased-month-week-track">' +
+              '<span class="rased-month-week-bar' +
+                (n === weekMax && n > 0 ? " max" : "") +
+                '" style="--h:' + h + '%"></span></span>' +
+            '<span class="rased-month-week-lab"><span>الأسبوع</span> ' +
+              num(i + 1) + "</span></div>";
+        }).join("");
+        var activity = '<section class="rased-month-card">' +
+          '<div class="rased-month-card-head">' +
+            '<div class="rased-month-card-titles">' +
+              "<h3>نشاط الشهر</h3>" +
+              '<p class="rased-month-card-sub">' +
+                "توزيع البنود حسب الأسبوع</p></div>" +
+            '<span class="rased-month-total">' +
+              "<span>إجمالي البنود</span>" +
+              '<b data-count="' + cur.items + '">' +
+                num(cur.items) + "</b></span>" +
           "</div>" +
-          "<h4>التغيّر عن الشهر السابق</h4>" +
-          '<div class="rased-co-tl-row"><span class="rased-co-tl-date">' +
-            "المانيفستات</span><span class=\"rased-co-tl-txt\">" +
-            esc(delta(cur.manifests, prev.manifests)) + "</span></div>" +
-          '<div class="rased-co-tl-row"><span class="rased-co-tl-date">' +
-            "البنود</span><span class=\"rased-co-tl-txt\">" +
-            esc(delta(cur.items, prev.items)) + "</span></div>" +
-          '<div class="rased-co-tl-row"><span class="rased-co-tl-date">' +
-            "شركات جديدة</span><span class=\"rased-co-tl-txt\">" +
-            esc(delta(cur.newCompanies, prev.newCompanies)) +
-            "</span></div>" +
-          "<h4>أكثر الشركات نشاطًا</h4>" +
-          topList(cur.companies, "بند", false) +
-          "<h4>أكثر البضائع تكرارًا</h4>" +
-          topList(cur.goods, "بند", true) +
-          (origins.length
-            ? "<h4>أكثر بلدان المنشأ</h4>" +
-              '<span class="rased-co-goods">' + origins.map(function (o) {
-                return '<span class="rased-co-chip" dir="auto">' +
-                  esc(o.name) + " · " + num(o.count) + "</span>";
-              }).join("") + "</span>"
-            : "") +
-          '<p class="rased-report-note">' +
-          "بلدان المنشأ من المانيفستات التي تحمل المنشأ؛ المانيفستات " +
-          "القديمة المستوردة جماعيًا قد لا تحمله.</p>";
+          '<div class="rased-month-weeks">' + weeksHtml +
+            "</div></section>";
+        var companies = Array.from(cur.companies.values())
+          .sort(function (a, b) { return b.count - a.count; });
+        var goods = monthlyGoodsList(cur.goods);
+        var origins = monthlyOriginsList(cur.origins);
+        return pick + kpis + activity +
+          monthlyRankSection("companies", "أكثر الشركات نشاطًا",
+            "مرتبة بعدد البنود", companies,
+            st.expanded.companies, 0) +
+          monthlyRankSection("goods", "أكثر البضائع تكرارًا",
+            "مرتبة بعدد البنود", goods, st.expanded.goods, 0) +
+          monthlyRankSection("origins", "أكثر بلدان المنشأ",
+            "مرتبة بعدد البنود مع نسبة كل بلد من الإجمالي",
+            origins.list, st.expanded.origins, origins.total) +
+          '<p class="rased-month-note">' +
+          "بلدان المنشأ من المانيفستات التي تحمل المنشأ؛ " +
+          "المانيفستات القديمة المستوردة جماعيًا قد لا تحمله.</p>";
+      }
+      var monthPageEl = null;
+      function closeMonthlyReport() {
+        if (!monthPageEl ||
+            monthPageEl.classList.contains("closing")) return;
+        var page = monthPageEl;
+        document.removeEventListener("keydown", monthPageKey);
+        document.removeEventListener("click", monthPageTabTap, true);
+        function done() {
+          if (monthPageEl === page) monthPageEl = null;
+          page.remove();
+        }
+        if (dbReduced()) { done(); return; }
+        page.classList.add("closing");
+        dbAfter(240, done);
+      }
+      function monthPageKey(e) {
+        if (e.key === "Escape") closeMonthlyReport();
+      }
+      /* Tab bar stays live above the page, like ذكاء الراصد. */
+      function monthPageTabTap(e) {
+        if (e.target && e.target.closest &&
+            e.target.closest("nav.bottom .nav-btn")) {
+          closeMonthlyReport();
+        }
       }
       function openMonthlyReport() {
-        var old = document.querySelector(".rased-report-scrim");
-        if (old) old.remove();
-        var scrim = document.createElement("div");
-        scrim.className = "rased-report-scrim";
-        scrim.innerHTML =
-          '<div class="rased-report-sheet rased-report" role="dialog" ' +
-            'aria-modal="true" aria-label="تقرير ذكاء الراصد الشهري">' +
-            '<div class="rased-report-head">' +
-              "<h3>تقرير ذكاء الراصد الشهري</h3>" +
-              '<button type="button" class="rased-report-close" ' +
-                'aria-label="إغلاق">✕</button>' +
-            "</div>" +
-            '<div class="rased-report-body">' +
-              '<p class="rased-db-empty">جارٍ تجهيز التقرير من القاعدة…</p>' +
+        if (monthPageEl) return;
+        var page = document.createElement("div");
+        page.className = "rased-month-page";
+        page.setAttribute("role", "dialog");
+        page.setAttribute("aria-label", "تقرير ذكاء الراصد الشهري");
+        page.innerHTML =
+          '<div class="rased-month-scroll">' +
+            '<div class="rased-month-in">' +
+              '<header class="rased-month-head">' +
+                '<button type="button" class="rased-db-back" ' +
+                  'aria-label="رجوع">' +
+                  '<svg viewBox="0 0 24 24" fill="none" ' +
+                    'stroke-width="2.2" stroke-linecap="round" ' +
+                    'stroke-linejoin="round" aria-hidden="true">' +
+                    '<path d="M15 5l-7 7 7 7"/></svg>' +
+                "</button>" +
+                '<div class="rased-db-page-titles">' +
+                  '<h2 class="rased-month-title">' +
+                    "تقرير ذكاء الراصد الشهري</h2>" +
+                  '<p class="rased-month-sub">' +
+                    "نظرة شاملة على نشاط المانيفستات والبنود " +
+                    "والشركات</p>" +
+                "</div>" +
+              "</header>" +
+              '<div class="rased-month-body">' +
+                '<p class="rased-month-empty">' +
+                  "جارٍ تجهيز التقرير من القاعدة…</p>" +
+              "</div>" +
             "</div></div>";
-        document.body.appendChild(scrim);
-        function close() {
-          scrim.remove();
-          document.removeEventListener("keydown", onKey);
-        }
-        function onKey(e) { if (e.key === "Escape") close(); }
-        document.addEventListener("keydown", onKey);
-        scrim.addEventListener("click", function (e) {
-          if (e.target === scrim) close();
+        document.body.appendChild(page);
+        monthPageEl = page;
+        var body = page.querySelector(".rased-month-body");
+        page.querySelector(".rased-db-back")
+          .addEventListener("click", closeMonthlyReport);
+        document.addEventListener("keydown", monthPageKey);
+        document.addEventListener("click", monthPageTabTap, true);
+        try {
+          page.querySelector(".rased-db-back")
+            .focus({ preventScroll: true });
+        } catch (e) { /* ignore */ }
+        /* Swipe-left back, like the ذكاء الراصد page under it;
+           its scroll position is untouched either way. */
+        var scrollEl = page.querySelector(".rased-month-scroll");
+        var drag = null, suppressClick = false;
+        scrollEl.addEventListener("pointerdown", function (e) {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          drag = { x: e.clientX, y: e.clientY, live: false };
         });
-        scrim.querySelector(".rased-report-close")
-          .addEventListener("click", close);
-        var body = scrim.querySelector(".rased-report-body");
+        scrollEl.addEventListener("pointermove", function (e) {
+          if (!drag || dbReduced()) return;
+          var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+          if (!drag.live) {
+            if (Math.abs(dx) < 14 ||
+                Math.abs(dx) < Math.abs(dy) * 1.4) return;
+            if (dx > 0) { drag = null; return; }
+            drag.live = true;
+          }
+          if (dx > 0) dx = 0;
+          page.style.transition = "none";
+          page.style.transform = "translateX(" + dx + "px)";
+          page.style.opacity =
+            String(Math.max(.35, 1 + dx / 420));
+        });
+        function endDrag(e) {
+          if (!drag) return;
+          var dx = e.clientX - drag.x;
+          var wasLive = drag.live;
+          drag = null;
+          if (!wasLive) return;
+          suppressClick = true;
+          setTimeout(function () { suppressClick = false; }, 350);
+          if (dx < -90) {
+            page.style.transition =
+              "transform .24s ease,opacity .24s ease";
+            page.style.transform = "translateX(-100%)";
+            page.style.opacity = "0";
+            setTimeout(function () {
+              page.style.transform = "";
+              page.style.opacity = "";
+              page.style.transition = "";
+              closeMonthlyReport();
+            }, 240);
+          } else {
+            page.style.transition =
+              "transform .28s cubic-bezier(.32,.72,.24,1)," +
+              "opacity .28s ease";
+            page.style.transform = "";
+            page.style.opacity = "";
+          }
+        }
+        scrollEl.addEventListener("pointerup", endDrag);
+        scrollEl.addEventListener("pointercancel", endDrag);
+        scrollEl.addEventListener("click", function (e) {
+          if (suppressClick) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }, true);
+        var st = null;
+        function render() {
+          if (!st || monthPageEl !== page) return;
+          body.innerHTML = monthDashboardHtml(st);
+          dbAnimateCounts(body);
+        }
+        body.addEventListener("click", function (e) {
+          var nav = e.target.closest
+            ? e.target.closest("[data-month-nav]") : null;
+          var all = e.target.closest
+            ? e.target.closest("[data-month-all]") : null;
+          if (!st) return;
+          if (nav && !nav.disabled) {
+            var next = st.idx +
+              Number(nav.getAttribute("data-month-nav"));
+            if (next < 0 || next >= st.keys.length) return;
+            st.idx = next;
+            render();
+          } else if (all) {
+            var id = all.getAttribute("data-month-all");
+            st.expanded[id] = !st.expanded[id];
+            render();
+          }
+        });
         readMonthlyCache().then(function () {
           if (bulkCount() > 0 && !bulkMonthly) {
             return ensureBulkMonthly();
@@ -12848,13 +13403,24 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             return dbIntel.lastState;
           });
         }).then(function (state) {
-          if (!scrim.parentNode) return;
-          body.innerHTML = monthlyReportHtml(
-            mergeMonthly(bulkMonthly, savedMonthly(state)));
+          if (monthPageEl !== page) return;
+          var months = mergeMonthly(bulkMonthly,
+            savedMonthly(state));
+          var keys = Object.keys(months).sort();
+          var now = new Date();
+          var curMk = now.getFullYear() + "-" +
+            (now.getMonth() < 9 ? "0" : "") + (now.getMonth() + 1);
+          var idx = keys.indexOf(curMk);
+          if (idx === -1) idx = keys.length - 1;
+          st = { months: months, keys: keys,
+            idx: Math.max(0, idx),
+            expanded: { companies: false, goods: false,
+              origins: false } };
+          render();
         }).catch(function () {
-          if (scrim.parentNode) {
-            body.innerHTML = '<p class="rased-db-empty">' +
-              "تعذّر تجهيز التقرير — أغلقه وافتحه من جديد.</p>";
+          if (monthPageEl === page) {
+            body.innerHTML = '<p class="rased-month-empty">' +
+              "تعذّر تجهيز التقرير — ارجع وافتحه من جديد.</p>";
           }
         });
       }
@@ -18327,6 +18893,50 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           "Could not prepare the report — close and reopen it.",
         "بلدان المنشأ من المانيفستات التي تحمل المنشأ؛ المانيفستات القديمة المستوردة جماعيًا قد لا تحمله.":
           "Origins come from manifests that carry them; older bulk-imported manifests may not.",
+        "نظرة شاملة على نشاط المانيفستات والبنود والشركات":
+          "An overview of manifest, item and company activity",
+        "الشهر": "Month",
+        "الشهر السابق": "Previous month",
+        "الشهر التالي": "Next month",
+        "مانيفستات الشهر": "Manifests this month",
+        "شركات ظهرت أول مرة": "Companies seen for the first time",
+        "مقارنة بالشهر السابق": "vs last month",
+        "نشاط الشهر": "Month activity",
+        "توزيع البنود حسب الأسبوع": "Items by week",
+        "إجمالي البنود": "Total items",
+        "الأسبوع": "Week",
+        "مرتبة بعدد البنود": "Ranked by item count",
+        "مرتبة بعدد البنود مع نسبة كل بلد من الإجمالي":
+          "Ranked by item count, with each country's share of the total",
+        "تعذّر تجهيز التقرير — ارجع وافتحه من جديد.":
+          "Could not prepare the report — go back and reopen it.",
+        "دقيق قمح": "Wheat flour", "أرز": "Rice",
+        "قطع غيار سيارات": "Car parts",
+        "خردة نحاس": "Copper scrap",
+        "خردة حديد مقطعة": "Shredded steel scrap",
+        "خردة حديد": "Steel scrap",
+        "خردة ألمنيوم": "Aluminium scrap",
+        "سيارات مستعملة": "Used cars",
+        "سيارات جديدة": "New cars",
+        "مركبات كهربائية": "Electric vehicles",
+        "مركبات متضررة": "Damaged vehicles",
+        "إطارات": "Tyres", "أسمنت": "Cement",
+        "أخشاب": "Timber", "خشب رقائقي": "Plywood",
+        "دجاج مجمد": "Frozen chicken",
+        "لحوم مجمدة": "Frozen meat",
+        "زيت طهي": "Cooking oil",
+        "زيت دوار الشمس": "Sunflower oil",
+        "زيت نخيل": "Palm oil", "قهوة": "Coffee",
+        "تمر": "Dates", "بصل": "Onions",
+        "بطاطس": "Potatoes", "ثوم": "Garlic",
+        "بلاط": "Tiles", "بلاط سيراميك": "Ceramic tiles",
+        "أثاث": "Furniture", "منسوجات": "Textiles",
+        "ملابس": "Garments", "أحذية": "Shoes",
+        "إلكترونيات": "Electronics",
+        "معدات وآلات": "Machinery",
+        "مواد بناء": "Building materials",
+        "أعلاف حيوانية": "Animal feed",
+        "أسمدة": "Fertilizer",
         "بحث سريع في كل المانيفستات: حاوية أو شركة أو بضاعة أو بلد...":
           "Quick search all manifests: container, company, goods or country...",
         "عرض الكل": "Show all",
