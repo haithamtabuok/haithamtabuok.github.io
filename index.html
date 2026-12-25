@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612250050" />
+    <meta name="rased-build" content="202612251429" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -21161,5 +21161,117 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .co-appearance,.rased-stat-row{content-visibility:auto;
         contain-intrinsic-size:auto 44px}
     </style>
+    <style>
+      /* Clear (×) button inside every search field: a small glass
+         circle at the inline end (left in Arabic, right in English),
+         visible only while the field holds text. One tap empties the
+         search and the full list comes back. The field itself never
+         moves or resizes — the button overlays its empty end, and
+         the text area only gives up room at that same end. */
+      .searchbox input::-webkit-search-cancel-button{
+        -webkit-appearance:none;appearance:none}
+      .searchbox .rased-clear{position:absolute;inset-inline-end:9px;
+        top:50%;transform:translateY(-50%) scale(.75);
+        width:26px;height:26px;border-radius:50%;padding:0;
+        display:grid;place-items:center;cursor:pointer;z-index:2;
+        border:1px solid var(--line2);color:var(--muted);
+        background:rgba(127,160,190,.18);
+        -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+        opacity:0;pointer-events:none;visibility:hidden;
+        transition:opacity .18s ease,transform .18s ease,
+          background .18s ease,color .18s ease,visibility 0s .18s;
+        -webkit-tap-highlight-color:transparent}
+      html[data-theme="light"] .searchbox .rased-clear{
+        background:rgba(23,121,184,.10)}
+      .searchbox.has-q .rased-clear{opacity:1;pointer-events:auto;
+        visibility:visible;transition-delay:0s;
+        transform:translateY(-50%) scale(1)}
+      .searchbox .rased-clear:active{
+        transform:translateY(-50%) scale(.9);color:var(--blue)}
+      .searchbox .rased-clear svg{position:static;transform:none;
+        width:12px;height:12px;stroke:currentColor;opacity:1}
+      .searchbox.has-q input{padding-inline-end:44px}
+      @media (prefers-reduced-motion:reduce){
+        .searchbox .rased-clear{transition:none}}
+    </style>
+    <script>
+    (function () {
+      if (window.__rasedClearSearch) return;
+      window.__rasedClearSearch = true;
+
+      function sync(box) {
+        var input = box.querySelector("input");
+        if (!input) return;
+        box.classList.toggle("has-q", !!input.value);
+        var btn = box.querySelector(":scope > .rased-clear");
+        if (btn) {
+          btn.setAttribute("aria-label",
+            document.documentElement.lang === "en"
+              ? "Clear search" : "مسح البحث");
+        }
+      }
+
+      function decorate(box) {
+        var input = box.querySelector("input");
+        if (!input) return;
+        if (!box.querySelector(":scope > .rased-clear")) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "rased-clear";
+          btn.setAttribute("aria-label", "مسح البحث");
+          btn.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" ' +
+            'stroke-linecap="round" aria-hidden="true">' +
+            '<path d="M6 6l12 12M18 6L6 18"/></svg>';
+          /* Keep the keyboard/focus exactly as it was: the tap only
+             empties the field, it never steals focus from it. */
+          btn.addEventListener("pointerdown", function () {
+            btn._wasFocused = document.activeElement === input;
+          });
+          btn.addEventListener("mousedown", function (e) {
+            e.preventDefault();
+          });
+          btn.addEventListener("click", function () {
+            if (!input.value) return;
+            var setter = Object.getOwnPropertyDescriptor(
+              window.HTMLInputElement.prototype, "value").set;
+            setter.call(input, "");
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+            sync(box);
+            if (btn._wasFocused && document.activeElement !== input) {
+              input.focus({ preventScroll: true });
+            }
+          });
+          box.appendChild(btn);
+        }
+        sync(box);
+      }
+
+      function scan() {
+        document.querySelectorAll(".searchbox").forEach(decorate);
+      }
+
+      var queued = false;
+      function queueScan() {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () { queued = false; scan(); });
+      }
+
+      document.addEventListener("input", function (e) {
+        var box = e.target && e.target.closest
+          ? e.target.closest(".searchbox") : null;
+        if (box) sync(box);
+      });
+      new MutationObserver(queueScan).observe(document.body, {
+        childList: true, subtree: true
+      });
+      /* Catches values set programmatically (restored state, a
+         re-render) that fire no input event. */
+      setInterval(scan, 500);
+      scan();
+    })();
+    </script>
 </body>
 </html>
