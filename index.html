@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612280800" />
+    <meta name="rased-build" content="202612280900" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -1196,7 +1196,7 @@ function suDescName(raw) {
 function suDescNameCompute(raw) {
   var PKG = "(?:cartons?|ctns?|crates?|boxes|bags?|pallets?|drums?|" +
     "packages?|pkgs?|pcs|pieces?|pairs?|cones?|units?|uinits?|sets?|bundles?|" +
-    "rolls?|bales?|containers?|cntrs?|fcl)";
+    "rolls?|bales?|bls|bdls|containers?|cntrs?|fcl)";
   var UNIT = "(?:kgs?|mts?|m\\.tons?|metric tons?|tons?|cm|mm|" +
     "mtrs?|meters?|litres?|liters?|cbm)";
   /* Words that describe the box, the count, the paperwork or the
@@ -1207,7 +1207,7 @@ function suDescNameCompute(raw) {
    "gp dc dv rf sd iso dry high cube open top flat rack tank stc said " +
    "contain contains containing total package packages pkg pkgs carton " +
    "cartons ctn ctns box boxes bag bags pallet pallets drum drums roll " +
-   "rolls bundle bundles crate crates unit units pcs piece pieces set " +
+   "rolls bundle bundles crate crates unit units pcs piece pieces set bls bl bdls " +
    "sets bale bales dozen only net gross weight wt kg kgs ton tons mt " +
    "cbm temp temperature vent ventilation celsius shipping bill " +
    "financial instrument marks mark seal measurement loaded quantity " +
@@ -1842,9 +1842,20 @@ function suInferGoodsAr(e) {
       if (joined.length <= 70) return qualify(joined);
     }
   }
-  var main = segs[0] || descName;
-  if (!main) return "";
-  var arMain = suInferCleanAr(Hr(main));
+  /* The naming segment is the first one that actually translates
+     to goods: a leading packaging/count line («TOTAL 366 BLS»)
+     must not become the name and silence the real segment after
+     it. */
+  var main = "", arMain = "";
+  for (var si = 0; si < segs.length; si++) {
+    var segAr = suInferCleanAr(Hr(segs[si]));
+    if (segAr) { main = segs[si]; arMain = segAr; break; }
+  }
+  if (!main) {
+    main = descName || segs[0] || "";
+    if (!main) return "";
+    arMain = suInferCleanAr(Hr(main));
+  }
   if (!arMain) {
     /* A partly translated specific description still names the
        goods by its Arabic words (rice inside a long English line)
@@ -2701,8 +2712,23 @@ function suGoodsConflictCompute(e) {
      every description segment counts as description evidence
      when judging what the type adds. */
   var descSegs = suInferSegments(desc);
-  var descCore = descSegs[0] || descBasis;
-  var descSideAr = suSideAr(descCore) || descAr;
+  /* First segment that names real goods on its own: a leading
+     packaging/count segment («TOTAL 366 BLS») has no Arabic side,
+     and taking it as the description core used to kill the
+     conflict/guard entirely, letting a merged name through. */
+  var descCore = "", descSideAr = "";
+  for (var dsi = 0; dsi < descSegs.length; dsi++) {
+    var segSideAr = suSideAr(descSegs[dsi]);
+    if (segSideAr && !suArGeneric(segSideAr)) {
+      descCore = descSegs[dsi];
+      descSideAr = segSideAr;
+      break;
+    }
+  }
+  if (!descCore) {
+    descCore = descBasis || descSegs[0] || "";
+    descSideAr = suSideAr(descCore) || descAr;
+  }
   var descAllAr = descSegs.length > 1
     ? descSegs.map(suSideAr).filter(Boolean).join(" ")
     : descSideAr;
@@ -2742,13 +2768,20 @@ function suGoodsConflictCompute(e) {
     descSpecific: descSpecific, typeSpecific: typeSpecific,
     shared: shared, conflict: conflict, winner: "",
     winnerAr: "", loserAr: "", flag: false,
-    corroborated: false, scoreD: 0, scoreT: 0 };
+    corroborated: false, scoreD: 0, scoreT: 0, hsCode: "" };
   if (!conflict && !guard) return out;
   /* Corroboration: HS code, reefer/dry container against
      perishable goods, dense-goods weight, description
      specificity. The item-level description wins ties. */
-  var hsD = suHsScore(e && e.hs, descBasis + " " + desc);
-  var hsT = suHsScore(e && e.hs, type);
+  var hsCode = String((e && e.hs) || "").trim();
+  if (!hsCode) {
+    var hsInDesc = desc.match(
+      /\b(?:itchs|hs|hts)\s*code\s*:?\s*(\d{4,10})\b/i);
+    if (hsInDesc) hsCode = hsInDesc[1];
+  }
+  out.hsCode = hsCode;
+  var hsD = suHsScore(hsCode, descBasis + " " + desc);
+  var hsT = suHsScore(hsCode, type);
   var kind = suContainerKind(e, desc);
   var perD = suPerishable(descBasis) || suPerishable(desc);
   var perT = suPerishable(type);
@@ -2784,6 +2817,14 @@ function suGoodsConflictCompute(e) {
     var descWin = descAr &&
         !suArCoreOverlap(descAr, typeOnlyAr.join(" "))
       ? descAr : descSideAr;
+    /* A bare inferred word («شباك») loses to the description
+       side's own fuller name («شباك صيد») when it contains it. */
+    if (descWin && descSideAr && descSideAr !== descWin &&
+        descWin.split(" ").length === 1 &&
+        suArCoreOverlap(descWin, descSideAr) &&
+        !suArCoreOverlap(descSideAr, typeOnlyAr.join(" "))) {
+      descWin = descSideAr;
+    }
     out.winnerAr = suComposeState(
       suStripLoserState(descWin, desc), desc, "");
     out.loserAr = typeSideAr;
@@ -2802,8 +2843,9 @@ function suGoodsConflictCompute(e) {
   var typeToks = suEnCoreToks(type);
   var categoryishType = typeToks.length > 0 &&
     typeToks.every(function (w) { return broadType[w]; });
-  out.flag = conflict &&
-    ((kind.dry && perD !== perT) || !categoryishType);
+  out.flag = (conflict &&
+    ((kind.dry && perD !== perT) || !categoryishType)) ||
+    (guard && typeOnlyAr.length > 0 && kind.dry && perT && !perD);
   return out;
 }
 /* A saved smart-check result is validated before it is stored:
@@ -2916,8 +2958,8 @@ function suGoodsArComputeInner(e, t) {
     if (suArGeneric(aiAr) && descAr && descSpecific &&
         !suArGeneric(descAr)) return descAr;
     if (descAr && descSpecific &&
-        suHsScore(e && e.hs, descBasis) >
-          suHsScore(e && e.hs, type) &&
+        suHsScore(a.hsCode || (e && e.hs), descBasis) >
+          suHsScore(a.hsCode || (e && e.hs), type) &&
         !suArOverlap(aiAr, descAr) && !suArOverlap(aiAr, typeAr)) {
       return descAr;
     }
@@ -5492,7 +5534,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       function descGoodsNameCompute(raw) {
         var PKG = "(?:cartons?|ctns?|crates?|boxes|bags?|pallets?|drums?|" +
           "packages?|pkgs?|pcs|pieces?|pairs?|cones?|units?|uinits?|sets?|bundles?|" +
-          "rolls?|bales?|containers?|cntrs?|fcl)";
+          "rolls?|bales?|bls|bdls|containers?|cntrs?|fcl)";
         var UNIT = "(?:kgs?|mts?|m\\.tons?|metric tons?|tons?|cm|mm|" +
           "mtrs?|meters?|litres?|liters?|cbm)";
         /* Words that describe the box, the count, the paperwork or the
@@ -5503,7 +5545,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          "gp dc dv rf sd iso dry high cube open top flat rack tank stc said " +
          "contain contains containing total package packages pkg pkgs carton " +
          "cartons ctn ctns box boxes bag bags pallet pallets drum drums roll " +
-         "rolls bundle bundles crate crates unit units pcs piece pieces set " +
+         "rolls bundle bundles crate crates unit units pcs piece pieces set bls bl bdls " +
          "sets bale bales dozen only net gross weight wt kg kgs ton tons mt " +
          "cbm temp temperature vent ventilation celsius shipping bill " +
          "financial instrument marks mark seal measurement loaded quantity " +
@@ -5916,6 +5958,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          the watchlist. */
       var GOODS_DICT_KEY = "goods-dict";
       var goodsDict = {}, goodsDictSaveTimer = null, goodsHarvestSig = {};
+      var goodsMigrationDirty = false, goodsMigrationRunning = false;
       var goodsDictPurged = {};
       var goodsDictLoaded = false, goodsDictSavePending = false;
       window.__rasedGoodsDict = goodsDict;
@@ -6068,6 +6111,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           try { results = JSON.parse(m.resultsJson || "{}"); } catch (e) { return; }
           if (!Array.isArray(items) || !results ||
               typeof results !== "object") return;
+          var migrated = false;
           items.forEach(function (it) {
             if (!it) return;
             var r = results[it.uid];
@@ -6085,6 +6129,17 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                 validated = window.__rasedValidateGoodsAr(
                   it, r.commodity_ar) || "";
               } catch (e) { validated = ""; }
+            }
+            /* Migration: a stored merged/loser commodity_ar is
+               rewritten in place to the validated name, so the
+               saved result itself is corrected on load — not
+               only masked at display time. The manifest record
+               is re-serialised below and persisted by the
+               caller that owns the live state. */
+            if (validated && r.commodity_ar &&
+                validated !== String(r.commodity_ar).trim()) {
+              r.commodity_ar = validated;
+              migrated = true;
             }
             var savedAr = cleanGoodsAr(r.commodity_ar,
               gc && gc.descBasis ? gc.descBasis : it.commodity);
@@ -6138,6 +6193,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             if (!key || key.length > 240) return;
             if (dict[key] !== ar) { dict[key] = ar; changed++; }
           });
+          if (migrated) {
+            m.resultsJson = JSON.stringify(results);
+            if (!target) {
+              goodsMigrationDirty = true;
+              goodsHarvestSig[m.id] =
+                String(m.resultsJson || "").length + "|" +
+                String(m.itemsJson || "").length + "|" +
+                (m.importedAt || "");
+            }
+          }
         });
         if (changed && !target) {
           publishGoodsDict();
@@ -6147,8 +6212,30 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         }
         return changed;
       }
-      function harvestGoodsFromState(state) {
-        return harvestGoodsFromManifests(state && state.manifests);
+      /* Persist the commodity_ar migration against a FRESH state
+         read (never the possibly stale copy that detected it),
+         re-applying the rewrite there; a no-op when another
+         write already carried the corrected names. */
+      function migrateStoredGoodsAr() {
+        if (goodsMigrationRunning) return;
+        goodsMigrationRunning = true;
+        readState().then(function (fresh) {
+          goodsMigrationDirty = false;
+          harvestGoodsFromManifests(fresh.manifests, true);
+          if (!goodsMigrationDirty) return null;
+          goodsMigrationDirty = false;
+          return idbPut(STATE_KEY, fresh);
+        }).catch(function () { /* display guard still corrects */ })
+          .then(function () { goodsMigrationRunning = false; });
+      }
+      function harvestGoodsFromState(state, persist) {
+        var changed = harvestGoodsFromManifests(
+          state && state.manifests);
+        if (persist && goodsMigrationDirty) {
+          goodsMigrationDirty = false;
+          migrateStoredGoodsAr();
+        }
+        return changed;
       }
       function initGoodsDict() {
         /* The dictionary only; harvesting from saved results rides
@@ -10721,7 +10808,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         ]).then(function (res) {
           var state = res[0];
           if (!state) return;
-          harvestGoodsFromState(state);
+          harvestGoodsFromState(state, true);
           intel.watch = new Map();
           res[1].forEach(function (w) { intel.watch.set(w.key, w); });
           intel.alerts = res[3].alerts;
@@ -10844,6 +10931,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
              goods in Arabic in every list. */
           if (value && Array.isArray(value.manifests)) {
             harvestGoodsFromManifests(value.manifests);
+            /* Any migration above is inside the value being
+               written right now, so nothing is left to persist. */
+            goodsMigrationDirty = false;
           }
           if (value && Array.isArray(value.containerNotes)) {
             if (targetsCount !== value.containerNotes.length) {
