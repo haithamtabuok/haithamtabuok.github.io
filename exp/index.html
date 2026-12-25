@@ -44,8 +44,8 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612262330" />
-    <meta name="rased-exp" content="test-copy-of-202612261700-scroll-v2.2-safari-viewport" />
+    <meta name="rased-build" content="202612262359" />
+    <meta name="rased-exp" content="test-copy-of-202612261700-scroll-v2.3-status-dissolve" />
     <script>
       /* الراصد التجريبي — isolation guard, first script after the
          build stamp. This copy must never spend the real Groq
@@ -26846,8 +26846,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                 'meta[name="rased-build"]');
               var bn = bm ? bm.getAttribute("content") : "";
               setText(upd, en()
-                ? "Build " + bn + " · scroll v2.1"
-                : "الإصدار " + bn + " · تمرير v2.1");
+                ? "Build " + bn + " · scroll v2.3"
+                : "الإصدار " + bn + " · تمرير v2.3");
             }
           }
           var keyCard = document.querySelector(".key-card");
@@ -27416,6 +27416,126 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         navVars();
         refreshBoxes();
         queueSweep();
+      })();
+    </script>
+
+    <style>
+      /* ===== الراصد التجريبي — status slice dissolve (v2.3) =====
+         Haitham, standalone video: «المربع الي عند الساعة
+         والبطارية ثابت ازرق لونه». Measured from his frames:
+         the fixed .sky-strip (exactly --sat tall, the header's
+         blue top-surface) stays put while the page scrolls
+         under it, so once the header has scrolled away its
+         hard lower edge reads as a fixed blue rectangle behind
+         the clock/battery. The head metas already match the
+         original exactly (theme-color #a9d6f2,
+         black-translucent, viewport-fit=cover — verified
+         against lrsd-ayfwn-2), so the fix is the strip's own
+         paint, not the metas:
+         1) At the very top nothing changes: the original
+            gradient runs unbroken under the clock/battery,
+            pixel-identical to the settled header, both themes.
+         2) Once scrolled (html.exp-scrolled-top, scrollY > 24,
+            hysteresis back at < 6) a frosted page-colour layer
+            fades in over the strip — pale glass in light, navy
+            glass in dark — extending 30px below the slice with
+            a mask dissolve, so content melts under the status
+            bar with no rectangle and no hard edge, and the
+            clock/battery stay readable on the themed glass.
+         3) While any sheet/window/backdrop is open the layer
+            is off: the strip returns to the exact original
+            slice the backdrop dims, so no second edge can
+            appear over a window (the earlier extension bug).
+         4) The Safari-browser top fix can never leak into the
+            installed app: display-mode:standalone reverts its
+            header mask / bottom extension / svh sizing even if
+            the .standalone class were missing. Scroll v2
+            windowing and every other layer are untouched. */
+      html[data-theme] #sky-strip.sky-strip::after{
+        content:""!important;display:block!important;
+        position:absolute;top:0;left:0;right:0;
+        height:calc(100% + 30px);pointer-events:none;
+        opacity:0;transition:opacity .28s ease;
+        background:linear-gradient(180deg,
+          rgba(7,28,49,.90) 0,rgba(7,28,49,.82) 62%,
+          rgba(7,28,49,.45) 100%);
+        -webkit-backdrop-filter:blur(16px) saturate(150%);
+        backdrop-filter:blur(16px) saturate(150%);
+        -webkit-mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(100% - 30px),transparent 100%);
+        mask-image:linear-gradient(180deg,#000 0,
+          #000 calc(100% - 30px),transparent 100%)}
+      html[data-theme="light"] #sky-strip.sky-strip::after{
+        background:linear-gradient(180deg,
+          rgba(238,246,252,.92) 0,rgba(238,246,252,.84) 62%,
+          rgba(238,246,252,.45) 100%)}
+      html.standalone.exp-scrolled-top[data-theme]
+        #sky-strip.sky-strip::after{opacity:1}
+      @media (display-mode:standalone){
+        html.exp-scrolled-top[data-theme]
+          #sky-strip.sky-strip::after{opacity:1}}
+      html[data-theme]:has(.sheet.show,.modal.show,
+          .card.set-sheet-open,.overlay.show,.overlay.fading,
+          .bk-overlay,.mf-pick-veil.show,.upd-screen.show)
+        #sky-strip.sky-strip::after,
+      html.rased-updating-boot[data-theme]
+        #sky-strip.sky-strip::after{opacity:0!important}
+      @media (prefers-reduced-motion:reduce){
+        html[data-theme] #sky-strip.sky-strip::after{
+          transition:none!important}}
+      @media print{
+        html[data-theme] #sky-strip.sky-strip::after{
+          display:none!important}}
+      /* Standalone guard: the browser-only viewport fix above
+         is gated on html:not(.standalone); if that class ever
+         failed to land in the installed app, display-mode
+         still restores the original standalone geometry. */
+      @media (display-mode:standalone){
+        html:not(.standalone) header.top::before,
+        html:not(.standalone) header.top::after{
+          -webkit-mask-image:none;mask-image:none}
+        html:not(.standalone),html:not(.standalone) body,
+        html:not(.standalone) .rased-app{min-height:100vh}
+        html:not(.standalone) body::before{height:100vh}
+        html:not(.standalone) body::after{
+          bottom:0;height:calc(var(--bar-offset) + 86px);
+          background:linear-gradient(180deg,
+            rgba(8,30,51,0) 0,rgba(8,30,51,0) 88px,
+            rgba(8,30,51,.55) calc(100% - 8px),#081e33 100%)}
+        html:not(.standalone)[data-theme="light"] body::after{
+          background:linear-gradient(180deg,
+            rgba(194,218,239,0) 0,rgba(194,218,239,0) 88px,
+            rgba(194,218,239,.60) calc(100% - 8px),
+            #c2daef 100%)}}
+    </style>
+    <script>
+      /* Status-slice dissolve driver: one passive scroll
+         listener, rAF-throttled, hysteresis so the glass
+         never flickers at the threshold. Generation-guarded
+         like every layered script here; writes only on change. */
+      (function () {
+        var gen = (window.__rasedExpTopGen =
+          (window.__rasedExpTopGen || 0) + 1);
+        var html = document.documentElement;
+        var raf = 0;
+        function update() {
+          raf = 0;
+          if (window.__rasedExpTopGen !== gen) return;
+          var y = window.scrollY || window.pageYOffset || 0;
+          var on = html.classList.contains("exp-scrolled-top");
+          if (!on && y > 24)
+            html.classList.add("exp-scrolled-top");
+          else if (on && y < 6)
+            html.classList.remove("exp-scrolled-top");
+        }
+        function onScroll() {
+          if (!raf) raf = requestAnimationFrame(update);
+        }
+        window.addEventListener("scroll", onScroll,
+          { passive: true });
+        window.addEventListener("resize", onScroll,
+          { passive: true });
+        update();
       })();
     </script>
   </body>
