@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612260800" />
+    <meta name="rased-build" content="202612260900" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -12243,9 +12243,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           '<path d="M17 6v12"/></svg>';
         dbCard.innerHTML =
           (inPage ? "" :
-            '<h3 class="rased-db-title">ذكاء الراصد</h3>' +
-            '<p class="rased-db-sub">' +
-              "مؤشرات الخطورة بعقل الراصد</p>") +
+            '<h3 class="rased-db-title">ذكاء الراصد</h3>') +
           summaryHtml + focusHtml +
           sectionHtml("alerts", "تنبيهات القاعدة", "",
             riskCount, riskCount ? "red" : "", dbSecAlertsOpen,
@@ -12493,14 +12491,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          with a subtitle representing the page under it.
          Home keeps «نظام تحليل ومراقبة الحاويات»; each tab
          paints its own subtitle (paintBrandSub below), the
-         ذكاء page «مؤشرات الخطورة بعقل الراصد», the monthly report its own name. Sheets and
+         ذكاء page the logo alone with no subtitle under it,
+         the monthly report its own name. Sheets and
          detail windows keep their own titles. */
       function dbBrandHtml(sub) {
         return '<div class="rased-db-page-titles">' +
           '<h2 class="rased-brand-lockup">' +
             '<span class="brand-name">الراصد</span>' +
             '<span class="en" dir="ltr">RASED</span></h2>' +
-          '<p class="rased-brand-sub">' + sub + "</p></div>";
+          (sub ? '<p class="rased-brand-sub">' + sub + "</p>"
+            : "") + "</div>";
       }
       function dbAiMarkHtml(cls) {
         return '<div class="' + cls + ' rased-ai-mark" ' +
@@ -12815,8 +12815,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                  the home header, the AI mark opposite; exit
                  is the bottom tab bar (or swipe / Escape). */
               '<header class="rased-db-page-head">' +
-                dbBrandHtml(
-                  "مؤشرات الخطورة بعقل الراصد") +
+                /* Logo only here — no subtitle under it
+                   (Haitham: «احذفي مؤشرات الخطورة بعقل
+                   الراصد ما احتاجه»). Other pages keep
+                   their subtitles. */
+                dbBrandHtml("") +
                 dbAiMarkHtml("rased-db-hero") +
               "</header>" +
               '<div class="rased-db-host"></div>' +
@@ -19415,8 +19418,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         "عرض أقل": "Show less",
         "ملخص اليوم": "Today's summary",
         "ملخص المانيفست": "Manifest summary",
-        "مؤشرات الخطورة بعقل الراصد":
-          "Risk indicators, the RASED mind",
         "بحث سريع في كل المانيفستات":
           "Quick search across all manifests",
         "تحليل الحاويات ومؤشرات الخطورة":
@@ -21686,10 +21687,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .gi-tap:focus-visible{outline:2px solid var(--blue);
         outline-offset:2px;border-radius:6px}
       /* Approved AI mark inline beside the goods name:
-         white glass circle, navy sparkles, neat 20px. */
+         white glass circle, navy sparkles, a clear 35px
+         (20px read too small beside the name — Haitham:
+         «ايقونة الذكاء بجنب اسم البضاعة صغيرة جدا»). The
+         glyph rides the shared 55% rule, so it grows with
+         the circle; slight negative block margins keep the
+         row from ballooning around it. */
       .gi-ico.rased-ai-mark{display:inline-grid;flex:none;
-        width:20px;height:20px;vertical-align:-5px;
-        margin-inline-end:6px;
+        width:35px;height:35px;vertical-align:-12px;
+        margin-inline-end:8px;margin-top:-4px;
+        margin-bottom:-4px;
         box-shadow:0 4px 12px rgba(21,74,117,.22),
           inset 0 1px 0 #ffffff}
       .gi-scrim{position:fixed;inset:0;z-index:2000004;
@@ -24269,9 +24276,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         display:grid;place-items:center;background:transparent;
         border-color:transparent;box-shadow:none}
       .set-ai-mark{width:34px;height:34px}
-      .smart-card h3 .rased-ai-mark{width:27px;height:27px;
+      .smart-card h3 .rased-ai-mark{width:30px;height:30px;
         flex:none}
-      .smart-card .btn .rased-ai-mark{width:25px;height:25px;
+      .smart-card .btn .rased-ai-mark{width:28px;height:28px;
         flex:none}
       .modal .modal-ico .rased-ai-mark{width:40px;height:40px}
       html[data-theme] header.top .db-entry-btn{
@@ -24397,7 +24404,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          (95px + --sat), so the wordmark sits at the exact
          home height on the exact home gradient stops in
          both styles and languages. */
-      .rased-db-page-head,.rased-month-head{min-height:56px}
+      .rased-month-head{min-height:56px}
+      /* ذكاء page head is the logo alone (no subtitle), so
+         it tightens to the 40px hero mark — no empty gap
+         where the deleted line sat. */
+      .rased-db-page-head{min-height:44px}
       .rased-brand-lockup{direction:rtl;margin:0;
         font-size:28px;display:flex;flex-direction:row;
         align-items:center;gap:12px;justify-content:flex-start;
