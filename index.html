@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612260900" />
+    <meta name="rased-build" content="202612261000" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -21686,18 +21686,31 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .gi-tap:active{opacity:.6}
       .gi-tap:focus-visible{outline:2px solid var(--blue);
         outline-offset:2px;border-radius:6px}
-      /* Approved AI mark inline beside the goods name:
-         white glass circle, navy sparkles, a clear 35px
-         (20px read too small beside the name — Haitham:
-         «ايقونة الذكاء بجنب اسم البضاعة صغيرة جدا»). The
-         glyph rides the shared 55% rule, so it grows with
-         the circle; slight negative block margins keep the
-         row from ballooning around it. */
+      /* Concept 2 «أيقونة ملتصقة», chosen by Haitham from the
+         mockups after the 35px mark read «كبير جدا ومس متناسق»:
+         the approved AI mark (white glass circle, navy
+         sparkles) sits small — 26px — directly attached to the
+         blue goods name with a 6px gap on the same baseline,
+         and one thin blue line runs under name and icon
+         together, so the two read as a single linked unit
+         opening شرح البضاعة. The wrapper is inline, so a long
+         name wraps cleanly with the icon staying on the first
+         line and the line following each wrapped fragment;
+         the original-language line below stays outside it,
+         un-underlined. Padding widens the tap area without
+         visual bulk, cancelled by negative margins so the row
+         keeps its exact height and place. */
+      .gi-link{border-bottom:1.5px solid
+          color-mix(in srgb,var(--blue) 70%,transparent);
+        border-radius:2px;padding:7px 2px 2px;
+        margin:-7px -2px -2px;
+        -webkit-box-decoration-break:clone;
+        box-decoration-break:clone}
       .gi-ico.rased-ai-mark{display:inline-grid;flex:none;
-        width:35px;height:35px;vertical-align:-12px;
-        margin-inline-end:8px;margin-top:-4px;
-        margin-bottom:-4px;
-        box-shadow:0 4px 12px rgba(21,74,117,.22),
+        width:26px;height:26px;vertical-align:-7px;
+        margin-inline-end:6px;margin-top:-3px;
+        margin-bottom:-3px;
+        box-shadow:0 3px 9px rgba(21,74,117,.20),
           inset 0 1px 0 #ffffff}
       .gi-scrim{position:fixed;inset:0;z-index:2000004;
         background:rgba(4,14,26,.45);
@@ -22265,12 +22278,29 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         el.setAttribute("tabindex", "0");
         el.setAttribute("aria-label",
           T[lang()].explain + ": " + name);
-        if (!el.querySelector(":scope > .gi-ico")) {
-          var ico = document.createElement("span");
-          ico.className = "gi-ico rased-ai-mark";
-          ico.setAttribute("aria-hidden", "true");
-          ico.innerHTML = ICON.ai;
-          el.insertBefore(ico, el.firstChild);
+        if (!el.querySelector(":scope > .gi-link")) {
+          /* Name and icon wrapped as one linked unit carrying
+             the underline; the original-language line and any
+             badge stay outside it. An icon left by an earlier
+             copy is reused, never duplicated. */
+          var link = document.createElement("span");
+          link.className = "gi-link";
+          var ico = el.querySelector(":scope > .gi-ico");
+          if (!ico) {
+            ico = document.createElement("span");
+            ico.className = "gi-ico rased-ai-mark";
+            ico.setAttribute("aria-hidden", "true");
+            ico.innerHTML = ICON.ai;
+          }
+          link.appendChild(ico);
+          Array.prototype.slice.call(el.childNodes)
+            .forEach(function (n) {
+              if (n.nodeType === 1 &&
+                  (n.classList.contains("orig") ||
+                   n.classList.contains("rased-badge"))) return;
+              link.appendChild(n);
+            });
+          el.insertBefore(link, el.firstChild);
         }
       }
       function scan() {
