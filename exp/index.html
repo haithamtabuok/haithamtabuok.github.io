@@ -44,8 +44,8 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612270000" />
-    <meta name="rased-exp" content="test-copy-of-202612261700-scroll-v2.4-status-original" />
+    <meta name="rased-build" content="202612270200" />
+    <meta name="rased-exp" content="test-copy-of-202612261700-scroll-v2.6-header-to-top" />
     <script>
       /* الراصد التجريبي — isolation guard, first script after the
          build stamp. This copy must never spend the real Groq
@@ -1041,7 +1041,6 @@
     </style>
   </head>
   <body>
-    <div class="sky-strip" id="sky-strip" aria-hidden="true"></div>
     <!-- The single restore screen: outside the app root, so the
          app mounting can never replace or restart it. Simple sky
          splash (approved design 1): large الراصد
@@ -27252,8 +27251,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           var first = Math.floor(centre / st.pitch) - 6;
           var countChanged = st.appliedCount !== rows.length;
           if (st.start >= 0 && typeof forceStart !== "number") {
-            var inside = first >= st.start + 18 &&
-              first <= st.end - 30;
+            var inside = first >= st.start + 10 &&
+              first <= st.end - 18;
             if (inside && !countChanged) return;
             if (inside && countChanged) {
               /* Batch append below the window: hide the new
@@ -27305,8 +27304,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           /* Measure only rows around the viewport (already
              rendered); their heights are what the top padding
              must reproduce exactly once they hide above. */
-          var mLo = Math.max(start, first - 32);
-          var mHi = Math.min(end, first + 32);
+          var mLo = start;
+          var mHi = end;
           var sum = 0, n = 0;
           for (var k = mLo; k < mHi; k++) {
             var h = rows[k].offsetHeight;
@@ -27320,6 +27319,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             st.pitch = Math.max(60, Math.min(130,
               st.pitch * 0.7 + measured * 0.3));
           }
+          /* Exact pads from the measured heights, still in
+             this frame before paint: the hidden rows above
+             and below now occupy precisely the space they
+             occupied displayed, so a window shift cannot
+             move the content under the finger or leave a
+             stale repaint of the old position (the ghost /
+             double-page Haitham saw while flicking). */
+          var pp2 = pads(st, start, end);
+          setPad(box, st, pp2[0], pp2[1]);
           /* Deep-jump safety: if the shown window does not
              cover the viewport (pitch estimate was off),
              shift toward it once. */
@@ -27419,6 +27427,84 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       })();
     </script>
 
+    <style>
+      /* ===== scroll v2.5 — no fixed sky strip, no ghost =====
+         Root cause of the returning blue band: .sky-strip was
+         a position:fixed opaque slice exactly --sat tall
+         painting the header sky gradient over the status
+         area. At rest it merged with the header, but the
+         moment the page scrolled the header gradient moved
+         up and away while the strip stayed pinned, so a
+         fixed blue band sat over the clock/battery with
+         cards sliding underneath it — two layers moving at
+         different speeds, which read as "more than one
+         page". The element is removed from the markup and
+         barred here from returning through any earlier rule:
+         nothing fixed paints over the status area any more.
+         At the top, header.top::before (absolute, the same
+         --top-surface gradient) already runs unbroken under
+         the transparent status bar; scrolling carries it
+         away naturally and the cards pass under the
+         clock/battery, Instagram-style. No fog: no
+         backdrop-filter layer is added back.
+         Ghost/double repaint while flicking: rows carried
+         TWO virtualisation layers at once — the windowing
+         driver (display:none outside ~130 rows) plus
+         content-visibility:auto placeholders — so rows
+         entering the viewport could paint late over stale
+         tiles. The displayed window is already small, so
+         its rows now render fully (content-visibility
+         off), the list is paint/layout contained so a
+         window shift repaints only inside the list, and
+         while scrolling the filter pills' blur and the
+         rows' shadows drop (the capsule/header already
+         did), returning identical at rest. The driver
+         also shifts less often (wider hysteresis) and
+         makes its top/bottom padding exact from measured
+         row heights in the same frame. One scroll
+         container (the document), no duplicate list DOM,
+         and no will-change anywhere on the scroll path. */
+      /* Haitham's root diagnosis: the header surface itself
+         must be complete to the very top edge in ONE unified
+         gradient, and with the status strip transparent the
+         colour behind the clock/battery is then simply the
+         header's own. So the gradient is painted exactly
+         once — by header.top::before, absolute from y=0
+         (under the transparent status bar, viewport-fit=
+         cover + black-translucent) through the brand row,
+         dissolving into the page colour at the vessel line
+         (95px + --sat) — and the duplicate copies on
+         html/body are switched off (flat page colour only),
+         so no second page layer can show a different colour
+         at the top or lag behind while scrolling. No mask
+         dissolves its top edge in Safari either: the surface
+         reaches the top edge whole, in both styles and both
+         languages (--top-surface already mirrors for EN). */
+      html[data-theme],html[data-theme] body{
+        background-image:none}
+      html[data-theme] header.top{margin-top:0}
+      html[data-theme] header.top::before{
+        content:"";position:absolute;top:0;left:0;right:0;
+        width:100%;transform:none;
+        height:calc(95px + var(--sat,0px));z-index:0;
+        pointer-events:none;
+        background-image:var(--top-surface);
+        background-size:100% calc(95px + var(--sat,0px));
+        background-position:0 0;background-repeat:no-repeat;
+        -webkit-mask-image:none;mask-image:none}
+      #sky-strip,.sky-strip{display:none!important}
+      #sky-strip::after,.sky-strip::after{
+        content:none!important;display:none!important}
+      .rows{contain:layout paint style}
+      .rows .row{content-visibility:visible}
+      html.rased-scrolling .list-tools .fpill{
+        -webkit-backdrop-filter:none!important;
+        backdrop-filter:none!important}
+      html.rased-scrolling .rows .row{
+        box-shadow:none!important}
+      @media print{
+        .rows{contain:none}}
+    </style>
   </body>
 
 
