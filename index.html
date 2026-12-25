@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612271300" />
+    <meta name="rased-build" content="202612271400" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -27420,7 +27420,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          specialisation explained), أكثر البضائع, then
          الإحصائيات as one row of small squares (أول ظهور،
          آخر ظهور، بنود، مانيفستات — «المربعات صغيرة مو
-         كبيرة»), then بلدان المنشأ والشركاء and ملاحظة
+         كبيرة»), then الدول والشركات التي تتعامل معها and ملاحظة
          للفحص, written as plain Arabic reading text with
          no tappable names or goods inside. The specialisation is
          explained by Groq from the aggregated record (top
@@ -27543,16 +27543,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           lastSeen: "آخر ظهور", items: "بنود",
           manifests: "مانيفستات",
           goods: "أكثر البضائع",
-          originsPartners: "بلدان المنشأ والشركاء",
+          originsPartners: "الدول والشركات التي تتعامل معها",
           caution: "ملاحظة للفحص",
           ok: "فهمت", close: "إغلاق", retry: "حاول مرة أخرى",
           loading: "جارٍ تجهيز نشاط الشركة…",
-          loadingSub: "يقرأ بضائعها السابقة وبلدان المنشأ وشركاءها",
+          loadingSub: "يقرأ بضائعها السابقة والدول التي تأتي منها والشركات التي تتعامل معها",
           specLoading: "جارٍ تجهيز تخصص الشركة…",
           failed: "تعذّر تجهيز نشاط الشركة الآن",
           failedSub: "حاول مرة أخرى بعد قليل",
-          shipperHere: "مصدّر في هذه الحاوية",
-          consigneeHere: "مستورد في هذه الحاوية"
+          shipperHere: "الشركة المصدرة",
+          consigneeHere: "الشركة المستوردة"
         },
         en: {
           activity: "Company activity",
@@ -27561,16 +27561,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           lastSeen: "Last seen", items: "Items",
           manifests: "Manifests",
           goods: "Most common goods",
-          originsPartners: "Origins & partners",
+          originsPartners: "Countries and companies it deals with",
           caution: "Inspection note",
           ok: "Got it", close: "Close", retry: "Try again",
           loading: "Preparing the company's activity…",
-          loadingSub: "Reading its past goods, origins and partners",
+          loadingSub: "Reading its past goods, the countries they come from and the companies it deals with",
           specLoading: "Preparing the company's specialisation…",
           failed: "Could not prepare the company's activity",
           failedSub: "Try again in a little while",
-          shipperHere: "Shipper on this container",
-          consigneeHere: "Consignee on this container"
+          shipperHere: "The exporting company",
+          consigneeHere: "The importing company"
         }
       };
 
@@ -28489,8 +28489,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               "clearing it.";
         } else if (data.manifests <= 1) {
           note = ar
-            ? "ظهورها في السجل محدود؛ قارن بضاعتها ومنشأها " +
-              "وشريكها بعناية قبل اعتماد الشحنة."
+            ? "ظهورها في السجل محدود؛ قارن بضاعتها والدولة " +
+              "التي تأتي منها والشركة التي تتعامل معها " +
+              "بعناية قبل اعتماد الشحنة."
             : "Its record here is thin; compare its goods, " +
               "origin and partner carefully before clearing " +
               "the shipment.";
@@ -28511,7 +28512,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               "deserves a description and HS-code check.";
         } else {
           note = ar
-            ? "طابق بضاعة هذه الحاوية ومنشأها وشريكها مع " +
+            ? "طابق بضاعة هذه الحاوية والدولة التي تأتي منها " +
+              "والشركة التي تتعامل معها مع " +
               "نشاطها المعتاد أعلاه قبل اعتماد الشحنة."
             : "Match this container's goods, origin and " +
               "partner against its usual activity above before " +
@@ -28574,17 +28576,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var opBody = "";
         if (data.origins.length) {
           opBody += "<p>" + (ar
-            ? "أكثر بلدان المنشأ: " +
+            ? "أكثر الدول التي تأتي منها بضائعها: " +
               esc(joinList(data.origins, lng)) + "."
-            : "Top origins: " +
+            : "Countries its goods come from most: " +
               esc(joinList(data.origins, lng)) + ".") + "</p>";
         }
         if (data.partners.length) {
-          var partnerLead = data.inbound
-            ? (ar ? "أكثر المصدّرين إليها: "
-                  : "Top shippers to it: ")
-            : (ar ? "أكثر المستوردين منها: "
-                  : "Top consignees from it: ");
+          var partnerLead = ar
+            ? "أكثر الشركات التي تتعامل معها: "
+            : "Companies it deals with most: ";
           opBody += "<p>" + esc(partnerLead) +
             data.partners.map(function (name) {
               return '<span dir="auto">' + esc(name) + "</span>";
@@ -28592,8 +28592,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         }
         if (!opBody) {
           opBody = "<p>" + (ar
-            ? "لا تظهر بلدان منشأ أو شركاء في سجلها المتاح."
-            : "No origins or partners appear in its " +
+            ? "لا تظهر دول تأتي منها بضائعها ولا شركات تتعامل معها في سجلها المتاح."
+            : "No countries its goods come from or " +
+              "companies it deals with appear in its " +
               "available record.") + "</p>";
         }
         html += section(ICON.globe, t.originsPartners, opBody);
@@ -28728,8 +28729,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "اكتب تخصص الشركة فقط، بعربية فصحى مهنية واضحة، " +
             "في جملتين إلى ثلاث جمل: ابدأ بما تعمل فيه الشركة " +
             "أو تخصصها المستنتج من بضائعها السابقة، ثم اذكر ما " +
-            "صدّرته أو استوردته سابقًا بحسب دورها، واذكر بلدان " +
-            "المنشأ والشركاء باختصار إن وُجدت. قواعد صارمة: " +
+            "صدّرته أو استوردته سابقًا بحسب دورها، واذكر الدول " +
+            "التي تأتي منها بضائعها والشركات التي تتعامل " +
+            "معها باختصار إن وُجدت. قواعد صارمة: " +
             "ممنوع الأرقام والنسب والأعداد والتواريخ إطلاقًا. " +
             "ممنوع الإنجليزية إلا أسماء الشركات الشريكة كما " +
             "هي. أسماء البضائع بالعربية الواضحة المفهومة فقط. " +
@@ -28760,8 +28762,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           ? [["اسم الشركة", payload.company],
              ["دورها في السجل", payload.role],
              ["أكثر بضائعها السابقة", payload.goods.join("، ")],
-             ["بلدان المنشأ", payload.origins.join("، ")],
-             ["أبرز شركائها", payload.partners.join("، ")]]
+             ["الدول التي تأتي منها بضائعها", payload.origins.join("، ")],
+             ["أكثر الشركات التي تتعامل معها", payload.partners.join("، ")]]
           : [["Company name", payload.company],
              ["Its role in the record", payload.role],
              ["Its most common earlier goods",
