@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612251740" />
+    <meta name="rased-build" content="202612251810" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -21575,8 +21575,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
     </style>
     <script>
     (function () {
-      if (window.__rasedClearSearch) return;
+      /* Generation token: a previous copy's listeners survive an
+         in-place update in this document; only the newest acts. */
+      var gen = (window.__rasedClearGen =
+        (window.__rasedClearGen || 0) + 1);
       window.__rasedClearSearch = true;
+      function current() {
+        return gen === window.__rasedClearGen;
+      }
 
       function sync(box) {
         var input = box.querySelector("input");
@@ -21633,6 +21639,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       function scan() {
+        if (!current()) return;
         document.querySelectorAll(".searchbox").forEach(decorate);
       }
 
@@ -21644,6 +21651,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       document.addEventListener("input", function (e) {
+        if (!current()) return;
         var box = e.target && e.target.closest
           ? e.target.closest(".searchbox") : null;
         if (box) sync(box);
@@ -21677,448 +21685,183 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
     })();
     </script>
     <style>
-      /* Search focus (mockup 1, both themes): while typing, the
-         blocks above the search field fold away smoothly, the field
-         pins near the top (under the vessel name on the home page,
-         at the top of the sheet in the registry), and the matching
-         results sit fully above the keyboard. Closing the keyboard
-         or leaving the field unfolds everything back to its exact
-         previous size and place. Only the fold is animated; no
-         element changes size otherwise, and the × clear button
-         keeps working inside the field. */
-      .rased-fold{overflow:hidden!important;will-change:height,opacity}
+      /* Search, radically simplified (Haitham: the page moved and
+         came back by itself while typing, build after build).
+         Full audit of the old mechanism found the causes:
+         (1) THE ROOT: the old search script guarded itself with a
+         plain window flag and no generation token. An in-place
+         update swaps the new copy into the SAME document
+         (document.write), where document/window listeners of the
+         previous copy survive — so the old copy's search handler
+         stayed in charge and every fixed copy returned early at
+         its guard. The fixes in 202612251720/1740 never ran in
+         the session that installed them; he tested right after
+         updating and saw the same old behaviour every time.
+         (2) The fold itself: cards above the field were animated
+         to height 0 from the tap (pointerdown AND touchstart,
+         before focus), moving the field under his finger while
+         iOS was deciding where to scroll it; a 900ms timer then
+         unfolded everything if focus had not landed.
+         (3) One rAF set the scroll every frame while html has
+         scroll-behavior:smooth, so each frame queued another
+         smooth scroll fighting iOS's keyboard pan.
+         (4) A visualViewport handler could exit the session and
+         blur mid-typing, and an "input" recovery net re-entered
+         on the next keystroke — fold, unfold, fold.
+         (5) A MutationObserver re-folded fresh cards on every
+         re-render while typing; exit animations kept scrolling
+         the page behind an opening sheet while the scroll lock
+         pinned the body at a mid-animation offset.
+         All of that is deleted. Nothing here folds, pins by
+         script, scrolls, blurs, watches the viewport, or runs a
+         timer. The search bar is already position:sticky (home)
+         / becomes sticky in the registry sheet, so iOS's own
+         focus scroll brings it to the top and it stays there;
+         the cards simply scroll away above it like any content.
+         The only changes while typing are below/around the field
+         and cannot move it: extra room under the list so the
+         last results can rise above the keyboard, the bottom
+         bar hidden (fixed, no layout), and scroll-behavior
+         forced to auto so no smooth-scroll animation answers
+         the keyboard pan. Leaving the field removes one class;
+         the page stays exactly where he left it. The x clear
+         button is untouched. Oscillation is impossible: no code
+         path here reacts to scroll, resize, or the keyboard. */
+      html.rased-searching{scroll-behavior:auto;
+        scroll-padding-bottom:calc(50vh + 24px)}
       html.rased-searching nav.bottom,
       html.rased-searching body::after,
       html.rased-searching .to-top{
         opacity:0!important;visibility:hidden!important;
         pointer-events:none!important}
-      /* Room to scroll the last results above the keyboard: a
-         FIXED generous slice of the screen, set once when the
-         session starts and never resized while typing. Feeding
-         the measured keyboard height back into this padding on
-         every viewport event changed the page height under iOS
-         while it panned for the keyboard, and the two kept
-         correcting each other — the page moved and came back
-         by itself (Haitham's video). Nothing here moves now. */
-      html.rased-searching{scroll-padding-bottom:calc(50vh + 24px)}
       html.rased-searching .rased-app{
         padding-bottom:calc(50vh + 24px)}
-      .sheet-body.rased-searching-body{
+      html.rased-searching .sheet-body{
         padding-bottom:calc(50vh + 20px)}
-      /* Registry / statistics search pins to the top of its sheet
-         while typing, full-bleed over the scrolling results. */
-      .searchbar.rased-search-sticky{position:sticky;top:-14px;z-index:6;
+      /* Registry / statistics search sticks to the top of its
+         sheet while typing, full-bleed over the scrolling
+         results. Sticky is in-flow: applying it moves nothing. */
+      html.rased-searching .sheet-body .searchbar{
+        position:sticky;top:-14px;z-index:6;
         margin:0 -14px 2px;padding:12px 14px 10px;
         background:linear-gradient(170deg,rgba(24,54,82,.94),
           rgba(10,32,54,.96));
         -webkit-backdrop-filter:blur(18px) saturate(150%);
         backdrop-filter:blur(18px) saturate(150%)}
-      html[data-theme="light"] .searchbar.rased-search-sticky{
+      html[data-theme="light"].rased-searching
+        .sheet-body .searchbar{
         background:linear-gradient(170deg,rgba(255,255,255,.94),
           rgba(242,248,252,.96))}
+      /* Legacy shield: if a previous copy's fold handler is ever
+         still alive in this document (see the script below), its
+         inline fold geometry is overridden so the cards can
+         never collapse. In a clean document nothing carries
+         .rased-fold and these rules match nothing. */
+      .rased-fold{height:auto!important;opacity:1!important;
+        visibility:visible!important;overflow:visible!important;
+        pointer-events:auto!important}
+      .kpis.rased-fold{margin-top:0!important;
+        margin-bottom:0!important;padding-top:0!important;
+        padding-bottom:0!important}
+      .co-intro.rased-fold{margin-top:0!important;
+        margin-bottom:0!important;padding-top:0!important;
+        padding-bottom:0!important}
+      .rased-seg.rased-fold{margin-top:12px!important;
+        margin-bottom:4px!important;padding-top:4px!important;
+        padding-bottom:4px!important}
+      .rased-stats-totals.rased-fold{margin-top:10px!important;
+        margin-bottom:2px!important;padding-top:0!important;
+        padding-bottom:0!important}
+      .rased-watch-box.rased-fold{margin-top:0!important;
+        margin-bottom:0!important;padding-top:0!important;
+        padding-bottom:0!important}
     </style>
     <script>
     (function () {
-      if (window.__rasedSearchFocus) return;
+      /* Generation token, like every other patch: after an
+         in-place update the previous copy's listeners survive in
+         this document, and only the newest copy may act. */
+      var hadGen = typeof window.__rasedSearchGen === "number";
+      var gen = (window.__rasedSearchGen =
+        (window.__rasedSearchGen || 0) + 1);
+      /* A legacy copy (pre-generation-token) already installed
+         its fold handler in this document and cannot be told to
+         stand down — its anonymous listeners would keep folding
+         and scrolling under this copy, which is exactly why the
+         last fixes appeared to change nothing. The one clean
+         cure is a fresh document: reload once, cache-busted,
+         behind the update screen, keeping the tab. This runs
+         during the update boot, before the splash lifts, so it
+         reads as the same update finishing. Once only per
+         session; if it somehow lands contaminated again, the
+         shield in the style above plus the event stops below
+         keep the page still anyway. */
+      var legacy = !!window.__rasedSearchFocus && !hadGen;
       window.__rasedSearchFocus = true;
-
-      var reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)").matches;
-      var DUR = reduced ? 0 : 330;
-      var active = null;      /* the live search session, if any */
-      var animGen = 0;        /* only the newest fold animation runs */
-      var exitTimer = 0;
-      var suppressExitUntil = 0;
+      if (legacy && /^https?:$/.test(location.protocol)) {
+        var meta = document.querySelector(
+          'meta[name="rased-build"]');
+        var build = meta ? meta.getAttribute("content") : "";
+        var done = null;
+        try {
+          done = sessionStorage.getItem(
+            "rased-legacy-search-reload");
+        } catch (e) { /* private mode: shield path below */ }
+        if (done !== build) {
+          try {
+            sessionStorage.setItem(
+              "rased-legacy-search-reload", build);
+            sessionStorage.setItem("rased-updating", "1");
+            if (window.__rasedBootTabLabel) {
+              sessionStorage.setItem("rased-open-tab",
+                window.__rasedBootTabLabel);
+            }
+          } catch (e) { /* ignore */ }
+          location.replace(location.pathname +
+            "?u=" + Date.now() + location.hash);
+          return;
+        }
+      }
 
       function isSearch(el) {
-        return !!(el && el.matches && el.matches(".searchbox input"));
+        return !!(el && el.matches &&
+          el.matches(".searchbox input"));
       }
-      function ease(t) { return 1 - Math.pow(1 - t, 3); }
-      function px(v) { return parseFloat(v) || 0; }
-
-      /* Blocks that fold away above each search field: the four
-         statistic cards on the home page; the intro + view switch
-         (and, in the statistics view, its totals and watch list)
-         inside the companies registry sheet. */
-      function foldTargets(input) {
-        var out = [];
-        function add(el) {
-          if (el && el.getBoundingClientRect().height > 0 &&
-              out.indexOf(el) === -1) out.push(el);
-        }
-        if (input.closest(".list-tools")) {
-          var view = input.closest(".view") || document;
-          add(view.querySelector(".kpis"));
-          return out;
-        }
-        var body = input.closest(".sheet-body");
-        if (body) {
-          add(body.querySelector(".co-intro"));
-          add(body.querySelector(".rased-seg"));
-          var stats = input.closest(".rased-stats");
-          if (stats) {
-            add(stats.querySelector(".rased-stats-totals"));
-            add(stats.querySelector(".rased-watch-box"));
-          }
-        }
-        return out;
+      function current() {
+        return gen === window.__rasedSearchGen;
       }
 
-      function makeRec(el) {
-        /* Re-entering mid-unfold reuses the original record, so the
-           full height is never mistaken for the half-folded one. */
-        if (el._rasedFoldRec) return el._rasedFoldRec;
-        var cs = getComputedStyle(el);
-        var rec = {
-          el: el,
-          h: el.getBoundingClientRect().height,
-          mt: px(cs.marginTop), mb: px(cs.marginBottom),
-          pt: px(cs.paddingTop), pb: px(cs.paddingBottom),
-          inline: {
-            height: el.style.height, marginTop: el.style.marginTop,
-            marginBottom: el.style.marginBottom,
-            paddingTop: el.style.paddingTop,
-            paddingBottom: el.style.paddingBottom,
-            opacity: el.style.opacity,
-            visibility: el.style.visibility,
-            pointerEvents: el.style.pointerEvents
-          },
-          f: 1, fromF: 1
-        };
-        el._rasedFoldRec = rec;
-        return rec;
-      }
-      function recTotal(rec) { return rec.h + rec.mt + rec.mb; }
-
-      /* f = 1 fully open (exact original geometry), 0 folded away. */
-      function applyFold(rec, f) {
-        var el = rec.el;
-        el.style.height = (rec.h * f) + "px";
-        el.style.marginTop = (rec.mt * f) + "px";
-        el.style.marginBottom = (rec.mb * f) + "px";
-        el.style.paddingTop = (rec.pt * f) + "px";
-        el.style.paddingBottom = (rec.pb * f) + "px";
-        el.style.opacity = String(Math.max(0, Math.min(1, f * 1.5)));
-        el.style.visibility = f <= 0 ? "hidden" : "visible";
-      }
-      function clearFold(rec) {
-        var el = rec.el, s = rec.inline;
-        el.classList.remove("rased-fold");
-        el.style.height = s.height;
-        el.style.marginTop = s.marginTop;
-        el.style.marginBottom = s.marginBottom;
-        el.style.paddingTop = s.paddingTop;
-        el.style.paddingBottom = s.paddingBottom;
-        el.style.opacity = s.opacity;
-        el.style.visibility = s.visibility;
-        el.style.pointerEvents = s.pointerEvents;
-        el.removeAttribute("aria-hidden");
-        if ("inert" in el) el.inert = false;
-        if (el._rasedFoldRec === rec) delete el._rasedFoldRec;
-      }
-
-      function scrollPos(a) {
-        return a.body ? a.body.scrollTop : window.scrollY;
-      }
-      function setScroll(a, y) {
-        if (a.body) a.body.scrollTop = y;
-        else window.scrollTo(0, y);
-      }
-
-      /* One rAF drives the fold and the scroll together, so the
-         content under the fold never jumps: entering glides to the
-         pinned position, leaving returns to the exact saved place
-         (or keeps the place the user scrolled to while typing). */
-      function animate(a, toF, fromY, toY, done) {
-        var gen = ++animGen;
-        if (a.raf) cancelAnimationFrame(a.raf);
-        a.recs.forEach(function (r) { r.fromF = r.f; });
-        var still = Math.abs(toY - fromY) < 1 &&
-          a.recs.every(function (r) { return r.fromF === toF; });
-        if (!DUR || still) {
-          a.recs.forEach(function (r) { r.f = toF; applyFold(r, toF); });
-          setScroll(a, toY);
-          if (done) done();
-          return;
-        }
-        var start = performance.now();
-        var lastY = fromY;
-        var step = function (now) {
-          if (gen !== animGen) return;
-          var t = Math.min(1, (now - start) / DUR);
-          var e = ease(t);
-          a.recs.forEach(function (r) {
-            r.f = r.fromF + (toF - r.fromF) * e;
-            applyFold(r, r.f);
-          });
-          /* Only move the scroll when it truly has somewhere to
-             go: re-setting the same scrollTop every frame while
-             iOS pans the viewport for the keyboard is a fight
-             the page visibly loses and wins in turns. */
-          var y = fromY + (toY - fromY) * e;
-          if (Math.abs(y - lastY) > 0.5) { lastY = y; setScroll(a, y); }
-          if (t < 1) { a.raf = requestAnimationFrame(step); }
-          else { a.raf = 0; if (done) done(); }
-        };
-        a.raf = requestAnimationFrame(step);
-      }
-
-      function kbHeight() {
-        var vv = window.visualViewport;
-        if (!vv) return 0;
-        /* Never subtract vv.offsetTop: when the keyboard rises iOS
-           pans the visual viewport down by roughly the keyboard's
-           height, so innerHeight - height - offsetTop collapses to
-           ~0 while the keyboard is fully up. That read as "keyboard
-           dismissed", unfolded the cards, restored the old scroll
-           and blurred — yet focus and the keyboard stayed, no new
-           focusin ever fired, and the search sat mid-screen with
-           the cards open (Haitham's screenshot). The keyboard's
-           height is simply what the visual viewport lost. */
-        return Math.max(0, window.innerHeight - vv.height);
-      }
-      /* Where the scroller must sit for the field to pin at the top:
-         home = page top (vessel name, then the search under it);
-         sheet = the search bar flush with the sheet body's top. */
-      function pinnedY(a) {
-        if (!a.body) return 0;
-        var bar = a.input.closest(".searchbar");
-        if (!bar) return a.body.scrollTop;
-        var total = a.recs.reduce(function (s, r) {
-          return s + recTotal(r);
-        }, 0);
-        var y = a.body.scrollTop +
-          (bar.getBoundingClientRect().top -
-           a.body.getBoundingClientRect().top) - total;
-        return Math.max(0, y);
-      }
-
-      function enter(input) {
-        if (active && active.input === input) {
-          clearTimeout(active.focusTimer);
-          return;
-        }
-        if (active) exit(true);
-        clearTimeout(exitTimer);
-        var body = input.closest(".sheet-body");
-        var a = active = {
-          input: input, body: body, recs: [], raf: 0,
-          savedY: body ? body.scrollTop : window.scrollY,
-          userScrolled: false, kbSeen: false, observer: null,
-          enteredAt: Date.now(), focusTimer: 0, kbTimer: 0
-        };
-        document.documentElement.classList.add("rased-searching");
-        if (body) {
-          body.classList.add("rased-searching-body");
-          var bar = input.closest(".searchbar");
-          if (bar) bar.classList.add("rased-search-sticky");
-        }
-        foldTargets(input).forEach(function (el) {
-          var rec = makeRec(el);
-          a.recs.push(rec);
-          el.classList.add("rased-fold");
-          el.style.pointerEvents = "none";
-          el.setAttribute("aria-hidden", "true");
-          if ("inert" in el) el.inert = true;
-          rec.f = rec.h > 0
-            ? Math.max(0, Math.min(1,
-                el.getBoundingClientRect().height / rec.h))
-            : 0;
-          applyFold(rec, rec.f);
-        });
-        var target = pinnedY(a);
-        var fromY = scrollPos(a);
-        /* A long way down the list: land at the top at once, then
-           the cards fold smoothly — no swoop through the rows. */
-        if (Math.abs(target - fromY) > 600) {
-          setScroll(a, target);
-          fromY = target;
-        }
-        animate(a, 0, fromY, target);
-        /* If the list re-renders under a fresh set of cards while
-           typing, fold those too instead of letting them pop back. */
-        if (!body && window.MutationObserver) {
-          a.observer = new MutationObserver(function () {
-            if (active !== a) return;
-            foldTargets(input).forEach(function (el) {
-              var known = a.recs.some(function (r) { return r.el === el; });
-              if (known) return;
-              var rec = makeRec(el);
-              a.recs.push(rec);
-              el.classList.add("rased-fold");
-              el.style.pointerEvents = "none";
-              el.setAttribute("aria-hidden", "true");
-              if ("inert" in el) el.inert = true;
-              /* Fold the fresh copy instantly, in the same
-                 microtask it appeared, and touch nothing else:
-                 animating it (and re-pinning the scroll) on
-                 every re-render while typing moved the page
-                 under his fingers for no reason. */
-              rec.f = 0;
-              applyFold(rec, 0);
-            });
-          });
-          a.observer.observe(document.body,
-            { childList: true, subtree: true });
-        }
-        /* Entered from the tap itself, before focus lands: if the
-           tap turns into a scroll and focus never arrives, unfold
-           back instead of leaving the cards folded with no
-           keyboard. Focus (the normal path) clears this. */
-        if (document.activeElement !== input) {
-          a.focusTimer = setTimeout(function () {
-            if (active === a &&
-                document.activeElement !== input) exit(false);
-          }, 900);
-        }
-      }
-
-      function exit(instant) {
-        if (!active) return;
-        var a = active;
-        active = null;
-        clearTimeout(exitTimer);
-        clearTimeout(a.focusTimer);
-        clearTimeout(a.kbTimer);
-        if (a.observer) a.observer.disconnect();
-        document.documentElement.classList.remove("rased-searching");
-        if (a.body) {
-          a.body.classList.remove("rased-searching-body");
-          var bar = a.input.closest(".searchbar");
-          if (bar) bar.classList.remove("rased-search-sticky");
-        }
-        var total = a.recs.reduce(function (s, r) {
-          return s + recTotal(r);
-        }, 0);
-        var curY = scrollPos(a);
-        var endY, startY;
-        if (a.userScrolled) {
-          /* Keep the exact content in view while the cards unfold
-             above it: scroll grows by the unfolded height. */
-          startY = curY;
-          endY = curY + total;
-        } else {
-          /* Back to the exact place from before the search: land
-             on that content first, then unfold above it in sync. */
-          endY = a.savedY;
-          startY = Math.max(0, a.savedY - total);
-          if (Math.abs(startY - curY) > 1) setScroll(a, startY);
-        }
-        if (instant) {
-          animGen++;
-          if (a.raf) cancelAnimationFrame(a.raf);
-          a.recs.forEach(clearFold);
-          setScroll(a, endY);
-          return;
-        }
-        animate(a, 1, startY, endY, function () {
-          a.recs.forEach(clearFold);
-          setScroll(a, endY);
-        });
-      }
-
-      /* Start on the tap, not only on focus: the cards fold and
-         the field pins to the top before iOS opens the keyboard
-         and tries to scroll the page itself, so he types with the
-         search already up top and the results below it. */
-      ["pointerdown", "touchstart"].forEach(function (type) {
-        document.addEventListener(type, function (e) {
-          if (isSearch(e.target)) enter(e.target);
-        }, { capture: true, passive: true });
-      });
-      document.addEventListener("focusin", function (e) {
-        if (isSearch(e.target)) enter(e.target);
-      });
-      /* Recovery net: typing in a focused search field with no
-         live session (a spurious exit, a re-render that stole the
-         moment) re-enters at once instead of staying broken. */
-      document.addEventListener("input", function (e) {
-        if (isSearch(e.target) &&
-            document.activeElement === e.target &&
-            (!active || active.input !== e.target)) {
-          enter(e.target);
-        }
-      });
-      document.addEventListener("focusout", function (e) {
-        if (!active || e.target !== active.input) return;
-        var a = active;
-        clearTimeout(exitTimer);
-        /* A short grace: the × button refocuses the field, and a
-           tap straight into another search field hands over. */
-        exitTimer = setTimeout(function () {
-          if (active !== a) return;
-          if (Date.now() < suppressExitUntil) return;
-          if (document.activeElement === a.input) return;
-          if (isSearch(document.activeElement)) return;
-          exit(false);
-        }, 160);
-      });
-      /* The × tap never ends the session. */
-      document.addEventListener("pointerdown", function (e) {
-        if (e.target && e.target.closest &&
-            e.target.closest(".rased-clear")) {
-          suppressExitUntil = Date.now() + 600;
-        }
-        if (active && e.target && e.target.closest &&
-            e.target.closest(".row,.co-item,.rased-stat-row")) {
-          /* Opening a result: restore behind the opening sheet. */
-          suppressExitUntil = 0;
-        }
+      /* The whole mechanism: one class on <html> while a search
+         field holds focus. No scroll, no fold, no timer, no
+         viewport watching. Window capture so that, in the legacy
+         shield case, the old copy's document handlers never see
+         the tap/focus and cannot start a fold session; the
+         field's own default focus and typing are untouched
+         (nothing is preventDefault-ed, and "input" is never
+         stopped, so the app's search keeps receiving every
+         keystroke). */
+      window.addEventListener("focusin", function (e) {
+        if (!current() || !isSearch(e.target)) return;
+        document.documentElement.classList
+          .add("rased-searching");
+        if (legacy) e.stopPropagation();
       }, true);
-      /* A finger/wheel scroll while typing is the user's own place;
-         leaving then keeps that content exactly where it is. */
-      ["touchmove", "wheel"].forEach(function (type) {
-        document.addEventListener(type, function () {
-          if (active) active.userScrolled = true;
-        }, { passive: true, capture: true });
-      });
-
-      if (window.visualViewport) {
-        var onViewport = function () {
-          var kb = kbHeight();
-          if (!active) {
-            /* Keyboard up over a focused search field but no
-               session: recover instead of sitting unfolded. */
-            var el = document.activeElement;
-            if (kb > 120 && isSearch(el)) enter(el);
-            return;
-          }
-          var a = active;
-          if (kb > 120) {
-            a.kbSeen = true;
-            clearTimeout(a.kbTimer);
-            /* Deliberately nothing else. The session entered
-               once, folded once and pinned once; while the
-               keyboard is up this handler never scrolls, never
-               re-pins and never resizes anything. Re-setting
-               the scroll on every viewport pan was the loop in
-               Haitham's video: iOS panned for the keyboard, we
-               snapped the page back, iOS panned again — the
-               page moved and returned by itself, over and over,
-               with nobody touching it. iOS owns the pan now;
-               the folded layout already keeps the search at
-               the top and the results above the keyboard. */
-          } else if (kb < 40 && a.kbSeen &&
-              Date.now() - a.enteredAt > 900) {
-            /* Keyboard dismissed while the field kept focus:
-               unfold, and blur so the next tap starts fresh. Only
-               on a sustained collapse (700ms, re-checked), never
-               on a transient viewport wobble while it is still
-               rising or settling. */
-            clearTimeout(a.kbTimer);
-            a.kbTimer = setTimeout(function () {
-              if (active !== a || kbHeight() >= 40) return;
-              var input = a.input;
-              exit(false);
-              if (document.activeElement === input) input.blur();
-            }, 700);
-          }
-        };
-        /* Resize only. The visualViewport "scroll" event is
-           iOS panning for the keyboard; answering it with any
-           scroll or layout correction starts the oscillation
-           above, so it is not listened to at all. */
-        window.visualViewport.addEventListener("resize", onViewport);
+      window.addEventListener("focusout", function (e) {
+        if (!current() || !isSearch(e.target)) return;
+        if (!isSearch(e.relatedTarget)) {
+          document.documentElement.classList
+            .remove("rased-searching");
+        }
+        if (legacy) e.stopPropagation();
+      }, true);
+      if (legacy) {
+        ["pointerdown", "touchstart"].forEach(function (type) {
+          window.addEventListener(type, function (e) {
+            if (current() && isSearch(e.target)) {
+              e.stopPropagation();
+            }
+          }, true);
+        });
       }
     })();
     </script>
@@ -22163,8 +21906,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
     </style>
     <script>
     (function () {
-      if (window.__rasedTargetReveal) return;
+      /* Generation token: a previous copy's listeners survive an
+         in-place update in this document; only the newest acts. */
+      var gen2 = (window.__rasedTargetGen =
+        (window.__rasedTargetGen || 0) + 1);
       window.__rasedTargetReveal = true;
+      function current2() {
+        return gen2 === window.__rasedTargetGen;
+      }
 
       var reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)").matches;
@@ -22304,6 +22053,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       document.addEventListener("click", function (e) {
+        if (!current2()) return;
         if (!e.target || !e.target.closest) return;
         var hit = e.target.closest(
           '.sheet[aria-label="تفاصيل الحاوية"] .note-card ' +
@@ -22347,6 +22097,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          showing — a title change while shown counts anew. */
       var lastKey = "";
       function checkToast() {
+        if (!current2()) return;
         var t = document.querySelector(
           ".toast.above-target.show," +
           '.toast[data-rased-en-toast="target"].show');
