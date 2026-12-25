@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612271600" />
+    <meta name="rased-build" content="202612271700" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -2545,6 +2545,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .backup-card .sub b{color:var(--ink2);font-weight:600}
       .backup-card .tool-row{cursor:pointer;font:inherit;color:inherit}
       .backup-card .tool-row[disabled]{opacity:.45;pointer-events:none}
+      .bk-export-fallback{margin:2px 0 8px;padding:10px 12px;
+        border:1px solid var(--line);border-radius:14px;background:#030e1a59}
+      .bk-export-fallback[hidden]{display:none}
+      .bk-export-fallback p{margin:0 0 8px;color:var(--ink2);
+        font-size:12px;line-height:1.65}
+      .bk-export-dl{display:flex;align-items:center;justify-content:center;
+        min-height:42px;padding:6px 12px;border-radius:12px;
+        border:1px solid var(--line2);background:#ffffff14;color:var(--ink);
+        font-size:13.5px;font-weight:600;text-decoration:none;
+        -webkit-tap-highlight-color:transparent}
       .backup-last{display:flex;align-items:center;gap:7px;border-top:1px solid #ffffff14;
         margin-top:2px;padding:10px 2px 4px;color:var(--muted);font-size:12px}
       .backup-last svg{stroke:var(--muted);width:14px;height:14px;flex:none}
@@ -5951,6 +5961,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       var CHEV = '<span class="notif-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></span>';
 
       var busy = false;
+      /* The prepared export file, built when the backup sheet opens
+         (see prepareExport) so the export tap can share at once. */
+      var exportPrep = null, exportCountsText = "";
       function setBusy(card, on) {
         busy = on;
         if (!card) return;
@@ -5963,12 +5976,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           var state = res[0], meta = res[1], bulk = res[2];
           targetsCount = state.containerNotes.length;
           paintTargetsRow();
-          var hint = card.querySelector("#bk-export-hint");
-          if (hint) {
-            hint.textContent = (state.manifests.length || state.containerNotes.length || bulk.count || bulk.pending)
-              ? countsText(state, bulk.count, bulk.pending)
-              : "لا بيانات محفوظة بعد";
-          }
+          exportCountsText = (state.manifests.length || state.containerNotes.length || bulk.count || bulk.pending)
+            ? countsText(state, bulk.count, bulk.pending)
+            : "لا بيانات محفوظة بعد";
+          paintExportHint(card);
           var sub = card.querySelector("#bk-sub");
           if (sub && meta.lastBackupAt) {
             sub.innerHTML = "آخر تصدير: <b>" + fmtDate(meta.lastBackupAt) +
@@ -6079,40 +6090,263 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         });
       }
 
+      /* Export is prepared ahead of the tap, never inside it.
+         Building the file streams thousands of bulk manifests out of
+         IndexedDB, and iOS only honours navigator.share while the
+         tap's user activation is still alive — sharing after that
+         long async build was rejected as «أُلغي التصدير» even though
+         the user had cancelled nothing. So the file is built (and
+         gzipped: the plain JSON can pass Gmail's 25MB attachment
+         limit, the .json.gz is a fraction of it and restore reads
+         it back) when the backup sheet opens, cached here, and the
+         export tap shares it synchronously. A data change after
+         preparation (cloudDirtySeq moves) or 15 minutes passing
+         makes the cache stale and it is rebuilt. */
+      function fmtBytes(n) {
+        n = Number(n) || 0;
+        if (n < 1024) return n + " بايت";
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " كيلوبايت";
+        return (n / (1024 * 1024)).toFixed(1) + " ميغابايت";
+      }
+      function paintExportHint(card) {
+        var hint = card && card.querySelector("#bk-export-hint");
+        if (!hint) return;
+        var base = exportCountsText || "حفظ ملف في ملفاتك";
+        var prep = exportPrep;
+        if (prep && prep.preparing) {
+          hint.textContent = base + " · جارٍ تجهيز الملف…";
+        } else if (prep && prep.ready && !prep.empty && prep.downloadBlob) {
+          hint.textContent = base + " · جاهزة للمشاركة (" +
+            fmtBytes(prep.downloadBlob.size) + ")";
+        } else {
+          hint.textContent = base;
+        }
+      }
+      function gzipBlob(blob) {
+        if (typeof CompressionStream === "undefined" || !blob.stream) {
+          return Promise.resolve(null);
+        }
+        var stream;
+        try {
+          stream = blob.stream()
+            .pipeThrough(new CompressionStream("gzip"));
+        } catch (e) { return Promise.resolve(null); }
+        return new Response(stream).blob().then(function (gz) {
+          return gz && gz.size && gz.size < blob.size
+            ? new Blob([gz], { type: "application/gzip" }) : null;
+        }).catch(function () { return null; });
+      }
+      function exportPrepFresh(prep) {
+        if (!prep || !prep.ready) return false;
+        var age = Date.now() - prep.preparedAt;
+        if (age > 15 * 60 * 1000) return false;
+        /* A seq move right after preparation is the build's own
+           goods-dictionary harvest write, already inside the file;
+           the re-stamp below absorbs it. Later moves are real
+           data changes and the file must be rebuilt. */
+        if (prep.seq !== cloudDirtySeq && age > 3000) return false;
+        return true;
+      }
+      function prepareExport(card, opts) {
+        opts = opts || {};
+        if (exportPrep &&
+            (exportPrep.preparing || exportPrepFresh(exportPrep))) {
+          if (opts.notify) exportPrep.notifyReady = true;
+          if (card) paintExportHint(card);
+          return exportPrep.promise;
+        }
+        if (exportPrep && exportPrep.downloadUrl) {
+          try { URL.revokeObjectURL(exportPrep.downloadUrl); }
+          catch (e) { /* ignore */ }
+        }
+        var prep = {
+          preparing: true, ready: false, empty: false, error: null,
+          notifyReady: !!opts.notify, preparedAt: 0, seq: 0,
+          built: null, filename: "", gzFilename: "",
+          jsonFile: null, gzFile: null,
+          downloadBlob: null, downloadName: "", downloadUrl: "",
+          promise: null
+        };
+        exportPrep = prep;
+        if (card) paintExportHint(card);
+        prep.promise = buildBackup(new Date().toISOString())
+          .then(function (built) {
+            if (!built) {
+              prep.empty = true;
+              prep.ready = true;
+              prep.preparing = false;
+              prep.preparedAt = Date.now();
+              prep.seq = cloudDirtySeq;
+              if (card) paintExportHint(card);
+              if (prep.notifyReady) {
+                prep.notifyReady = false;
+                toast("لا بيانات بعد لتصديرها — استورد مانيفست أولًا");
+              }
+              return prep;
+            }
+            prep.built = built;
+            prep.filename = "rased-backup-" +
+              fileStamp(new Date()) + ".json";
+            prep.gzFilename = prep.filename + ".gz";
+            try {
+              prep.jsonFile = new File([built.blob], prep.filename,
+                { type: "application/json" });
+            } catch (e) { prep.jsonFile = null; }
+            return gzipBlob(built.blob).then(function (gz) {
+              if (gz) {
+                try {
+                  prep.gzFile = new File([gz], prep.gzFilename,
+                    { type: "application/gzip" });
+                } catch (e) { prep.gzFile = null; }
+              }
+              prep.downloadBlob = gz || built.blob;
+              prep.downloadName = gz ? prep.gzFilename : prep.filename;
+              try {
+                prep.downloadUrl =
+                  URL.createObjectURL(prep.downloadBlob);
+              } catch (e) { prep.downloadUrl = ""; }
+              prep.ready = true;
+              prep.preparing = false;
+              prep.preparedAt = Date.now();
+              prep.seq = cloudDirtySeq;
+              setTimeout(function () {
+                if (exportPrep === prep) prep.seq = cloudDirtySeq;
+              }, 1800);
+              if (card) paintExportHint(card);
+              if (prep.notifyReady) {
+                prep.notifyReady = false;
+                toast("جهزت النسخة الاحتياطية (" +
+                  fmtBytes(prep.downloadBlob.size) +
+                  ") — اضغط «تصدير نسخة احتياطية» للمشاركة");
+              }
+              return prep;
+            });
+          }).catch(function (err) {
+            prep.preparing = false;
+            prep.error = err;
+            if (card) paintExportHint(card);
+            if (prep.notifyReady) {
+              prep.notifyReady = false;
+              toast("تعذّر تجهيز النسخة الاحتياطية" +
+                ghErrorDetail(err));
+            }
+            return prep;
+          });
+        return prep.promise;
+      }
+      function canShareFile(file) {
+        try {
+          return !!(file && navigator.canShare &&
+            navigator.canShare({ files: [file] }));
+        } catch (e) { return false; }
+      }
+      /* The manual way out when sharing is cancelled or refused:
+         a real download link for the same prepared file, so it can
+         be saved to Files and shared from there into Gmail. */
+      function showExportFallback(card, prep) {
+        var box = card && card.querySelector("#bk-export-fallback");
+        if (!box || !prep || !prep.downloadBlob) return;
+        if (!prep.downloadUrl) {
+          try {
+            prep.downloadUrl = URL.createObjectURL(prep.downloadBlob);
+          } catch (e) { prep.downloadUrl = ""; }
+        }
+        var link = box.querySelector(".bk-export-dl");
+        if (link) {
+          link.href = prep.downloadUrl || "#";
+          link.setAttribute("download", prep.downloadName);
+          link.textContent = "تنزيل الملف (" +
+            fmtBytes(prep.downloadBlob.size) + ")";
+        }
+        box.hidden = false;
+      }
+      function shareFailed(card, prep, err) {
+        showExportFallback(card, prep);
+        if (err && err.name === "AbortError") {
+          toast("أُلغي التصدير\n" +
+            "إذا ما ألغيتها بنفسك، نزّل الملف من الزر تحت " +
+            "وشاركه من «الملفات» إلى جيميل");
+        } else {
+          toast("تعذّرت المشاركة" +
+            (err && err.name ? " (" + err.name + ")" : "") + "\n" +
+            "نزّل الملف من الزر تحت وشاركه من «الملفات» إلى جيميل");
+        }
+      }
+      function sharePreparedExport(card, prep) {
+        var built = prep.built;
+        var suffix = built && built.failures && built.failures.length
+          ? " (" + failedPartsText(built.failures) + ")" : "";
+        var file = null;
+        if (canShareFile(prep.gzFile)) file = prep.gzFile;
+        else if (canShareFile(prep.jsonFile)) file = prep.jsonFile;
+        if (file && typeof navigator.share === "function") {
+          setBusy(card, true);
+          var result;
+          try {
+            /* Called synchronously inside the tap, with the file
+               already built — this is what keeps iOS activation. */
+            result = navigator.share({
+              files: [file],
+              title: "نسخة احتياطية — الراصد",
+              text: "نسخة احتياطية من الراصد: " + file.name +
+                " (" + fmtBytes(file.size) + ")"
+            });
+          } catch (err) {
+            setBusy(card, false);
+            shareFailed(card, prep, err);
+            return;
+          }
+          Promise.resolve(result).then(function () {
+            return recordBackup(card).then(function () {
+              toast("تمت مشاركة النسخة الاحتياطية — " + file.name +
+                " (" + fmtBytes(file.size) + ")" + suffix);
+            });
+          }).catch(function (err) {
+            shareFailed(card, prep, err);
+          }).then(function () { setBusy(card, false); });
+          return;
+        }
+        downloadBlob(prep.downloadBlob, prep.downloadName);
+        if (isIOS()) showExportFallback(card, prep);
+        recordBackup(card).then(function () {
+          toast("تم تنزيل النسخة الاحتياطية — " + prep.downloadName +
+            " (" + fmtBytes(prep.downloadBlob.size) + ")" + suffix);
+        });
+      }
       function exportBackup(card) {
         if (busy) return;
-        setBusy(card, true);
-        buildBackup(new Date().toISOString()).then(function (built) {
-          if (!built) {
-            toast("لا بيانات بعد لتصديرها — استورد مانيفست أولًا");
-            return null;
-          }
-          var filename = "rased-backup-" + fileStamp(new Date()) + ".json";
-          var blob = built.blob;
-          var file = null;
-          try { file = new File([blob], filename, { type: "application/json" }); } catch (e) { file = null; }
-          if (isIOS() && file && navigator.canShare && navigator.canShare({ files: [file] })) {
-            return navigator.share({ files: [file], title: "نسخة احتياطية — الراصد" }).then(function () {
-              return recordBackup(card).then(function () {
-                toast("تم تجهيز النسخة الاحتياطية — احفظها في ملفاتك" + (built.failures && built.failures.length ? " (" + failedPartsText(built.failures) + ")" : ""));
-              });
-            }).catch(function (err) {
-              if (err && err.name === "AbortError") { toast("أُلغي التصدير"); return null; }
-              downloadBlob(blob, filename);
-              return recordBackup(card).then(function () {
-                toast("تم تنزيل النسخة الاحتياطية" + (built.failures && built.failures.length ? " (" + failedPartsText(built.failures) + ")" : ""));
-              });
+        var prep = exportPrep;
+        if (!prep || !prep.ready || !exportPrepFresh(prep)) {
+          if (!isIOS()) {
+            /* A plain download needs no user-activation token, so
+               desktop still finishes in the one tap. */
+            setBusy(card, true);
+            prepareExport(card).then(function (p) {
+              setBusy(card, false);
+              if (p && p.ready && !p.empty && p.downloadBlob) {
+                sharePreparedExport(card, p);
+              } else if (p && p.empty) {
+                toast("لا بيانات بعد لتصديرها — استورد مانيفست أولًا");
+              } else if (p && p.error) {
+                toast("تعذّر تجهيز النسخة الاحتياطية" +
+                  ghErrorDetail(p.error));
+              }
             });
+            return;
           }
-          downloadBlob(blob, filename);
-          return recordBackup(card).then(function () {
-            toast("تم تنزيل النسخة الاحتياطية — احفظ الملف عندك" + (built.failures && built.failures.length ? " (" + failedPartsText(built.failures) + ")" : ""));
-          });
-        }).catch(function (err) {
-          toast("تعذّر تجهيز النسخة الاحتياطية" + ghErrorDetail(err));
-        }).then(function () { setBusy(card, false); });
+          var wasPreparing = !!(prep && prep.preparing);
+          prepareExport(card, { notify: true });
+          toast(wasPreparing
+            ? "جارٍ تجهيز النسخة الاحتياطية…"
+            : "جارٍ تجهيز النسخة الاحتياطية — لحظة واحدة");
+          return;
+        }
+        if (prep.empty) {
+          toast("لا بيانات بعد لتصديرها — استورد مانيفست أولًا");
+          return;
+        }
+        sharePreparedExport(card, prep);
       }
-
       function sanitizeManifest(row) {
         if (!row || typeof row !== "object") return null;
         if (typeof row.id !== "string" || !row.id) return null;
@@ -6546,7 +6780,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         if (busy) return;
         var input = document.createElement("input");
         input.type = "file";
-        input.accept = ".json,application/json";
+        input.accept = ".json,.gz,application/json,application/gzip,application/x-gzip";
         input.setAttribute("aria-label", "اختيار ملف النسخة الاحتياطية");
         input.style.display = "none";
         document.body.appendChild(input);
@@ -6555,7 +6789,22 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           input.remove();
           if (!file) return;
           setBusy(card, true);
-          file.text().then(function (text) {
+          /* Exports are .json.gz now (plain .json still restores):
+             sniff the gzip magic bytes, not the name, so a file
+             renamed on its way through Gmail or Files still opens. */
+          var readBytes = file.arrayBuffer
+            ? file.arrayBuffer()
+            : file.text().then(function (t) {
+                return new TextEncoder().encode(t).buffer;
+              });
+          readBytes.then(function (buf) {
+            var bytes = new Uint8Array(buf);
+            if (bytes.length > 2 && bytes[0] === 0x1f &&
+                bytes[1] === 0x8b) {
+              return gunzipToText(bytes);
+            }
+            return new TextDecoder().decode(bytes);
+          }).then(function (text) {
             var backup = parseBackup(text);
             setBusy(card, false);
             confirmRestore(card, backup, file.name);
@@ -6579,12 +6828,21 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             '<span class="tool-txt"><span class="tool-label">تصدير نسخة احتياطية</span>' +
             '<span class="tool-hint" id="bk-export-hint">حفظ ملف في ملفاتك</span></span>' + CHEV +
           "</button>" +
+          '<div class="bk-export-fallback" id="bk-export-fallback" hidden>' +
+            "<p>إذا ما ظهر جيميل أو أُلغيت المشاركة، نزّل الملف هنا ثم شاركه من «الملفات» إلى جيميل.</p>" +
+            '<a class="bk-export-dl" href="#" download>تنزيل الملف</a>' +
+          "</div>" +
           '<button type="button" class="tool-row" id="bk-import" aria-label="استرجاع نسخة احتياطية">' +
             '<span class="tool-ico" aria-hidden="true">' + icon("M12 15V4m0 0 4 4m-4-4L8 8|M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2") + "</span>" +
             '<span class="tool-txt"><span class="tool-label">استرجاع نسخة احتياطية</span>' +
             '<span class="tool-hint">استبدال البيانات الحالية بملف محفوظ</span></span>' + CHEV +
           "</button>";
         card.querySelector("#bk-export").addEventListener("click", function () { exportBackup(card); });
+        card.querySelector(".bk-export-dl").addEventListener("click", function () {
+          recordBackup(card).then(function () {
+            toast("تم تنزيل النسخة الاحتياطية — شاركها من «الملفات» إلى جيميل");
+          });
+        });
         card.querySelector("#bk-import").addEventListener("click", function () { pickRestoreFile(card); });
         card.appendChild(buildCloudSection());
         return card;
@@ -14130,6 +14388,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
           if (settingsSheet === card) {
             settingsLastRow = row || settingsLastRow;
+            if (kind === "backup" && backupCard) {
+              prepareExport(backupCard);
+            }
             card.classList.remove("set-sheet-closing");
             if (settingsScrim) {
               settingsScrim.classList.remove("fading");
@@ -14181,7 +14442,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           closeSettingsSheet(false, true);
         });
         card.appendChild(closeBtn);
-        if (kind === "backup" && backupCard) refreshCard(backupCard);
+        if (kind === "backup" && backupCard) {
+          refreshCard(backupCard);
+          /* Build the export file now, while the user reads the
+             sheet, so the export tap can share it synchronously —
+             building it inside the tap lost iOS user activation
+             and the share was rejected as cancelled. */
+          prepareExport(backupCard);
+        }
         try { closeBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
       }
       document.addEventListener("keydown", function (e) {
@@ -19267,6 +19535,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         "تم تجهيز النسخة الاحتياطية — احفظها في ملفاتك":
           "Backup prepared — save it to your files",
         "أُلغي التصدير": "Export cancelled",
+        "جارٍ تجهيز النسخة الاحتياطية…": "Preparing the backup…",
+        "جارٍ تجهيز النسخة الاحتياطية — لحظة واحدة":
+          "Preparing the backup — one moment",
+        "إذا ما ظهر جيميل أو أُلغيت المشاركة، نزّل الملف هنا ثم شاركه من «الملفات» إلى جيميل.":
+          "If Gmail does not appear or sharing is cancelled, download the file here, then share it from Files into Gmail.",
+        "تنزيل الملف": "Download the file",
+        "تم تنزيل النسخة الاحتياطية — شاركها من «الملفات» إلى جيميل":
+          "Backup downloaded — share it from Files into Gmail",
         "تم تنزيل النسخة الاحتياطية": "Backup downloaded",
         "تم تنزيل النسخة الاحتياطية — احفظ الملف عندك":
           "Backup downloaded — keep the file with you",
