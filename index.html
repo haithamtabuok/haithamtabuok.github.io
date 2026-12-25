@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612252345" />
+    <meta name="rased-build" content="202612260015" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -11020,7 +11020,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var preparing = bulkCount() > 0 && !dbIntel.bulkReady &&
           !dbIntel.bulkFailed;
         var alerts = dbIntel.alerts;
-        var sig = [dbIntel.ready, preparing,
+        var inPage = !!(dbCard.closest &&
+          dbCard.closest(".rased-db-page"));
+        var sig = [dbIntel.ready, preparing, inPage ? "page" : "",
           dbIntel.cardSigBase || "",
           dbFocusOpen ? "focus" : "",
           dbSecAlertsOpen ? "sa" : "", dbSecPairsOpen ? "sp" : "",
@@ -11186,10 +11188,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                 groupCount(shownPairGroups)) + " تنبيه آخر</p>"
             : "");
         dbCard.innerHTML =
-          '<h3 class="rased-db-title">ذكاء القاعدة</h3>' +
+          (inPage ? "" :
+            '<h3 class="rased-db-title">ذكاء القاعدة</h3>') +
           '<p class="rased-db-sub">' +
-            (counts ? num(counts.manifests) + " مانيفست · " : "") +
-            "ذاكرة الشركات والعلاقات واستهدافاتك</p>" +
+            (counts ? num(counts.manifests) + " مانيفست" +
+              (inPage ? "" : " · ") : "") +
+            (inPage ? "" :
+              "ذاكرة الشركات والعلاقات واستهدافاتك") + "</p>" +
           '<div class="rased-db-stats">' +
             '<span class="rased-db-stat"><b>' +
               (counts ? num(counts.companies) : "—") +
@@ -11372,12 +11377,44 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         if (!dbIntel.ready) refreshDbIntel();
         else maybeEnsureLightMemory();
       }
-      /* Entry beside the bell: a bare thin-line sparkles icon,
-         the bell's own size and alignment, no fill and no colour
-         of its own. Tapping it opens ذكاء القاعدة on its own
-         sheet (accordion sections and side lines unchanged);
-         closing returns to the page underneath, untouched. */
-      var dbEntryBtn = null, dbScrim = null, dbCloseTimer = null;
+      /* Entry beside the bell: the sparkles in the bell's own
+         white glass circle. Tapping it ignites ذكاء القاعدة:
+         the icon grows into a liquid-glass core at the centre
+         (rings pulsing, a light line scanning, «جارٍ تشغيل
+         ذكاء القاعدة») while the real build runs, then the
+         core glides up into a compact hero under the title,
+         the stat numbers count to their real values and the
+         sections rise one after another. The destination is a
+         full page — no sheet, no backdrop, no handle — with
+         the tab bar still live above it; back (or a swipe, or
+         any tab) leaves it and restores the exact tab and
+         scroll underneath. Cached data plays the short
+         version; nothing waits on theatre, and a slow build
+         simply keeps the core pulsing until it lands. */
+      var dbEntryBtn = null, dbPage = null, dbCloseTimer = null;
+      var dbPrevScrollY = 0, dbIgniteTimers = [], dbCountRaf = 0;
+      var dbWaitRaf = 0;
+      var DB_SPARK =
+        '<svg viewBox="0 0 24 24" fill="none" ' +
+        'stroke-width="1.8" stroke-linecap="round" ' +
+        'stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M10.5 6l1.9 5.1L17.5 13l-5.1 1.9L10.5 20' +
+        'l-1.9-5.1L3.5 13l5.1-1.9z"/>' +
+        '<path d="M18 2.8l.8 2.2 2.2.8-2.2.8L18 8.8' +
+        'l-.8-2.2-2.2-.8 2.2-.8z"/></svg>';
+      function dbCoreHtml(cls) {
+        return '<div class="' + cls + '" aria-hidden="true">' +
+          '<span class="rased-db-ring r1"></span>' +
+          '<span class="rased-db-ring r2"></span>' +
+          '<span class="rased-db-ring r3"></span>' +
+          '<span class="rased-db-core-ball">' + DB_SPARK +
+          '<span class="rased-db-scan"></span></span></div>';
+      }
+      function dbReduced() {
+        return !!(window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches);
+      }
       function ensureDbEntry() {
         var bell = document.querySelector("header.top .bell-btn");
         if (!bell || !bell.parentNode) return;
@@ -11388,86 +11425,312 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           dbEntryBtn.type = "button";
           dbEntryBtn.className = "db-entry-btn";
           dbEntryBtn.setAttribute("aria-label", "ذكاء القاعدة");
-          dbEntryBtn.innerHTML =
-            '<svg viewBox="0 0 24 24" fill="none" ' +
-            'stroke-width="1.8" stroke-linecap="round" ' +
-            'stroke-linejoin="round" aria-hidden="true">' +
-            '<path d="M10.5 6l1.9 5.1L17.5 13l-5.1 1.9L10.5 20' +
-            'l-1.9-5.1L3.5 13l5.1-1.9z"/>' +
-            '<path d="M18 2.8l.8 2.2 2.2.8-2.2.8L18 8.8' +
-            'l-.8-2.2-2.2-.8 2.2-.8z"/></svg>';
-          dbEntryBtn.addEventListener("click", openDbSheet);
+          dbEntryBtn.innerHTML = DB_SPARK;
+          dbEntryBtn.addEventListener("click", openDbPage);
         }
         bell.parentNode.insertBefore(dbEntryBtn, bell);
       }
-      function closeDbSheet() {
-        if (!dbScrim || dbScrim.classList.contains("closing")) return;
-        var scrim = dbScrim;
-        document.removeEventListener("keydown", dbSheetKey);
+      function dbClearIgnite() {
+        dbIgniteTimers.forEach(clearTimeout);
+        dbIgniteTimers = [];
+        if (dbCountRaf) cancelAnimationFrame(dbCountRaf);
+        dbCountRaf = 0;
+        if (dbWaitRaf) cancelAnimationFrame(dbWaitRaf);
+        dbWaitRaf = 0;
+      }
+      /* Frame-clock delay for the page's own choreography
+         (close, ignition cleanup): rides the animation
+         clock like the wait above. */
+      function dbAfter(ms, fn) {
+        var t0 = performance.now();
+        (function tick(t) {
+          if (t - t0 >= ms) { fn(); return; }
+          requestAnimationFrame(tick);
+        })(t0);
+      }
+      function closeDbPage(restoreScroll) {
+        if (!dbPage || dbPage.classList.contains("closing")) return;
+        var page = dbPage;
+        dbClearIgnite();
+        document.removeEventListener("keydown", dbPageKey);
+        document.removeEventListener("click", dbPageTabTap, true);
         function done() {
           dbCloseTimer = null;
-          if (dbScrim === scrim) dbScrim = null;
-          scrim.remove();
+          if (dbPage === page) dbPage = null;
+          page.remove();
+          if (restoreScroll) {
+            try {
+              window.scrollTo({ top: dbPrevScrollY,
+                behavior: "instant" });
+            } catch (e) { window.scrollTo(0, dbPrevScrollY); }
+          }
           if (dbEntryBtn && dbEntryBtn.isConnected) {
             try { dbEntryBtn.focus({ preventScroll: true }); }
             catch (e) { /* ignore */ }
           }
         }
-        if (window.matchMedia &&
-            window.matchMedia("(prefers-reduced-motion: reduce)")
-              .matches) {
-          done();
-          return;
-        }
-        scrim.classList.add("closing");
-        dbCloseTimer = setTimeout(done, 260);
+        if (dbReduced()) { done(); return; }
+        page.classList.add("closing");
+        dbAfter(240, done);
       }
-      function dbSheetKey(e) {
+      function dbPageKey(e) {
         if (e.key !== "Escape") return;
-        /* A window above the sheet (container detail, monthly
-           report) takes Escape first; the sheet stays. */
+        /* A window above the page (container detail, monthly
+           report) takes Escape first; the page stays. */
         if (document.querySelector(".sheet.show") ||
             document.querySelector(".rased-report-scrim")) return;
-        closeDbSheet();
+        closeDbPage(true);
       }
-      function openDbSheet() {
-        if (dbScrim) {
-          if (dbScrim.classList.contains("closing")) {
+      /* The tab bar stays live above the page: tapping any tab
+         leaves ذكاء القاعدة at once (even mid-ignition) and
+         the tab switch itself proceeds untouched. */
+      function dbPageTabTap(e) {
+        if (e.target && e.target.closest &&
+            e.target.closest("nav.bottom .nav-btn")) {
+          closeDbPage(false);
+        }
+      }
+      function dbCountUp(page) {
+        var counts = dbIntel.counts;
+        if (!counts || dbReduced()) return;
+        var vals = [counts.companies, counts.pairs,
+          counts.outcomes];
+        var els = page.querySelectorAll(".rased-db-stat b");
+        if (els.length !== 3) return;
+        var t0 = performance.now(), dur = 560;
+        function step(t) {
+          if (!dbPage || dbPage !== page) return;
+          var k = Math.min(1, (t - t0) / dur);
+          var e = 1 - Math.pow(1 - k, 3);
+          els.forEach(function (el, i) {
+            el.textContent = num(Math.round(vals[i] * e));
+          });
+          if (k < 1) dbCountRaf = requestAnimationFrame(step);
+          else {
+            dbCountRaf = 0;
+            els.forEach(function (el, i) {
+              el.textContent = num(vals[i]);
+            });
+          }
+        }
+        dbCountRaf = requestAnimationFrame(step);
+      }
+      function dbFinishIgnite(page) {
+        if (!dbPage || dbPage !== page ||
+            page.classList.contains("db-live")) return;
+        var ignite = page.querySelector(".rased-db-ignite");
+        var core = page.querySelector(".rased-db-ignite-core");
+        var hero = page.querySelector(".rased-db-hero");
+        /* Sections rise one after another under the hero. */
+        var kids = page.querySelectorAll(
+          ".rased-db-card > .rased-db-stats," +
+          ".rased-db-card > .rased-db-note," +
+          ".rased-db-card > .rased-db-sec," +
+          ".rased-db-card > .rased-db-tool," +
+          ".rased-db-card > .rased-focus-list");
+        kids.forEach(function (el, i) {
+          el.classList.add("rased-db-rise");
+          el.style.transitionDelay = (i * 70) + "ms";
+        });
+        page.classList.add("db-live");
+        dbCountUp(page);
+        if (core && hero && !dbReduced()) {
+          /* The core shrinks and glides into the hero slot. */
+          var cr = core.getBoundingClientRect();
+          var hr = hero.getBoundingClientRect();
+          var dx = (hr.left + hr.width / 2) -
+            (cr.left + cr.width / 2);
+          var dy = (hr.top + hr.height / 2) -
+            (cr.top + cr.height / 2);
+          var sc = hr.width / cr.width;
+          core.style.transition =
+            "transform .46s cubic-bezier(.32,.72,.24,1)," +
+            "opacity .3s ease .22s";
+          core.style.transform = "translate(" + dx + "px," + dy +
+            "px) scale(" + sc + ")";
+          core.style.opacity = "0";
+        }
+        dbAfter(dbReduced() ? 60 : 520, function () {
+          if (ignite) ignite.remove();
+          page.classList.add("db-done");
+          kids.forEach(function (el) {
+            el.classList.remove("rased-db-rise");
+            el.style.transitionDelay = "";
+          });
+        });
+      }
+      function openDbPage() {
+        if (dbPage) {
+          if (dbPage.classList.contains("closing")) {
             if (dbCloseTimer) {
               clearTimeout(dbCloseTimer);
               dbCloseTimer = null;
             }
-            dbScrim.classList.remove("closing");
-            document.addEventListener("keydown", dbSheetKey);
+            dbPage.classList.remove("closing");
+            document.addEventListener("keydown", dbPageKey);
+            document.addEventListener("click", dbPageTabTap, true);
           }
           return;
         }
-        var scrim = document.createElement("div");
-        scrim.className = "rased-db-scrim";
-        scrim.innerHTML =
-          '<div class="rased-db-sheet" role="dialog" ' +
-            'aria-modal="true" aria-label="ذكاء القاعدة">' +
-            '<button type="button" class="sheet-close rased-db-close" ' +
-              'aria-label="إغلاق">' +
-              '<svg viewBox="0 0 24 24" fill="none" ' +
-                'stroke-width="2.2" stroke-linecap="round" ' +
-                'aria-hidden="true">' +
-                '<path d="M6 6l12 12M18 6L6 18"/></svg>' +
-            "</button>" +
-            '<div class="rased-db-host"></div></div>';
-        document.body.appendChild(scrim);
-        dbScrim = scrim;
-        ensureDbCard(scrim.querySelector(".rased-db-host"));
-        scrim.addEventListener("click", function (e) {
-          if (e.target === scrim) closeDbSheet();
-        });
-        scrim.querySelector(".rased-db-close")
-          .addEventListener("click", closeDbSheet);
-        document.addEventListener("keydown", dbSheetKey);
+        dbPrevScrollY = window.scrollY ||
+          window.pageYOffset || 0;
+        var readyAtOpen = !!(dbIntel.ready && dbIntel.counts);
+        var page = document.createElement("div");
+        page.className = "rased-db-page";
+        page.setAttribute("role", "dialog");
+        page.setAttribute("aria-label", "ذكاء القاعدة");
+        page.innerHTML =
+          '<div class="rased-db-page-scroll">' +
+            '<div class="rased-db-page-in">' +
+              '<header class="rased-db-page-head">' +
+                '<button type="button" class="rased-db-back" ' +
+                  'aria-label="رجوع">' +
+                  '<svg viewBox="0 0 24 24" fill="none" ' +
+                    'stroke-width="2.2" stroke-linecap="round" ' +
+                    'stroke-linejoin="round" aria-hidden="true">' +
+                    '<path d="M15 5l-7 7 7 7"/></svg>' +
+                "</button>" +
+                '<div class="rased-db-page-titles">' +
+                  '<h2 class="rased-db-page-title">ذكاء القاعدة</h2>' +
+                  '<p class="rased-db-page-sub">' +
+                    "ذاكرة الشركات والعلاقات واستهدافاتك</p>" +
+                "</div>" +
+                dbCoreHtml("rased-db-hero") +
+              "</header>" +
+              '<div class="rased-db-host"></div>' +
+            "</div>" +
+          "</div>" +
+          '<div class="rased-db-ignite" aria-hidden="true">' +
+            dbCoreHtml("rased-db-ignite-core") +
+            '<p class="rased-db-ignite-status">' +
+              "<span>جارٍ تشغيل ذكاء القاعدة</span>" +
+              '<span class="rased-db-dots"><i></i><i></i><i></i>' +
+              "</span></p>" +
+          "</div>";
+        document.body.appendChild(page);
+        dbPage = page;
+        ensureDbCard(page.querySelector(".rased-db-host"));
+        page.querySelector(".rased-db-back")
+          .addEventListener("click", function () {
+            closeDbPage(true);
+          });
+        document.addEventListener("keydown", dbPageKey);
+        document.addEventListener("click", dbPageTabTap, true);
         try {
-          scrim.querySelector(".rased-db-close")
+          page.querySelector(".rased-db-back")
             .focus({ preventScroll: true });
         } catch (e) { /* ignore */ }
+        /* Swipe-left to go back, like every window here;
+           vertical scrolling stays native (touch-action pan-y)
+           and a real drag never fires the button under it. */
+        var scrollEl = page.querySelector(".rased-db-page-scroll");
+        var drag = null, suppressClick = false;
+        scrollEl.addEventListener("pointerdown", function (e) {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          drag = { x: e.clientX, y: e.clientY, live: false };
+        });
+        scrollEl.addEventListener("pointermove", function (e) {
+          if (!drag || dbReduced()) return;
+          var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+          if (!drag.live) {
+            if (Math.abs(dx) < 14 ||
+                Math.abs(dx) < Math.abs(dy) * 1.4) return;
+            if (dx > 0) { drag = null; return; }
+            drag.live = true;
+          }
+          if (dx > 0) dx = 0;
+          page.style.transition = "none";
+          page.style.transform = "translateX(" + dx + "px)";
+          page.style.opacity =
+            String(Math.max(.35, 1 + dx / 420));
+        });
+        function endDrag(e) {
+          if (!drag) return;
+          var dx = e.clientX - drag.x;
+          var wasLive = drag.live;
+          drag = null;
+          if (!wasLive) return;
+          suppressClick = true;
+          setTimeout(function () { suppressClick = false; }, 350);
+          if (dx < -90) {
+            page.style.transition =
+              "transform .24s ease,opacity .24s ease";
+            page.style.transform = "translateX(-100%)";
+            page.style.opacity = "0";
+            dbCloseTimer = setTimeout(function () {
+              page.style.transform = "";
+              page.style.opacity = "";
+              page.style.transition = "";
+              closeDbPage(true);
+            }, 240);
+          } else {
+            page.style.transition =
+              "transform .28s cubic-bezier(.32,.72,.24,1)," +
+              "opacity .28s ease";
+            page.style.transform = "";
+            page.style.opacity = "";
+          }
+        }
+        scrollEl.addEventListener("pointerup", endDrag);
+        scrollEl.addEventListener("pointercancel", endDrag);
+        scrollEl.addEventListener("click", function (e) {
+          if (suppressClick) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }, true);
+        /* Ignition: the sparkles grows from its own circle
+           into the centred core. Content waits hidden under
+           the status line only until the real build lands —
+           short when cached, longer only while it truly
+           builds, and back/tab interrupt at any moment. */
+        var core = page.querySelector(".rased-db-ignite-core");
+        if (dbReduced()) {
+          dbFinishIgnite(page);
+          return;
+        }
+        if (core && dbEntryBtn) {
+          var br = dbEntryBtn.getBoundingClientRect();
+          var cr = core.getBoundingClientRect();
+          var dx = (br.left + br.width / 2) -
+            (cr.left + cr.width / 2);
+          var dy = (br.top + br.height / 2) -
+            (cr.top + cr.height / 2);
+          core.style.transform = "translate(" + dx + "px," + dy +
+            "px) scale(" + (br.width / cr.width) + ")";
+          core.style.opacity = ".55";
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              if (!dbPage || dbPage !== page) return;
+              core.style.transition =
+                "transform .44s cubic-bezier(.32,.72,.24,1)," +
+                "opacity .3s ease";
+              core.style.transform = "";
+              core.style.opacity = "";
+            });
+          });
+        }
+        var started = Date.now();
+        var minWait = readyAtOpen ? 600 : 900;
+        (function waitReady() {
+          if (!dbPage || dbPage !== page) return;
+          var elapsed = Date.now() - started;
+          var ready = !!(dbIntel.ready && dbIntel.counts);
+          /* No saved state yet, or a build that is not
+             landing: finish on the page as it stands (the
+             card repaints itself when data arrives) instead
+             of pulsing on. Theatre is bounded either way. */
+          var settledEmpty = !dbIntel.building && !ready;
+          if ((ready && elapsed >= minWait) ||
+              (settledEmpty && elapsed >= minWait) ||
+              elapsed > 1600) {
+            dbFinishIgnite(page);
+            return;
+          }
+          /* Frame-driven, not a timer chain: the wait rides
+             the same clock as the core's own motion. */
+          dbWaitRaf = requestAnimationFrame(waitReady);
+        })();
       }
       /* ---- الفحص المحلي قبل الذكي (local pre-screen) ----
          Clearly-clean known-pattern items pass on this phone and never
@@ -12693,12 +12956,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         } else if (bulkCard && bulkCard.parentNode) {
           bulkCard.remove();
         }
-        /* ذكاء القاعدة lives on its own sheet, opened from the
-           sparkles icon beside the bell — never on التحليل and
-           no fifth tab. The card stays only inside that sheet. */
+        /* ذكاء القاعدة lives on its own full page, opened from
+           the sparkles icon beside the bell — never on التحليل
+           and no fifth tab. The card stays only inside it. */
         ensureDbEntry();
         if (dbCard && dbCard.parentNode &&
-            !dbCard.closest(".rased-db-sheet")) {
+            !dbCard.closest(".rased-db-page")) {
           dbCard.remove();
         }
         applyIntelSoon();
@@ -13460,7 +13723,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       var reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)").matches;
       var SURFACES = ".sheet.show,.card.set-sheet-open,.modal.show," +
-        ".rased-db-sheet," +
         ".bk-modal,.mf-pick";
 
       function kindOf(el) {
@@ -13478,9 +13740,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
            happens to be last in the DOM. */
         if (el.classList.contains("set-sheet-open")) {
           return document.querySelector(".overlay.set-scrim");
-        }
-        if (el.classList.contains("rased-db-sheet")) {
-          return el.parentNode;
         }
         var list = document.querySelectorAll(
           ".overlay.show:not(.set-scrim)");
@@ -14502,7 +14761,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var gen = (window.__rasedThemeGen =
           (window.__rasedThemeGen || 0) + 1);
         var OPEN = ".sheet.show,.modal.show,.card.set-sheet-open," +
-          ".overlay.fading,.rased-db-scrim";
+          ".overlay.fading";
         var queued = false;
         function sync() {
           if (gen !== window.__rasedThemeGen) return;
@@ -14693,8 +14952,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var gen = (window.__rasedLockGen =
           (window.__rasedLockGen || 0) + 1);
         var OPEN = ".sheet.show,.modal.show,.card.set-sheet-open," +
-          ".bk-overlay,.overlay.show,.overlay.fading,.mf-pick-veil," +
-          ".rased-db-scrim";
+          ".bk-overlay,.overlay.show,.overlay.fading,.mf-pick-veil";
         var locked = false, savedX = 0, savedY = 0, queued = false;
         function lock() {
           if (locked || !document.body) return;
@@ -17259,6 +17517,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         "استهداف واحد لحاوية غير موجودة في الملف الجديد":
           "One target is for a container not in the new file",
         "ذكاء القاعدة": "Database intelligence",
+        "جارٍ تشغيل ذكاء القاعدة": "Starting database intelligence",
+        "رجوع": "Back",
         "تنبيهات القاعدة": "Database alerts",
         "أهم عشر حاويات اليوم": "Top ten containers today",
         "مرتبة بدرجة الفحص وتنبيهات القاعدة":
@@ -21975,7 +22235,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       /* ذكاء القاعدة beside the bell (Haitham: back to how it
          was — the fifth tab is gone, the bar is the four tabs
          again exactly as before, and ذكاء القاعدة opens from a
-         sparkles icon next to the bell, on its own sheet;
+         sparkles icon next to the bell, on its own full page;
          التحليل stays without the long database content).
          Second option, two circles: the sparkles sits in the
          bell's own white glass circle — same 40px size, same
@@ -22000,61 +22260,197 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       html[data-theme] header.top .db-entry-btn:active{
         transform:translateY(-3px) scale(.94);opacity:.75}
       html[data-theme] header.top .bell-btn{margin-inline-start:0}
-      /* ذكاء القاعدة sheet: same glass sheet family as the
-         monthly report and goods explanation, full perimeter
-         above the status strip, below the shared overlay so a
-         container detail tapped inside it opens above it and
-         closing the detail returns here. The card inside is
-         stripped to plain content — no card inside a card —
-         accordion sections and side lines unchanged. */
-      .rased-db-scrim{position:fixed;inset:0;z-index:2000000;
-        background:rgba(2,8,16,.62);
-        backdrop-filter:blur(6px) saturate(1.2);
-        -webkit-backdrop-filter:blur(6px) saturate(1.2);
-        display:flex;align-items:flex-end;justify-content:center;
-        animation:rased-db-fade .3s ease backwards}
-      html[data-theme="light"] .rased-db-scrim{
-        background:rgba(13,47,79,.42)}
-      .rased-db-scrim.closing{opacity:0;transition:opacity .24s ease}
+      /* ذكاء القاعدة as a full page (Haitham: «الصفحة حقت
+         القاعدة ماريدها كانها اشعار تفتح اريدها صفحة كاملة»):
+         no sheet, no dimmed backdrop, no drag handle. It sits
+         above the tab content and below the tab capsule
+         (z 38), so the five tabs stay visible and tappable,
+         while container detail and the monthly report still
+         open above it. Ignition («تشغيل الذكاء»): the
+         sparkles grows into a liquid-glass core — concentric
+         rings pulsing out, a thin light line scanning across
+         the ball, status under it — then the core glides into
+         the compact hero beside the title, stats count up and
+         sections rise staggered. Transform/opacity only.
+         Both complete styles: light sky glass, dark navy
+         glass with glowing rings. */
+      .rased-db-page{position:fixed;inset:0;z-index:30;
+        color:var(--ink);
+        background:
+          radial-gradient(120% 46% at 50% -6%,
+            rgba(93,185,236,.30),rgba(93,185,236,0) 62%),
+          linear-gradient(180deg,#0d2a47 0,#071c31 46%,
+            #061322 100%)}
+      html[data-theme="light"] .rased-db-page{
+        background:
+          radial-gradient(120% 46% at 50% -6%,
+            rgba(125,195,245,.55),rgba(125,195,245,0) 62%),
+          linear-gradient(180deg,#cfe9fa 0,#eef6fc 42%,
+            #e8f3fb 100%)}
+      .rased-db-page.closing{opacity:0;
+        transform:translateY(14px);
+        transition:opacity .24s ease,transform .24s ease}
       @keyframes rased-db-fade{from{opacity:0}to{opacity:1}}
-      .rased-db-sheet{position:relative;width:100%;
-        max-width:560px;max-height:92dvh;overflow-y:auto;
-        overscroll-behavior:contain;
-        -webkit-overflow-scrolling:touch;
-        border:1px solid var(--line2);border-bottom:none;
-        border-radius:26px 26px 0 0;color:var(--ink);
-        background:linear-gradient(170deg,#183652eb,#061322f5);
-        backdrop-filter:blur(26px) saturate(160%);
-        -webkit-backdrop-filter:blur(26px) saturate(160%);
-        box-shadow:0 -16px 48px #0000008c;
-        padding:14px 18px calc(18px +
-          max(env(safe-area-inset-bottom,0px),
-            var(--bottom-padding,0px)));
-        animation:set-sheet-in .32s cubic-bezier(.32,.72,.24,1)
-          backwards}
-      html[data-theme="light"] .rased-db-sheet{
-        background:linear-gradient(170deg,#ffffff,#f2f8fc);
-        box-shadow:0 -16px 44px rgba(21,74,117,.25)}
-      .rased-db-scrim.closing .rased-db-sheet{
-        transform:translateY(26px);transition:transform .24s ease}
-      .rased-db-sheet::before{content:"";display:block;
-        width:44px;height:5px;border-radius:99px;
-        background:#ffffff47;margin:0 auto 12px}
-      html[data-theme="light"] .rased-db-sheet::before{
-        background:#c9dcee}
-      .rased-db-close{position:absolute;top:24px;
-        inset-inline-end:14px;width:34px;height:34px;
-        cursor:pointer}
-      .rased-db-sheet .rased-db-card{margin:0;padding:2px 0 0;
+      .rased-db-page-scroll{position:absolute;inset:0;
+        overflow-y:auto;overscroll-behavior:contain;
+        -webkit-overflow-scrolling:touch;touch-action:pan-y}
+      .rased-db-page-in{max-width:560px;margin:0 auto;
+        padding:calc(14px + max(env(safe-area-inset-top,0px),
+            var(--sat,0px))) 18px
+          calc(118px + max(env(safe-area-inset-bottom,0px),
+            var(--bottom-padding,0px)))}
+      .rased-db-page-head{display:flex;align-items:center;
+        gap:12px}
+      .rased-db-back{flex:none;width:40px;height:40px;
+        display:grid;place-items:center;padding:0;
+        border-radius:50%;cursor:pointer;color:var(--ink);
+        border:1px solid rgba(255,255,255,.28);
+        background:linear-gradient(155deg,
+          rgba(255,255,255,.16),rgba(255,255,255,.05));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.30),
+          0 8px 22px rgba(0,0,0,.28);
+        -webkit-backdrop-filter:blur(14px) saturate(160%);
+        backdrop-filter:blur(14px) saturate(160%);
+        -webkit-tap-highlight-color:transparent;
+        transition:transform .12s ease,opacity .15s ease}
+      html[data-theme="light"] .rased-db-back{
+        color:#14507f;border-color:rgba(255,255,255,.9);
+        background:linear-gradient(155deg,
+          rgba(255,255,255,.85),rgba(255,255,255,.55));
+        box-shadow:inset 0 1px 0 #ffffff,
+          0 8px 22px rgba(21,74,117,.16)}
+      .rased-db-back svg{width:20px;height:20px;
+        stroke:currentColor}
+      [dir="ltr"] .rased-db-back svg{transform:scaleX(-1)}
+      .rased-db-back:active{transform:scale(.93);opacity:.8}
+      .rased-db-page-titles{flex:1;min-width:0}
+      .rased-db-page-title{margin:0;font-size:21px;
+        font-weight:800;color:var(--ink);line-height:1.3}
+      .rased-db-page-sub{margin:2px 0 0;font-size:12.5px;
+        color:var(--ink2);line-height:1.55}
+      .rased-db-page .rased-db-card{margin:6px 0 0;padding:0;
         background:transparent;border:none;box-shadow:none;
-        backdrop-filter:none;-webkit-backdrop-filter:none}
-      .rased-db-sheet .rased-db-title{padding-inline-end:44px}
+        -webkit-backdrop-filter:none;backdrop-filter:none}
+      .rased-db-page .rased-db-sub{margin-top:12px}
+      /* Content waits under the ignition, then rises. */
+      .rased-db-page .rased-db-host{opacity:0;
+        transform:translateY(10px);
+        /* Safety net on the CSS clock alone: even if every
+           JS clock stalls, the content reveals itself and
+           the ignition clears — never a stuck overlay. */
+        animation:rased-db-reveal .45s ease 1.85s forwards}
+      @keyframes rased-db-reveal{
+        to{opacity:1;transform:none}}
+      .rased-db-page.db-live .rased-db-host{opacity:1;
+        transform:none;animation:none;
+        transition:opacity .4s ease,transform .4s ease}
+      .rased-db-page:not(.db-live) .rased-db-ignite{
+        animation:rased-db-ignite-clear .4s ease 1.85s
+          forwards}
+      @keyframes rased-db-ignite-clear{
+        to{opacity:0;visibility:hidden}}
+      .rased-db-rise{opacity:0;transform:translateY(16px)}
+      .rased-db-page.db-live .rased-db-rise{opacity:1;
+        transform:none;
+        transition:opacity .42s ease,
+          transform .42s cubic-bezier(.32,.72,.24,1)}
+      /* The core, shared by the ignition and the hero slot. */
+      .rased-db-ignite{position:absolute;inset:0;
+        display:flex;flex-direction:column;align-items:center;
+        justify-content:center;gap:30px;pointer-events:none}
+      .rased-db-ignite-core{position:relative;flex:none;
+        width:150px;height:150px;will-change:transform,opacity}
+      .rased-db-hero{position:relative;flex:none;
+        width:52px;height:52px;opacity:0;
+        transition:opacity .35s ease .18s}
+      .rased-db-page.db-live .rased-db-hero{opacity:1}
+      .rased-db-ring{position:absolute;inset:0;
+        border-radius:50%;border:1.5px solid
+          rgba(125,211,252,.55)}
+      .rased-db-ring.r2{inset:13%;
+        border-color:rgba(125,211,252,.38)}
+      .rased-db-ring.r3{inset:26%;border-style:dashed;
+        border-color:rgba(125,211,252,.30)}
+      html[data-theme="light"] .rased-db-ring{
+        border-color:rgba(23,121,184,.45)}
+      html[data-theme="light"] .rased-db-ring.r2{
+        border-color:rgba(23,121,184,.32)}
+      html[data-theme="light"] .rased-db-ring.r3{
+        border-color:rgba(23,121,184,.26)}
+      .rased-db-ignite-core .rased-db-ring.r1{
+        animation:rased-db-pulse 1.15s ease-out infinite}
+      .rased-db-ignite-core .rased-db-ring.r2{
+        animation:rased-db-pulse 1.15s ease-out .18s infinite}
+      @keyframes rased-db-pulse{
+        0%{transform:scale(.86);opacity:.9}
+        70%{opacity:.25}
+        100%{transform:scale(1.14);opacity:0}}
+      .rased-db-core-ball{position:absolute;inset:31%;
+        display:grid;place-items:center;border-radius:50%;
+        overflow:hidden;color:#bfe6ff;
+        border:1px solid rgba(191,230,255,.65);
+        background:radial-gradient(circle at 32% 26%,
+          rgba(255,255,255,.55),rgba(93,185,236,.30) 46%,
+          rgba(13,58,94,.55) 100%);
+        box-shadow:0 0 34px rgba(93,185,236,.55),
+          inset 0 1px 0 rgba(255,255,255,.65),
+          inset 0 -10px 22px rgba(6,32,56,.45);
+        -webkit-backdrop-filter:blur(8px) saturate(160%);
+        backdrop-filter:blur(8px) saturate(160%)}
+      html[data-theme="light"] .rased-db-core-ball{
+        color:#0f6cab;border-color:rgba(255,255,255,.95);
+        background:radial-gradient(circle at 32% 26%,
+          #ffffff,rgba(168,211,243,.75) 52%,
+          rgba(125,195,245,.85) 100%);
+        box-shadow:0 10px 30px rgba(21,74,117,.28),
+          0 0 26px rgba(125,195,245,.65),
+          inset 0 1px 0 #ffffff}
+      .rased-db-core-ball svg{width:46%;height:46%;
+        stroke:currentColor;position:relative;z-index:1}
+      .rased-db-scan{position:absolute;left:6%;right:6%;
+        top:0;height:2px;border-radius:2px;opacity:0;
+        background:linear-gradient(90deg,transparent,
+          rgba(191,230,255,.95),transparent);
+        box-shadow:0 0 10px rgba(125,211,252,.9)}
+      html[data-theme="light"] .rased-db-scan{
+        background:linear-gradient(90deg,transparent,
+          rgba(15,108,171,.85),transparent);
+        box-shadow:0 0 8px rgba(23,121,184,.55)}
+      .rased-db-ignite-core .rased-db-scan{
+        animation:rased-db-scan 1.15s ease-in-out infinite}
+      @keyframes rased-db-scan{
+        0%{top:8%;opacity:0}
+        18%{opacity:1}
+        82%{opacity:1}
+        100%{top:90%;opacity:0}}
+      .rased-db-ignite-status{margin:0;display:flex;
+        align-items:center;gap:7px;font-size:15px;
+        font-weight:700;color:var(--ink)}
+      .rased-db-page.db-live .rased-db-ignite-status{
+        opacity:0;transition:opacity .25s ease}
+      .rased-db-dots{display:inline-flex;gap:4px}
+      .rased-db-dots i{width:5px;height:5px;border-radius:50%;
+        background:var(--blue);
+        animation:rased-db-dot 1.05s ease-in-out infinite}
+      .rased-db-dots i:nth-child(2){animation-delay:.16s}
+      .rased-db-dots i:nth-child(3){animation-delay:.32s}
+      @keyframes rased-db-dot{
+        0%,100%{opacity:.25;transform:translateY(0)}
+        40%{opacity:1;transform:translateY(-3px)}}
       @media (prefers-reduced-motion:reduce){
         html[data-theme] header.top .db-entry-btn{transition:none}
-        .rased-db-scrim,.rased-db-sheet{animation:none}
-        .rased-db-scrim.closing,
-        .rased-db-scrim.closing .rased-db-sheet{transition:none}}
-      @media print{.rased-db-scrim{display:none}}
+        .rased-db-page{animation:none}
+        .rased-db-page.closing{transition:none}
+        .rased-db-page .rased-db-host{animation:none}
+        .rased-db-page:not(.db-live) .rased-db-ignite{
+          animation:none}
+        .rased-db-page.db-live .rased-db-host,
+        .rased-db-rise,.rased-db-page.db-live .rased-db-rise,
+        .rased-db-hero,.rased-db-back{transition:none}
+        .rased-db-ignite-core .rased-db-ring,
+        .rased-db-ignite-core .rased-db-scan,
+        .rased-db-dots i{animation:none}}
+      @media print{.rased-db-page{display:none}}
     </style>
     <style>
       /* Search back to the blended state Haitham approved, plus
@@ -22798,6 +23194,70 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       main.wrap:has(> .rased-search-page){padding-top:8px}
       @media print{.rased-radar{display:none}}
     </style>
+    <style>
+      /* Notifications, cleaner (Haitham): the blue filled
+         squares behind the bell and every ship icon are gone
+         — bare thin-line icons in the same place and size,
+         the small green check badge kept. The red/yellow
+         indicators keep only the coloured dot and the
+         coloured number; the words أحمر/أصفر are stripped
+         by the script below (Red/Yellow in English too).
+         Both complete styles. */
+      .notif-sheet .notif-bell-orb,
+      .notif-sheet .notif-ship,
+      .notif-sheet .notif-empty-orb,
+      html[data-theme="light"] .notif-bell-orb,
+      html[data-theme="light"] .notif-sheet .notif-bell-orb,
+      html[data-theme="light"] .notif-ship,
+      html[data-theme="light"] .notif-sheet .notif-ship,
+      html[data-theme="light"] .notif-empty-orb{
+        background:none;border:none;box-shadow:none;
+        border-radius:0}
+      .notif-sheet .notif-bell-orb svg,
+      .notif-sheet .notif-ship svg,
+      .notif-sheet .notif-empty-orb svg{stroke:#7cc7f2}
+      html[data-theme="light"] .notif-sheet .notif-bell-orb svg,
+      html[data-theme="light"] .notif-sheet .notif-ship svg,
+      html[data-theme="light"] .notif-sheet .notif-empty-orb svg{
+        stroke:#14507f}
+      .notif-sheet .notif-item .pill{font-weight:700;
+        font-variant-numeric:tabular-nums}
+    </style>
+    <script>
+      (function () {
+        /* Numbers only on the notification indicators: strip
+           the leading colour word from the red/amber pills in
+           the notifications sheet (the coloured dot and the
+           coloured number stay). Idempotent, generation-
+           guarded like every layered script here. */
+        var gen = (window.__rasedNotifNumGen =
+          (window.__rasedNotifNumGen || 0) + 1);
+        var queued = false;
+        function strip() {
+          queued = false;
+          if (gen !== window.__rasedNotifNumGen) return;
+          document.querySelectorAll(
+            ".notif-sheet .pill.red,.notif-sheet .pill.amber")
+            .forEach(function (pill) {
+              pill.childNodes.forEach(function (node) {
+                if (node.nodeType !== 3) return;
+                var t = node.nodeValue.replace(
+                  /^\s*(أحمر|أصفر|Red|Yellow)\s+/, "");
+                if (t !== node.nodeValue) node.nodeValue = t;
+              });
+            });
+        }
+        function queue() {
+          if (queued) return;
+          queued = true;
+          requestAnimationFrame(strip);
+        }
+        new MutationObserver(queue).observe(document.body, {
+          childList: true, subtree: true, characterData: true
+        });
+        queue();
+      })();
+    </script>
   </body>
 
 
