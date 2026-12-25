@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612260700" />
+    <meta name="rased-build" content="202612260800" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -3611,10 +3611,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           radial-gradient(130% 36% at 50% 44%,
             rgba(93,185,236,.30),rgba(93,185,236,0) 62%),
           linear-gradient(180deg,#071c31 0,
-            #071c31 calc(56px + var(--sat,0px)),
+            #071c31 calc(95px + var(--sat,0px)),
             #081f36 55%,#061322 100%);
-        background-size:100% calc(56px + var(--sat,0px)),
-          100% calc(56px + var(--sat,0px)),100% 100%,100% 100%;
+        background-size:100% calc(95px + var(--sat,0px)),
+          100% calc(95px + var(--sat,0px)),100% 100%,100% 100%;
         background-repeat:no-repeat;background-color:#061322;
         animation:rased-db-fade .3s ease both}
       html[data-theme="light"] .rased-month-page{
@@ -3623,20 +3623,22 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           radial-gradient(130% 36% at 50% 44%,
             rgba(125,195,245,.42),rgba(125,195,245,0) 62%),
           linear-gradient(180deg,#eef6fc 0,
-            #eef6fc calc(56px + var(--sat,0px)),
+            #eef6fc calc(95px + var(--sat,0px)),
             #e9f4fb 55%,#e2eff9 100%);
-        background-size:100% calc(56px + var(--sat,0px)),
-          100% calc(56px + var(--sat,0px)),100% 100%,100% 100%;
+        background-size:100% calc(95px + var(--sat,0px)),
+          100% calc(95px + var(--sat,0px)),100% 100%,100% 100%;
         background-repeat:no-repeat;background-color:#e2eff9}
-      .rased-month-page.closing{opacity:0;
+      /* animation:none — the entry fade's fill would
+         otherwise hold opacity:1 over the closing fade. */
+      .rased-month-page.closing{opacity:0;animation:none;
         transform:translateY(14px);
         transition:opacity .24s ease,transform .24s ease}
       .rased-month-scroll{position:absolute;inset:0;
         overflow-y:auto;overscroll-behavior:contain;
         -webkit-overflow-scrolling:touch;touch-action:pan-y}
       .rased-month-in{max-width:560px;margin:0 auto;
-        padding:calc(14px + max(env(safe-area-inset-top,0px),
-            var(--sat,0px))) 18px
+        padding:calc(8px + max(env(safe-area-inset-top,0px),
+            var(--sat,0px))) 16px
           calc(118px + max(env(safe-area-inset-bottom,0px),
             var(--bottom-padding,0px)))}
       .rased-month-head{display:flex;align-items:center;gap:12px}
@@ -12243,7 +12245,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           (inPage ? "" :
             '<h3 class="rased-db-title">ذكاء الراصد</h3>' +
             '<p class="rased-db-sub">' +
-              "يستهدف مؤشرات الخطورة بعقل الراصد الذكي</p>") +
+              "مؤشرات الخطورة بعقل الراصد</p>") +
           summaryHtml + focusHtml +
           sectionHtml("alerts", "تنبيهات القاعدة", "",
             riskCount, riskCount ? "red" : "", dbSecAlertsOpen,
@@ -12491,8 +12493,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          with a subtitle representing the page under it.
          Home keeps «نظام تحليل ومراقبة الحاويات»; each tab
          paints its own subtitle (paintBrandSub below), the
-         ذكاء page «يستهدف مؤشرات الخطورة بعقل الراصد
-         الذكي», the monthly report its own name. Sheets and
+         ذكاء page «مؤشرات الخطورة بعقل الراصد», the monthly report its own name. Sheets and
          detail windows keep their own titles. */
       function dbBrandHtml(sub) {
         return '<div class="rased-db-page-titles">' +
@@ -12622,11 +12623,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          (close, ignition cleanup): rides the animation
          clock like the wait above. */
       function dbAfter(ms, fn) {
-        var t0 = performance.now();
+        /* rAF clock, with a timer backstop: a stalled frame
+           loop must never leave a closing page on screen. */
+        var t0 = performance.now(), done = false;
+        function fire() { if (!done) { done = true; fn(); } }
         (function tick(t) {
-          if (t - t0 >= ms) { fn(); return; }
+          if (done) return;
+          if (t - t0 >= ms) { fire(); return; }
           requestAnimationFrame(tick);
         })(t0);
+        setTimeout(fire, ms + 80);
       }
       function closeDbPage(restoreScroll) {
         if (!dbPage || dbPage.classList.contains("closing")) return;
@@ -12803,40 +12809,33 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         page.innerHTML =
           '<div class="rased-db-page-scroll">' +
             '<div class="rased-db-page-in">' +
+              /* No back chevron here (Haitham: «احذفي السهم
+                 وحطي الاسم بأقصى اليمين نفس الرئيسية»): the
+                 wordmark starts at the far right exactly as
+                 the home header, the AI mark opposite; exit
+                 is the bottom tab bar (or swipe / Escape). */
               '<header class="rased-db-page-head">' +
-                '<button type="button" class="rased-db-back" ' +
-                  'aria-label="رجوع">' +
-                  '<svg viewBox="0 0 24 24" fill="none" ' +
-                    'stroke-width="2.2" stroke-linecap="round" ' +
-                    'stroke-linejoin="round" aria-hidden="true">' +
-                    '<path d="M15 5l-7 7 7 7"/></svg>' +
-                "</button>" +
                 dbBrandHtml(
-                  "يستهدف مؤشرات الخطورة بعقل الراصد الذكي") +
+                  "مؤشرات الخطورة بعقل الراصد") +
                 dbAiMarkHtml("rased-db-hero") +
               "</header>" +
               '<div class="rased-db-host"></div>' +
             "</div>" +
           "</div>" +
+          /* Ignition is motion only — no status writing or
+             dots under the core (Haitham: «احذفي الكتابة»).
+             The page's aria-label still names it. */
           '<div class="rased-db-ignite" aria-hidden="true">' +
             dbCoreHtml("rased-db-ignite-core", true) +
-            '<p class="rased-db-ignite-status">' +
-              "<span>جارٍ تشغيل ذكاء الراصد</span>" +
-              '<span class="rased-db-dots"><i></i><i></i><i></i>' +
-              "</span></p>" +
           "</div>";
         document.body.appendChild(page);
         dbPage = page;
         ensureDbCard(page.querySelector(".rased-db-host"));
-        page.querySelector(".rased-db-back")
-          .addEventListener("click", function () {
-            closeDbPage(true);
-          });
         document.addEventListener("keydown", dbPageKey);
         document.addEventListener("click", dbPageTabTap, true);
         try {
-          page.querySelector(".rased-db-back")
-            .focus({ preventScroll: true });
+          page.setAttribute("tabindex", "-1");
+          page.focus({ preventScroll: true });
         } catch (e) { /* ignore */ }
         /* Swipe-left to go back, like every window here;
            vertical scrolling stays native (touch-action pan-y)
@@ -13635,7 +13634,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         page.innerHTML =
           '<div class="rased-month-scroll">' +
             '<div class="rased-month-in">' +
+              /* Wordmark at the far right exactly as home;
+                 the return chevron sits opposite it, never
+                 pushing the logo off the home position. */
               '<header class="rased-month-head">' +
+                dbBrandHtml("تقرير ذكاء الراصد الشهري") +
                 '<button type="button" class="rased-db-back" ' +
                   'aria-label="رجوع">' +
                   '<svg viewBox="0 0 24 24" fill="none" ' +
@@ -13643,7 +13646,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                     'stroke-linejoin="round" aria-hidden="true">' +
                     '<path d="M15 5l-7 7 7 7"/></svg>' +
                 "</button>" +
-                dbBrandHtml("تقرير ذكاء الراصد الشهري") +
               "</header>" +
               '<div class="rased-month-body">' +
                 monthLoadingHtml(curMk0) +
@@ -14530,6 +14532,17 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         catch (e) { /* ignore */ }
       }
       function buildSettingsNav() {
+        /* Approved AI mark (white glass circle, navy sparkles,
+           same glyph as beside the bell) for the AI rows. */
+        var AI_MARK = '<span class="rased-ai-mark set-ai-mark" ' +
+          'aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" ' +
+          'stroke-linecap="round" stroke-linejoin="round" ' +
+          'aria-hidden="true">' +
+          '<path d="M10.5 6l1.9 5.1L17.5 13l-5.1 1.9L10.5 20' +
+          'l-1.9-5.1L3.5 13l5.1-1.9z"/>' +
+          '<path d="M18 2.8l.8 2.2 2.2.8-2.2.8L18 8.8' +
+          'l-.8-2.2-2.2-.8 2.2-.8z"/></svg></span>';
         var nav = document.createElement("div");
         nav.className = "card set-nav";
         var buildMeta = document.querySelector('meta[name="rased-build"]');
@@ -14556,7 +14569,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           '<button type="button" class="tool-row set-row" data-set-kind="key" ' +
             'aria-label="مفتاح الفحص الذكي">' +
             '<span class="tool-ico" aria-hidden="true">' +
-              icon("M8 10.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z|m11.2 11.8 8.3-8.3M17 6l3 3M14 9l2.5 2.5") +
+              AI_MARK +
             "</span>" +
             '<span class="tool-txt"><span class="tool-label">مفتاح الفحص الذكي</span>' +
             '<span class="tool-hint" id="set-hint-key">مفتاح Groq والفاصل بين الدفعات</span></span>' +
@@ -14565,7 +14578,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           '<button type="button" class="tool-row set-row" data-set-kind="usage" ' +
             'aria-label="استخدام الفحص الذكي">' +
             '<span class="tool-ico" aria-hidden="true">' +
-              icon("M4 15.5a8 8 0 1 1 16 0|M12 15.5l4.2-4.7|M12 18.6a1 1 0 1 0 0-2 1 1 0 0 0 0 2z") +
+              AI_MARK +
             "</span>" +
             '<span class="tool-txt"><span class="tool-label">استخدام الفحص الذكي</span>' +
             '<span class="tool-hint" id="set-hint-usage">يبدأ العد من أول فحص</span></span>' +
@@ -19310,7 +19323,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         "استهداف واحد لحاوية غير موجودة في الملف الجديد":
           "One target is for a container not in the new file",
         "ذكاء الراصد": "RASED Intelligence",
-        "جارٍ تشغيل ذكاء الراصد": "Starting RASED Intelligence",
         "رجوع": "Back",
         "تنبيهات القاعدة": "Database alerts",
         "مرتبة بدرجة الفحص وتنبيهات القاعدة":
@@ -19403,8 +19415,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         "عرض أقل": "Show less",
         "ملخص اليوم": "Today's summary",
         "ملخص المانيفست": "Manifest summary",
-        "يستهدف مؤشرات الخطورة بعقل الراصد الذكي":
-          "Targets risk indicators with the RASED smart mind",
+        "مؤشرات الخطورة بعقل الراصد":
+          "Risk indicators, the RASED mind",
         "بحث سريع في كل المانيفستات":
           "Quick search across all manifests",
         "تحليل الحاويات ومؤشرات الخطورة":
@@ -21667,15 +21679,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          item card) opens a glass sheet explaining what the goods
          are, with an illustrative photo when an exact one exists.
          The detail design is untouched except the name itself turns
-         blue with a small info mark beside it, as approved. */
+         blue with the approved AI mark beside it. */
       .gi-tap{color:var(--blue)!important;cursor:pointer;
         -webkit-tap-highlight-color:transparent}
       .gi-tap:active{opacity:.6}
       .gi-tap:focus-visible{outline:2px solid var(--blue);
         outline-offset:2px;border-radius:6px}
-      .gi-ico{display:inline-flex;vertical-align:-3px;
-        margin-inline-end:5px;color:var(--blue)}
-      .gi-ico svg{width:15px;height:15px}
+      /* Approved AI mark inline beside the goods name:
+         white glass circle, navy sparkles, neat 20px. */
+      .gi-ico.rased-ai-mark{display:inline-grid;flex:none;
+        width:20px;height:20px;vertical-align:-5px;
+        margin-inline-end:6px;
+        box-shadow:0 4px 12px rgba(21,74,117,.22),
+          inset 0 1px 0 #ffffff}
       .gi-scrim{position:fixed;inset:0;z-index:2000004;
         background:rgba(4,14,26,.45);
         backdrop-filter:blur(14px) saturate(150%);
@@ -21742,10 +21758,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .gi-sec-txt p{margin:0;font-size:13.5px;line-height:1.8;
         color:var(--ink2)}
       .gi-state{padding:36px 10px 30px;text-align:center}
-      .gi-spin{width:38px;height:38px;margin:0 auto 15px;
-        border-radius:50%;border:3px solid var(--line);
-        border-top-color:var(--blue);animation:gi-rot .8s linear infinite}
-      @keyframes gi-rot{to{transform:rotate(360deg)}}
+      .gi-load-mark{width:46px;height:46px;margin:0 auto 15px;
+        animation:gi-pulse 1.15s ease-in-out infinite}
+      @keyframes gi-pulse{
+        0%,100%{transform:scale(1);opacity:.85}
+        50%{transform:scale(1.08);opacity:1}}
       .gi-state p{margin:0;font-size:14px;font-weight:700;
         color:var(--ink)}
       .gi-state .gi-state-sub{margin-top:5px;font-size:12.5px;
@@ -21785,7 +21802,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .gi-ok:active{opacity:.75}
       @media (prefers-reduced-motion:reduce){
         .gi-scrim,.gi-sheet{animation:none}
-        .gi-spin{animation-duration:1.6s}}
+        .gi-load-mark{animation:none}}
       @media print{.gi-scrim{display:none}}
     </style>
     <script>
@@ -21983,7 +22000,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         return clean(t, 80);
       }
       var ICON = {
-        info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>',
+        /* The approved AI mark's glyph, identical to DB_SPARK
+           beside the bell (Haitham: «استخدمي أيقونة الذكاء الي
+           اعتمدناها في كل مكان نشغل فيه الذكاء»). */
+        ai: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6l1.9 5.1L17.5 13l-5.1 1.9L10.5 20l-1.9-5.1L3.5 13l5.1-1.9z"/><path d="M18 2.8l.8 2.2 2.2.8-2.2.8L18 8.8l-.8-2.2-2.2-.8 2.2-.8z"/></svg>',
         help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.4 8.4c-1.4 0-2.7-.3-3.9-.9L3 20.5l1.5-5.2a8.4 8.4 0 1 1 16.5-3.8Z"/><path d="M9.7 9.1a2.5 2.5 0 1 1 2.3 2.6v1.2"/><path d="M12 16.2h.01"/></svg>',
         pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.8-5.4-6.8-10.8a6.8 6.8 0 0 1 13.6 0C18.8 15.6 12 21 12 21Z"/><circle cx="12" cy="10.2" r="2.7"/></svg>',
         pack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h18V9H3z"/><path d="M5 9v9.5h14V9"/><path d="M10 13h4"/></svg>',
@@ -22240,9 +22260,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           T[lang()].explain + ": " + name);
         if (!el.querySelector(":scope > .gi-ico")) {
           var ico = document.createElement("span");
-          ico.className = "gi-ico";
+          ico.className = "gi-ico rased-ai-mark";
           ico.setAttribute("aria-hidden", "true");
-          ico.innerHTML = ICON.info;
+          ico.innerHTML = ICON.ai;
           el.insertBefore(ico, el.firstChild);
         }
       }
@@ -23588,7 +23608,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         function showLoading() {
           clearCount();
           body.innerHTML = '<div class="gi-state">' +
-            '<div class="gi-spin" aria-hidden="true"></div><p>' +
+            '<div class="gi-load-mark rased-ai-mark" ' +
+              'aria-hidden="true">' + ICON.ai + '</div><p>' +
             esc(t.loading) + '</p><p class="gi-state-sub">' +
             esc(t.loadingSub) + "</p></div>";
         }
@@ -24242,6 +24263,17 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         backdrop-filter:none;-webkit-backdrop-filter:none}
       .rased-ai-mark svg{width:55%;height:55%;fill:none;
         stroke:currentColor}
+      /* The same mark at each AI place's own size: settings
+         AI rows, smart-check card title and button. */
+      .set-nav .tool-ico:has(>.set-ai-mark){
+        display:grid;place-items:center;background:transparent;
+        border-color:transparent;box-shadow:none}
+      .set-ai-mark{width:34px;height:34px}
+      .smart-card h3 .rased-ai-mark{width:27px;height:27px;
+        flex:none}
+      .smart-card .btn .rased-ai-mark{width:25px;height:25px;
+        flex:none}
+      .modal .modal-ico .rased-ai-mark{width:40px;height:40px}
       html[data-theme] header.top .db-entry-btn{
         flex:0 0 40px;width:40px;height:40px;align-self:center;
         transform:translateY(-3px);margin-inline-start:auto;
@@ -24260,7 +24292,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          open above it. Ignition («تشغيل الذكاء»): the
          sparkles grows into a liquid-glass core — concentric
          rings pulsing out, a thin light line scanning across
-         the ball, status under it — then the core glides into
+         the ball, no writing under it — then the core glides
          the compact hero beside the title, stats count up and
          sections rise staggered. Transform/opacity only.
          Both complete styles: light sky glass, dark navy
@@ -24272,14 +24304,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          the whole width (Haitham: «الخط الي فوق خرب كل شي»).
          Now the page paints var(--top-surface) — the identical
          gradient function the strip and header.top::before paint,
-         same hues in both styles — sized --sat+56px. At the
+         same hues in both styles — sized --sat+95px. At the
          strip's bottom edge the surface's vertical dissolve has
-         not begun yet (it starts at 58%; --sat/(--sat+56) stays
+         not begun yet (it starts at 58%; --sat/(--sat+95) stays
          under that), so page and strip match colour-for-colour
          across the width and no boundary can show; below that
          the same gradient dissolves into the exact page colour
-         under the page head, like the home header fading to the
-         vessel line. The soft glow sits below the fade (zero
+         under the page head, exactly as the home header fades
+         to the vessel line — the surface is painted at the
+         home size (95px + --sat), never compressed, so the
+         blue behind the wordmark and subtitle is the home
+         blue at the home stops (Haitham: «شوف الخط والشكل في
+         صفحة الذكاء» — compressed, it paled behind the white
+         logo and the subtitle had to go navy). The soft glow sits below the fade (zero
          where the surface ends) so its top cannot draw a second
          step, and the background is fixed on the page while the
          inner scroller moves, so scrolled content passes under
@@ -24292,10 +24329,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           radial-gradient(130% 36% at 50% 44%,
             rgba(93,185,236,.30),rgba(93,185,236,0) 62%),
           linear-gradient(180deg,#071c31 0,
-            #071c31 calc(56px + var(--sat,0px)),
+            #071c31 calc(95px + var(--sat,0px)),
             #081f36 55%,#061322 100%);
-        background-size:100% calc(56px + var(--sat,0px)),
-          100% calc(56px + var(--sat,0px)),100% 100%,100% 100%;
+        background-size:100% calc(95px + var(--sat,0px)),
+          100% calc(95px + var(--sat,0px)),100% 100%,100% 100%;
         background-repeat:no-repeat;
         background-color:#061322}
       html[data-theme="light"] .rased-db-page{
@@ -24304,10 +24341,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           radial-gradient(130% 36% at 50% 44%,
             rgba(125,195,245,.42),rgba(125,195,245,0) 62%),
           linear-gradient(180deg,#eef6fc 0,
-            #eef6fc calc(56px + var(--sat,0px)),
+            #eef6fc calc(95px + var(--sat,0px)),
             #e9f4fb 55%,#e2eff9 100%);
-        background-size:100% calc(56px + var(--sat,0px)),
-          100% calc(56px + var(--sat,0px)),100% 100%,100% 100%;
+        background-size:100% calc(95px + var(--sat,0px)),
+          100% calc(95px + var(--sat,0px)),100% 100%,100% 100%;
         background-repeat:no-repeat;
         background-color:#e2eff9}
       .rased-db-page.closing{opacity:0;
@@ -24318,12 +24355,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         overflow-y:auto;overscroll-behavior:contain;
         -webkit-overflow-scrolling:touch;touch-action:pan-y}
       .rased-db-page-in{max-width:560px;margin:0 auto;
-        padding:calc(14px + max(env(safe-area-inset-top,0px),
-            var(--sat,0px))) 18px
+        padding:calc(8px + max(env(safe-area-inset-top,0px),
+            var(--sat,0px))) 16px
           calc(118px + max(env(safe-area-inset-bottom,0px),
             var(--bottom-padding,0px)))}
       .rased-db-page-head{display:flex;align-items:center;
         gap:12px}
+      .rased-db-page:focus{outline:none}
       .rased-db-back{flex:none;width:40px;height:40px;
         display:grid;place-items:center;padding:0;
         border-radius:50%;cursor:pointer;color:var(--ink);
@@ -24353,9 +24391,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          full page's header is the original logo with the
          page's own subtitle under it — ذكاء الراصد and the
          monthly report here, the tabs through the shared
-         header. Head height held at the old title block's
-         47px so nothing under it moves. */
-      .rased-db-page-head,.rased-month-head{min-height:47px}
+         header. The head row is the home brand row itself:
+         56px under the same 8px + --sat top padding and 16px
+         sides, over the top surface at the home size
+         (95px + --sat), so the wordmark sits at the exact
+         home height on the exact home gradient stops in
+         both styles and languages. */
+      .rased-db-page-head,.rased-month-head{min-height:56px}
       .rased-brand-lockup{direction:rtl;margin:0;
         font-size:28px;display:flex;flex-direction:row;
         align-items:center;gap:12px;justify-content:flex-start;
@@ -24382,18 +24424,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         font-weight:500;line-height:1.2;margin:6px 0 0;
         transform:translateY(-9px);white-space:nowrap;
         text-shadow:0 1px 7px rgba(13,58,95,.45)}
-      /* Light sky fades to pale under the long subtitle's
-         tail, where the home wave stays deep blue; the
-         wordmark keeps its white, the page subtitle takes
-         the navy the page title used to wear so every word
-         reads. Dark keeps the home white on navy. */
-      html[data-theme="light"] .rased-brand-sub{
-        color:#174e78;text-shadow:none}
+      /* The subtitle is the home subtitle: white at .88 with
+         the same shadow in BOTH styles, never navy — the
+         surface behind it is now the home surface at the
+         home size, so it reads exactly as it does at home. */
       html[data-lang="en"] .rased-brand-lockup{
         direction:ltr;text-align:left}
       html[data-lang="en"] .rased-brand-lockup .en{display:none}
       html[data-lang="en"] .rased-brand-sub{
-        direction:ltr;text-align:left;font-size:10.8px}
+        direction:ltr;text-align:left}
       .rased-db-page .rased-db-card{margin:6px 0 0;padding:0;
         background:transparent;border:none;box-shadow:none;
         -webkit-backdrop-filter:none;backdrop-filter:none}
@@ -24455,8 +24494,31 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         0%{transform:scale(.86);opacity:.9}
         70%{opacity:.25}
         100%{transform:scale(1.14);opacity:0}}
-      /* Centre of the rings: the same white AI mark, larger. */
-      .rased-db-core-ball{position:absolute;inset:31%}
+      /* Centre of the rings: NOT the solid white disc of the
+         small header mark — at this size it clashed with the
+         blue particles and sky (Haitham: «خليها متناسقة مع
+         الجزيئات واللون»). The large core — ignition and the
+         monthly-report loading core alike — is translucent
+         liquid glass tinted RASED sky, soft-edged with a
+         blue glow the particles melt into; the sparkles
+         glyph keeps its navy. The small AI icon beside the
+         bell and the page hero stay the approved white
+         glass, untouched. */
+      .rased-db-core-ball{position:absolute;inset:31%;
+        --core-shadow:rgba(47,147,212,.30);
+        --core-glow:rgba(93,185,236,.35);
+        --core-glow-strong:rgba(93,185,236,.65);
+        background:linear-gradient(155deg,
+          rgba(255,255,255,.55),rgba(147,201,238,.36) 55%,
+          rgba(93,185,236,.46));
+        border-color:rgba(255,255,255,.72);
+        color:#14507f;
+        box-shadow:0 10px 32px var(--core-shadow),
+          0 0 26px var(--core-glow),
+          inset 0 1px 0 rgba(255,255,255,.85),
+          inset 0 -10px 18px rgba(47,147,212,.28);
+        -webkit-backdrop-filter:blur(10px) saturate(165%);
+        backdrop-filter:blur(10px) saturate(165%)}
       /* «تجمع الجزيئات»: the particle field around the mark.
          Transform/opacity only, so the whole ignition rides
          the compositor. The field fades in as the core flies
@@ -24465,7 +24527,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          brightens as they gather, one gentle burst ring
          marks the landing, and the ball swells a touch as it
          absorbs them before gliding into the hero slot.
-         Light: white glass ball, app blues on pale sky.
+         Light: sky-glass ball, app blues on pale sky.
          Dark: dark navy glass ball, the same blue particles
          glowing on the navy page. */
       .rased-db-field{position:absolute;inset:0;
@@ -24548,35 +24610,40 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         0%{opacity:0;transform:scale(.72)}
         18%{opacity:.85}
         100%{opacity:0;transform:scale(2.7)}}
+      /* As the particles converge the core drinks their
+         light: the glow swells with the absorb, then settles
+         — same 1.35s clock, both styles via the vars. */
       .rased-db-ignite-core .rased-db-core-ball{
-        animation:rased-db-absorb 1.35s ease-out both}
+        animation:rased-db-absorb 1.35s ease-out both,
+          rased-db-core-glow 1.35s ease-out both}
       @keyframes rased-db-absorb{
         0%,54%{transform:scale(1)}
         84%{transform:scale(1.09)}
         100%{transform:scale(1.02)}}
-      html[data-theme="dark"]
-        .rased-db-ignite-core .rased-db-core-ball{
+      @keyframes rased-db-core-glow{
+        0%,40%{box-shadow:0 10px 32px var(--core-shadow),
+          0 0 18px var(--core-glow),
+          inset 0 1px 0 rgba(255,255,255,.7),
+          inset 0 -10px 18px rgba(47,147,212,.24)}
+        84%{box-shadow:0 12px 38px var(--core-shadow),
+          0 0 52px var(--core-glow-strong),
+          inset 0 1px 0 rgba(255,255,255,.9),
+          inset 0 -12px 22px rgba(47,147,212,.38)}
+        100%{box-shadow:0 10px 32px var(--core-shadow),
+          0 0 30px var(--core-glow),
+          inset 0 1px 0 rgba(255,255,255,.8),
+          inset 0 -10px 18px rgba(47,147,212,.28)}}
+      /* Dark: the same glass in navy sky, glyph pale blue
+         for contrast — ignition and monthly core alike. */
+      html[data-theme="dark"] .rased-db-core-ball{
+        --core-shadow:rgba(0,0,0,.45);
+        --core-glow:rgba(93,185,236,.40);
+        --core-glow-strong:rgba(125,211,252,.70);
         background:linear-gradient(155deg,
-          rgba(38,92,140,.92),rgba(10,38,66,.95));
-        border-color:rgba(125,211,252,.45);
-        color:#bfe3fb;
-        box-shadow:0 10px 30px rgba(0,0,0,.45),
-          inset 0 1px 0 rgba(191,227,251,.35),
-          0 0 34px rgba(93,185,236,.35)}
-      .rased-db-ignite-status{margin:0;display:flex;
-        align-items:center;gap:7px;font-size:15px;
-        font-weight:700;color:var(--ink)}
-      .rased-db-page.db-live .rased-db-ignite-status{
-        opacity:0;transition:opacity .25s ease}
-      .rased-db-dots{display:inline-flex;gap:4px}
-      .rased-db-dots i{width:5px;height:5px;border-radius:50%;
-        background:var(--blue);
-        animation:rased-db-dot 1.05s ease-in-out infinite}
-      .rased-db-dots i:nth-child(2){animation-delay:.16s}
-      .rased-db-dots i:nth-child(3){animation-delay:.32s}
-      @keyframes rased-db-dot{
-        0%,100%{opacity:.25;transform:translateY(0)}
-        40%{opacity:1;transform:translateY(-3px)}}
+          rgba(56,130,190,.52),rgba(16,58,94,.58) 55%,
+          rgba(10,38,66,.66));
+        border-color:rgba(125,211,252,.50);
+        color:#bfe3fb}
       @media (prefers-reduced-motion:reduce){
         html[data-theme] header.top .db-entry-btn{transition:none}
         .rased-db-page{animation:none}
@@ -24588,8 +24655,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         .rased-db-rise,.rased-db-page.db-live .rased-db-rise,
         .rased-db-hero,.rased-db-back{transition:none}
         .rased-db-hero{animation:none;opacity:1}
-        .rased-db-ignite-core .rased-db-ring,
-        .rased-db-dots i{animation:none}
+        .rased-db-ignite-core .rased-db-ring{animation:none}
         .rased-db-field{display:none}
         .rased-db-ignite-core .rased-db-core-ball{
           animation:none}
@@ -25399,6 +25465,53 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         }
         new MutationObserver(queue).observe(document.body, {
           childList: true, subtree: true, characterData: true
+        });
+        queue();
+      })();
+    </script>
+    <script>
+      /* One AI mark everywhere AI is switched on (Haitham:
+         «استخدمي أيقونة الذكاء الي اعتمدناها في كل مكان نشغل
+         فيه الذكاء»): the bundle's smart-check card title,
+         its button and the start-check dialog wore a
+         lightbulb / magnifier glyph; they now wear the
+         approved white-glass mark, same glyph as beside the
+         bell. Sizes ride the .rased-ai-mark rules above;
+         React re-renders are re-marked as they land. */
+      (function () {
+        var SPARK = '<svg viewBox="0 0 24 24" fill="none" ' +
+          'stroke-width="1.8" stroke-linecap="round" ' +
+          'stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M10.5 6l1.9 5.1L17.5 13l-5.1 1.9L10.5 20' +
+          'l-1.9-5.1L3.5 13l5.1-1.9z"/>' +
+          '<path d="M18 2.8l.8 2.2 2.2.8-2.2.8L18 8.8' +
+          'l-.8-2.2-2.2-.8 2.2-.8z"/></svg>';
+        function mark(svg) {
+          if (!svg || svg.dataset.rasedAiMark) return;
+          var span = document.createElement("span");
+          span.className = "rased-ai-mark";
+          span.setAttribute("aria-hidden", "true");
+          span.innerHTML = SPARK;
+          svg.replaceWith(span);
+        }
+        function sweep() {
+          document.querySelectorAll(
+            ".smart-card h3 > svg, " +
+            ".smart-card .btn:not(.danger-ghost) > svg, " +
+            '.modal[aria-label="بدء الفحص الذكي"] ' +
+            ".modal-ico > svg").forEach(mark);
+        }
+        var queued = false;
+        function queue() {
+          if (queued) return;
+          queued = true;
+          requestAnimationFrame(function () {
+            queued = false;
+            sweep();
+          });
+        }
+        new MutationObserver(queue).observe(document.body, {
+          childList: true, subtree: true
         });
         queue();
       })();
