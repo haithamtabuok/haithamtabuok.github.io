@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612261300" />
+    <meta name="rased-build" content="202612261400" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -25988,16 +25988,23 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
     </script>
   
     <style>
-      /* Start / re-check dialog: the approved AI mark —
-         white glass circle, navy sparkles, the smart-card
-         title's own 30px — sits beside the dialog title,
-         centred with it as one line, in both the بدء and
-         إعادة states and both themes. */
-      .modal h3:has(> .rased-ai-mark){
-        display:flex;align-items:center;
-        justify-content:center;gap:9px}
-      .modal h3 .rased-ai-mark{
-        width:30px;height:30px;flex:none}
+      /* Start / resume / re-check dialog (Haitham:
+         «ايقونة الذكاء المفروض تكون عند اعدة الفحص»): the
+         AI mark leaves the title — plain, centred, nothing
+         overlapping it — and sits inside the blue confirm
+         button beside its label, exactly like «فحص الآن»:
+         a bare white sparkles glyph the same height as the
+         button text, no circle, the pair centred as one.
+         بدء, استئناف and إعادة states, both themes,
+         Arabic and English. */
+      .modal.rased-check-dialog h3{text-align:center}
+      .modal.rased-check-dialog .btn.primary .rased-ai-mark{
+        width:1.25em;height:1.25em;flex:none;
+        background:none;border:none;border-radius:0;
+        box-shadow:none;color:#fff}
+      .modal.rased-check-dialog .btn.primary
+        .rased-ai-mark svg{
+        width:100%;height:100%;stroke-width:2}
     </style>
     <script>
       (function () {
@@ -26009,8 +26016,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
            confirm «إعادة الفحص». Partial: «استئناف
            الفحص؟» with the remaining count. First time:
            «بدء الفحص؟» / «بدء الفحص» as before. English
-           equivalents throughout; the AI mark moves beside
-           the title. Idempotent, generation-guarded. */
+           equivalents throughout; the AI mark sits inside
+           the blue confirm button beside its label (never
+           on the title). Idempotent, generation-guarded. */
         var gen = (window.__rasedCheckDialogGen =
           (window.__rasedCheckDialogGen || 0) + 1);
         var SPARK = '<svg viewBox="0 0 24 24" fill="none" ' +
@@ -26070,18 +26078,35 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                   ? "en" : "ar";
               var state = stateOf(modal, p.textContent);
               var t = TEXT[state][lang];
-              /* AI mark beside the title, both states. */
-              if (!h3.querySelector(".rased-ai-mark")) {
+              if (!modal.classList.contains(
+                    "rased-check-dialog"))
+                modal.classList.add("rased-check-dialog");
+              /* AI mark inside the blue confirm button,
+                 beside «بدء / استئناف / إعادة الفحص» —
+                 lifted off the title and out of the hidden
+                 .modal-ico, one mark only, every state. */
+              var confirmBtn = modal.querySelector(
+                ".btn.primary");
+              if (confirmBtn &&
+                  !confirmBtn.querySelector(
+                    ":scope > .rased-ai-mark")) {
                 var mark = modal.querySelector(
-                  ".modal-ico .rased-ai-mark");
+                  ".rased-ai-mark");
                 if (!mark) {
                   mark = document.createElement("span");
                   mark.className = "rased-ai-mark";
                   mark.setAttribute("aria-hidden", "true");
                   mark.innerHTML = SPARK;
                 }
-                h3.insertBefore(mark, h3.firstChild);
+                confirmBtn.insertBefore(
+                  mark, confirmBtn.firstChild);
               }
+              modal.querySelectorAll(".rased-ai-mark")
+                .forEach(function (extra) {
+                  if (!confirmBtn ||
+                      extra.parentNode !== confirmBtn)
+                    extra.remove();
+                });
               h3.childNodes.forEach(function (node) {
                 if (node.nodeType === 3 &&
                     node.nodeValue.trim() &&
