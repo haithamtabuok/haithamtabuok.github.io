@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612260015" />
+    <meta name="rased-build" content="202612260130" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -22274,19 +22274,51 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          sections rise staggered. Transform/opacity only.
          Both complete styles: light sky glass, dark navy
          glass with glowing rings. */
+      /* Top of the page = the header's own surface, continued.
+         The fixed sky strip sits ABOVE this page and ends exactly
+         at --sat; the page used to start pale under it, so the
+         strip's bottom edge drew a hard horizontal line across
+         the whole width (Haitham: «الخط الي فوق خرب كل شي»).
+         Now the page paints var(--top-surface) — the identical
+         gradient function the strip and header.top::before paint,
+         same hues in both styles — sized --sat+56px. At the
+         strip's bottom edge the surface's vertical dissolve has
+         not begun yet (it starts at 58%; --sat/(--sat+56) stays
+         under that), so page and strip match colour-for-colour
+         across the width and no boundary can show; below that
+         the same gradient dissolves into the exact page colour
+         under the page head, like the home header fading to the
+         vessel line. The soft glow sits below the fade (zero
+         where the surface ends) so its top cannot draw a second
+         step, and the background is fixed on the page while the
+         inner scroller moves, so scrolled content passes under
+         one continuous surface — no new seam at any position.
+         Header, colours, title, chevron and core untouched. */
       .rased-db-page{position:fixed;inset:0;z-index:30;
         color:var(--ink);
         background:
-          radial-gradient(120% 46% at 50% -6%,
+          var(--top-surface),
+          radial-gradient(130% 36% at 50% 44%,
             rgba(93,185,236,.30),rgba(93,185,236,0) 62%),
-          linear-gradient(180deg,#0d2a47 0,#071c31 46%,
-            #061322 100%)}
+          linear-gradient(180deg,#071c31 0,
+            #071c31 calc(56px + var(--sat,0px)),
+            #081f36 55%,#061322 100%);
+        background-size:100% calc(56px + var(--sat,0px)),
+          100% calc(56px + var(--sat,0px)),100% 100%,100% 100%;
+        background-repeat:no-repeat;
+        background-color:#061322}
       html[data-theme="light"] .rased-db-page{
         background:
-          radial-gradient(120% 46% at 50% -6%,
-            rgba(125,195,245,.55),rgba(125,195,245,0) 62%),
-          linear-gradient(180deg,#cfe9fa 0,#eef6fc 42%,
-            #e8f3fb 100%)}
+          var(--top-surface),
+          radial-gradient(130% 36% at 50% 44%,
+            rgba(125,195,245,.42),rgba(125,195,245,0) 62%),
+          linear-gradient(180deg,#eef6fc 0,
+            #eef6fc calc(56px + var(--sat,0px)),
+            #e9f4fb 55%,#e2eff9 100%);
+        background-size:100% calc(56px + var(--sat,0px)),
+          100% calc(56px + var(--sat,0px)),100% 100%,100% 100%;
+        background-repeat:no-repeat;
+        background-color:#e2eff9}
       .rased-db-page.closing{opacity:0;
         transform:translateY(14px);
         transition:opacity .24s ease,transform .24s ease}
