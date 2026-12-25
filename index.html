@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612281000" />
+    <meta name="rased-build" content="202612281100" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -30643,6 +30643,174 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
   else start();
 })();
 </script>
+
+    <style>
+      /* ===== Search typing/paste lag (Haitham: «اذا بكتب او الصق
+         يكون فيه ثقل او شي كانه يتحمل … لانه مافيه موقت او عداد
+         تحميل»): every keystroke used to re-render the whole
+         list and re-run the cross-manifest search (thousands of
+         containers, goods naming, and every DOM patch observer)
+         before the next letter could land, with nothing on
+         screen saying work was happening. Now the field itself
+         answers instantly, the search runs once when he pauses
+         (script below), and while it is pending/running a small
+         ring spins where the search icon sits — same place,
+         same size, no layout shift, both styles. The × clear
+         button at the other end is untouched. */
+      .searchbox .rased-spin{position:absolute;inset-inline-start:14px;
+        top:50%;width:17px;height:17px;margin-top:-8.5px;
+        border-radius:50%;z-index:2;pointer-events:none;
+        border:2px solid rgba(93,185,236,.28);
+        border-top-color:var(--blue);
+        opacity:0;visibility:hidden;
+        transition:opacity .15s ease,visibility 0s .15s}
+      html[data-theme="light"] .searchbox .rased-spin{
+        border-color:rgba(23,121,184,.22);
+        border-top-color:var(--blue)}
+      .searchbox.is-searching .rased-spin{opacity:1;visibility:visible;
+        transition-delay:0s;
+        animation:rasedSpin .7s linear infinite}
+      .searchbox.is-searching>svg{opacity:0}
+      .searchbox>svg{transition:opacity .15s ease}
+      @keyframes rasedSpin{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion:reduce){
+        .searchbox.is-searching .rased-spin{animation:none}
+        .searchbox .rased-spin,.searchbox>svg{transition:none}}
+    </style>
+    <script>
+    (function () {
+      /* Generation token: a previous copy's listeners survive an
+         in-place update in this document; only the newest acts. */
+      var gen = (window.__rasedSearchLagGen =
+        (window.__rasedSearchLagGen || 0) + 1);
+      function current() { return gen === window.__rasedSearchLagGen; }
+
+      /* Debounce at the event layer: a trusted keystroke/paste in
+         a search field is held back from the app (capture phase,
+         before React and every patch listener) and replayed once
+         he pauses, so one search runs per pause instead of one
+         full list re-render + cross-manifest scan per letter.
+         The typed text itself is already in the field, so typing
+         and pasting feel instant; the ring in the field shows
+         the search is on its way. Goods naming stays on its
+         existing caches — it is simply no longer re-asked for
+         every intermediate prefix. */
+      var pending = null; /* {input, box, timer} */
+      var flushing = false;
+
+      function boxOf(input) {
+        return input && input.closest
+          ? input.closest(".searchbox") : null;
+      }
+      function ensureSpin(box) {
+        if (!box.querySelector(":scope > .rased-spin")) {
+          var s = document.createElement("span");
+          s.className = "rased-spin";
+          s.setAttribute("aria-hidden", "true");
+          box.appendChild(s);
+        }
+      }
+      function setSearching(box, on) {
+        if (!box) return;
+        if (on) ensureSpin(box);
+        box.classList.toggle("is-searching", !!on);
+        var input = box.querySelector("input");
+        if (input) {
+          box.classList.toggle("has-q", !!input.value);
+          if (on) input.setAttribute("aria-busy", "true");
+          else input.removeAttribute("aria-busy");
+        }
+      }
+      function cancelPending() {
+        if (pending) {
+          clearTimeout(pending.timer);
+          setSearching(pending.box, false);
+          pending = null;
+        }
+      }
+      function flush() {
+        if (!pending) return;
+        var p = pending;
+        pending = null;
+        clearTimeout(p.timer);
+        flushing = true;
+        try {
+          p.input.dispatchEvent(new Event("input", { bubbles: true }));
+        } finally {
+          flushing = false;
+        }
+        /* Keep the ring until the re-render has had its frames,
+           then clear it — unless he started typing again. */
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            setTimeout(function () {
+              if (!pending) setSearching(p.box, false);
+            }, 120);
+          });
+        });
+      }
+      function schedule(input, box, delay) {
+        if (pending && pending.input !== input) flush();
+        if (pending) clearTimeout(pending.timer);
+        setSearching(box, true);
+        pending = {
+          input: input, box: box,
+          timer: setTimeout(flush, delay)
+        };
+      }
+
+      document.addEventListener("input", function (e) {
+        if (!current() || flushing) return;
+        var input = e.target;
+        if (!input || input.tagName !== "INPUT") return;
+        var box = boxOf(input);
+        if (!box) return;
+        if (!e.isTrusted) {
+          /* Synthetic events (the × clear button, restores) act
+             at once; a held keystroke for this field is moot. */
+          if (pending && pending.input === input) cancelPending();
+          return;
+        }
+        if (e.isComposing) return;
+        if (!input.value) {
+          /* Emptied by hand: the full list comes back now, no
+             wait and no ring. */
+          cancelPending();
+          return;
+        }
+        e.stopPropagation();
+        var delay = e.inputType === "insertFromPaste" ? 90
+          : (e.inputType && e.inputType.indexOf("delete") === 0)
+            ? 120 : 180;
+        schedule(input, box, delay);
+      }, true);
+
+      /* Never lose a held query: leaving the field, pressing
+         Enter, tapping anything outside the field (a filter, a
+         result, another tab) or backgrounding the app runs the
+         search first, synchronously. */
+      document.addEventListener("focusout", function (e) {
+        if (current() && pending && e.target === pending.input) flush();
+      }, true);
+      document.addEventListener("keydown", function (e) {
+        if (current() && pending && e.key === "Enter" &&
+            e.target === pending.input) flush();
+      }, true);
+      document.addEventListener("pointerdown", function (e) {
+        if (!current() || !pending) return;
+        if (e.target && pending.box.contains(e.target)) return;
+        flush();
+      }, true);
+      document.addEventListener("visibilitychange", function () {
+        if (current() && document.hidden) flush();
+      });
+      document.addEventListener("compositionend", function (e) {
+        if (!current()) return;
+        var box = boxOf(e.target);
+        if (box && e.target.value) schedule(e.target, box, 120);
+      }, true);
+    })();
+    </script>
 </body>
 
 
