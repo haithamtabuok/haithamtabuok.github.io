@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612252100" />
+    <meta name="rased-build" content="202612252115" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -22189,6 +22189,182 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         });
       document.querySelectorAll(".rased-search-cancel")
         .forEach(function (el) { el.remove(); });
+    })();
+    </script>
+    <style>
+      /* Instagram-style tab bar (Haitham asked for the bar to
+         behave like Instagram's): at rest, at the top and while
+         scrolling up it is exactly the chosen bigger capsule —
+         near full width, 23px thin-line icons over clear labels
+         for all five tabs, selected tab in its soft blue pill,
+         no badges. Scrolling down contracts it smoothly to a
+         narrower, shorter centred liquid-glass pill, icons only,
+         the selected tab keeping its soft pill bubble; scrolling
+         up or returning to the top expands it back. Only the
+         compact state is styled here; the expanded capsule, its
+         place on --bar-offset, the page bottom padding and the
+         tap shield are untouched, so content never moves. The
+         label is a bare text node beside the icon, so compact
+         fades it by colour and collapses it by font-size while
+         the icons keep their exact theme strokes. Both styles
+         keep their own glass, border and shadow; the compact
+         pill is 52px tall with 44px buttons, still fully
+         tappable. */
+      nav.bottom{
+        transition:opacity var(--rased-win) ease,
+          width .36s cubic-bezier(.32,.72,.24,1),
+          padding .36s cubic-bezier(.32,.72,.24,1)}
+      nav.bottom .nav-btn{
+        transition:background .2s ease,color .18s ease,
+          height .36s cubic-bezier(.32,.72,.24,1),
+          min-height .36s cubic-bezier(.32,.72,.24,1),
+          gap .36s cubic-bezier(.32,.72,.24,1),
+          font-size .36s cubic-bezier(.32,.72,.24,1)}
+      nav.bottom .nav-btn svg{
+        transition:width .36s cubic-bezier(.32,.72,.24,1),
+          height .36s cubic-bezier(.32,.72,.24,1),
+          stroke .18s ease}
+      html.rased-nav-compact nav.bottom{
+        width:min(340px,72%);padding:4px}
+      html.rased-nav-compact nav.bottom .nav-btn{
+        height:44px;min-height:44px;gap:0;font-size:0;
+        color:transparent}
+      html.rased-nav-compact nav.bottom .nav-btn svg{
+        width:22px;height:22px;stroke:#93b4cc}
+      html.rased-nav-compact nav.bottom .nav-btn.active svg{
+        stroke:#7dd3fc}
+      html[data-theme="light"].rased-nav-compact nav.bottom
+        .nav-btn svg{stroke:#476b8a}
+      html[data-theme="light"].rased-nav-compact nav.bottom
+        .nav-btn.active svg{stroke:#0f6cab}
+      @media (prefers-reduced-motion:reduce){
+        nav.bottom,nav.bottom .nav-btn,
+        nav.bottom .nav-btn svg{transition:none}}
+    </style>
+    <script>
+    (function () {
+      /* Scroll-direction driver for the Instagram-style tab bar
+         above. Signed accumulation with hysteresis: a net 36px
+         downward (once past 90px from the top) contracts the
+         bar once; a net 28px upward, or reaching the top,
+         expands it. Jitter cancels itself in the accumulator,
+         rubber-band overscroll is clamped away, and instant
+         programmatic jumps (scroll restore after a window
+         closes, tab switches) never toggle it. While a window
+         holds the scroll lock, while booting, or while a field
+         is focused (keyboard up — the search fixes stay exactly
+         as they are), the bar is frozen expanded/stable and the
+         first scroll after release is absorbed. Switching tabs
+         resets it expanded. Generation-guarded like every
+         layered script here, so an in-place update stands the
+         previous copy down and starts expanded. */
+      var gen = (window.__rasedNavMinGen =
+        (window.__rasedNavMinGen || 0) + 1);
+      var html = document.documentElement;
+      html.classList.remove("rased-nav-compact");
+      var DOWN = 36, UP = 28, TOP = 10, ARM = 90, JUMP = 250;
+      var compact = false, accum = 0, lastY = null;
+      var ticking = false, wasFrozen = false, activeIdx = -1;
+      function clampY() {
+        var max = Math.max(0,
+          document.documentElement.scrollHeight -
+          window.innerHeight);
+        var y = window.scrollY || window.pageYOffset || 0;
+        return Math.min(Math.max(y, 0), max);
+      }
+      function setCompact(v) {
+        if (v === compact) return;
+        compact = v;
+        accum = 0;
+        html.classList.toggle("rased-nav-compact", v);
+      }
+      function expand() { setCompact(false); accum = 0; }
+      function editable(el) {
+        return !!(el && (el.tagName === "INPUT" ||
+          el.tagName === "TEXTAREA" || el.tagName === "SELECT" ||
+          el.isContentEditable));
+      }
+      function frozen() {
+        return html.classList.contains("rased-scroll-locked") ||
+          html.classList.contains("rased-bar-off") ||
+          editable(document.activeElement);
+      }
+      function currentActive() {
+        var btns = document.querySelectorAll(
+          "nav.bottom .nav-btn");
+        for (var i = 0; i < btns.length; i++) {
+          if (btns[i].classList.contains("active")) return i;
+        }
+        return -1;
+      }
+      function checkTabSwitch() {
+        var i = currentActive();
+        if (i >= 0 && activeIdx >= 0 && i !== activeIdx) {
+          expand();
+          lastY = clampY();
+        }
+        if (i >= 0) activeIdx = i;
+      }
+      function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(function () {
+          ticking = false;
+          if (gen !== window.__rasedNavMinGen) return;
+          var y = clampY();
+          if (lastY === null) { lastY = y; return; }
+          var dy = y - lastY;
+          lastY = y;
+          if (frozen()) {
+            wasFrozen = true;
+            accum = 0;
+            return;
+          }
+          if (wasFrozen) {
+            wasFrozen = false;
+            accum = 0;
+            return;
+          }
+          if (y <= TOP) { expand(); return; }
+          if (Math.abs(dy) > JUMP) { accum = 0; return; }
+          if (dy === 0) return;
+          if (!compact) {
+            accum = Math.max(0, Math.min(DOWN, accum + dy));
+            if (accum >= DOWN && y > ARM) setCompact(true);
+          } else {
+            accum = Math.min(0, Math.max(-UP, accum + dy));
+            if (accum <= -UP) setCompact(false);
+          }
+        });
+      }
+      window.addEventListener("scroll", onScroll,
+        { passive: true });
+      window.addEventListener("resize", function () {
+        if (gen !== window.__rasedNavMinGen) return;
+        accum = 0;
+        lastY = clampY();
+      }, { passive: true });
+      document.addEventListener("click", function (e) {
+        if (gen !== window.__rasedNavMinGen) return;
+        var t = e.target;
+        if (t && t.closest &&
+            t.closest("nav.bottom .nav-btn")) {
+          expand();
+          lastY = clampY();
+        }
+        setTimeout(function () {
+          if (gen === window.__rasedNavMinGen) checkTabSwitch();
+        }, 60);
+      }, true);
+      document.addEventListener("focusin", function (e) {
+        if (gen !== window.__rasedNavMinGen) return;
+        if (editable(e.target)) {
+          expand();
+          lastY = clampY();
+        }
+      }, true);
+      activeIdx = currentActive();
+      lastY = clampY();
     })();
     </script>
 </body>
