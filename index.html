@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612281400" />
+    <meta name="rased-build" content="202612281500" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -18201,6 +18201,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
       function pick(sel, value) {
         close();
+        /* Standby («جاهز للفحص», Haitham: «نفذي وضع
+           الاستعداد»): the vessel wheel's first capsule is
+           not a manifest — picking it puts the whole app in
+           standby (see the standby script at the end of the
+           body), and picking any vessel leaves standby,
+           even the one already selected. Comparison and
+           report pickers never carry the standby capsule
+           and never touch the mode. */
+        var sb = window.__rasedStandby;
+        if (sel.id === "manifestSelect" && sb) {
+          if (value === "__standby__") { sb.set(true); return; }
+          if (sb.isOn()) sb.set(false);
+        }
         if (sel.value === value) return;
         var setter = Object.getOwnPropertyDescriptor(
           window.HTMLSelectElement.prototype, "value").set;
@@ -18241,16 +18254,35 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           spacers.push(spacerTop);
           list.appendChild(spacerTop);
         }
-        Array.prototype.forEach.call(sel.options, function (opt, idx) {
+        /* The vessel wheel opens with the standby capsule
+           («جاهز للفحص») above the vessels, same capsule,
+           same size: it is the empty, ready state Haitham
+           asked for in this list («اريد هنا يكون شي فاضي …
+           يكون جاهز للاستعداد»). While standby is on it is
+           the current capsule the wheel centres on. */
+        var sb = window.__rasedStandby;
+        var standbyOn = !!(drop && sb && sb.isOn());
+        var entries = Array.prototype.map.call(sel.options,
+          function (opt) {
+            return { value: opt.value, textContent: opt.textContent };
+          });
+        if (drop && sb) {
+          entries.unshift({ value: "__standby__",
+            textContent: sb.label() });
+        }
+        entries.forEach(function (opt, idx) {
           var label = (opt.textContent || "").trim();
           var cut = label.lastIndexOf(" · ");
           var name = cut > 0 ? label.slice(0, cut) : label;
           var voyage = cut > 0 ? label.slice(cut + 3) : "";
+          var isCurrent = standbyOn
+            ? opt.value === "__standby__"
+            : opt.value === sel.value;
           var row = document.createElement("button");
           row.type = "button";
-          row.className = "mf-pick-row" + (opt.value === sel.value ? " current" : "");
+          row.className = "mf-pick-row" + (isCurrent ? " current" : "");
           row.dataset.value = opt.value;
-          if (opt.value === sel.value) {
+          if (isCurrent) {
             currentRow = row; currentIndex = idx;
           }
           rows.push(row);
@@ -30836,6 +30868,344 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var box = boxOf(e.target);
         if (box && e.target.value) schedule(e.target, box, 120);
       }, true);
+    })();
+    </script>
+
+    <style>
+      /* ===== Standby mode (Haitham: «اريد هنا يكون شي فاضي
+         او بمعنى يسفر كل شي بالراصد يكون جاهز للاستعداد …
+         اخلي الراصد فاضي بدون معلومات», then «نفذي وضع
+         الاستعداد») =====
+         Picking «جاهز للفحص» in the vessel wheel empties
+         the whole app without deleting anything: the vessel
+         line reads «جاهز للفحص», the home stat panel stays
+         in its place with every number zeroed, and each tab
+         shows only what it is waiting for, in its own
+         purpose (Haitham: «كل تبويت اريده نفس الغرض منه
+         الي يعرض بيانات تكون صفحته بانتظار عرض البيانات
+         والي يفحص يكون بانتظار الفحص وكذا») — الرئيسية
+         «بانتظار عرض البيانات», البحث «بانتظار البحث»,
+         التحليل «بانتظار الفحص», الاستهدافات «بانتظار
+         الاستهداف», ذكاء الراصد «بانتظار التحليل». No
+         import button on any of them (Haitham: «استيراد
+         بينان هذا مش مكانه»); الإعدادات stays fully
+         working for update and import. Picking a vessel or
+         importing a manifest leaves standby; the mode is
+         remembered across launches. Same glass, thin-line
+         icons and palette in both styles; nothing moves,
+         nothing changes size. */
+      html.rased-standby section.view.active:not([aria-label="الإعدادات"])
+        > *:not(.kpis):not(.rased-standby-msg){
+        display:none !important}
+      /* The stat panel keeps its place and size; its numbers
+         read zero (painted over, so the count-up and the
+         real counts underneath are never fought or lost)
+         and the cards stop filtering while standby lasts. */
+      html.rased-standby .kpis{pointer-events:none}
+      html.rased-standby .kpis .kpi,
+      html.rased-standby .kpis .kpi.active{
+        opacity:1 !important;filter:none !important;
+        transform:none !important;box-shadow:none !important}
+      html.rased-standby .kpis .kpi::after{content:none}
+      html.rased-standby .kpis .kpi .k-label{
+        color:var(--ink2);font-weight:600}
+      html.rased-standby .kpis .kpi .k-num{
+        position:relative;visibility:hidden;animation:none}
+      html.rased-standby .kpis .kpi .k-num::after{
+        content:"0";position:absolute;left:0;right:0;bottom:0;
+        visibility:visible;text-align:center;
+        font-size:27px;line-height:1;color:inherit}
+      /* No risk badge on the bell while the app stands by,
+         and the bell itself does not open old notices. */
+      html.rased-standby .bell-dot{display:none !important}
+      /* ذكاء الراصد keeps its header; its content waits. */
+      html.rased-standby .rased-db-page .rased-db-host,
+      html.rased-standby .rased-db-page .rased-db-ignite{
+        display:none !important}
+      /* The waiting message: the tab's own thin-line icon in
+         a glass circle with a calm breathing ring, and the
+         one line saying what this page is waiting for. */
+      .rased-standby-msg{
+        display:flex;flex-direction:column;align-items:center;
+        justify-content:center;gap:18px;text-align:center;
+        padding:28px 20px;
+        animation:rasedStandbyIn .35s ease backwards}
+      section.view.active > .rased-standby-msg{flex:1}
+      .rased-db-page-in > .rased-standby-msg{min-height:54dvh}
+      @keyframes rasedStandbyIn{
+        from{opacity:0;transform:translateY(8px)}
+        to{opacity:1;transform:none}}
+      .rased-standby-ico{
+        position:relative;width:78px;height:78px;border-radius:50%;
+        display:grid;place-items:center;
+        background:var(--glass);border:1px solid var(--line);
+        box-shadow:var(--shadow);
+        backdrop-filter:blur(18px) saturate(150%);
+        -webkit-backdrop-filter:blur(18px) saturate(150%)}
+      .rased-standby-ico::after{
+        content:"";position:absolute;inset:-9px;border-radius:50%;
+        border:1px solid rgba(93,185,236,.38);
+        animation:rasedStandbyPulse 2.8s ease-in-out infinite}
+      html[data-theme="light"] .rased-standby-ico::after{
+        border-color:rgba(23,121,184,.32)}
+      @keyframes rasedStandbyPulse{
+        0%,100%{transform:scale(.96);opacity:.35}
+        50%{transform:scale(1.045);opacity:.95}}
+      .rased-standby-ico svg{
+        width:34px;height:34px;stroke:var(--blue)}
+      .rased-standby-title{
+        margin:0;font-size:19px;font-weight:800;
+        line-height:1.5;color:var(--ink)}
+      @media (prefers-reduced-motion:reduce){
+        .rased-standby-msg{animation:none}
+        .rased-standby-ico::after{animation:none}}
+    </style>
+    <script>
+    (function () {
+      /* Generation token: a previous copy's listeners survive
+         an in-place update in this document; only the newest
+         acts (same pattern as the layers above). */
+      var gen = (window.__rasedStandbyGen =
+        (window.__rasedStandbyGen || 0) + 1);
+      function current() { return gen === window.__rasedStandbyGen; }
+
+      var KEY = "rased-standby";
+      var on = false;
+      try { on = localStorage.getItem(KEY) === "1"; }
+      catch (e) { /* session only */ }
+
+      /* Each page waits for its own purpose, with its own
+         nav icon (ذكاء الراصد keeps its unified sparkles). */
+      var PAGES = {
+        "الرئيسية": { ar: "بانتظار عرض البيانات",
+          en: "Waiting to show data",
+          icon: "m4 11 8-7 8 7|M6 9.5V20a1 1 0 0 0 1 1h10" +
+            "a1 1 0 0 0 1-1V9.5" },
+        "البحث": { ar: "بانتظار البحث",
+          en: "Waiting to search",
+          icon: "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z" +
+            "|m20 20-3.5-3.5" },
+        "التحليل": { ar: "بانتظار الفحص",
+          en: "Waiting to check",
+          icon: "M4 20V10M10 20V4M16 20v-8M22 20H2" },
+        "الاستهدافات": { ar: "بانتظار الاستهداف",
+          en: "Waiting to target",
+          icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18" +
+            "|M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9" +
+            "|M12 12h.01" }
+      };
+      var DB_PAGE = { ar: "بانتظار التحليل",
+        en: "Waiting for analysis",
+        icon: "M10.5 6l1.9 5.1L17.5 13l-5.1 1.9L10.5 20" +
+          "l-1.9-5.1L3.5 13l5.1-1.9z" +
+          "|M18 2.8l.8 2.2 2.2.8-2.2.8L18 8.8" +
+          "l-.8-2.2-2.2-.8 2.2-.8z" };
+
+      function lang() {
+        return document.documentElement
+          .getAttribute("data-lang") === "en" ? "en" : "ar";
+      }
+      function label() {
+        return lang() === "en" ? "Ready to check" : "جاهز للفحص";
+      }
+      function isLabel(t) {
+        return t === "جاهز للفحص" || t === "Ready to check";
+      }
+
+      var lastVessel = "";
+      var restoreTimer = null;
+
+      function msgHtml(cfg) {
+        var paths = cfg.icon.split("|").map(function (d) {
+          return '<path d="' + d + '"/>';
+        }).join("");
+        return '<div class="rased-standby-ico" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" ' +
+          'stroke-linecap="round" stroke-linejoin="round">' +
+          paths + "</svg></div>" +
+          '<p class="rased-standby-title">' + cfg[lang()] + "</p>";
+      }
+      function ensureMsg(container, cfg, key) {
+        if (!container) return;
+        var msg = container.querySelector(
+          ":scope > .rased-standby-msg");
+        var stamp = key + ":" + lang();
+        if (!msg) {
+          msg = document.createElement("div");
+          msg.className = "rased-standby-msg";
+          msg.setAttribute("role", "status");
+          container.appendChild(msg);
+        }
+        if (msg.getAttribute("data-standby") !== stamp) {
+          msg.setAttribute("data-standby", stamp);
+          msg.innerHTML = msgHtml(cfg);
+        }
+      }
+      function dropMsg(container) {
+        if (!container) return;
+        var msg = container.querySelector(
+          ":scope > .rased-standby-msg");
+        if (msg) msg.remove();
+      }
+
+      /* The vessel line: «جاهز للفحص» while standby lasts,
+         the vessel's own name otherwise. With a single
+         manifest the app renders no switcher, so a stand-in
+         select overlays the line the same way and the same
+         wheel opens — standby is reachable, and leavable,
+         however many manifests are saved. It is removed the
+         moment the real switcher exists. */
+      function syncChip() {
+        var chip = document.querySelector(".manifest-chip");
+        if (!chip) return;
+        var b = chip.querySelector("b");
+        if (!b) return;
+        var t = (b.textContent || "").trim();
+        var empty = t === "لا يوجد مانيفست بعد" ||
+          t === "No manifest yet";
+        if (t && !empty && !isLabel(t)) lastVessel = t;
+        if (on && t !== label()) b.textContent = label();
+        var real = chip.querySelector(
+          "select.mf-switch:not(.rased-standby-sel)");
+        var fake = chip.querySelector("select.rased-standby-sel");
+        if (real || !lastVessel) {
+          if (fake) fake.remove();
+          return;
+        }
+        if (!fake) {
+          fake = document.createElement("select");
+          fake.id = "manifestSelect";
+          fake.className = "mf-switch rased-standby-sel";
+          fake.setAttribute("aria-label", "تبديل المانيفست الحالي");
+          var opt = document.createElement("option");
+          opt.value = "__current__";
+          opt.textContent = lastVessel;
+          fake.appendChild(opt);
+          fake.value = "__current__";
+          chip.appendChild(fake);
+        } else if (fake.options[0] &&
+            fake.options[0].textContent !== lastVessel) {
+          fake.options[0].textContent = lastVessel;
+        }
+      }
+
+      function sync() {
+        if (!current()) return;
+        document.documentElement.classList
+          .toggle("rased-standby", on);
+        syncChip();
+        var view = document.querySelector("section.view.active");
+        if (view) {
+          var cfg = on ? PAGES[view.getAttribute("aria-label")]
+            : null;
+          if (cfg) {
+            ensureMsg(view, cfg, view.getAttribute("aria-label"));
+          } else {
+            dropMsg(view);
+          }
+        }
+        var dbIn = document.querySelector(
+          ".rased-db-page .rased-db-page-in");
+        if (dbIn) {
+          if (on) ensureMsg(dbIn, DB_PAGE, "db");
+          else dropMsg(dbIn);
+        }
+      }
+
+      var syncQueued = false;
+      function queueSync() {
+        if (syncQueued || !current()) return;
+        syncQueued = true;
+        requestAnimationFrame(function () {
+          syncQueued = false;
+          sync();
+        });
+      }
+
+      function set(next) {
+        next = !!next;
+        if (next === on) { sync(); return; }
+        on = next;
+        try {
+          if (on) localStorage.setItem(KEY, "1");
+          else localStorage.removeItem(KEY);
+        } catch (e) { /* session only */ }
+        if (restoreTimer) {
+          clearTimeout(restoreTimer); restoreTimer = null;
+        }
+        sync();
+        if (!on) {
+          /* Leaving by picking another vessel re-renders the
+             line with that vessel; leaving by picking the
+             same one renders nothing, so put its name back —
+             after a beat, so a fresh render wins first. */
+          restoreTimer = setTimeout(function () {
+            restoreTimer = null;
+            if (on || !current()) return;
+            var b = document.querySelector(".manifest-chip b");
+            if (b && isLabel((b.textContent || "").trim()) &&
+                lastVessel) {
+              b.textContent = lastVessel;
+            }
+          }, 450);
+        }
+      }
+
+      /* The vessel wheel (above) reads and drives the mode
+         through here; importing also leaves standby, since
+         new data has arrived to be shown and checked. */
+      window.__rasedStandby = {
+        isOn: function () { return on; },
+        set: set,
+        label: label
+      };
+
+      document.addEventListener("change", function (e) {
+        if (!current() || !on) return;
+        var el = e.target;
+        if (el && el.tagName === "INPUT" && el.type === "file" &&
+            el.files && el.files.length) {
+          set(false);
+        }
+      }, true);
+      document.addEventListener("drop", function (e) {
+        if (!current() || !on) return;
+        if (e.dataTransfer && e.dataTransfer.files &&
+            e.dataTransfer.files.length) {
+          set(false);
+        }
+      }, true);
+      /* The bell stays quiet in standby: no badge (CSS) and
+         no opening yesterday's notices over the empty app. */
+      document.addEventListener("click", function (e) {
+        if (!current() || !on) return;
+        if (e.target && e.target.closest &&
+            e.target.closest(".bell-btn")) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+
+      function start() {
+        if (!document.body) return;
+        new MutationObserver(queueSync).observe(document.body, {
+          childList: true, subtree: true
+        });
+        new MutationObserver(queueSync).observe(
+          document.documentElement, {
+            attributes: true, attributeFilter: ["data-lang"]
+          });
+        sync();
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", start);
+      } else {
+        start();
+      }
+      /* Paint the mode before the first data render lands,
+         so a remembered standby never flashes the data. */
+      document.documentElement.classList
+        .toggle("rased-standby", on);
     })();
     </script>
 </body>
