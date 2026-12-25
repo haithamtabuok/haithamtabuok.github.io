@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612271200" />
+    <meta name="rased-build" content="202612271300" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -27416,10 +27416,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       /* Company activity: tapping the shipper/consignee name in
          the container detail (المصدر / المستورد in المعلومات
          المهمة) opens a glass sheet in the goods-explanation
-         style — تخصص الشركة، أكثر البضائع، بلدان المنشأ
-         والشركاء، ملاحظة للفحص — written as plain Arabic
-         sentences with no counts, stat cards or denominators
-         (Haitham: «بدون أرقام ولخبطة»). The specialisation is
+         style, in Haitham's order — نشاط الشركة (its
+         specialisation explained), أكثر البضائع, then
+         الإحصائيات as one row of small squares (أول ظهور،
+         آخر ظهور، بنود، مانيفستات — «المربعات صغيرة مو
+         كبيرة»), then بلدان المنشأ والشركاء and ملاحظة
+         للفحص, written as plain Arabic reading text with
+         no tappable names or goods inside. The specialisation is
          explained by Groq from the aggregated record (top
          goods in Arabic, origins in Arabic, partners, role),
          cached per company and data hash, with a local Arabic
@@ -27462,6 +27465,23 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         color:var(--ink)}
       .ca-sec p{margin:5px 0 0;font-size:13.5px;line-height:1.8;
         color:var(--ink2)}
+      .ca-stats{display:grid;grid-template-columns:repeat(4,1fr);
+        gap:6px;margin-top:9px}
+      .ca-stat{min-width:0;box-sizing:border-box;
+        padding:8px 3px 7px;border-radius:14px;text-align:center;
+        border:1px solid
+          color-mix(in srgb,var(--blue) 16%,transparent);
+        background:linear-gradient(160deg,
+          color-mix(in srgb,var(--blue) 9%,transparent),
+          color-mix(in srgb,var(--blue) 4%,transparent));
+        box-shadow:inset 0 1px 0
+          color-mix(in srgb,#ffffff 45%,transparent)}
+      .ca-stat b{display:block;font-size:13px;font-weight:800;
+        line-height:1.35;color:var(--ink);
+        overflow-wrap:anywhere}
+      .ca-stat span{display:block;margin-top:2px;
+        font-size:10.5px;font-weight:700;line-height:1.3;
+        color:var(--muted)}
       .ca-load-ico{width:46px;height:46px;margin:0 auto 15px;
         color:var(--blue);display:grid;place-items:center;
         animation:gi-pulse 1.15s ease-in-out infinite}
@@ -27518,7 +27538,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       };
       var T = {
         ar: {
-          activity: "نشاط الشركة", specialty: "تخصص الشركة",
+          activity: "نشاط الشركة", specialty: "نشاط الشركة",
+          stats: "الإحصائيات", firstSeen: "أول ظهور",
+          lastSeen: "آخر ظهور", items: "بنود",
+          manifests: "مانيفستات",
           goods: "أكثر البضائع",
           originsPartners: "بلدان المنشأ والشركاء",
           caution: "ملاحظة للفحص",
@@ -27533,7 +27556,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         },
         en: {
           activity: "Company activity",
-          specialty: "Company specialisation",
+          specialty: "Company activity",
+          stats: "Statistics", firstSeen: "First seen",
+          lastSeen: "Last seen", items: "Items",
+          manifests: "Manifests",
           goods: "Most common goods",
           originsPartners: "Origins & partners",
           caution: "Inspection note",
@@ -28498,6 +28524,36 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         }
         return note;
       }
+      var MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل",
+        "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر",
+        "أكتوبر", "نوفمبر", "ديسمبر"];
+      var MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May",
+        "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      function seenLabel(at, lng) {
+        var d = at ? new Date(at) : null;
+        if (!d || isNaN(d.getTime())) return "—";
+        return (lng === "en" ? MONTHS_EN[d.getMonth()]
+          : MONTHS_AR[d.getMonth()]) + " " + d.getFullYear();
+      }
+      function numLabel(n) {
+        return Number(n || 0).toLocaleString("en-US");
+      }
+      /* One row of small squares, in Haitham's order:
+         أول ظهور، آخر ظهور، بنود، مانيفستات. */
+      function statsHtml(agg, lng, data) {
+        var t = T[lng];
+        var cells = [
+          [seenLabel(agg.firstAt, lng), t.firstSeen],
+          [seenLabel(agg.lastAt, lng), t.lastSeen],
+          [numLabel(agg.shipItems + agg.consItems), t.items],
+          [numLabel(data.manifests), t.manifests]
+        ];
+        return '<div class="ca-stats">' + cells.map(
+          function (c) {
+            return '<div class="ca-stat"><b>' + esc(c[0]) +
+              "</b><span>" + esc(c[1]) + "</span></div>";
+          }).join("") + "</div>";
+      }
       function resultHtml(agg, role, lng, specialtyHtml, data) {
         var t = T[lng], ar = lng !== "en";
         var html = "";
@@ -28513,6 +28569,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               : "No clear goods appear in its available " +
                 "record.") + "</p>";
         html += section(ICON.box, t.goods, goodsBody);
+        html += section(ICON.layers, t.stats,
+          statsHtml(agg, lng, data));
         var opBody = "";
         if (data.origins.length) {
           opBody += "<p>" + (ar
