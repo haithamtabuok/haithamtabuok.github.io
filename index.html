@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612251700" />
+    <meta name="rased-build" content="202612251720" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -21558,6 +21558,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         opacity:1;pointer-events:auto;
         visibility:visible;transition-delay:0s;
         transform:translateY(-50%) scale(1)}
+      /* Same small circle, a finger-sized tap target around it,
+         so the × that appears once he has typed (and stays after
+         he finishes) is easy to hit to clear the search. */
+      .searchbox .rased-clear::after{content:"";position:absolute;
+        inset:-9px;border-radius:50%}
       .searchbox .rased-clear:active{
         transform:translateY(-50%) scale(.9);color:var(--blue)}
       .searchbox .rased-clear svg{position:static;transform:none;
@@ -21690,6 +21695,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       /* Room to scroll the last results above the keyboard: the
          measured keyboard height when visualViewport reports it,
          never less than a generous slice of the screen. */
+      html.rased-searching{scroll-padding-bottom:
+        calc(max(var(--rased-kb,0px),45vh) + 24px)}
       html.rased-searching .rased-app{
         padding-bottom:calc(max(var(--rased-kb,0px),45vh) + 24px)}
       .sheet-body.rased-searching-body{
@@ -21849,7 +21856,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       function kbHeight() {
         var vv = window.visualViewport;
         if (!vv) return 0;
-        return Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        /* Never subtract vv.offsetTop: when the keyboard rises iOS
+           pans the visual viewport down by roughly the keyboard's
+           height, so innerHeight - height - offsetTop collapses to
+           ~0 while the keyboard is fully up. That read as "keyboard
+           dismissed", unfolded the cards, restored the old scroll
+           and blurred — yet focus and the keyboard stayed, no new
+           focusin ever fired, and the search sat mid-screen with
+           the cards open (Haitham's screenshot). The keyboard's
+           height is simply what the visual viewport lost. */
+        return Math.max(0, window.innerHeight - vv.height);
       }
       function updateKb() {
         document.documentElement.style.setProperty(
@@ -21873,14 +21889,18 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
 
       function enter(input) {
-        if (active && active.input === input) return;
+        if (active && active.input === input) {
+          clearTimeout(active.focusTimer);
+          return;
+        }
         if (active) exit(true);
         clearTimeout(exitTimer);
         var body = input.closest(".sheet-body");
         var a = active = {
           input: input, body: body, recs: [], raf: 0,
           savedY: body ? body.scrollTop : window.scrollY,
-          userScrolled: false, kbSeen: false, observer: null
+          userScrolled: false, kbSeen: false, observer: null,
+          enteredAt: Date.now(), focusTimer: 0, kbTimer: 0
         };
         document.documentElement.classList.add("rased-searching");
         if (body) {
@@ -21931,6 +21951,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           a.observer.observe(document.body,
             { childList: true, subtree: true });
         }
+        /* Entered from the tap itself, before focus lands: if the
+           tap turns into a scroll and focus never arrives, unfold
+           back instead of leaving the cards folded with no
+           keyboard. Focus (the normal path) clears this. */
+        if (document.activeElement !== input) {
+          a.focusTimer = setTimeout(function () {
+            if (active === a &&
+                document.activeElement !== input) exit(false);
+          }, 900);
+        }
       }
 
       function exit(instant) {
@@ -21938,6 +21968,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var a = active;
         active = null;
         clearTimeout(exitTimer);
+        clearTimeout(a.focusTimer);
+        clearTimeout(a.kbTimer);
         if (a.observer) a.observer.disconnect();
         document.documentElement.classList.remove("rased-searching");
         document.documentElement.style.removeProperty("--rased-kb");
@@ -21976,8 +22008,27 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         });
       }
 
+      /* Start on the tap, not only on focus: the cards fold and
+         the field pins to the top before iOS opens the keyboard
+         and tries to scroll the page itself, so he types with the
+         search already up top and the results below it. */
+      ["pointerdown", "touchstart"].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+          if (isSearch(e.target)) enter(e.target);
+        }, { capture: true, passive: true });
+      });
       document.addEventListener("focusin", function (e) {
         if (isSearch(e.target)) enter(e.target);
+      });
+      /* Recovery net: typing in a focused search field with no
+         live session (a spurious exit, a re-render that stole the
+         moment) re-enters at once instead of staying broken. */
+      document.addEventListener("input", function (e) {
+        if (isSearch(e.target) &&
+            document.activeElement === e.target &&
+            (!active || active.input !== e.target)) {
+          enter(e.target);
+        }
       });
       document.addEventListener("focusout", function (e) {
         if (!active || e.target !== active.input) return;
@@ -22015,29 +22066,41 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
 
       if (window.visualViewport) {
         var onViewport = function () {
-          if (!active) return;
-          updateKb();
           var kb = kbHeight();
-          if (kb > 120 && !active.kbSeen) {
-            active.kbSeen = true;
-            /* iOS scrolled the page for the keyboard: settle back
-               to the pinned position once it is fully up, unless
-               the user is already scrolling the results. */
-            if (!active.userScrolled) {
-              var a = active;
-              setTimeout(function () {
-                if (active === a && !a.userScrolled &&
-                    document.activeElement === a.input) {
-                  animate(a, 0, scrollPos(a), pinnedY(a));
-                }
-              }, 60);
+          if (!active) {
+            /* Keyboard up over a focused search field but no
+               session: recover instead of sitting unfolded. */
+            var el = document.activeElement;
+            if (kb > 120 && isSearch(el)) enter(el);
+            return;
+          }
+          updateKb();
+          var a = active;
+          if (kb > 120) {
+            a.kbSeen = true;
+            clearTimeout(a.kbTimer);
+            /* iOS pans/scrolls the page for the keyboard: hold the
+               pinned position (search at the top, results under
+               it, above the keyboard) until he scrolls himself. */
+            if (!a.userScrolled &&
+                document.activeElement === a.input &&
+                Date.now() - a.enteredAt > 350) {
+              var y = pinnedY(a);
+              if (Math.abs(scrollPos(a) - y) > 2) setScroll(a, y);
             }
-          } else if (kb < 40 && active.kbSeen) {
+          } else if (kb < 40 && a.kbSeen &&
+              Date.now() - a.enteredAt > 900) {
             /* Keyboard dismissed while the field kept focus:
-               unfold, and blur so the next tap starts fresh. */
-            var input = active.input;
-            exit(false);
-            if (document.activeElement === input) input.blur();
+               unfold, and blur so the next tap starts fresh. Only
+               on a sustained collapse, never on a transient
+               viewport wobble while it is still rising. */
+            clearTimeout(a.kbTimer);
+            a.kbTimer = setTimeout(function () {
+              if (active !== a || kbHeight() >= 40) return;
+              var input = a.input;
+              exit(false);
+              if (document.activeElement === input) input.blur();
+            }, 300);
           }
         };
         window.visualViewport.addEventListener("resize", onViewport);
