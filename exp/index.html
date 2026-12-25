@@ -44,8 +44,8 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612261700" />
-    <meta name="rased-exp" content="test-copy-of-202612261700-scroll-v2" />
+    <meta name="rased-build" content="202612262330" />
+    <meta name="rased-exp" content="test-copy-of-202612261700-scroll-v2.2-safari-viewport" />
     <script>
       /* الراصد التجريبي — isolation guard, first script after the
          build stamp. This copy must never spend the real Groq
@@ -58,6 +58,19 @@
          app copy even on a shared origin. */
       (function () {
         window.__rasedExp = true;
+        /* Canonical update source for this test copy. The
+           home-screen copy must fetch /exp/index.html itself,
+           cache-bypassed, and compare its stamp + label: Safari
+           got scroll v2 by navigating, but the standalone copy
+           relaunched its cached page and the settings check saw
+           the same build stamp (v2 shipped without bumping it)
+           and reported "up to date" without swapping anything. */
+        window.__rasedExpUpdateUrl =
+          "https://haithamtabuok.github.io/exp/index.html";
+        window.__rasedExpPageUrl = function () {
+          return location.hostname === "haithamtabuok.github.io"
+            ? window.__rasedExpUpdateUrl : location.pathname;
+        };
         /* Match Haitham's current light style on first open;
            his own later choice in الإعدادات is never overwritten. */
         try {
@@ -906,8 +919,21 @@
           'meta[name="rased-build"]');
         var bootBuild = bootMeta
           ? parseInt(bootMeta.getAttribute("content"), 10) || 0 : 0;
+        var expMeta = document.querySelector(
+          'meta[name="rased-exp"]');
+        var bootLabel = expMeta
+          ? expMeta.getAttribute("content") || "" : "";
+        var installedLabel = "";
+        try {
+          installedLabel =
+            localStorage.getItem("rased-exp-installed-label") || "";
+        } catch (e) { /* private mode: build number only */ }
+        window.__rasedBootLabelMismatch = !!(
+          installedBuild === bootBuild && installedLabel &&
+          bootLabel && installedLabel !== bootLabel);
         window.__rasedBootSwap =
-          installedBuild > bootBuild ? installedBuild : 0;
+          installedBuild > bootBuild ? installedBuild
+          : window.__rasedBootLabelMismatch ? bootBuild : 0;
         window.__rasedBootSwapHold = !!window.__rasedBootSwap;
         window.__rasedBootTab = map[label] || "home";
         window.__rasedBootTabLabel =
@@ -14503,6 +14529,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var buildMeta = document.querySelector('meta[name="rased-build"]');
         var currentNo = buildMeta
           ? parseInt(buildMeta.getAttribute("content"), 10) || 0 : 0;
+        var expMeta = document.querySelector('meta[name="rased-exp"]');
+        var currentLabel = expMeta
+          ? expMeta.getAttribute("content") || "" : "";
         var hint = row.querySelector(".tool-hint");
         var hintWas = hint ? hint.textContent : "";
         row.classList.add("updating");
@@ -14536,18 +14565,25 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (!/^https?:$/.test(location.protocol) || !window.fetch) {
             return Promise.reject(new Error("no-fetch"));
           }
-          var url = location.pathname + "?v=" + Date.now();
+          var url = (window.__rasedExpPageUrl
+            ? window.__rasedExpPageUrl() : location.pathname) +
+            "?v=" + Date.now();
           function parse(text) {
             var m = text &&
               text.match(/name="rased-build"\s+content="(\d+)"/);
-            var live = m ? parseInt(m[1], 10) : 0;
+            var lm = text &&
+              text.match(/name="rased-exp"\s+content="([^"]+)"/);
+            /* No exp label = not the test copy (e.g. the
+               original): never treat it as an update here. */
+            var live = m && lm ? parseInt(m[1], 10) : 0;
             /* A host that ignores the range request returns the
                whole page: keep it, so the swap below reuses this
                very copy instead of downloading ~1.7MB a second
                time (the check-then-download-again pause). */
             var full = text && text.length > 200000 &&
               /<\/html>\s*$/.test(text) ? text : null;
-            return { live: live, text: full };
+            return { live: live, text: full,
+              label: lm ? lm[1] : "" };
           }
           /* The stamp sits in the first bytes of the page, so a
              range request answers in a fraction of the full copy;
@@ -14569,7 +14605,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               "تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.");
             return;
           }
-          if (live <= currentNo) {
+          /* Same stamp but a different exp label is still an
+             update — that exact shape (scroll v2 under the old
+             stamp) is why the home-screen copy never moved. */
+          if (live < currentNo || (live === currentNo &&
+              (!got.label || got.label === currentLabel))) {
             settle("أنت على أحدث إصدار");
             return;
           }
@@ -14586,8 +14626,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                   at: Date.now(), tries: 0 }));
             } catch (e) { /* ignore */ }
             if (window.__rasedSaveTab) window.__rasedSaveTab();
-            location.replace(
-              location.pathname + "?u=" + Date.now());
+            location.replace((window.__rasedExpPageUrl
+              ? window.__rasedExpPageUrl() : location.pathname) +
+              "?u=" + Date.now());
           }
         }, function () {
           settle("تعذّر التحقق من التحديثات\n" +
@@ -15060,7 +15101,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
        host, a copy that does not validate) falls back to the old
        cache-busting navigation, so an update can never strand the
        app; that one session's bar is guarded from clipping by the
-       head geometry script and drops back down on the next launch. */
+       head geometry script and drops back down on the next launch.
+       Exp adaptation: every fetch below goes to the canonical
+       /exp/index.html (window.__rasedExpPageUrl), a reply without
+       the rased-exp label is refused outright, and the stamp is
+       bumped on every exp publish — scroll v2 shipped under the
+       previous stamp, so this check compared equal numbers, said
+       "up to date", and the home-screen copy stayed old while
+       Safari showed the new page. */
     (function () {
       var meta = document.querySelector('meta[name="rased-build"]');
       var BUILD = meta ? parseInt(meta.getAttribute("content"), 10) : 0;
@@ -15089,6 +15137,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           text.match(/name="rased-build"\s+content="(\d+)"/);
         return m ? parseInt(m[1], 10) : 0;
       }
+      function labelOf(text) {
+        var m = text &&
+          text.match(/name="rased-exp"\s+content="([^"]+)"/);
+        return m ? m[1] : "";
+      }
+      var expMetaEl = document.querySelector(
+        'meta[name="rased-exp"]');
+      var BUILD_LABEL = expMetaEl
+        ? expMetaEl.getAttribute("content") || "" : "";
+      function pageUrl() {
+        return window.__rasedExpPageUrl
+          ? window.__rasedExpPageUrl() : location.pathname;
+      }
       function installedBuild() {
         try {
           return parseInt(
@@ -15112,18 +15173,27 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           };
         });
       }
-      function storeCopy(build, text) {
+      function storeCopy(build, text, refreshCache) {
         if (!build || !text || build < installedBuild()) return;
         try {
           localStorage.setItem("rased-exp-installed-build",
             String(build));
+          var lbl = labelOf(text);
+          if (lbl) localStorage.setItem(
+            "rased-exp-installed-label", lbl);
+          /* After a swap the HTTP cache still holds the old
+             /exp/ page iOS relaunches from; flag one background
+             cache refresh in the new copy (ensureStored). */
+          if (refreshCache) localStorage.setItem(
+            "rased-exp-cache-refresh", String(build));
         } catch (e) { /* ignore */ }
         copyDb().then(function (db) {
           try {
             var tx = db.transaction("copy", "readwrite");
             var store = tx.objectStore("copy");
             store.put({ build: build, text: text }, "current");
-            store.put({ build: build }, "meta");
+            store.put({ build: build, label: labelOf(text) },
+              "meta");
             tx.oncomplete = function () { db.close(); };
             tx.onerror = function () { db.close(); };
           } catch (e) {
@@ -15164,32 +15234,61 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         if (gen !== window.__rasedUpdGen) return;
         if (!/^https?:$/.test(location.protocol) ||
             !window.fetch) return;
-        fetch(location.pathname, { cache: "reload",
-          credentials: "same-origin" })
-          .then(function (res) { return res.ok ? res.text() : ""; })
-          .then(function (text) {
-            var live = buildOf(text);
-            /* Exactly this build only: a newer live build is
-               an update the user has not tapped yet, and must
-               arrive through الإعدادات ← تحديث التطبيق, never by being
-               stored here and swapped in on the next launch. */
-            if (live === BUILD && text.length > 200000 &&
-                text.indexOf("rased-boot-splash") !== -1 &&
-                /<\/html>\s*$/.test(text)) {
-              storeCopy(live, text);
-            }
-          }).catch(function () { /* offline: next launch retries */ });
+        /* Refresh both cache entries iOS may relaunch from:
+           /exp/index.html and the /exp/ directory page. */
+        var urls = [pageUrl()];
+        if (location.hostname === "haithamtabuok.github.io")
+          urls.push("https://haithamtabuok.github.io/exp/");
+        else if (location.pathname !== pageUrl())
+          urls.push(location.pathname);
+        urls.forEach(function (u, i) {
+          fetch(u, { cache: "reload",
+            credentials: "same-origin" })
+            .then(function (res) {
+              return res.ok ? res.text() : "";
+            })
+            .then(function (text) {
+              if (i > 0) return; /* cache refresh only */
+              var live = buildOf(text);
+              /* Exactly this build and label only: a newer
+                 live build is an update the user has not tapped
+                 yet, and must arrive through
+                 الإعدادات ← تحديث التطبيق, never by being stored
+                 here and swapped in on the next launch. */
+              if (live === BUILD &&
+                  labelOf(text) === BUILD_LABEL &&
+                  text.length > 200000 &&
+                  text.indexOf("rased-boot-splash") !== -1 &&
+                  /<\/html>\s*$/.test(text)) {
+                storeCopy(live, text);
+              }
+            }).catch(function () {
+              /* offline: next launch retries */
+            });
+        });
       }
       function ensureStored() {
         if (installedBuild() > BUILD) return;
+        var refresh = false;
+        try {
+          refresh = localStorage.getItem(
+            "rased-exp-cache-refresh") === String(BUILD);
+          if (refresh) localStorage.removeItem(
+            "rased-exp-cache-refresh");
+        } catch (e) { /* ignore */ }
         readCopy("meta").then(function (metaRec) {
           if (gen !== window.__rasedUpdGen) return;
-          if (!metaRec || (metaRec.build || 0) < BUILD) {
+          if (refresh || !metaRec ||
+              (metaRec.build || 0) < BUILD ||
+              ((metaRec.build || 0) === BUILD && metaRec.label &&
+               metaRec.label !== BUILD_LABEL)) {
             setTimeout(fetchAndStore, 4000);
           } else if (installedBuild() < BUILD) {
             try {
               localStorage.setItem("rased-exp-installed-build",
                 String(BUILD));
+              if (BUILD_LABEL) localStorage.setItem(
+                "rased-exp-installed-label", BUILD_LABEL);
             } catch (e) { /* ignore */ }
           }
         }).catch(function () {
@@ -15222,7 +15321,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (!text || text.length <= 200000) return false;
           var m = text.match(/name="rased-build"\s+content="(\d+)"/);
           var live = m ? parseInt(m[1], 10) : 0;
-          return live >= expected &&
+          /* labelOf: the original (no rased-exp label) must
+             never be swapped into the test copy. */
+          return live >= expected && !!labelOf(text) &&
             text.indexOf("rased-boot-splash") !== -1 &&
             /<\/html>\s*$/.test(text);
         }
@@ -15237,7 +15338,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
              itself lands in IndexedDB while the new copy
              boots, and ensureStored() repairs a cut-short
              write on the next launch. */
-          storeCopy(buildOf(text), text);
+          storeCopy(buildOf(text), text, true);
           /* Stop every timer this copy set (intervals, polls,
              toasts) so nothing from the old copy fires inside
              the new one; the new copy sets its own. */
@@ -15293,7 +15394,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             });
             return;
           }
-          var url = location.pathname + "?u=" + Date.now() +
+          var url = pageUrl() + "?u=" + Date.now() +
             location.hash;
           var ctrl = window.AbortController
             ? new AbortController() : null;
@@ -15411,7 +15512,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         }
         swapInPlace(function () {
           location.replace(
-            location.pathname + "?u=" + Date.now() + location.hash);
+            pageUrl() + "?u=" + Date.now() + location.hash);
         }, { expected: target, text: opts.text || null, attempts: 4 });
       };
       if (!BUILD || !/^https?:$/.test(location.protocol)) return;
@@ -15451,7 +15552,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               'stroke-linecap="round" stroke-linejoin="round">' +
               '<path d="m5 12.5 4.5 4.5L19 7"/></svg></span>' +
             '<span class="toast-txt"><span class="toast-title">' +
-              "تم التحديث إلى أحدث إصدار</span></span>";
+              "تم التحديث إلى أحدث إصدار · " + BUILD +
+              "</span></span>";
           document.body.appendChild(t);
           requestAnimationFrame(function () {
             requestAnimationFrame(function () {
@@ -15487,7 +15589,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           requestAnimationFrame(function () {
             requestAnimationFrame(function () {
               swapInPlace(function () {
-                location.replace(location.pathname +
+                location.replace(pageUrl() +
                   "?u=" + Date.now() + location.hash);
               }, { expected: pending.target, attempts: 4 });
             });
@@ -15495,7 +15597,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         }
       }
       var bootSwap = window.__rasedBootSwap || 0;
-      if (bootSwap > BUILD) {
+      if (bootSwap > BUILD ||
+          window.__rasedBootLabelMismatch) {
         /* iOS relaunched an older cached copy although a newer
            build was already installed and stored on the phone:
            swap the stored copy in behind the boot screen,
@@ -15525,7 +15628,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (bootSettled || bootFellBack) return;
           bootSettled = true;
           clearTimeout(bootTimer);
-          if (rec && rec.build >= bootSwap && rec.text) {
+          if (rec && rec.build >= bootSwap && rec.text &&
+              labelOf(rec.text) &&
+              (!window.__rasedBootLabelMismatch ||
+               labelOf(rec.text) !== BUILD_LABEL)) {
             swapInPlace(bootFallback, { expected: bootSwap,
               text: rec.text, attempts: 1 });
           } else {
@@ -26730,11 +26836,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             setText(nav.querySelector("#set-hint-backup"), en()
               ? "Local test backup — cloud disabled"
               : "نسخ محلي تجريبي — السحابي معطّل");
-            var upd = nav.querySelector(
-              '[data-set-kind="update"] .tool-hint');
-            setText(upd, en()
-              ? "Test copy · base 202612261700 · scroll v2"
-              : "نسخة تجريبية · الأساس 202612261700 · تمرير v2");
+            var updRow = nav.querySelector(
+              '[data-set-kind="update"]');
+            var upd = updRow &&
+              updRow.querySelector(".tool-hint");
+            if (updRow &&
+                !updRow.classList.contains("updating")) {
+              var bm = document.querySelector(
+                'meta[name="rased-build"]');
+              var bn = bm ? bm.getAttribute("content") : "";
+              setText(upd, en()
+                ? "Build " + bn + " · scroll v2.1"
+                : "الإصدار " + bn + " · تمرير v2.1");
+            }
           }
           var keyCard = document.querySelector(".key-card");
           if (keyCard) {
@@ -26912,6 +27026,84 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       @media print{
         .rows{padding-top:0!important;padding-bottom:0!important}
         .rows .row{display:block!important}}
+    </style>
+    <style>
+      /* Safari-browser viewport fix (Haitham, from his Safari
+         video: «فوق مقطوع وتحت فيه خط»). In a browser tab Safari
+         reserves the status-bar area itself and tints it from
+         theme-color, so the layout viewport starts BELOW the
+         clock and --sat correctly stays 0 — but the header wave
+         was drawn for the installed app, where it runs unbroken
+         under the transparent status bar. In Safari its top edge
+         therefore landed as a hard horizontal cut under the
+         pale status area. Likewise the fixed bottom strip
+         (body::after) ended exactly at the layout viewport's
+         bottom edge, above Safari's floating bar, so its lower
+         edge showed as a straight line across the cards that
+         keep scrolling underneath the Safari bar.
+         Browser-only (html:not(.standalone); the installed app
+         keeps its exact settled geometry):
+         1. The wave + glass dissolve in from the top edge over
+            34px instead of starting cut, so the blue melts into
+            Safari's status tint with no seam. Brand, bell and
+            every position below stay put.
+         2. The bottom strip extends 140px past the layout
+            viewport, under Safari's bar, and its gradient now
+            fades back out across that extension instead of
+            ending solid at the viewport edge — no line, and the
+            cards reappear gradually behind Safari's translucent
+            bar, Instagram-style. The capsule itself is
+            untouched: bottom:var(--bar-offset) keeps it fully
+            visible above Safari's bar.
+         3. svh (small viewport, Safari bars shown) for the
+            page min-height so the layout does not jump when
+            Safari's bars collapse/expand mid-scroll; the fixed
+            background layer uses lvh so it still paints under
+            the bars. Bottom safe-area is honoured for sheets.
+         4. No scrollbar line down the side while scrolling. */
+      html:not(.standalone){
+        --sab:max(env(safe-area-inset-bottom,0px),
+          var(--bottom-padding,0px));
+        scrollbar-width:none}
+      html:not(.standalone)::-webkit-scrollbar{display:none}
+      html:not(.standalone),html:not(.standalone) body,
+      html:not(.standalone) .rased-app{
+        min-height:100vh;min-height:100svh}
+      html:not(.standalone) body::before{
+        height:100vh;height:100lvh}
+      html:not(.standalone) header.top::before,
+      html:not(.standalone) header.top::after{
+        -webkit-mask-image:linear-gradient(180deg,
+          transparent 0,#000 34px,#000 80px,transparent 95px);
+        mask-image:linear-gradient(180deg,
+          transparent 0,#000 34px,#000 80px,transparent 95px)}
+      @media(min-width:700px){
+        html:not(.standalone) header.top::before,
+        html:not(.standalone) header.top::after{
+          -webkit-mask-image:linear-gradient(180deg,
+              transparent 0,#000 34px,#000 80px,transparent 95px),
+            linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+          -webkit-mask-composite:source-in;
+          mask-image:linear-gradient(180deg,
+              transparent 0,#000 34px,#000 80px,transparent 95px),
+            linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+          mask-composite:intersect}}
+      html:not(.standalone) body::after{
+        bottom:-140px;
+        height:calc(var(--bar-offset) + 86px + 140px);
+        background:linear-gradient(180deg,
+          rgba(8,30,51,0) 0,rgba(8,30,51,0) 88px,
+          rgba(8,30,51,.55) calc(100% - 148px),
+          #081e33 calc(100% - 140px),
+          rgba(8,30,51,.35) calc(100% - 70px),
+          rgba(8,30,51,0) 100%)}
+      html:not(.standalone)[data-theme="light"] body::after{
+        background:linear-gradient(180deg,
+          rgba(194,218,239,0) 0,rgba(194,218,239,0) 88px,
+          rgba(194,218,239,.60) calc(100% - 148px),
+          #c2daef calc(100% - 140px),
+          rgba(194,218,239,.35) calc(100% - 70px),
+          rgba(194,218,239,0) 100%)}
     </style>
     <script>
       /* الراصد التجريبي — scroll v2 driver: DOM windowing for
