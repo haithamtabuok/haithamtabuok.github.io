@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612251810" />
+    <meta name="rased-build" content="202612251830" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -22229,5 +22229,95 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         .rased-db-scrim.closing .rased-db-sheet{transition:none}}
       @media print{.rased-db-scrim{display:none}}
     </style>
+    <style>
+      /* Search unit: one sticky piece, opaque, above the cards
+         (Haitham: the search vanished while typing and came back
+         after the keyboard closed overlapping the heading and
+         results). Two causes, both CSS, no script involved:
+         (1) The merged mockup left the unit transparent, so the
+         heading and cards showed through the gaps around the
+         pill and chips while it was stuck — the overlap. The
+         unit now paints an opaque gradient sampled from the
+         page surface itself (pale sky in light, navy in dark),
+         full-bleed, no border and no line, so it still reads
+         merged with the background while nothing shows through
+         it. The slice above it (up to the status bar) paints
+         the same surface while stuck or typing.
+         (2) While typing, the extra half-screen of room under
+         the list was padding on .rased-app — outside the
+         section that is the sticky unit's containing block.
+         iOS scrolled the page up for the keyboard, the short
+         results section ran out, and the unit rode up past the
+         top: search row first, filters last. The room now sits
+         inside the active view itself, so the sticky range
+         extends with it and the whole unit holds at the top
+         however few results there are. No scroll, fold, timer
+         or viewport code is added; the class toggle on focus
+         is the existing one. */
+      .list-tools{
+        top:calc(var(--sat,0px) + 4px);z-index:35;
+        background:linear-gradient(180deg,#0d2c4a 0,#0a243e 60%,
+          #081e33 100%)}
+      html[data-theme="light"] .list-tools{
+        background:linear-gradient(180deg,#e9f3fb 0,#e2eff9 60%,
+          #ddebf7 100%)}
+      .list-tools:before{
+        height:calc(var(--sat,0px) + 10px);
+        background:#0d2c4a}
+      html[data-theme="light"] .list-tools:before{
+        background:#e9f3fb}
+      .list-tools.stuck:before,
+      html.rased-searching .list-tools:before,
+      .list-tools:focus-within:before{opacity:1}
+      /* Soft dissolve under the unit instead of a hard edge:
+         cards slide under the opaque surface and emerge
+         through a short fade, never through the pill/chips. */
+      .list-tools:after{content:"";position:absolute;left:0;
+        right:0;top:100%;height:12px;pointer-events:none;
+        background:linear-gradient(180deg,#081e33,rgba(8,30,51,0))}
+      html[data-theme="light"] .list-tools:after{
+        background:linear-gradient(180deg,#ddebf7,
+          rgba(221,235,247,0))}
+      /* Companies search: the same sticky unit treatment. Its
+         rest geometry is preserved (padding replaces the old
+         margins pixel for pixel); it simply sticks and paints
+         the same opaque surface. */
+      .view .searchbar.co-search{
+        position:sticky;top:calc(var(--sat,0px) + 4px);z-index:35;
+        margin:-6px -16px 6px;padding:6px 16px;
+        background:linear-gradient(180deg,#0d2c4a 0,#0a243e 60%,
+          #081e33 100%)}
+      html[data-theme="light"] .view .searchbar.co-search{
+        background:linear-gradient(180deg,#e9f3fb 0,#e2eff9 60%,
+          #ddebf7 100%)}
+      .view .searchbar.co-search:after{content:"";
+        position:absolute;left:0;right:0;top:100%;height:12px;
+        pointer-events:none;
+        background:linear-gradient(180deg,#081e33,rgba(8,30,51,0))}
+      html[data-theme="light"] .view .searchbar.co-search:after{
+        background:linear-gradient(180deg,#ddebf7,
+          rgba(221,235,247,0))}
+      /* Registry / statistics sheet search: fully opaque now
+         (it was 94% + blur, so results ghosted through it),
+         above the sheet cards. Geometry untouched. */
+      html.rased-searching .sheet-body .searchbar{
+        z-index:7;
+        background:linear-gradient(170deg,#183652,#0a2036)}
+      html[data-theme="light"].rased-searching
+        .sheet-body .searchbar{
+        background:linear-gradient(170deg,#ffffff,#eef5fb)}
+      /* The keyboard room moves inside the sticky unit's own
+         containing block (see cause 2 above); the app-level
+         padding returns to its normal value while typing so
+         the page does not grow twice. The focus reveal also
+         keeps the field clear of the status area. */
+      html.rased-searching .view.active{
+        padding-bottom:calc(50vh + 24px)}
+      html.rased-searching .rased-app{
+        padding-bottom:calc(var(--bar-offset,0px) + 98px)}
+      html.rased-searching{
+        scroll-padding-top:calc(var(--sat,0px) + 8px)}
+    </style>
 </body>
+
 </html>
