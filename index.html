@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612251500" />
+    <meta name="rased-build" content="202612251509" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -21645,6 +21645,162 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         window.visualViewport.addEventListener("resize", onViewport);
         window.visualViewport.addEventListener("scroll", onViewport);
       }
+    })();
+    </script>
+    <style>
+      /* Targeting box cut off at the bottom of the container
+         detail: the box is the sheet's last card, switching
+         targeting on grows it downwards (reasons, note, outcome)
+         past the fold, and nothing scrolled it back into view —
+         Haitham had to swipe up himself to see it whole. Two
+         parts, both themes and both languages, nothing resized
+         or moved at rest: (1) every bottom-anchored window's
+         scroller keeps generous room under its last card, so
+         the last box can always rise clear of the sheet edge
+         and the home indicator instead of sitting flush and
+         clipped; the search-focus padding still wins while
+         typing. (2) The script below glides the targeting box
+         fully into view when it is toggled, saved, reopened
+         for editing, or its «تم استهداف الحاوية» notice shows
+         above it. */
+      .sheet>.sheet-body:not(.rased-searching-body),
+      .sheet[aria-label="تفاصيل الحاوية"]>.sheet-body:not(
+          .rased-searching-body){
+        padding-bottom:calc(34px + var(--sab,0px));
+        scroll-padding-bottom:calc(34px + var(--sab,0px))}
+      .notif-sheet .notif-body,.gi-body,
+      section[aria-label="الإعدادات"] .card.set-sheet-open{
+        padding-bottom:calc(30px + var(--sab,0px));
+        scroll-padding-bottom:calc(30px + var(--sab,0px))}
+      @media print{
+        .report-sheet .sheet-body{padding-bottom:0}}
+    </style>
+    <script>
+    (function () {
+      if (window.__rasedTargetReveal) return;
+      window.__rasedTargetReveal = true;
+
+      var reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)").matches;
+      var timers = [], gen = 0;
+
+      function targetCard() {
+        return document.querySelector(
+          '.sheet[aria-label="تفاصيل الحاوية"] .note-card');
+      }
+      /* The targeting notice sits directly above the box (the
+         toast layers pin it there, in Arabic and in English);
+         its height is reserved above the box so the glide
+         lands with notice and box both whole on screen. */
+      function toastHeight() {
+        var t = document.querySelector(
+          ".toast.above-target.show," +
+          '.toast[data-rased-en-toast="target"].show');
+        return t ? t.offsetHeight : 0;
+      }
+
+      function reveal() {
+        var card = targetCard();
+        if (!card) return;
+        var body = card.closest(".sheet-body");
+        if (!body) return;
+        var r = card.getBoundingClientRect();
+        var b = body.getBoundingClientRect();
+        if (!r.height || !b.height) return;
+        /* Clearance under the box once landed: the safe-area
+           slice of the body's bottom padding plus breathing
+           room, never less than a plain gap on desktop. */
+        var pad = parseFloat(
+          getComputedStyle(body).paddingBottom) || 0;
+        var gapBottom = Math.max(18, Math.min(64, pad - 16));
+        var th = toastHeight();
+        var reserve = th ? th + 18 : 12;
+        var topLimit = b.top + reserve;
+        var bottomLimit = b.bottom - gapBottom;
+        var delta = 0;
+        if (r.bottom > bottomLimit &&
+            r.height + reserve <= bottomLimit - b.top) {
+          /* The whole box fits: lift it until its bottom edge
+             sits clear of the sheet's bottom. */
+          delta = r.bottom - bottomLimit;
+        } else if (r.top < topLimit || r.bottom > bottomLimit) {
+          /* Taller than the window (form open) or slipped
+             under the head: align its top under the notice. */
+          delta = r.top - topLimit;
+        }
+        if (Math.abs(delta) < 2) return;
+        var max = Math.max(0,
+          body.scrollHeight - body.clientHeight);
+        var target = Math.max(0,
+          Math.min(max, body.scrollTop + delta));
+        if (Math.abs(target - body.scrollTop) < 2) return;
+        try {
+          body.scrollTo({ top: target,
+            behavior: reduced ? "auto" : "smooth" });
+        } catch (e) { body.scrollTop = target; }
+      }
+
+      /* Toggling, saving and the outcome row all land a beat
+         after the tap (the save is async and the form folds),
+         so re-check while the box settles. Each check is a
+         no-op once the box is already whole on screen. */
+      function schedule() {
+        var g = ++gen;
+        timers.forEach(clearTimeout);
+        timers = [40, 300, 650, 1100].map(function (ms) {
+          return setTimeout(function () {
+            if (g === gen) reveal();
+          }, ms);
+        });
+      }
+      function cancel() {
+        gen++;
+        timers.forEach(clearTimeout);
+        timers = [];
+      }
+
+      document.addEventListener("click", function (e) {
+        if (!e.target || !e.target.closest) return;
+        var hit = e.target.closest(
+          '.sheet[aria-label="تفاصيل الحاوية"] .note-card ' +
+            ".target-switch," +
+          '.sheet[aria-label="تفاصيل الحاوية"] .note-card ' +
+            ".note-save," +
+          '.sheet[aria-label="تفاصيل الحاوية"] .note-card ' +
+            ".tg-edit-btn");
+        if (hit) schedule();
+      });
+
+      /* The user taking the scroll over cancels any pending
+         glide — the box never fights his finger. */
+      ["touchstart", "wheel"].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+          if (e.target && e.target.closest &&
+              e.target.closest(".sheet-body")) cancel();
+        }, { passive: true, capture: true });
+      });
+
+      /* The notice itself is the other trigger: when a
+         targeting toast (Arabic or English) appears above
+         the box, glide the box whole under it. Once per
+         showing — a title change while shown counts anew. */
+      var lastKey = "";
+      function checkToast() {
+        var t = document.querySelector(
+          ".toast.above-target.show," +
+          '.toast[data-rased-en-toast="target"].show');
+        if (!t) { lastKey = ""; return; }
+        var title = t.querySelector(".toast-title");
+        var key = title ? title.textContent : "";
+        if (key === lastKey) return;
+        lastKey = key;
+        schedule();
+      }
+      new MutationObserver(checkToast).observe(document.body, {
+        attributes: true,
+        attributeFilter: ["class", "data-rased-en-toast"],
+        childList: true, subtree: true, characterData: true
+      });
     })();
     </script>
 </body>
