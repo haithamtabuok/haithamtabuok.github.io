@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612251553" />
+    <meta name="rased-build" content="202612251605" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -270,13 +270,7 @@
       .rased-app .logo img,.rased-app .e-ico img,.rased-app .radar-logo{
         background:transparent!important;mix-blend-mode:screen}
       .rased-app .rep-head img{filter:saturate(1.5) brightness(.8) contrast(1.15)}
-      .pre-rule{position:relative;width:min(330px,78vw);height:20px;margin:0 auto -4px;
-        border-top:1.5px solid rgba(125,211,252,.80);border-radius:50%;
-        -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);
-        mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
-      .pre-rule::after{content:"";position:absolute;top:-3px;left:50%;width:130px;height:6px;
-        transform:translateX(-50%);border-radius:50%;
-        background:radial-gradient(ellipse at center,rgba(125,211,252,.55),transparent 70%)}
+      .pre-rule{display:none!important}
       .pre-name{margin:0;font-size:clamp(46px,12vw,62px);font-weight:600;line-height:1.3;color:#f2f8fd;
         font-family:"El Messiri","IBM Plex Sans Arabic",-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,sans-serif}
       .pre-en{margin:8px 0 0;font-size:15px;font-weight:500;letter-spacing:.85em;text-indent:.85em;color:#7cc4ee;
@@ -3168,27 +3162,63 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .rased-db-title{margin:0;font-size:17px;font-weight:800;color:var(--ink)}
       .rased-db-sub{margin:4px 0 0;font-size:12.5px;color:var(--ink2)}
       .rased-db-stats{display:grid;grid-template-columns:repeat(3,1fr);
-        gap:8px;margin-top:12px}
+        gap:8px;margin-top:10px}
       .rased-db-stat{display:flex;flex-direction:column;align-items:center;
-        gap:2px;padding:10px 4px;border:1px solid var(--line);
+        gap:1px;padding:8px 4px;border:1px solid var(--line);
         border-radius:14px;background:var(--blue-soft);text-align:center}
-      .rased-db-stat b{font-size:19px;font-weight:800;color:var(--ink);
+      .rased-db-stat b{font-size:17px;font-weight:800;color:var(--ink);
         font-variant-numeric:tabular-nums;line-height:1.2}
       .rased-db-stat span{font-size:11px;color:var(--ink2);line-height:1.4}
       .rased-db-note{margin:8px 2px 0;font-size:11px;color:var(--muted)}
-      .rased-db-alerts-title{margin:16px 0 8px;font-size:14.5px;
+      /* أقسام مطوية: one quiet bordered section per kind; the head
+         row carries the title and its count, tapping it folds or
+         unfolds the body. Only the open body is rendered. */
+      .rased-db-sec{margin-top:10px;border:1px solid var(--line);
+        border-radius:16px;overflow:hidden}
+      .rased-db-sec-head{display:flex;align-items:center;gap:9px;
+        width:100%;min-height:50px;padding:11px 13px;border:none;
+        background:transparent;color:inherit;font:inherit;
+        text-align:start;cursor:pointer}
+      .rased-db-sec-head:active{background:var(--blue-soft)}
+      .rased-db-sec-head b{flex:1;min-width:0;font-size:14.5px;
         font-weight:800;color:var(--ink)}
+      .rased-db-sec-count{flex:none;min-width:26px;padding:2px 9px;
+        border-radius:999px;text-align:center;font-size:12px;
+        font-weight:800;font-variant-numeric:tabular-nums;
+        color:var(--blue);background:var(--blue-soft)}
+      .rased-db-sec-count.red{color:var(--red);background:var(--red-soft)}
+      .rased-db-sec-count.amber{color:var(--amber);
+        background:var(--amber-soft)}
+      .rased-db-sec-body{padding:0 10px 10px}
+      .rased-db-sec-body.closing{overflow:hidden;opacity:0;
+        transition:height .22s ease,opacity .22s ease,
+          padding-bottom .22s ease}
+      @keyframes rased-db-sec-in{from{opacity:0;transform:translateY(-5px)}
+        to{opacity:1;transform:none}}
+      .rased-db-sec-in{animation:rased-db-sec-in .26s ease both}
       .rased-db-alerts{display:flex;flex-direction:column;gap:8px}
-      .rased-db-alert{display:flex;align-items:flex-start;gap:10px;width:100%;
-        padding:11px 12px;border:1px solid var(--line);border-radius:16px;
-        background:transparent;color:inherit;font:inherit;text-align:start;
-        cursor:pointer}
-      .rased-db-ico{flex:none;width:26px;height:26px;border-radius:50%;
-        display:grid;place-items:center;font-size:14px;font-weight:800;
-        color:#fff;margin-top:1px}
-      .rased-db-alert.out .rased-db-ico{background:#d63a2f}
-      .rased-db-alert.pair .rased-db-ico{background:#c07f0a}
-      .rased-db-alert.similar .rased-db-ico{background:#1779b8}
+      /* No filled circle: a slim vertical line on the card edge
+         carries the kind colour (red unusual, amber new pair,
+         blue similar). */
+      .rased-db-alert{position:relative;display:flex;
+        align-items:flex-start;gap:10px;width:100%;
+        padding:11px 12px;padding-inline-start:17px;
+        border:1px solid var(--line);border-radius:16px;
+        background:transparent;color:inherit;font:inherit;
+        text-align:start;cursor:pointer;overflow:hidden}
+      .rased-db-alert::before,.rased-db-group::before{content:"";
+        position:absolute;top:11px;bottom:11px;inset-inline-start:0;
+        width:3px;border-radius:0 3px 3px 0;background:var(--blue)}
+      [dir="ltr"] .rased-db-alert::before,
+      [dir="ltr"] .rased-db-group::before{border-radius:3px 0 0 3px}
+      .rased-db-alert.out::before,.rased-db-group.out::before{
+        background:#d63a2f}
+      .rased-db-alert.pair::before,.rased-db-group.pair::before{
+        background:#c07f0a}
+      .rased-db-alert.similar::before,.rased-db-group.similar::before{
+        background:#1779b8}
+      .rased-db-alert.clean::before,.rased-db-group.clean::before{
+        background:var(--green)}
       .rased-db-txt{flex:1;min-width:0;display:flex;flex-direction:column;
         gap:2px}
       .rased-db-txt b{font-size:14px;color:var(--ink)}
@@ -3203,21 +3233,22 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .rased-db-chev svg{width:18px;height:18px;
         transform:rotate(90deg);transition:transform .25s ease}
       [dir="ltr"] .rased-db-chev svg{transform:rotate(-90deg)}
-      .rased-db-group.open .rased-db-chev svg{transform:rotate(0deg)}
+      .rased-db-group.open .rased-db-chev svg,
+      .rased-db-sec.open>.rased-db-sec-head .rased-db-chev svg{
+        transform:rotate(0deg)}
       /* Expanded group: one card; its containers are quiet rows
          inside it — number, arrow, hairline between rows. */
-      .rased-db-group{border:1px solid var(--line);border-radius:16px;
-        overflow:hidden}
+      .rased-db-group{position:relative;border:1px solid var(--line);
+        border-radius:16px;overflow:hidden}
       .rased-db-group>.rased-db-alert{border:none;border-radius:0}
+      .rased-db-group>.rased-db-alert::before{display:none}
       .rased-db-group-list{display:flex;flex-direction:column}
-      .rased-db-group-list[hidden]{display:none}
       .rased-db-row{display:flex;align-items:center;
         justify-content:space-between;gap:10px;width:100%;
-        min-height:44px;padding:10px 12px;padding-inline-start:48px;
+        min-height:44px;padding:10px 12px;padding-inline-start:17px;
         border:none;border-top:1px solid var(--line);
         background:transparent;color:var(--ink);font:inherit;
         text-align:start;cursor:pointer}
-      .rased-db-row[hidden]{display:none}
       .rased-db-row:active{background:var(--blue-soft)}
       .rased-db-row-num{font-size:13.5px;font-weight:700;
         letter-spacing:.02em;font-variant-numeric:tabular-nums}
@@ -3233,13 +3264,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .rased-db-showall:active{background:var(--blue-soft)}
       .rased-db-showall-count{color:var(--muted);font-weight:600;
         font-variant-numeric:tabular-nums}
-      .rased-db-showall-count[hidden]{display:none}
       .rased-db-showall svg{width:15px;height:15px;
         transition:transform .25s ease}
       .rased-db-showall[aria-expanded="true"] svg{
         transform:rotate(180deg)}
+      .rased-db-sec .rased-db-showall{border:1px solid var(--line);
+        border-radius:14px;margin-top:8px}
       @media (prefers-reduced-motion:reduce){
-        .rased-db-chev svg,.rased-db-showall svg{transition:none}}
+        .rased-db-chev svg,.rased-db-showall svg{transition:none}
+        .rased-db-sec-in{animation:none}
+        .rased-db-sec-body.closing{transition:none}}
       .rased-db-reasons{margin:0 0 10px;display:flex;flex-direction:column;
         gap:6px}
       .rased-db-reason{margin:0;padding:9px 12px;border-radius:12px;
@@ -10037,6 +10071,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       var dbLastBuildAt = 0, outcomeRowsCache = { key: "", notes: null };
       var dbOpenGroups = new Set();
       var dbShowAllGroups = new Set();
+      /* أقسام مطوية: alerts preview their first groups, the rest
+         (and the pairs section) render only once opened, so the
+         التحليل page stays short and light. */
+      var dbSecAlertsOpen = true, dbSecPairsOpen = false;
+      var dbAlertsAll = false;
+      var dbSecAnimate = null;
 
       function dbParseItems(m) {
         if (!m || !m.id) return parseItems(m);
@@ -10972,6 +11012,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var sig = [dbIntel.ready, preparing,
           dbIntel.cardSigBase || "",
           dbFocusOpen ? "focus" : "",
+          dbSecAlertsOpen ? "sa" : "", dbSecPairsOpen ? "sp" : "",
+          dbAlertsAll ? "all" : "",
+          Array.from(dbOpenGroups).join("|"),
+          Array.from(dbShowAllGroups).join("|"),
           dbIntel.activeId].join("~");
         if (dbCard.dataset.sig === sig) return;
         dbCard.dataset.sig = sig;
@@ -10979,7 +11023,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
            card carrying the container count; tapping it opens the
            list of its containers, and each container opens its
            detail. A lone alert keeps the old behaviour: one tap
-           opens the container. */
+           opens the container. New-pair alerts get their own
+           folded section; everything else stays under تنبيهات
+           القاعدة. No alert is added, dropped or reworded. */
         var groups = [], groupByKey = new Map();
         alerts.forEach(function (a) {
           var key = a.type + "|" + a.title + "|" + a.text;
@@ -10994,10 +11040,140 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             g.containers.push(a.container);
           }
         });
-        var shownGroups = groups.slice(0, 30);
-        var shownAlerts = shownGroups.reduce(function (n, g) {
-          return n + g.containers.length;
-        }, 0);
+        var alertGroups = groups.filter(function (g) {
+          return g.type !== "pair";
+        });
+        var pairGroups = groups.filter(function (g) {
+          return g.type === "pair";
+        });
+        function groupCount(list) {
+          return list.reduce(function (n, g) {
+            return n + g.containers.length;
+          }, 0);
+        }
+        var chev = '<span class="rased-db-chev" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+          'stroke-width="2.2" stroke-linecap="round" ' +
+          'stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>';
+        function groupHtml(g) {
+          var head = '<span class="rased-db-txt"><b>' + esc(g.title) +
+            '</b><span>' + esc(g.text) + "</span>";
+          if (g.containers.length === 1) {
+            return '<button type="button" class="rased-db-alert ' +
+              g.type + '" data-container="' +
+              esc(g.containers[0]) + '" aria-label="' +
+              esc(g.title) + " — حاوية " +
+              esc(g.containers[0]) + '">' + head +
+              '<span class="rased-db-cnum" dir="ltr">' +
+              esc(g.containers[0]) + "</span></span></button>";
+          }
+          var open = dbOpenGroups.has(g.key);
+          var showAll = dbShowAllGroups.has(g.key);
+          var rows = "";
+          if (open) {
+            /* Rows render only while the group is open, and the
+               tail beyond five only after عرض الكل. */
+            var shownRows = showAll ? g.containers
+              : g.containers.slice(0, 5);
+            rows = '<div class="rased-db-group-list">' +
+              shownRows.map(function (c) {
+                return '<button type="button" class="rased-db-row" ' +
+                  'data-container="' + esc(c) +
+                  '" aria-label="حاوية ' + esc(c) + '">' +
+                  '<span class="rased-db-row-num" dir="ltr">' +
+                  esc(c) + "</span>" +
+                  '<span class="rased-db-row-arrow" aria-hidden="true">' +
+                  '<svg viewBox="0 0 24 24" fill="none" ' +
+                  'stroke="currentColor" stroke-width="2.2" ' +
+                  'stroke-linecap="round" stroke-linejoin="round">' +
+                  '<path d="M15 5l-7 7 7 7"/></svg></span></button>';
+              }).join("") +
+              (g.containers.length > 5
+                ? '<button type="button" class="rased-db-showall" ' +
+                  'data-key="' + esc(g.key) + '" aria-expanded="' +
+                  showAll + '"><span>' +
+                  (showAll ? "عرض أقل" : "عرض الكل") + "</span>" +
+                  (showAll ? "" :
+                    '<span class="rased-db-showall-count" dir="ltr">+' +
+                    num(g.containers.length - 5) + "</span>") +
+                  '<svg viewBox="0 0 24 24" fill="none" ' +
+                  'stroke="currentColor" stroke-width="2.2" ' +
+                  'stroke-linecap="round" stroke-linejoin="round" ' +
+                  'aria-hidden="true"><path d="M6 9l6 6 6-6"/>' +
+                  "</svg></button>"
+                : "") +
+              "</div>";
+          }
+          return '<div class="rased-db-group ' + g.type +
+            (open ? " open" : "") + '">' +
+            '<button type="button" class="rased-db-alert ' + g.type +
+            ' rased-db-group-btn" data-key="' + esc(g.key) +
+            '" aria-expanded="' + open + '" aria-label="' +
+            esc(g.title) + " — " +
+            esc(containersWord(g.containers.length)) + '">' + head +
+            '<span class="rased-db-count">' +
+            esc(containersWord(g.containers.length)) +
+            "</span></span>" + chev + "</button>" + rows + "</div>";
+        }
+        function sectionHtml(id, title, count, countCls, open, body) {
+          return '<div class="rased-db-sec' + (open ? " open" : "") +
+            '" data-db-sec="' + id + '">' +
+            '<button type="button" class="rased-db-sec-head" ' +
+            'data-db-sec-btn="' + id + '" aria-expanded="' + open +
+            '" aria-label="' + esc(title) + '"><b>' + esc(title) +
+            '</b><span class="rased-db-sec-count ' + countCls +
+            '" dir="ltr">' + num(count) + "</span>" + chev +
+            "</button>" +
+            (open ? '<div class="rased-db-sec-body' +
+              (dbSecAnimate === id ? " rased-db-sec-in" : "") + '">' +
+              body + "</div>" : "") +
+            "</div>";
+        }
+        /* Alerts: first three groups as the preview, عرض الكل
+           unfolds the rest (capped as before). */
+        var shownAlertGroups = dbAlertsAll
+          ? alertGroups.slice(0, 30) : alertGroups.slice(0, 3);
+        var shownAlertCount = groupCount(shownAlertGroups);
+        var alertsBody = (preparing
+            ? '<p class="rased-db-empty">جارٍ تجهيز ذاكرة القاعدة…</p>'
+            : "") +
+          (shownAlertGroups.length
+            ? '<div class="rased-db-alerts">' +
+              shownAlertGroups.map(groupHtml).join("") + "</div>" +
+              (alertGroups.length > 3
+                ? '<button type="button" class="rased-db-showall" ' +
+                  'data-db-alerts-all="1" aria-expanded="' +
+                  dbAlertsAll + '"><span>' +
+                  (dbAlertsAll ? "عرض أقل" : "عرض الكل") + "</span>" +
+                  (dbAlertsAll ? "" :
+                    '<span class="rased-db-showall-count" dir="ltr">+' +
+                    num(groupCount(alertGroups) - shownAlertCount) +
+                    "</span>") +
+                  '<svg viewBox="0 0 24 24" fill="none" ' +
+                  'stroke="currentColor" stroke-width="2.2" ' +
+                  'stroke-linecap="round" stroke-linejoin="round" ' +
+                  'aria-hidden="true"><path d="M6 9l6 6 6-6"/>' +
+                  "</svg></button>"
+                : "") +
+              (dbAlertsAll &&
+                  groupCount(alertGroups) > shownAlertCount
+                ? '<p class="rased-db-empty">+' +
+                  num(groupCount(alertGroups) - shownAlertCount) +
+                  " تنبيه آخر</p>"
+                : "")
+            : '<p class="rased-db-empty">' +
+              (dbIntel.activeId
+                ? "لا تنبيهات قاعدة على المانيفست الحالي"
+                : "استورد مانيفستًا لتظهر تنبيهات القاعدة عليه") +
+              "</p>");
+        var shownPairGroups = pairGroups.slice(0, 30);
+        var pairsBody = '<div class="rased-db-alerts">' +
+          shownPairGroups.map(groupHtml).join("") + "</div>" +
+          (groupCount(pairGroups) > groupCount(shownPairGroups)
+            ? '<p class="rased-db-empty">+' +
+              num(groupCount(pairGroups) -
+                groupCount(shownPairGroups)) + " تنبيه آخر</p>"
+            : "");
         dbCard.innerHTML =
           '<h3 class="rased-db-title">ذكاء القاعدة</h3>' +
           '<p class="rased-db-sub">' +
@@ -11017,87 +11193,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           (bulkCount() > 0 && !dbIntel.pairsFromBulk
             ? '<p class="rased-db-note">علاقات الشاحن والمستورد محسوبة من المانيفستات المحفوظة كاملة</p>'
             : "") +
-          '<h4 class="rased-db-alerts-title">تنبيهات القاعدة</h4>' +
-          (preparing
-            ? '<p class="rased-db-empty">جارٍ تجهيز ذاكرة القاعدة…</p>'
+          sectionHtml("alerts", "تنبيهات القاعدة",
+            groupCount(alertGroups),
+            groupCount(alertGroups) ? "red" : "", dbSecAlertsOpen,
+            alertsBody) +
+          (pairGroups.length
+            ? sectionHtml("pairs", "علاقات جديدة",
+                groupCount(pairGroups), "amber", dbSecPairsOpen,
+                pairsBody)
             : "") +
-          (shownGroups.length
-            ? '<div class="rased-db-alerts">' +
-              shownGroups.map(function (g, gi) {
-                var head = '<span class="rased-db-ico" ' +
-                  'aria-hidden="true">!</span>' +
-                  '<span class="rased-db-txt"><b>' + esc(g.title) +
-                  '</b><span>' + esc(g.text) + "</span>";
-                if (g.containers.length === 1) {
-                  return '<button type="button" class="rased-db-alert ' +
-                    g.type + '" data-container="' +
-                    esc(g.containers[0]) + '" aria-label="' +
-                    esc(g.title) + " — حاوية " +
-                    esc(g.containers[0]) + '">' + head +
-                    '<span class="rased-db-cnum" dir="ltr">' +
-                    esc(g.containers[0]) + "</span></span></button>";
-                }
-                var open = dbOpenGroups.has(g.key);
-                var showAll = dbShowAllGroups.has(g.key);
-                return '<div class="rased-db-group' +
-                  (open ? " open" : "") + '">' +
-                  '<button type="button" class="rased-db-alert ' +
-                  g.type + ' rased-db-group-btn" data-gi="' + gi +
-                  '" aria-expanded="' + open + '" aria-label="' +
-                  esc(g.title) + " — " +
-                  esc(containersWord(g.containers.length)) + '">' +
-                  head +
-                  '<span class="rased-db-count">' +
-                  esc(containersWord(g.containers.length)) +
-                  "</span></span>" +
-                  '<span class="rased-db-chev" aria-hidden="true">' +
-                  '<svg viewBox="0 0 24 24" fill="none" ' +
-                  'stroke="currentColor" stroke-width="2.2" ' +
-                  'stroke-linecap="round" stroke-linejoin="round">' +
-                  '<path d="M6 9l6 6 6-6"/></svg></span></button>' +
-                  '<div class="rased-db-group-list"' +
-                  (open ? "" : " hidden") + ">" +
-                  g.containers.map(function (c, ci) {
-                    return '<button type="button" ' +
-                      'class="rased-db-row' +
-                      (ci >= 5 ? " rased-db-row-extra" : "") +
-                      '" data-container="' + esc(c) +
-                      '" aria-label="حاوية ' + esc(c) + '"' +
-                      (ci >= 5 && !showAll ? " hidden" : "") +
-                      '><span class="rased-db-row-num" dir="ltr">' +
-                      esc(c) + "</span>" +
-                      '<span class="rased-db-row-arrow" ' +
-                      'aria-hidden="true"><svg viewBox="0 0 24 24" ' +
-                      'fill="none" stroke="currentColor" ' +
-                      'stroke-width="2.2" stroke-linecap="round" ' +
-                      'stroke-linejoin="round">' +
-                      '<path d="M15 5l-7 7 7 7"/></svg></span></button>';
-                  }).join("") +
-                  (g.containers.length > 5
-                    ? '<button type="button" class="rased-db-showall" ' +
-                      'data-gi="' + gi + '" aria-expanded="' + showAll +
-                      '"><span class="rased-db-showall-label">' +
-                      (showAll ? "عرض أقل" : "عرض الكل") + "</span>" +
-                      '<span class="rased-db-showall-count" dir="ltr"' +
-                      (showAll ? " hidden" : "") + ">+" +
-                      num(g.containers.length - 5) + "</span>" +
-                      '<svg viewBox="0 0 24 24" fill="none" ' +
-                      'stroke="currentColor" stroke-width="2.2" ' +
-                      'stroke-linecap="round" stroke-linejoin="round" ' +
-                      'aria-hidden="true"><path d="M6 9l6 6 6-6"/>' +
-                      "</svg></button>"
-                    : "") +
-                  "</div></div>";
-              }).join("") + "</div>" +
-              (alerts.length > shownAlerts
-                ? '<p class="rased-db-empty">+' +
-                  num(alerts.length - shownAlerts) + " تنبيه آخر</p>"
-                : "")
-            : '<p class="rased-db-empty">' +
-              (dbIntel.activeId
-                ? "لا تنبيهات قاعدة على المانيفست الحالي"
-                : "استورد مانيفستًا لتظهر تنبيهات القاعدة عليه") +
-              "</p>") +
           '<button type="button" class="rased-db-tool' +
             (dbFocusOpen ? " open" : "") +
             '" data-db-tool="focus" aria-expanded="' + dbFocusOpen +
@@ -11106,51 +11210,91 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "<span>" + (dbIntel.top10.length
               ? "مرتبة بدرجة الفحص وتنبيهات القاعدة"
               : "لا نتائج ولا تنبيهات بعد على المانيفست الحالي") +
-            "</span></span>" +
-            '<span class="rased-db-chev" aria-hidden="true">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-            'stroke-width="2.2" stroke-linecap="round" ' +
-            'stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
-            "</span></button>" +
-          '<div class="rased-focus-list"' + (dbFocusOpen ? "" : " hidden") +
-            ">" +
-            (dbIntel.top10.length
-              ? dbIntel.top10.map(function (t, i) {
-                  var shown = t.score !== null ? t.score : t.alertFloor;
-                  var cls = shown >= 70 ? "red"
-                    : shown >= 40 ? "amber" : "green";
-                  var why = t.titles.concat(
-                    t.goods ? [t.goods] : []).join(" · ");
-                  return '<button type="button" class="rased-focus-row" ' +
-                    'data-container="' + esc(t.container) +
-                    '" aria-label="حاوية ' + esc(t.container) + '">' +
-                    '<span class="rased-focus-rank">' + num(i + 1) +
-                    "</span>" +
-                    '<span class="rased-focus-main">' +
-                      '<span class="rased-focus-num" dir="ltr">' +
-                        esc(t.container) + "</span>" +
-                      (why ? '<span class="rased-focus-why">' +
-                        esc(why) + "</span>" : "") +
-                    "</span>" +
-                    '<span class="rased-focus-score ' + cls + '">' +
-                      num(shown) + "</span></button>";
-                }).join("")
-              : '<p class="rased-db-empty" style="padding:11px 12px">' +
-                "شغّل الفحص الذكي أو انتظر تنبيهات القاعدة على " +
-                "المانيفست الحالي.</p>") +
-          "</div>" +
+            "</span></span>" + chev + "</button>" +
+          (dbFocusOpen
+            ? '<div class="rased-focus-list' +
+              (dbSecAnimate === "focus" ? " rased-db-sec-in" : "") +
+              '">' +
+              (dbIntel.top10.length
+                ? dbIntel.top10.map(function (t, i) {
+                    var shown = t.score !== null ? t.score : t.alertFloor;
+                    var cls = shown >= 70 ? "red"
+                      : shown >= 40 ? "amber" : "green";
+                    var why = t.titles.concat(
+                      t.goods ? [t.goods] : []).join(" · ");
+                    return '<button type="button" ' +
+                      'class="rased-focus-row" data-container="' +
+                      esc(t.container) + '" aria-label="حاوية ' +
+                      esc(t.container) + '">' +
+                      '<span class="rased-focus-rank">' + num(i + 1) +
+                      "</span>" +
+                      '<span class="rased-focus-main">' +
+                        '<span class="rased-focus-num" dir="ltr">' +
+                          esc(t.container) + "</span>" +
+                        (why ? '<span class="rased-focus-why">' +
+                          esc(why) + "</span>" : "") +
+                      "</span>" +
+                      '<span class="rased-focus-score ' + cls + '">' +
+                        num(shown) + "</span></button>";
+                  }).join("")
+                : '<p class="rased-db-empty" style="padding:11px 12px">' +
+                  "شغّل الفحص الذكي أو انتظر تنبيهات القاعدة على " +
+                  "المانيفست الحالي.</p>") +
+              "</div>"
+            : "") +
           '<button type="button" class="rased-db-tool" ' +
             'data-db-tool="monthly" ' +
             'aria-label="تقرير ذكاء القاعدة الشهري">' +
             '<span class="rased-db-tool-txt">' +
             "<b>تقرير ذكاء القاعدة الشهري</b>" +
             "<span>أكثر الشركات والبضائع والتغيّر عن الشهر السابق</span>" +
-            "</span>" +
-            '<span class="rased-db-chev" aria-hidden="true">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-            'stroke-width="2.2" stroke-linecap="round" ' +
-            'stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
-            "</span></button>";
+            "</span>" + chev + "</button>";
+        function repaint() {
+          dbCard.dataset.sig = "";
+          paintDbCard();
+        }
+        function foldBody(secEl, done) {
+          var body = secEl ? secEl.querySelector(".rased-db-sec-body")
+            : null;
+          var reduce = window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches;
+          if (!body || reduce) { done(); return; }
+          body.style.height = body.offsetHeight + "px";
+          body.classList.remove("rased-db-sec-in");
+          requestAnimationFrame(function () {
+            body.classList.add("closing");
+            body.style.height = "0px";
+            body.style.paddingBottom = "0px";
+            setTimeout(done, 230);
+          });
+        }
+        dbCard.querySelectorAll("[data-db-sec-btn]")
+          .forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = btn.getAttribute("data-db-sec-btn");
+              if (id === "alerts") {
+                if (dbSecAlertsOpen) {
+                  foldBody(btn.parentNode, function () {
+                    dbSecAlertsOpen = false; repaint();
+                  });
+                } else { dbSecAlertsOpen = true; dbSecAnimate = "alerts"; repaint(); }
+              } else {
+                if (dbSecPairsOpen) {
+                  foldBody(btn.parentNode, function () {
+                    dbSecPairsOpen = false; repaint();
+                  });
+                } else { dbSecPairsOpen = true; dbSecAnimate = "pairs"; repaint(); }
+              }
+            });
+          });
+        var alertsAllBtn = dbCard.querySelector("[data-db-alerts-all]");
+        if (alertsAllBtn) {
+          alertsAllBtn.addEventListener("click", function () {
+            dbAlertsAll = !dbAlertsAll;
+            repaint();
+          });
+        }
         dbCard.querySelectorAll("[data-db-tool]").forEach(function (btn) {
           btn.addEventListener("click", function () {
             if (btn.getAttribute("data-db-tool") === "monthly") {
@@ -11158,10 +11302,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               return;
             }
             dbFocusOpen = !dbFocusOpen;
-            btn.classList.toggle("open", dbFocusOpen);
-            btn.setAttribute("aria-expanded", String(dbFocusOpen));
-            var list = dbCard.querySelector(".rased-focus-list");
-            if (list) list.hidden = !dbFocusOpen;
+            dbSecAnimate = dbFocusOpen ? "focus" : null;
+            repaint();
           });
         });
         dbCard.querySelectorAll(
@@ -11175,42 +11317,25 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             }
           });
         });
-        dbCard.querySelectorAll(".rased-db-showall")
+        dbCard.querySelectorAll(".rased-db-group .rased-db-showall")
           .forEach(function (btn) {
             btn.addEventListener("click", function () {
-              var list = btn.parentNode;
-              var showAll = btn.getAttribute("aria-expanded") !== "true";
-              btn.setAttribute("aria-expanded", String(showAll));
-              list.querySelectorAll(".rased-db-row-extra")
-                .forEach(function (row) { row.hidden = !showAll; });
-              var label = btn.querySelector(".rased-db-showall-label");
-              if (label) label.textContent =
-                showAll ? "عرض أقل" : "عرض الكل";
-              var count = btn.querySelector(".rased-db-showall-count");
-              if (count) count.hidden = showAll;
-              var g = shownGroups[Number(btn.getAttribute("data-gi"))];
-              if (g) {
-                if (showAll) dbShowAllGroups.add(g.key);
-                else dbShowAllGroups.delete(g.key);
-              }
+              var key = btn.getAttribute("data-key");
+              if (dbShowAllGroups.has(key)) dbShowAllGroups.delete(key);
+              else dbShowAllGroups.add(key);
+              repaint();
             });
           });
         dbCard.querySelectorAll(".rased-db-group-btn")
           .forEach(function (btn) {
             btn.addEventListener("click", function () {
-              var wrap = btn.parentNode;
-              var list = wrap.querySelector(".rased-db-group-list");
-              var open = !wrap.classList.contains("open");
-              wrap.classList.toggle("open", open);
-              btn.setAttribute("aria-expanded", String(open));
-              if (list) list.hidden = !open;
-              var g = shownGroups[Number(btn.getAttribute("data-gi"))];
-              if (g) {
-                if (open) dbOpenGroups.add(g.key);
-                else dbOpenGroups.delete(g.key);
-              }
+              var key = btn.getAttribute("data-key");
+              if (dbOpenGroups.has(key)) dbOpenGroups.delete(key);
+              else dbOpenGroups.add(key);
+              repaint();
             });
           });
+        dbSecAnimate = null;
       }
       /* Demand points for the light company memory (the التحليل
          card and the container detail): prepare it in the
@@ -17043,6 +17168,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         "نمط غير معتاد": "Unusual pattern",
         "برا العادة": "Unusual pattern",
         "علاقة جديدة": "New relationship",
+        "علاقات جديدة": "New relationships",
         "يشبه استهدافًا سابقًا": "Resembles a past target",
         "شركة معروفة": "known companies",
         "علاقة شاحن ومستورد": "shipper–consignee relationships",
