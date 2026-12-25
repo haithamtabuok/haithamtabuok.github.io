@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612252230" />
+    <meta name="rased-build" content="202612252245" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -22475,6 +22475,190 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       lastY = clampY();
     })();
     </script>
+    <style>
+      /* Liquid morph (Haitham chose «مورف سائل مثل انستا» after
+         the 202612252230 video showed labels popping in and
+         icons jumping). Only the animation quality changes:
+         final geometry in both states, the glass, symmetry,
+         triggers and thresholds are exactly as verified. One
+         spring-like motion (~460ms, cubic-bezier(.32,.72,0,1))
+         drives capsule width/padding, button height, icon size
+         and icon glide together, so reversing scroll direction
+         mid-flight reverses every transition from its current
+         position with no jump or restart. Labels are wrapped in
+         .rased-nav-label spans (script below) and keep their
+         space in flow at all times — they only fade, rise ~6px
+         and settle from scale .9, staggered centre-out on
+         expand and in reverse, slightly faster, on shrink; no
+         font-size collapse, no reflow, no pop. Icons glide
+         between centred (compact) and raised over their label
+         (expanded) with a subtle scale settle. The selected
+         bubble is a percentage inset of its slot, so it morphs
+         continuously with the grid, equal insets at every
+         frame. While morphing, buttons let fading labels spill
+         rather than clip at the slot edge. */
+      nav.bottom{
+        transition:opacity var(--rased-win) ease,
+          width .46s cubic-bezier(.32,.72,0,1),
+          padding .46s cubic-bezier(.32,.72,0,1)}
+      nav.bottom .nav-btn{
+        transition:background .2s ease,color .18s ease,
+          height .46s cubic-bezier(.32,.72,0,1),
+          min-height .46s cubic-bezier(.32,.72,0,1)}
+      nav.bottom .nav-btn svg{
+        transition:width .46s cubic-bezier(.32,.72,0,1),
+          height .46s cubic-bezier(.32,.72,0,1),
+          transform .46s cubic-bezier(.32,.72,0,1),
+          stroke .18s ease}
+      nav.bottom .rased-nav-label{display:block;
+        pointer-events:none;transform-origin:50% 0;
+        opacity:1;transform:translateY(0) scale(1);
+        transition:opacity .38s cubic-bezier(.32,.72,0,1),
+          transform .42s cubic-bezier(.32,.72,0,1)}
+      /* Expand stagger: centre first, then neighbours, then ends */
+      nav.bottom .nav-btn:nth-child(3) .rased-nav-label{
+        transition-delay:.03s}
+      nav.bottom .nav-btn:nth-child(2) .rased-nav-label,
+      nav.bottom .nav-btn:nth-child(4) .rased-nav-label{
+        transition-delay:.065s}
+      nav.bottom .nav-btn:nth-child(1) .rased-nav-label,
+      nav.bottom .nav-btn:nth-child(5) .rased-nav-label{
+        transition-delay:.1s}
+      nav.bottom .nav-btn:nth-child(2) svg,
+      nav.bottom .nav-btn:nth-child(4) svg{transition-delay:0s,0s,.02s,0s}
+      nav.bottom .nav-btn:nth-child(1) svg,
+      nav.bottom .nav-btn:nth-child(5) svg{transition-delay:0s,0s,.04s,0s}
+      /* Compact: same final geometry, label space reserved,
+         label faded/sunk, icon glided to centre */
+      html.rased-nav-compact nav.bottom .nav-btn{
+        gap:3px;font-size:12.5px;color:var(--muted)}
+      html.rased-nav-compact nav.bottom .nav-btn.active{
+        color:var(--ink)}
+      html[data-theme="light"].rased-nav-compact nav.bottom
+        .nav-btn.active{color:#0d3a5f}
+      html.rased-nav-compact nav.bottom .nav-btn svg{
+        transform:translateY(8.5px) scale(.96)}
+      html.rased-nav-compact nav.bottom .rased-nav-label{
+        opacity:0;transform:translateY(6px) scale(.9);
+        transition-duration:.26s,.3s}
+      /* Shrink stagger: reverse order, slightly faster */
+      html.rased-nav-compact nav.bottom
+        .nav-btn:nth-child(1) .rased-nav-label,
+      html.rased-nav-compact nav.bottom
+        .nav-btn:nth-child(5) .rased-nav-label{
+        transition-delay:0s}
+      html.rased-nav-compact nav.bottom
+        .nav-btn:nth-child(2) .rased-nav-label,
+      html.rased-nav-compact nav.bottom
+        .nav-btn:nth-child(4) .rased-nav-label{
+        transition-delay:.025s}
+      html.rased-nav-compact nav.bottom
+        .nav-btn:nth-child(3) .rased-nav-label{
+        transition-delay:.05s}
+      @media(max-width:380px){
+        html.rased-nav-compact nav.bottom .nav-btn{
+          gap:2px;font-size:11.5px}
+        html.rased-nav-compact nav.bottom .nav-btn svg{
+          transform:translateY(7.5px) scale(.96)}}
+      /* Before the wrap script runs (or if it cannot), compact
+         keeps the previous font-size collapse so no bare label
+         ever shows in the small pill. */
+      html:not(.rased-nav-wrapped).rased-nav-compact
+        nav.bottom .nav-btn{font-size:0;color:transparent}
+      nav.bottom.rased-nav-morphing{will-change:width}
+      nav.bottom.rased-nav-morphing .nav-btn{overflow:visible}
+      nav.bottom.rased-nav-morphing .nav-btn svg,
+      nav.bottom.rased-nav-morphing .rased-nav-label{
+        will-change:transform,opacity}
+      @media (prefers-reduced-motion:reduce){
+        nav.bottom,nav.bottom .nav-btn,nav.bottom .nav-btn svg,
+        nav.bottom .rased-nav-label,
+        nav.bottom .nav-btn::before{
+          transition:none!important;transition-delay:0s!important}}
+    </style>
+    <script>
+    (function () {
+      /* Wrap each tab label (a bare text node beside the icon)
+         in a span the liquid morph can fade/rise, and mark the
+         capsule while it morphs so will-change and label spill
+         apply only during the motion. React keeps its reference
+         to the original text node inside the span, so label
+         text updates and the Arabic/English dictionary layer
+         keep working; if a re-render ever drops a bare label
+         back in, the observer re-wraps it. Generation-guarded
+         like every layered script here: an in-place update
+         disconnects the previous copy's observers. */
+      var gen = (window.__rasedNavLabelGen =
+        (window.__rasedNavLabelGen || 0) + 1);
+      if (window.__rasedNavLabelObs) {
+        window.__rasedNavLabelObs.forEach(function (o) {
+          o.disconnect();
+        });
+      }
+      var html = document.documentElement;
+      var morphTimer = null, wasCompact =
+        html.classList.contains("rased-nav-compact");
+      function wrap() {
+        var btns = document.querySelectorAll(
+          "nav.bottom .nav-btn");
+        var done = btns.length > 0;
+        btns.forEach(function (btn) {
+          var wrapped = false;
+          Array.prototype.slice.call(btn.childNodes)
+            .forEach(function (node) {
+              if (node.nodeType === 3 &&
+                  node.nodeValue.trim()) {
+                var span = document.createElement("span");
+                span.className = "rased-nav-label";
+                btn.replaceChild(span, node);
+                span.appendChild(node);
+                wrapped = true;
+              } else if (node.nodeType === 1 &&
+                  node.classList.contains("rased-nav-label")) {
+                wrapped = true;
+              }
+            });
+          if (!wrapped) done = false;
+        });
+        if (done) html.classList.add("rased-nav-wrapped");
+      }
+      var queued = false;
+      function queueWrap() {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () {
+          queued = false;
+          if (gen === window.__rasedNavLabelGen) wrap();
+        });
+      }
+      var bodyObs = new MutationObserver(function () {
+        if (gen === window.__rasedNavLabelGen) queueWrap();
+      });
+      if (document.body) {
+        bodyObs.observe(document.body,
+          { childList: true, subtree: true });
+      }
+      var classObs = new MutationObserver(function () {
+        if (gen !== window.__rasedNavLabelGen) return;
+        var now = html.classList.contains("rased-nav-compact");
+        if (now === wasCompact) return;
+        wasCompact = now;
+        var nav = document.querySelector("nav.bottom");
+        if (!nav) return;
+        nav.classList.add("rased-nav-morphing");
+        if (morphTimer) clearTimeout(morphTimer);
+        morphTimer = setTimeout(function () {
+          nav.classList.remove("rased-nav-morphing");
+        }, 600);
+      });
+      classObs.observe(html,
+        { attributes: true, attributeFilter: ["class"] });
+      window.__rasedNavLabelObs = [bodyObs, classObs];
+      wrap();
+      queueWrap();
+    })();
+    </script>
 </body>
+
 
 </html>
