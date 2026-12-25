@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612251509" />
+    <meta name="rased-build" content="202612251525" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -21164,10 +21164,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
     <style>
       /* Clear (×) button inside every search field: a small glass
          circle at the inline end (left in Arabic, right in English),
-         visible only while the field holds text. One tap empties the
-         search and the full list comes back. The field itself never
-         moves or resizes — the button overlays its empty end, and
-         the text area only gives up room at that same end. */
+         visible whenever the field holds text — focused or not,
+         keyboard up or closed, and after returning from a container.
+         Visibility hangs on the field's own value
+         (:not(:placeholder-shown)), not only on the has-q class a
+         re-render can wipe, so the × can never vanish while text
+         remains. One tap empties the search and the full list comes
+         back. The field itself never moves or resizes — the button
+         overlays its empty end, and the text area only gives up
+         room at that same end. */
       .searchbox input::-webkit-search-cancel-button{
         -webkit-appearance:none;appearance:none}
       .searchbox .rased-clear{position:absolute;inset-inline-end:9px;
@@ -21183,14 +21188,18 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         -webkit-tap-highlight-color:transparent}
       html[data-theme="light"] .searchbox .rased-clear{
         background:rgba(23,121,184,.10)}
-      .searchbox.has-q .rased-clear{opacity:1;pointer-events:auto;
+      .searchbox.has-q .rased-clear,
+      .searchbox:has(>input:not(:placeholder-shown)) .rased-clear{
+        opacity:1;pointer-events:auto;
         visibility:visible;transition-delay:0s;
         transform:translateY(-50%) scale(1)}
       .searchbox .rased-clear:active{
         transform:translateY(-50%) scale(.9);color:var(--blue)}
       .searchbox .rased-clear svg{position:static;transform:none;
         width:12px;height:12px;stroke:currentColor;opacity:1}
-      .searchbox.has-q input{padding-inline-end:44px}
+      .searchbox.has-q input,
+      .searchbox:has(>input:not(:placeholder-shown)) input{
+        padding-inline-end:44px}
       @media (prefers-reduced-motion:reduce){
         .searchbox .rased-clear{transition:none}}
     </style>
@@ -21202,12 +21211,17 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       function sync(box) {
         var input = box.querySelector("input");
         if (!input) return;
-        box.classList.toggle("has-q", !!input.value);
+        var has = !!input.value;
+        if (box.classList.contains("has-q") !== has) {
+          box.classList.toggle("has-q", has);
+        }
         var btn = box.querySelector(":scope > .rased-clear");
         if (btn) {
-          btn.setAttribute("aria-label",
-            document.documentElement.lang === "en"
-              ? "Clear search" : "مسح البحث");
+          var label = document.documentElement.lang === "en"
+            ? "Clear search" : "مسح البحث";
+          if (btn.getAttribute("aria-label") !== label) {
+            btn.setAttribute("aria-label", label);
+          }
         }
       }
 
@@ -21264,8 +21278,27 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           ? e.target.closest(".searchbox") : null;
         if (box) sync(box);
       });
+      /* Leaving the field, closing the keyboard, opening a result
+         and coming back: the list re-renders around the field and
+         can wipe the has-q class or the button itself, while the
+         text stays. Re-sync right after those moments (and once
+         the re-render settles) so the × is always there while the
+         field holds text. The CSS value rule above covers the
+         instant in between. */
+      document.addEventListener("focusout", function () {
+        setTimeout(scan, 0);
+        setTimeout(scan, 350);
+      });
+      document.addEventListener("click", function () {
+        setTimeout(scan, 60);
+        setTimeout(scan, 400);
+      }, true);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) scan();
+      });
       new MutationObserver(queueScan).observe(document.body, {
-        childList: true, subtree: true
+        childList: true, subtree: true,
+        attributes: true, attributeFilter: ["class", "value"]
       });
       /* Catches values set programmatically (restored state, a
          re-render) that fire no input event. */
@@ -21652,22 +21685,33 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          detail: the box is the sheet's last card, switching
          targeting on grows it downwards (reasons, note, outcome)
          past the fold, and nothing scrolled it back into view —
-         Haitham had to swipe up himself to see it whole. Two
-         parts, both themes and both languages, nothing resized
-         or moved at rest: (1) every bottom-anchored window's
-         scroller keeps generous room under its last card, so
-         the last box can always rise clear of the sheet edge
-         and the home indicator instead of sitting flush and
+         Haitham had to swipe up himself to see it whole. Worse,
+         «نتيجة الاستهداف» with its «ضبطنا مخالفة / سليمة» row is
+         appended a beat AFTER the save (the database layer paints
+         it once the targeting lands), so a glide that only aimed
+         at the box as it stood at save time landed with the
+         outcome title at the sheet's edge and its buttons below
+         it. Two parts, both themes and both languages, nothing
+         resized or moved at rest: (1) every bottom-anchored
+         window's scroller keeps generous room under its last
+         card, so the last box can always rise clear of the sheet
+         edge and the home indicator instead of sitting flush and
          clipped; the search-focus padding still wins while
-         typing. (2) The script below glides the targeting box
-         fully into view when it is toggled, saved, reopened
-         for editing, or its «تم استهداف الحاوية» notice shows
-         above it. */
+         typing. (2) The script below glides the sheet to the
+         very bottom of the targeting box — outcome row included,
+         with a safe gap under it — when it is toggled, saved,
+         reopened for editing, or its «تم استهداف الحاوية» notice
+         shows above it, and re-glides whenever the box grows
+         while that reveal is armed (the outcome row arriving,
+         the form folding), so growth after the first glide can
+         never push the buttons back under the edge. The same
+         bottom reveal covers any other expanding section of the
+         detail sheet whose expanded whole can fit the window. */
       .sheet>.sheet-body:not(.rased-searching-body),
       .sheet[aria-label="تفاصيل الحاوية"]>.sheet-body:not(
           .rased-searching-body){
-        padding-bottom:calc(34px + var(--sab,0px));
-        scroll-padding-bottom:calc(34px + var(--sab,0px))}
+        padding-bottom:calc(44px + var(--sab,0px));
+        scroll-padding-bottom:calc(44px + var(--sab,0px))}
       .notif-sheet .notif-body,.gi-body,
       section[aria-label="الإعدادات"] .card.set-sheet-open{
         padding-bottom:calc(30px + var(--sab,0px));
@@ -21682,7 +21726,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
 
       var reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)").matches;
-      var timers = [], gen = 0;
+      var timers = [], gen = 0, armedUntil = 0;
+      var watched = null, watchedH = 0, sizeWatch = null;
+      var lastOutcome = null;
 
       function targetCard() {
         return document.querySelector(
@@ -21699,31 +21745,51 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         return t ? t.offsetHeight : 0;
       }
 
-      function reveal() {
-        var card = targetCard();
-        if (!card) return;
-        var body = card.closest(".sheet-body");
+      /* Glide the sheet so the element's very bottom — for the
+         targeting box that is under the «ضبطنا مخالفة / سليمة»
+         row — sits clear of the sheet's bottom edge with a safe
+         gap. onlyIfFits leaves a taller-than-window section
+         where it is (its reading starts at its top, already in
+         view); the targeting box instead always lands on its
+         bottom once the outcome row is in and no form is open,
+         even if the whole box cannot fit at once. */
+      function revealEl(el, onlyIfFits) {
+        if (!el) return;
+        var body = el.closest(".sheet-body");
         if (!body) return;
-        var r = card.getBoundingClientRect();
+        var r = el.getBoundingClientRect();
         var b = body.getBoundingClientRect();
         if (!r.height || !b.height) return;
         /* Clearance under the box once landed: the safe-area
            slice of the body's bottom padding plus breathing
-           room, never less than a plain gap on desktop. */
+           room, never less than a plain gap on desktop. The
+           body's bottom padding is kept larger than this gap,
+           so the scroll range can always reach it. */
         var pad = parseFloat(
           getComputedStyle(body).paddingBottom) || 0;
-        var gapBottom = Math.max(18, Math.min(64, pad - 16));
-        var th = toastHeight();
+        var gapBottom = Math.max(18, Math.min(52, pad - 16));
+        var isTarget = el.classList.contains("note-card");
+        var th = isTarget ? toastHeight() : 0;
         var reserve = th ? th + 18 : 12;
         var topLimit = b.top + reserve;
         var bottomLimit = b.bottom - gapBottom;
+        var outcome = isTarget
+          ? el.querySelector(".rased-outcome") : null;
+        var formOpen = false;
+        if (isTarget) {
+          var save = el.querySelector(".note-save, textarea");
+          formOpen = !!(save &&
+            save.getBoundingClientRect().height > 0);
+        }
         var delta = 0;
         if (r.bottom > bottomLimit &&
-            r.height + reserve <= bottomLimit - b.top) {
-          /* The whole box fits: lift it until its bottom edge
-             sits clear of the sheet's bottom. */
+            (r.height + reserve <= bottomLimit - b.top ||
+             (outcome && !formOpen))) {
+          /* Lift it until its bottom edge — outcome row and
+             all — sits clear of the sheet's bottom. */
           delta = r.bottom - bottomLimit;
-        } else if (r.top < topLimit || r.bottom > bottomLimit) {
+        } else if (!onlyIfFits &&
+            (r.top < topLimit || r.bottom > bottomLimit)) {
           /* Taller than the window (form open) or slipped
              under the head: align its top under the notice. */
           delta = r.top - topLimit;
@@ -21740,21 +21806,57 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         } catch (e) { body.scrollTop = target; }
       }
 
+      function reveal() {
+        watchCard();
+        revealEl(targetCard(), false);
+      }
+
+      /* The outcome row is appended after the save, growing the
+         box downwards past where the first glide landed. While
+         a reveal is armed, any growth of the box re-runs the
+         glide against its new bottom, however late it lands. */
+      function watchCard() {
+        var card = targetCard();
+        if (card === watched) return;
+        if (sizeWatch) sizeWatch.disconnect();
+        watched = card;
+        watchedH = card
+          ? card.getBoundingClientRect().height : 0;
+        if (!card || !window.ResizeObserver) return;
+        sizeWatch = new ResizeObserver(function (entries) {
+          var h = entries[0].contentRect.height;
+          var grew = h > watchedH + 2;
+          watchedH = h;
+          if (grew && Date.now() < armedUntil) {
+            requestAnimationFrame(function () {
+              if (Date.now() < armedUntil) reveal();
+            });
+          }
+        });
+        sizeWatch.observe(card);
+      }
+
       /* Toggling, saving and the outcome row all land a beat
-         after the tap (the save is async and the form folds),
-         so re-check while the box settles. Each check is a
-         no-op once the box is already whole on screen. */
+         after the tap (the save is async, the form folds, the
+         outcome row is painted later still), so stay armed and
+         re-check while the box settles. Each check is a no-op
+         once the box's bottom is already whole on screen, and
+         the user's own touch cancels the whole reveal. */
       function schedule() {
         var g = ++gen;
+        armedUntil = Date.now() + 6000;
+        watchCard();
         timers.forEach(clearTimeout);
-        timers = [40, 300, 650, 1100].map(function (ms) {
-          return setTimeout(function () {
-            if (g === gen) reveal();
-          }, ms);
-        });
+        timers = [40, 300, 650, 1100, 1800, 2600, 3800, 5200]
+          .map(function (ms) {
+            return setTimeout(function () {
+              if (g === gen) reveal();
+            }, ms);
+          });
       }
       function cancel() {
         gen++;
+        armedUntil = 0;
         timers.forEach(clearTimeout);
         timers = [];
       }
@@ -21769,6 +21871,23 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           '.sheet[aria-label="تفاصيل الحاوية"] .note-card ' +
             ".tg-edit-btn");
         if (hit) schedule();
+        /* «إظهار المزيد» expands a section of the same sheet:
+           if the expanded whole can fit the window, glide its
+           bottom into view the same way; a taller expansion
+           keeps its top where the reading starts. */
+        var more = e.target.closest(
+          '.sheet[aria-label="تفاصيل الحاوية"] .show-more');
+        if (more) {
+          [60, 400].forEach(function (ms) {
+            setTimeout(function () {
+              var el = more.nextElementSibling;
+              if (el && el.classList.contains("note-card")) {
+                el = more.previousElementSibling;
+              }
+              revealEl(el, true);
+            }, ms);
+          });
+        }
       });
 
       /* The user taking the scroll over cancels any pending
@@ -21789,12 +21908,41 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var t = document.querySelector(
           ".toast.above-target.show," +
           '.toast[data-rased-en-toast="target"].show');
-        if (!t) { lastKey = ""; return; }
-        var title = t.querySelector(".toast-title");
-        var key = title ? title.textContent : "";
-        if (key === lastKey) return;
-        lastKey = key;
-        schedule();
+        if (t) {
+          var title = t.querySelector(".toast-title");
+          var key = title ? title.textContent : "";
+          if (key !== lastKey) {
+            lastKey = key;
+            schedule();
+          }
+        } else lastKey = "";
+        /* While armed, the outcome row arriving (or the box
+           being re-rendered under a fresh node) re-aims the
+           glide at the box's new bottom. */
+        if (Date.now() < armedUntil) {
+          if (!document.querySelector(
+              '.sheet[aria-label="تفاصيل الحاوية"]')) {
+            /* Sheet closed: the reveal dies with it, so it can
+               never yank the next container's detail. */
+            cancel();
+            lastOutcome = null;
+            return;
+          }
+          if (!watched || !watched.isConnected) watchCard();
+          var card = targetCard();
+          var outcome = card
+            ? card.querySelector(".rased-outcome") : null;
+          if (outcome && outcome !== lastOutcome) {
+            lastOutcome = outcome;
+            armedUntil = Math.max(armedUntil,
+              Date.now() + 2500);
+            [60, 400].forEach(function (ms) {
+              timers.push(setTimeout(function () {
+                if (Date.now() < armedUntil) reveal();
+              }, ms));
+            });
+          }
+        }
       }
       new MutationObserver(checkToast).observe(document.body, {
         attributes: true,
