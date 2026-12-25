@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612251429" />
+    <meta name="rased-build" content="202612251500" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -21271,6 +21271,380 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          re-render) that fire no input event. */
       setInterval(scan, 500);
       scan();
+    })();
+    </script>
+    <style>
+      /* Search focus (mockup 1, both themes): while typing, the
+         blocks above the search field fold away smoothly, the field
+         pins near the top (under the vessel name on the home page,
+         at the top of the sheet in the registry), and the matching
+         results sit fully above the keyboard. Closing the keyboard
+         or leaving the field unfolds everything back to its exact
+         previous size and place. Only the fold is animated; no
+         element changes size otherwise, and the × clear button
+         keeps working inside the field. */
+      .rased-fold{overflow:hidden!important;will-change:height,opacity}
+      html.rased-searching nav.bottom,
+      html.rased-searching body::after,
+      html.rased-searching .to-top{
+        opacity:0!important;visibility:hidden!important;
+        pointer-events:none!important}
+      /* Room to scroll the last results above the keyboard: the
+         measured keyboard height when visualViewport reports it,
+         never less than a generous slice of the screen. */
+      html.rased-searching .rased-app{
+        padding-bottom:calc(max(var(--rased-kb,0px),45vh) + 24px)}
+      .sheet-body.rased-searching-body{
+        padding-bottom:calc(max(var(--rased-kb,0px),45vh) + 20px)}
+      /* Registry / statistics search pins to the top of its sheet
+         while typing, full-bleed over the scrolling results. */
+      .searchbar.rased-search-sticky{position:sticky;top:-14px;z-index:6;
+        margin:0 -14px 2px;padding:12px 14px 10px;
+        background:linear-gradient(170deg,rgba(24,54,82,.94),
+          rgba(10,32,54,.96));
+        -webkit-backdrop-filter:blur(18px) saturate(150%);
+        backdrop-filter:blur(18px) saturate(150%)}
+      html[data-theme="light"] .searchbar.rased-search-sticky{
+        background:linear-gradient(170deg,rgba(255,255,255,.94),
+          rgba(242,248,252,.96))}
+    </style>
+    <script>
+    (function () {
+      if (window.__rasedSearchFocus) return;
+      window.__rasedSearchFocus = true;
+
+      var reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)").matches;
+      var DUR = reduced ? 0 : 330;
+      var active = null;      /* the live search session, if any */
+      var animGen = 0;        /* only the newest fold animation runs */
+      var exitTimer = 0;
+      var suppressExitUntil = 0;
+
+      function isSearch(el) {
+        return !!(el && el.matches && el.matches(".searchbox input"));
+      }
+      function ease(t) { return 1 - Math.pow(1 - t, 3); }
+      function px(v) { return parseFloat(v) || 0; }
+
+      /* Blocks that fold away above each search field: the four
+         statistic cards on the home page; the intro + view switch
+         (and, in the statistics view, its totals and watch list)
+         inside the companies registry sheet. */
+      function foldTargets(input) {
+        var out = [];
+        function add(el) {
+          if (el && el.getBoundingClientRect().height > 0 &&
+              out.indexOf(el) === -1) out.push(el);
+        }
+        if (input.closest(".list-tools")) {
+          var view = input.closest(".view") || document;
+          add(view.querySelector(".kpis"));
+          return out;
+        }
+        var body = input.closest(".sheet-body");
+        if (body) {
+          add(body.querySelector(".co-intro"));
+          add(body.querySelector(".rased-seg"));
+          var stats = input.closest(".rased-stats");
+          if (stats) {
+            add(stats.querySelector(".rased-stats-totals"));
+            add(stats.querySelector(".rased-watch-box"));
+          }
+        }
+        return out;
+      }
+
+      function makeRec(el) {
+        /* Re-entering mid-unfold reuses the original record, so the
+           full height is never mistaken for the half-folded one. */
+        if (el._rasedFoldRec) return el._rasedFoldRec;
+        var cs = getComputedStyle(el);
+        var rec = {
+          el: el,
+          h: el.getBoundingClientRect().height,
+          mt: px(cs.marginTop), mb: px(cs.marginBottom),
+          pt: px(cs.paddingTop), pb: px(cs.paddingBottom),
+          inline: {
+            height: el.style.height, marginTop: el.style.marginTop,
+            marginBottom: el.style.marginBottom,
+            paddingTop: el.style.paddingTop,
+            paddingBottom: el.style.paddingBottom,
+            opacity: el.style.opacity,
+            visibility: el.style.visibility,
+            pointerEvents: el.style.pointerEvents
+          },
+          f: 1, fromF: 1
+        };
+        el._rasedFoldRec = rec;
+        return rec;
+      }
+      function recTotal(rec) { return rec.h + rec.mt + rec.mb; }
+
+      /* f = 1 fully open (exact original geometry), 0 folded away. */
+      function applyFold(rec, f) {
+        var el = rec.el;
+        el.style.height = (rec.h * f) + "px";
+        el.style.marginTop = (rec.mt * f) + "px";
+        el.style.marginBottom = (rec.mb * f) + "px";
+        el.style.paddingTop = (rec.pt * f) + "px";
+        el.style.paddingBottom = (rec.pb * f) + "px";
+        el.style.opacity = String(Math.max(0, Math.min(1, f * 1.5)));
+        el.style.visibility = f <= 0 ? "hidden" : "visible";
+      }
+      function clearFold(rec) {
+        var el = rec.el, s = rec.inline;
+        el.classList.remove("rased-fold");
+        el.style.height = s.height;
+        el.style.marginTop = s.marginTop;
+        el.style.marginBottom = s.marginBottom;
+        el.style.paddingTop = s.paddingTop;
+        el.style.paddingBottom = s.paddingBottom;
+        el.style.opacity = s.opacity;
+        el.style.visibility = s.visibility;
+        el.style.pointerEvents = s.pointerEvents;
+        el.removeAttribute("aria-hidden");
+        if ("inert" in el) el.inert = false;
+        if (el._rasedFoldRec === rec) delete el._rasedFoldRec;
+      }
+
+      function scrollPos(a) {
+        return a.body ? a.body.scrollTop : window.scrollY;
+      }
+      function setScroll(a, y) {
+        if (a.body) a.body.scrollTop = y;
+        else window.scrollTo(0, y);
+      }
+
+      /* One rAF drives the fold and the scroll together, so the
+         content under the fold never jumps: entering glides to the
+         pinned position, leaving returns to the exact saved place
+         (or keeps the place the user scrolled to while typing). */
+      function animate(a, toF, fromY, toY, done) {
+        var gen = ++animGen;
+        if (a.raf) cancelAnimationFrame(a.raf);
+        a.recs.forEach(function (r) { r.fromF = r.f; });
+        var still = Math.abs(toY - fromY) < 1 &&
+          a.recs.every(function (r) { return r.fromF === toF; });
+        if (!DUR || still) {
+          a.recs.forEach(function (r) { r.f = toF; applyFold(r, toF); });
+          setScroll(a, toY);
+          if (done) done();
+          return;
+        }
+        var start = performance.now();
+        var step = function (now) {
+          if (gen !== animGen) return;
+          var t = Math.min(1, (now - start) / DUR);
+          var e = ease(t);
+          a.recs.forEach(function (r) {
+            r.f = r.fromF + (toF - r.fromF) * e;
+            applyFold(r, r.f);
+          });
+          setScroll(a, fromY + (toY - fromY) * e);
+          if (t < 1) { a.raf = requestAnimationFrame(step); }
+          else { a.raf = 0; if (done) done(); }
+        };
+        a.raf = requestAnimationFrame(step);
+      }
+
+      function kbHeight() {
+        var vv = window.visualViewport;
+        if (!vv) return 0;
+        return Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      }
+      function updateKb() {
+        document.documentElement.style.setProperty(
+          "--rased-kb", Math.round(kbHeight()) + "px");
+      }
+
+      /* Where the scroller must sit for the field to pin at the top:
+         home = page top (vessel name, then the search under it);
+         sheet = the search bar flush with the sheet body's top. */
+      function pinnedY(a) {
+        if (!a.body) return 0;
+        var bar = a.input.closest(".searchbar");
+        if (!bar) return a.body.scrollTop;
+        var total = a.recs.reduce(function (s, r) {
+          return s + recTotal(r);
+        }, 0);
+        var y = a.body.scrollTop +
+          (bar.getBoundingClientRect().top -
+           a.body.getBoundingClientRect().top) - total;
+        return Math.max(0, y);
+      }
+
+      function enter(input) {
+        if (active && active.input === input) return;
+        if (active) exit(true);
+        clearTimeout(exitTimer);
+        var body = input.closest(".sheet-body");
+        var a = active = {
+          input: input, body: body, recs: [], raf: 0,
+          savedY: body ? body.scrollTop : window.scrollY,
+          userScrolled: false, kbSeen: false, observer: null
+        };
+        document.documentElement.classList.add("rased-searching");
+        if (body) {
+          body.classList.add("rased-searching-body");
+          var bar = input.closest(".searchbar");
+          if (bar) bar.classList.add("rased-search-sticky");
+        }
+        foldTargets(input).forEach(function (el) {
+          var rec = makeRec(el);
+          a.recs.push(rec);
+          el.classList.add("rased-fold");
+          el.style.pointerEvents = "none";
+          el.setAttribute("aria-hidden", "true");
+          if ("inert" in el) el.inert = true;
+          rec.f = rec.h > 0
+            ? Math.max(0, Math.min(1,
+                el.getBoundingClientRect().height / rec.h))
+            : 0;
+          applyFold(rec, rec.f);
+        });
+        updateKb();
+        var target = pinnedY(a);
+        var fromY = scrollPos(a);
+        /* A long way down the list: land at the top at once, then
+           the cards fold smoothly — no swoop through the rows. */
+        if (Math.abs(target - fromY) > 600) {
+          setScroll(a, target);
+          fromY = target;
+        }
+        animate(a, 0, fromY, target);
+        /* If the list re-renders under a fresh set of cards while
+           typing, fold those too instead of letting them pop back. */
+        if (!body && window.MutationObserver) {
+          a.observer = new MutationObserver(function () {
+            if (active !== a) return;
+            foldTargets(input).forEach(function (el) {
+              var known = a.recs.some(function (r) { return r.el === el; });
+              if (known) return;
+              var rec = makeRec(el);
+              a.recs.push(rec);
+              el.classList.add("rased-fold");
+              el.style.pointerEvents = "none";
+              el.setAttribute("aria-hidden", "true");
+              if ("inert" in el) el.inert = true;
+              animate(a, 0, scrollPos(a), pinnedY(a));
+            });
+          });
+          a.observer.observe(document.body,
+            { childList: true, subtree: true });
+        }
+      }
+
+      function exit(instant) {
+        if (!active) return;
+        var a = active;
+        active = null;
+        clearTimeout(exitTimer);
+        if (a.observer) a.observer.disconnect();
+        document.documentElement.classList.remove("rased-searching");
+        document.documentElement.style.removeProperty("--rased-kb");
+        if (a.body) {
+          a.body.classList.remove("rased-searching-body");
+          var bar = a.input.closest(".searchbar");
+          if (bar) bar.classList.remove("rased-search-sticky");
+        }
+        var total = a.recs.reduce(function (s, r) {
+          return s + recTotal(r);
+        }, 0);
+        var curY = scrollPos(a);
+        var endY, startY;
+        if (a.userScrolled) {
+          /* Keep the exact content in view while the cards unfold
+             above it: scroll grows by the unfolded height. */
+          startY = curY;
+          endY = curY + total;
+        } else {
+          /* Back to the exact place from before the search: land
+             on that content first, then unfold above it in sync. */
+          endY = a.savedY;
+          startY = Math.max(0, a.savedY - total);
+          if (Math.abs(startY - curY) > 1) setScroll(a, startY);
+        }
+        if (instant) {
+          animGen++;
+          if (a.raf) cancelAnimationFrame(a.raf);
+          a.recs.forEach(clearFold);
+          setScroll(a, endY);
+          return;
+        }
+        animate(a, 1, startY, endY, function () {
+          a.recs.forEach(clearFold);
+          setScroll(a, endY);
+        });
+      }
+
+      document.addEventListener("focusin", function (e) {
+        if (isSearch(e.target)) enter(e.target);
+      });
+      document.addEventListener("focusout", function (e) {
+        if (!active || e.target !== active.input) return;
+        var a = active;
+        clearTimeout(exitTimer);
+        /* A short grace: the × button refocuses the field, and a
+           tap straight into another search field hands over. */
+        exitTimer = setTimeout(function () {
+          if (active !== a) return;
+          if (Date.now() < suppressExitUntil) return;
+          if (document.activeElement === a.input) return;
+          if (isSearch(document.activeElement)) return;
+          exit(false);
+        }, 160);
+      });
+      /* The × tap never ends the session. */
+      document.addEventListener("pointerdown", function (e) {
+        if (e.target && e.target.closest &&
+            e.target.closest(".rased-clear")) {
+          suppressExitUntil = Date.now() + 600;
+        }
+        if (active && e.target && e.target.closest &&
+            e.target.closest(".row,.co-item,.rased-stat-row")) {
+          /* Opening a result: restore behind the opening sheet. */
+          suppressExitUntil = 0;
+        }
+      }, true);
+      /* A finger/wheel scroll while typing is the user's own place;
+         leaving then keeps that content exactly where it is. */
+      ["touchmove", "wheel"].forEach(function (type) {
+        document.addEventListener(type, function () {
+          if (active) active.userScrolled = true;
+        }, { passive: true, capture: true });
+      });
+
+      if (window.visualViewport) {
+        var onViewport = function () {
+          if (!active) return;
+          updateKb();
+          var kb = kbHeight();
+          if (kb > 120 && !active.kbSeen) {
+            active.kbSeen = true;
+            /* iOS scrolled the page for the keyboard: settle back
+               to the pinned position once it is fully up, unless
+               the user is already scrolling the results. */
+            if (!active.userScrolled) {
+              var a = active;
+              setTimeout(function () {
+                if (active === a && !a.userScrolled &&
+                    document.activeElement === a.input) {
+                  animate(a, 0, scrollPos(a), pinnedY(a));
+                }
+              }, 60);
+            }
+          } else if (kb < 40 && active.kbSeen) {
+            /* Keyboard dismissed while the field kept focus:
+               unfold, and blur so the next tap starts fresh. */
+            var input = active.input;
+            exit(false);
+            if (document.activeElement === input) input.blur();
+          }
+        };
+        window.visualViewport.addEventListener("resize", onViewport);
+        window.visualViewport.addEventListener("scroll", onViewport);
+      }
     })();
     </script>
 </body>
