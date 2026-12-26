@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612272100">
+<meta name="majlis-build" content="202612272200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -935,7 +935,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612272100";
+var MAJLIS_BUILD = "202612272200";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1026,6 +1026,29 @@ var GAMES = {
 var me = localStorage.getItem("majlis-seat") || "";
 var roomCode = localStorage.getItem("majlis-code") || "";
 var mood = localStorage.getItem("majlis-mood") || "";
+var bootMe = me;
+/* Which profile keys already existed BEFORE this page writes any
+   defaults (savePoints/applyTheme at init write keys even on a
+   brand-new install). Deleting the home-screen icon wipes iOS
+   local storage, so a fresh re-add boots with none of these —
+   that is exactly how a restored profile is told apart from a
+   phone that still holds its own (authoritative) local profile,
+   and why fresh defaults can never overwrite the restored one. */
+var bootHad = {};
+try{
+  bootHad.points = !!localStorage.getItem("majlis-points-v2");
+  bootHad.theme = !!localStorage.getItem("majlis-theme");
+  bootHad.moodLegacy = localStorage.getItem("majlis-mood") !== null;
+  ["haitham","farah"].forEach(function(id){
+    bootHad["name-" + id] = localStorage.getItem("majlis-name-" + id) !== null ||
+      localStorage.getItem("majlis-name-ts-" + id) !== null;
+    bootHad["photo-" + id] = localStorage.getItem("majlis-photo-" + id) !== null ||
+      localStorage.getItem("majlis-photo-ts-" + id) !== null;
+    bootHad["mood-" + id] = localStorage.getItem("majlis-mood-" + id) !== null;
+    bootHad["seatpos-" + id] = localStorage.getItem("majlis-seat-pos-" + id) !== null;
+    bootHad["theme-" + id] = localStorage.getItem("majlis-theme-" + id) !== null;
+  });
+}catch(e){}
 /* points economy: one balance per person — Haitham starts at 130,
    Farah at 123 — persisted per person on this phone and synced
    encrypted (presence + the gift message itself). Each phone is
@@ -1043,6 +1066,20 @@ try{
 }catch(e){}
 var messages = [], seenIds = {}, quoteOf = null, client = null, connected = false;
 var topic = "", cryptoKey = null, clientId = "majlis-" + uid();
+/* retained profile restore: each account (هيثم + فرح) keeps one
+   AES-GCM-encrypted retained MQTT message on its own subtopic
+   (hashed from room code + seat, see setupCrypto) holding name,
+   photo, mood, points, seat and theme with per-field timestamps.
+   On every connect both subtopics are subscribed FIRST and no
+   presence/photo/retained publish leaves this phone until the
+   retained profiles have landed (or the restore window closes),
+   so a fresh install's defaults can never overwrite them. */
+var profileTopics = {}, profileSeen = {haitham:false, farah:false};
+var profileReady = false, profileRestoreTimer = null, restoreGen = 0;
+var pendingRetained = {haitham:false, farah:false}, retainedTimers = {};
+var retainedSeededBy = {}, retainedFieldTs = {haitham:0, farah:0};
+var localNewerThanRetained = {haitham:false, farah:false};
+var pendingAwards = [];
 var peerLastSeen = 0, peerMood = "", peerTypingUntil = 0, sendQueue = [];
 /* seats are positions 0..3 (0 = first, rightmost); the two people
    move between them and the other two stay empty. My position
@@ -1086,11 +1123,81 @@ function storedMood(id){
   }catch(e){}
   return "";
 }
-function storeMood(id, v){
+function storeMood(id, v, ts){
   try{
     localStorage.setItem("majlis-mood-" + id, v || "");
     if(id === me) localStorage.setItem("majlis-mood", v || "");
+    if(ts !== undefined) localStorage.setItem("majlis-mood-ts-" + id, String(ts || 0));
   }catch(e){}
+}
+/* per-field timestamps for every profile field, so a restored
+   retained profile merges field by field: a newer local edit
+   always wins, an older/default local value always yields */
+function fieldTs(key, id){
+  try{ return parseInt(localStorage.getItem(key + id) || "0", 10) || 0; }catch(e){ return 0; }
+}
+function stampField(key, id, ts){
+  try{ localStorage.setItem(key + id, String(ts || 0)); }catch(e){}
+}
+function moodTsOf(id){ return fieldTs("majlis-mood-ts-", id); }
+function pointsTsOf(id){ return fieldTs("majlis-points-ts-", id); }
+function seatTsOf(id){ return fieldTs("majlis-seat-ts-", id); }
+function themeTsOf(id){ return fieldTs("majlis-theme-ts-", id); }
+function stampPoints(id, ts){ stampField("majlis-points-ts-", id, ts); }
+function stampSeat(id, ts){ stampField("majlis-seat-ts-", id, ts); }
+function storedTheme(id){
+  try{
+    var v = localStorage.getItem("majlis-theme-" + id) || "";
+    return (typeof THEMES !== "undefined" && THEMES[v]) ? v : "";
+  }catch(e){ return ""; }
+}
+function storeTheme(id, t, ts){
+  try{
+    localStorage.setItem("majlis-theme-" + id, t);
+    if(ts !== undefined) localStorage.setItem("majlis-theme-ts-" + id, String(ts || 0));
+  }catch(e){}
+}
+function storePhoto(id, data, ts){
+  try{
+    if(data) localStorage.setItem("majlis-photo-" + id, data);
+    else localStorage.removeItem("majlis-photo-" + id);
+    localStorage.setItem("majlis-photo-ts-" + id, String(ts || 0));
+  }catch(e){}
+}
+/* a field is "fresh" when this phone never held it: no timestamp
+   and no key at boot — the deleted-icon case. Fresh fields take
+   the retained value even when its timestamp is legacy (0). */
+function fieldFresh(id, field){
+  if(field === "name") return !bootHad["name-" + id] && nameTsOf(id) === 0;
+  if(field === "photo") return !bootHad["photo-" + id] && photoTsOf(id) === 0;
+  if(field === "mood") return !bootHad["mood-" + id] &&
+    !(id === bootMe && bootHad.moodLegacy) && moodTsOf(id) === 0;
+  if(field === "points") return !bootHad.points && pointsTsOf(id) === 0;
+  if(field === "seat") return !bootHad["seatpos-" + id] && seatTsOf(id) === 0;
+  if(field === "theme") return !bootHad["theme-" + id] &&
+    !(id === bootMe && bootHad.theme) && themeTsOf(id) === 0;
+  return false;
+}
+function bootHadFor(id){
+  return !!(bootHad["name-" + id] || bootHad["photo-" + id] ||
+    bootHad["mood-" + id] || bootHad["seatpos-" + id] || bootHad.points ||
+    (id === bootMe && bootHad.theme));
+}
+/* does this phone hold anything real for an account (its own, or
+   the peer mirror)? Pure fresh defaults return false, and such a
+   phone never seeds a retained profile — it only restores. */
+function hasProfileData(id){
+  if(nameTsOf(id) > 0 || photoTsOf(id) > 0 || moodTsOf(id) > 0 ||
+     pointsTsOf(id) > 0 || seatTsOf(id) > 0 || themeTsOf(id) > 0) return true;
+  if(seatName(id) !== defaultName(id) || photoOf(id) || storedMood(id)) return true;
+  if(balances[id] !== START_POINTS[id]) return true;
+  if(storedPos(id) !== defaultSeatPos(id)) return true;
+  if(id === me && typeof theme !== "undefined" && theme && theme !== "sea") return true;
+  return bootHadFor(id);
+}
+function maxProfileTs(id){
+  return Math.max(nameTsOf(id), photoTsOf(id), moodTsOf(id),
+    pointsTsOf(id), seatTsOf(id), themeTsOf(id));
 }
 function loadMoods(){ mood = storedMood(me); peerMood = storedMood(peerId()); }
 function accountOf(id){ for(var i=0;i<SEATS.length;i++) if(SEATS[i].id===id) return SEATS[i]; return SEATS[0]; }
@@ -1675,18 +1782,32 @@ window.addEventListener("resize", function(){
 function b64(buf){ var s=""; var b=new Uint8Array(buf); for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
 function unb64(s){ var bin=atob(s), b=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return b; }
 async function setupCrypto(code){
-  topic = ""; cryptoKey = null;
+  topic = ""; cryptoKey = null; profileTopics = {};
   if(window.crypto && crypto.subtle){
     var enc = new TextEncoder();
+    var hex = function(buf, n){
+      return Array.from(new Uint8Array(buf)).map(function(x){
+        return x.toString(16).padStart(2,"0");
+      }).join("").slice(0,n);
+    };
     var hash = await crypto.subtle.digest("SHA-256", enc.encode("majlisna-room:" + code));
-    topic = "majlisna/" + Array.from(new Uint8Array(hash)).map(function(x){return x.toString(16).padStart(2,"0");}).join("").slice(0,40);
+    topic = "majlisna/" + hex(hash, 40);
+    /* one retained-profile subtopic per account, hashed from the
+       room code + seat so neither the code nor the seat name ever
+       appears on the broker; payloads stay AES-GCM ciphertext */
+    for(var i=0;i<SEATS.length;i++){
+      var ph = await crypto.subtle.digest("SHA-256",
+        enc.encode("majlisna-profile:" + code + ":" + SEATS[i].id));
+      profileTopics[SEATS[i].id] = topic + "/p/" + hex(ph, 24);
+    }
     var base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveKey"]);
     cryptoKey = await crypto.subtle.deriveKey(
       {name:"PBKDF2", salt:enc.encode("majlisna-v1"), iterations:60000, hash:"SHA-256"},
       base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
   }else{
-    var h=0; for(var i=0;i<code.length;i++){ h=((h<<5)-h+code.charCodeAt(i))|0; }
+    var h=0; for(var j=0;j<code.length;j++){ h=((h<<5)-h+code.charCodeAt(j))|0; }
     topic = "majlisna/fallback-" + Math.abs(h).toString(16) + "-" + code.length;
+    SEATS.forEach(function(s){ profileTopics[s.id] = topic + "/p/" + s.id; });
   }
 }
 async function encodePayload(obj){
@@ -1705,6 +1826,169 @@ async function decodePayload(raw){
     }
   }catch(e){}
   return null;
+}
+
+/* ---------- retained profile: save / restore both accounts ----------
+   Every edit (name, photo, mood, seat, theme, points spend/award)
+   republishes the account's retained profile; the peer phone also
+   backs up the mirror it holds, so whichever phone opens first
+   after an icon deletion reseeds/restores BOTH accounts. */
+function profilePayload(id){
+  return {
+    t:"profile", v:2, id:id, seededBy:me,
+    name:seatName(id), nameTs:nameTsOf(id),
+    photo:photoOf(id), photoTs:photoTsOf(id),
+    mood:storedMood(id), moodTs:moodTsOf(id),
+    points:balances[id], pointsTs:pointsTsOf(id),
+    seat:storedPos(id), seatTs:seatTsOf(id),
+    theme:(id === me && typeof theme !== "undefined" ? theme : storedTheme(id)) || "",
+    themeTs:themeTsOf(id),
+    updatedAt:Date.now()
+  };
+}
+function queueRetained(id){
+  if(id !== "haitham" && id !== "farah") return;
+  pendingRetained[id] = true;
+  if(!profileReady || !connected || !client) return; /* flushed after restore */
+  clearTimeout(retainedTimers[id]);
+  retainedTimers[id] = setTimeout(function(){ flushRetained(id); }, id === me ? 60 : 800);
+}
+async function flushRetained(id){
+  if(!pendingRetained[id]) return;
+  if(!connected || !client || !profileTopics[id] || !cryptoKey) return;
+  /* a peer backup only writes when the mirror is genuinely newer
+     than the retained copy already on the broker */
+  if(id !== me && profileSeen[id] && maxProfileTs(id) <= retainedFieldTs[id]){
+    pendingRetained[id] = false; return;
+  }
+  pendingRetained[id] = false;
+  var obj = profilePayload(id);
+  obj.cid = clientId; obj.from = me; obj.ts = Date.now();
+  var payload = await encodePayload(obj);
+  if(payload && client && connected){
+    client.publish(profileTopics[id], payload, {qos:1, retain:true});
+  }else pendingRetained[id] = true;
+}
+function applyRetained(id, obj){
+  if(obj.id && obj.id !== id) return;
+  profileSeen[id] = true;
+  retainedSeededBy[id] = obj.seededBy || obj.from || "";
+  retainedFieldTs[id] = Math.max(obj.nameTs||0, obj.photoTs||0, obj.moodTs||0,
+    obj.pointsTs||0, obj.seatTs||0, obj.themeTs||0);
+  if(obj.cid === clientId){ maybeFinishRestoreSoon(); return; } /* own echo */
+  var changed = false, newer = false;
+  function take(field, localTs, retTs, apply){
+    if(typeof retTs !== "number" || !isFinite(retTs)) retTs = 0;
+    if(localTs > retTs) newer = true;
+    /* init writes default keys (points/theme/seat) even on a fresh
+       install, so a default-valued field with no timestamp still
+       counts as fresh on later reopens and takes the retained
+       value; a non-default legacy value with no timestamp beats a
+       peer-seeded copy, whose mirror may predate an offline change */
+    var localDefault =
+      field === "points" ? balances[id] === START_POINTS[id] :
+      field === "seat" ? storedPos(id) === defaultSeatPos(id) :
+      field === "mood" ? !storedMood(id) :
+      field === "theme" ? (!storedTheme(id) || storedTheme(id) === "sea") : false;
+    if(id === me && retainedSeededBy[id] && retainedSeededBy[id] !== id &&
+       localTs === 0 && !fieldFresh(id, field) && !localDefault &&
+       (field === "mood" || field === "points" || field === "seat" || field === "theme")){
+      newer = true; return;
+    }
+    if(retTs > localTs || fieldFresh(id, field) ||
+       (localTs === 0 && localDefault &&
+        (field === "mood" || field === "points" || field === "seat" || field === "theme"))){
+      if(apply(retTs)) changed = true;
+    }
+  }
+  take("name", nameTsOf(id), obj.nameTs, function(ts){
+    var nm = cleanName(obj.name), before = seatName(id);
+    storeName(id, nm === defaultName(id) ? "" : nm, ts);
+    return seatName(id) !== before;
+  });
+  take("photo", photoTsOf(id), obj.photoTs, function(ts){
+    if(obj.photo && !safeImg(obj.photo)) return false;
+    var ph = safeImg(obj.photo);
+    if(ph && ph.length >= 160000) return false;
+    var before = photoOf(id);
+    storePhoto(id, ph, ts);
+    return photoOf(id) !== before;
+  });
+  take("mood", moodTsOf(id), obj.moodTs, function(ts){
+    var mv = MOODS.indexOf(obj.mood) >= 0 ? obj.mood : "";
+    var before = storedMood(id);
+    storeMood(id, mv, ts);
+    return mv !== before;
+  });
+  take("points", pointsTsOf(id), obj.pointsTs, function(ts){
+    if(typeof obj.points !== "number" || !isFinite(obj.points)) return false;
+    var v = Math.max(0, Math.floor(obj.points)), before = balances[id];
+    balances[id] = v; stampPoints(id, ts);
+    return v !== before;
+  });
+  take("seat", seatTsOf(id), obj.seatTs, function(ts){
+    if(typeof obj.seat !== "number" || obj.seat < 0 || obj.seat > 3) return false;
+    var before = storedPos(id);
+    try{ localStorage.setItem("majlis-seat-pos-" + id, String(obj.seat)); }catch(e){}
+    stampSeat(id, ts);
+    return obj.seat !== before;
+  });
+  take("theme", themeTsOf(id), obj.themeTs, function(ts){
+    if(!obj.theme || typeof THEMES === "undefined" || !THEMES[obj.theme]) return false;
+    var before = storedTheme(id);
+    storeTheme(id, obj.theme, ts);
+    if(id === me && typeof theme !== "undefined" && theme !== obj.theme) applyTheme(obj.theme);
+    return obj.theme !== before;
+  });
+  localNewerThanRetained[id] = newer;
+  /* sync live variables + repaint everywhere the profile shows */
+  if(me){ mood = storedMood(me); peerMood = storedMood(peerId()); }
+  if(me){ mySeatPos = storedPos(me); peerSeatPos = storedPos(peerId()); persistSeatPositions(); }
+  savePoints(); paintBalance();
+  if(me){ renderSeats(); renderChat(false); paintPick(); refreshProfileIfOpen(id); }
+  if(id === me) $("setSeatVal").textContent = seatName(me);
+  if($("giftSheet").classList.contains("show")) buildGiftGrid();
+  if(profileReady){
+    /* take ownership of a peer-seeded copy, or push back a newer
+       local field the retained copy had not seen yet */
+    if(newer || (id === me && retainedSeededBy[id] && retainedSeededBy[id] !== id)){
+      queueRetained(id);
+    }
+  }
+  maybeFinishRestoreSoon();
+}
+function maybeFinishRestoreSoon(){
+  if(profileReady || !profileSeen.haitham || !profileSeen.farah) return;
+  var gen = restoreGen;
+  clearTimeout(profileRestoreTimer);
+  profileRestoreTimer = setTimeout(function(){ finishProfileRestore(gen); }, 120);
+}
+function finishProfileRestore(gen){
+  if(gen !== restoreGen || profileReady || !connected) return;
+  profileReady = true;
+  clearTimeout(profileRestoreTimer);
+  var awards = pendingAwards; pendingAwards = [];
+  awards.forEach(function(a){ awardPoints(a.n, a.reason); });
+  ["haitham","farah"].forEach(function(id){
+    if(pendingRetained[id]) queueRetained(id);
+    else if(!profileSeen[id] && hasProfileData(id)) queueRetained(id); /* seed */
+    else if(profileSeen[id] && (localNewerThanRetained[id] ||
+      (id === me && retainedSeededBy[id] && retainedSeededBy[id] !== id))){
+      queueRetained(id);
+    }
+    /* a fresh-default account with no retained copy seeds nothing:
+       its first real edit publishes the retained profile */
+  });
+  publish({t:"hello"});
+  sendPresence(); sendPhoto();
+}
+function resetProfileRestore(){
+  profileReady = false;
+  profileSeen = {haitham:false, farah:false};
+  retainedSeededBy = {}; retainedFieldTs = {haitham:0, farah:0};
+  localNewerThanRetained = {haitham:false, farah:false};
+  clearTimeout(profileRestoreTimer);
+  restoreGen++;
 }
 
 /* ---------- history ---------- */
@@ -1835,7 +2119,8 @@ function moveToSeat(pos, occupantId){
   if(pos === mySeatPos) return;
   if(pos === peerSeatPos){ toast("هذا مقعد " + seatName(peerId()) + "، ما ينأخذ"); return; }
   mySeatPos = pos; justMovedPos = pos;
-  persistSeatPositions(); renderSeats(); sendPresence();
+  stampSeat(me, Date.now());
+  persistSeatPositions(); renderSeats(); sendPresence(); queueRetained(me);
   setTimeout(function(){ justMovedPos = -1; }, 700);
 }
 $("seats").addEventListener("pointerdown", function(e){
@@ -1950,7 +2235,7 @@ function saveMyName(){
   $("setSeatVal").textContent = seatName(me);
   fillProfile(me);
   endNameEdit();
-  sendPresence();
+  sendPresence(); queueRetained(me);
   toast("صار اسمك: " + seatName(me));
 }
 function openProfile(id, anchor){
@@ -1980,6 +2265,7 @@ function openGiftsFor(id){
 
 /* ---------- profile photo: pick, compress, store, sync ---------- */
 function sendPhoto(){
+  if(!profileReady) return; /* never send the fresh-install default photo */
   publish({t:"photo", photo:photoOf(me), photoTs:photoTsOf(me)});
 }
 function pickProfilePhoto(){
@@ -2014,7 +2300,7 @@ function pickProfilePhoto(){
         localStorage.setItem("majlis-photo-ts-" + me, String(Date.now()));
       }catch(e){ toast("ما قدرت أحفظ الصورة، مساحة الجوال ممتلئة"); return; }
       renderSeats(); renderChat(false); refreshProfileIfOpen(me); paintPick();
-      sendPhoto();
+      sendPhoto(); queueRetained(me);
       toast("انحطت صورتك في المجلس");
     };
     img.onerror = function(){ toast("ما قدرت أقرأ الصورة"); };
@@ -2029,7 +2315,7 @@ function removeProfilePhoto(){
     localStorage.setItem("majlis-photo-ts-" + me, String(Date.now()));
   }catch(e){}
   renderSeats(); renderChat(false); refreshProfileIfOpen(me); paintPick();
-  sendPhoto();
+  sendPhoto(); queueRetained(me);
   toast("شلت صورتك، رجع الحرف الأول");
 }
 function setConn(state){
@@ -2064,7 +2350,11 @@ function sendChat(partial){
   return m;
 }
 function sendPresence(){
-  publish({t:"presence", mood:mood, points:myBalance(), pointsV:2, seat:mySeatPos, photoTs:photoTsOf(me), name:seatName(me), nameTs:nameTsOf(me)});
+  if(!profileReady) return; /* defaults must not reach the peer before restore */
+  publish({t:"presence", profileV:2, mood:mood, moodTs:moodTsOf(me),
+    points:myBalance(), pointsV:2, pointsTs:pointsTsOf(me),
+    seat:mySeatPos, seatTs:seatTsOf(me),
+    photoTs:photoTsOf(me), name:seatName(me), nameTs:nameTsOf(me)});
 }
 function markSeen(upTo){
   var changed = false;
@@ -2073,39 +2363,70 @@ function markSeen(upTo){
 }
 
 /* ---------- incoming ---------- */
-async function onWire(raw){
+async function onWire(raw, wireTopic){
   var obj = await decodePayload(raw);
-  if(!obj || obj.cid === clientId || obj.from === me) return;
+  if(!obj) return;
+  if(wireTopic && wireTopic !== topic){
+    var pid = profileTopics.haitham === wireTopic ? "haitham"
+      : profileTopics.farah === wireTopic ? "farah" : "";
+    if(pid && obj.t === "profile") applyRetained(pid, obj);
+    return;
+  }
+  if(obj.cid === clientId || obj.from === me) return;
   if(obj.t === "presence"){
-    peerLastSeen = Date.now(); peerMood = obj.mood || ""; storeMood(peerId(), peerMood);
-    if(typeof obj.nameTs === "number" && obj.nameTs > nameTsOf(peerId())){
-      var nm = cleanName(obj.name);
-      storeName(peerId(), nm === defaultName(peerId()) ? "" : nm, obj.nameTs);
+    peerLastSeen = Date.now();
+    var peer = peerId(), mirrorChanged = false;
+    var legacy = !obj.profileV;
+    /* an old-build phone that just lost its icon reports pure
+       defaults (no name/photo timestamps) — never let that wipe
+       the mirror this phone holds for seeding/restore */
+    var freshLegacy = legacy && !(obj.nameTs > 0) && !(obj.photoTs > 0) &&
+      (nameTsOf(peer) > 0 || photoTsOf(peer) > 0);
+    if(typeof obj.nameTs === "number" && obj.nameTs > nameTsOf(peer)){
+      var nm = cleanName(obj.name), nameBefore = seatName(peer);
+      storeName(peer, nm === defaultName(peer) ? "" : nm, obj.nameTs);
+      if(seatName(peer) !== nameBefore) mirrorChanged = true;
       renderChat(false); paintPick();
     }
-    if(obj.pointsV === 2 && typeof obj.points === "number" && isFinite(obj.points)){
-      balances[peerId()] = Math.max(0, Math.floor(obj.points)); savePoints();
+    var moodTsIn = typeof obj.moodTs === "number" ? obj.moodTs : (legacy ? (obj.ts || 0) : 0);
+    if(!freshLegacy && (legacy || moodTsIn > moodTsOf(peer) || fieldFresh(peer, "mood"))){
+      var newMood = MOODS.indexOf(obj.mood) >= 0 ? obj.mood : "";
+      if(newMood !== peerMood) mirrorChanged = true;
+      peerMood = newMood; storeMood(peer, peerMood, moodTsIn || 0);
+    }
+    var pointsTsIn = typeof obj.pointsTs === "number" ? obj.pointsTs : (legacy ? (obj.ts || 0) : 0);
+    if(!freshLegacy && obj.pointsV === 2 && typeof obj.points === "number" && isFinite(obj.points) &&
+       (legacy || pointsTsIn > pointsTsOf(peer) || fieldFresh(peer, "points"))){
+      var pv = Math.max(0, Math.floor(obj.points));
+      if(pv !== balances[peer]) mirrorChanged = true;
+      balances[peer] = pv; stampPoints(peer, pointsTsIn || 0); savePoints();
       if($("giftSheet").classList.contains("show")) buildGiftGrid();
     }
-    if(typeof obj.seat === "number" && obj.seat >= 0 && obj.seat < 4){
+    var seatTsIn = typeof obj.seatTs === "number" ? obj.seatTs : (legacy ? (obj.ts || 0) : 0);
+    if(!freshLegacy && typeof obj.seat === "number" && obj.seat >= 0 && obj.seat < 4 &&
+       (legacy || seatTsIn > seatTsOf(peer) || fieldFresh(peer, "seat"))){
       var seatChanged = peerSeatKnown && obj.seat !== peerSeatPos;
-      peerSeatPos = obj.seat; peerSeatKnown = true; persistSeatPositions();
+      if(obj.seat !== peerSeatPos) mirrorChanged = true;
+      peerSeatPos = obj.seat; peerSeatKnown = true;
+      stampSeat(peer, seatTsIn || 0); persistSeatPositions();
       if(peerSeatPos === mySeatPos && me === "farah"){
         /* both sat in the same seat at once: هيثم keeps it, فرح yields */
         for(var pi=0;pi<4;pi++) if(pi !== peerSeatPos){ mySeatPos = pi; break; }
-        justMovedPos = mySeatPos; persistSeatPositions(); sendPresence();
+        justMovedPos = mySeatPos; stampSeat(me, Date.now());
+        persistSeatPositions(); sendPresence(); queueRetained(me);
         setTimeout(function(){ justMovedPos = -1; }, 700);
         toast("المقعد انأخذ، جلست في مقعد ثاني");
       }else if(seatChanged){
         justMovedPos = peerSeatPos;
         setTimeout(function(){ justMovedPos = -1; }, 700);
-        toast(seatName(peerId()) + (peerId() === "farah" ? " انتقلت" : " انتقل") + " لمقعد ثاني");
+        toast(seatName(peer) + (peer === "farah" ? " انتقلت" : " انتقل") + " لمقعد ثاني");
       }
     }
-    if(typeof obj.photoTs === "number" && obj.photoTs > photoTsOf(peerId())){
+    if(typeof obj.photoTs === "number" && obj.photoTs > photoTsOf(peer)){
       publish({t:"photo-req"});
     }
-    renderSeats(); refreshProfileIfOpen(peerId());
+    if(mirrorChanged) queueRetained(peer); /* back up the peer mirror */
+    renderSeats(); refreshProfileIfOpen(peer);
   }
   else if(obj.t === "hello"){ peerLastSeen = Date.now(); sendPresence(); sendPhoto(); publish({t:"seen", upTo:Date.now()}); }
   else if(obj.t === "photo-req"){ sendPhoto(); }
@@ -2115,12 +2436,9 @@ async function onWire(raw){
     if(pts2 > photoTsOf(peerId())){
       var ph = safeImg(obj.photo);
       if((ph && ph.length < 160000) || !obj.photo){
-        try{
-          if(ph) localStorage.setItem("majlis-photo-" + peerId(), ph);
-          else localStorage.removeItem("majlis-photo-" + peerId());
-          localStorage.setItem("majlis-photo-ts-" + peerId(), String(pts2));
-        }catch(e){}
+        storePhoto(peerId(), ph, pts2);
         renderSeats(); renderChat(false); refreshProfileIfOpen(peerId()); paintPick();
+        queueRetained(peerId());
       }
     }
   }
@@ -2144,7 +2462,10 @@ async function onWire(raw){
     };
     if(m.kind === "image" && !m.img) m.kind = "text";
     if(m.kind === "gift" && typeof raw.pointsAfter === "number" && isFinite(raw.pointsAfter)){
-      balances[peerId()] = Math.max(0, Math.floor(raw.pointsAfter)); savePoints();
+      var gv = Math.max(0, Math.floor(raw.pointsAfter));
+      var giftBalChanged = gv !== balances[peerId()];
+      balances[peerId()] = gv; stampPoints(peerId(), m.ts); savePoints();
+      if(giftBalChanged) queueRetained(peerId());
       if($("giftSheet").classList.contains("show")) buildGiftGrid();
     }
     if(addMessage(m)){
@@ -2562,12 +2883,16 @@ function buildGiftGrid(){
   $("giftGrid").querySelectorAll('[role="button"]').forEach(function(b){
     b.addEventListener("click", function(){
       var k = b.getAttribute("data-gift"), g = GIFTS[k];
+      if(!profileReady && connected){
+        giftNotice("لحظة وحدة، أسترجع حسابك ونقاطك…");
+        return;
+      }
       if(myBalance() < g.price){
         giftNotice("رصيدك لا يكفي لإرسال " + g.name + "، تحتاج ✦" + g.price + " ورصيدك ✦" + myBalance());
         return;
       }
       balances[me] = myBalance() - g.price;
-      savePoints();
+      stampPoints(me, Date.now()); savePoints(); queueRetained(me);
       closeSheets();
       var target = giftTarget || peerId();
       sendChat({kind:"gift", gift:k, target:target, price:g.price, pointsAfter:balances[me],
@@ -2583,7 +2908,9 @@ function buildGiftGrid(){
 function saveGame(){ try{ localStorage.setItem("majlis-game", JSON.stringify(activeGame)); }catch(e){} }
 function awardPoints(n, reason){
   if(!n || !me) return;
-  balances[me] = myBalance() + n; savePoints();
+  if(!profileReady && connected){ pendingAwards.push({n:n, reason:reason}); return; }
+  balances[me] = myBalance() + n;
+  stampPoints(me, Date.now()); savePoints(); queueRetained(me);
   if($("giftSheet").classList.contains("show")) buildGiftGrid();
   sendPresence();
   if(reason) toast("+" + n + " نقطة — " + reason);
@@ -2867,18 +3194,37 @@ function connect(){
     clean: true, reconnectPeriod: 3500, connectTimeout: 12000, keepalive: 30
   });
   var everConnected = false;
+  var thisClient = client;
   client.on("connect", function(){
+    if(client !== thisClient) return;
     everConnected = true; connected = true; setConn("on"); renderSeats();
-    client.subscribe(topic, {qos:1});
-    publish({t:"hello"});
-    sendPresence(); sendPhoto();
+    /* subscribe the room + BOTH retained profiles first; hello,
+       presence and photo wait in finishProfileRestore until the
+       retained copies land, so fresh defaults never overwrite */
+    resetProfileRestore();
+    var gen = restoreGen;
+    var subs = [topic, profileTopics.haitham, profileTopics.farah]
+      .filter(function(x){ return !!x; });
+    client.subscribe(subs, {qos:1});
+    profileRestoreTimer = setTimeout(function(){
+      finishProfileRestore(gen);
+    }, 1800);
     var q = sendQueue; sendQueue = [];
     q.forEach(function(p){ client.publish(topic, p, {qos:1}); });
   });
-  client.on("message", function(t, payload){ onWire(payload.toString()); });
-  client.on("offline", function(){ connected = false; setConn("off"); renderSeats(); });
-  client.on("close", function(){ connected = false; setConn("off"); renderSeats(); });
+  client.on("message", function(t, payload){
+    if(client === thisClient) onWire(payload.toString(), t);
+  });
+  client.on("offline", function(){
+    if(client !== thisClient) return;
+    connected = false; setConn("off"); resetProfileRestore(); renderSeats();
+  });
+  client.on("close", function(){
+    if(client !== thisClient) return;
+    connected = false; setConn("off"); resetProfileRestore(); renderSeats();
+  });
   client.on("error", function(){
+    if(client !== thisClient) return;
     if(!everConnected && brokerIdx < BROKERS.length - 1){
       brokerIdx++; try{ client.end(true); }catch(e){} setTimeout(connect, 600);
     }
@@ -2916,6 +3262,7 @@ $("enterBtn").addEventListener("click", function(){
 });
 
 async function startApp(){
+  resetProfileRestore();
   await setupCrypto(roomCode);
   loadHistory();
   closeKb();
@@ -2927,6 +3274,8 @@ async function startApp(){
   $("setSeatVal").textContent = seatName(me);
   loadMoods();
   loadSeatPositions();
+  var myTheme = storedTheme(me);
+  if(myTheme && myTheme !== theme) applyTheme(myTheme);
   $("buildStamp").textContent = "majlis-build " + MAJLIS_BUILD;
   renderSeats(); renderChat(true); renderGame();
   connect();
@@ -3175,8 +3524,8 @@ function paintMoods(){
   $("moodGrid").querySelectorAll('[role="button"]').forEach(function(b){
     b.addEventListener("click", function(){
       mood = b.getAttribute("data-mood");
-      storeMood(me, mood);
-      closeSheets(); renderSeats(); sendPresence();
+      storeMood(me, mood, Date.now());
+      closeSheets(); renderSeats(); sendPresence(); queueRetained(me);
       if(profileOf === me) openProfile(me, document.querySelector(".seat.me .avatar"));
       toast(mood ? "حالتك: " + mood : "شلت الحالة");
     });
@@ -3190,10 +3539,11 @@ var THEMES = {"sea":{name:"بحر صلالة",bar:"#0a1a33",scheme:"dark"},
   "rased-dark":{name:"راصد داكن",bar:"#081426",scheme:"dark"}};
 var theme = localStorage.getItem("majlis-theme") || "sea";
 if(!THEMES[theme]) theme = "sea";
-function applyTheme(t){
+function applyTheme(t, userEdit){
   theme = THEMES[t] ? t : "sea";
   document.documentElement.dataset.theme = theme;
   localStorage.setItem("majlis-theme", theme);
+  if(userEdit && me){ storeTheme(me, theme, Date.now()); queueRetained(me); }
   var mc = document.querySelector('meta[name="theme-color"]');
   if(mc) mc.setAttribute("content", THEMES[theme].bar);
   var cs = document.querySelector('meta[name="color-scheme"]');
@@ -3205,7 +3555,7 @@ function applyTheme(t){
 }
 $("setTheme").addEventListener("click", function(){ applyTheme(theme); openSheet("themeSheet", $("settingsBtn")); });
 $("themeList").querySelectorAll('[role="button"]').forEach(function(b){
-  b.addEventListener("click", function(){ applyTheme(b.getAttribute("data-theme")); });
+  b.addEventListener("click", function(){ applyTheme(b.getAttribute("data-theme"), true); });
 });
 applyTheme(theme);
 
@@ -3216,15 +3566,17 @@ $("setSeat").addEventListener("click", function(){
     me = peerId(); localStorage.setItem("majlis-seat", me);
     $("setSeatVal").textContent = seatName(me);
     loadMoods(); loadSeatPositions();
+    var swapTheme = storedTheme(me);
+    if(swapTheme && swapTheme !== theme) applyTheme(swapTheme);
     renderSeats(); renderChat(false); sendPresence(); sendPhoto();
   });
 });
-$("setCode").addEventListener("click", function(){ closeSheets(); if(client) try{client.end(true);}catch(e){} connected=false; showEntry(); });
+$("setCode").addEventListener("click", function(){ closeSheets(); if(client) try{client.end(true);}catch(e){} connected=false; resetProfileRestore(); showEntry(); });
 $("setLeave").addEventListener("click", function(){
   closeSheets();
   showModal("الخروج من المجلس", "تطلع من المجلس وترجع لشاشة الدخول؟ محادثتك المحفوظة تبقى على جوالك.", "اطلع", "ابقى", function(){
     if(client) try{client.end(true);}catch(e){}
-    connected = false; showEntry();
+    connected = false; resetProfileRestore(); showEntry();
   });
 });
 $("setClear").addEventListener("click", function(){
