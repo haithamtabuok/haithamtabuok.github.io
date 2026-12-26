@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612290100" />
+    <meta name="rased-build" content="202612290200" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -32604,6 +32604,184 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         html[data-theme] .kpis .kpi::after{transition:none}
         html[data-theme] .kpis .kpi.active .k-num{animation:none}}
 </style>
+
+    <style>
+      /* ===== دوائر زجاجية (Haitham: «نفذي دوائر زجاجية» +
+         «وتكون تفاعلية»): KPI numbers sit in glass orbit
+         circles echoing the smart-check core — thick gradient
+         ring in the number's own colour, pale glass disc,
+         dashed inner ring with dots, a tilted orbit ellipse
+         slowly precessing behind, and a sparkle on the ring.
+         Labels stay above; the panel, order, colours and the
+         tap-to-filter behaviour are untouched, count-up still
+         writes the number text. Selected circle glows, its
+         orbit brightens and spins faster, sparkle twinkles;
+         press squeezes the circle with a soft ring flash.
+         Both styles; standby keeps the circles reading zero. */
+      html[data-theme] .kpis{
+        min-height:0;padding:15px 2px 15px}
+      html[data-theme] .kpis .kpi{
+        gap:8px;overflow:visible;
+        --ring:linear-gradient(150deg,#5db9ec,#43d6c5);
+        --disc:radial-gradient(ellipse 62% 36% at 50% 16%,
+            rgba(255,255,255,.20),transparent 70%),
+          radial-gradient(circle at 50% 34%,
+            rgba(165,220,248,.30),rgba(23,80,130,.34) 56%,
+            rgba(8,32,56,.62) 100%);
+        --orbit:rgba(93,185,236,.34);--orbit-dot:rgba(125,216,205,.85);
+        --glow:rgba(93,185,236,.45)}
+      html[data-theme] .kpis .kpi.teal{
+        --ring:linear-gradient(150deg,#43d6c5,#1fbfae);
+        --orbit:rgba(67,214,197,.34);--orbit-dot:rgba(67,214,197,.9);
+        --glow:rgba(67,214,197,.45)}
+      html[data-theme] .kpis .kpi.red{
+        --ring:linear-gradient(150deg,#ff9a8a,#ff6b61);
+        --orbit:rgba(255,138,128,.36);--orbit-dot:rgba(255,154,138,.95);
+        --glow:rgba(255,107,97,.48)}
+      html[data-theme] .kpis .kpi.amber{
+        --ring:linear-gradient(150deg,#ffd08a,#ffb84d);
+        --orbit:rgba(255,194,102,.38);--orbit-dot:rgba(255,208,138,.95);
+        --glow:rgba(255,184,77,.48)}
+      html[data-theme="light"] .kpis .kpi{
+        --ring:linear-gradient(150deg,#2ea3dd,#0b9484);
+        --disc:radial-gradient(ellipse 62% 36% at 50% 16%,
+            rgba(255,255,255,.85),transparent 70%),
+          radial-gradient(circle at 50% 34%,
+            #ffffff,#e8f4fc 56%,#d3eaf9 100%);
+        --orbit:rgba(23,121,184,.30);--orbit-dot:rgba(11,148,132,.75);
+        --glow:rgba(23,121,184,.38)}
+      html[data-theme="light"] .kpis .kpi.teal{
+        --ring:linear-gradient(150deg,#12a594,#07826f);
+        --orbit:rgba(7,130,111,.30);--orbit-dot:rgba(7,130,111,.8);
+        --glow:rgba(7,130,111,.38)}
+      html[data-theme="light"] .kpis .kpi.red{
+        --ring:linear-gradient(150deg,#f0735f,#d63a2f);
+        --orbit:rgba(214,58,47,.30);--orbit-dot:rgba(214,58,47,.8);
+        --glow:rgba(214,58,47,.40)}
+      html[data-theme="light"] .kpis .kpi.amber{
+        --ring:linear-gradient(150deg,#f2a93b,#d97c06);
+        --orbit:rgba(217,124,6,.32);--orbit-dot:rgba(217,124,6,.85);
+        --glow:rgba(217,124,6,.40)}
+
+      /* the glass circle itself */
+      html[data-theme] .kpis .kpi .k-num{
+        position:relative;z-index:1;flex:none;
+        width:min(72px,20vw);height:min(72px,20vw);
+        display:flex;align-items:center;justify-content:center;
+        border-radius:50%;border:5px solid transparent;
+        background:var(--disc) padding-box,var(--ring) border-box;
+        font-size:min(19px,4.9vw) !important;letter-spacing:-.5px;
+        box-shadow:0 10px 22px rgba(2,18,36,.35),
+          inset 0 1px 0 rgba(255,255,255,.25);
+        transition:transform .18s ease,box-shadow .3s ease,
+          filter .3s ease}
+      html[data-theme="light"] .kpis .kpi .k-num{
+        box-shadow:0 9px 20px rgba(21,74,117,.16),
+          inset 0 1px 0 rgba(255,255,255,.9)}
+      /* dashed inner ring + dots, in the number's colour */
+      html[data-theme] .kpis .kpi .k-num::before{
+        content:"";position:absolute;inset:3px;border-radius:50%;
+        border:1.5px dashed currentColor;opacity:.42;
+        pointer-events:none;
+        background:
+          radial-gradient(circle 2.5px at 86% 30%,
+            currentColor 98%,transparent),
+          radial-gradient(circle 2px at 10% 66%,
+            currentColor 98%,transparent),
+          radial-gradient(circle 1.8px at 72% 88%,
+            currentColor 98%,transparent)}
+
+      /* orbit ellipse behind the circle, slowly precessing;
+         replaces the old column divider */
+      html[data-theme] .kpis .kpi::before,
+      html[data-theme] .kpis .kpi + .kpi::before{
+        content:"";position:absolute;left:50%;top:62px;
+        inset-inline-start:auto;bottom:auto;
+        width:94px;height:46px;margin:-23px 0 0 -47px;
+        border:1px solid var(--orbit);border-radius:50%;
+        background:radial-gradient(circle 3px at 100% 50%,
+          var(--orbit-dot) 98%,transparent);
+        opacity:1;pointer-events:none;z-index:0;
+        transform:rotate(-18deg);
+        animation:rasedKpiOrbit 16s linear infinite;
+        transition:border-color .3s ease,filter .3s ease}
+      html[data-theme] .kpis .kpi:nth-child(2)::before{
+        animation-delay:-4s}
+      html[data-theme] .kpis .kpi:nth-child(3)::before{
+        animation-delay:-8s}
+      html[data-theme] .kpis .kpi:nth-child(4)::before{
+        animation-delay:-12s}
+      @keyframes rasedKpiOrbit{
+        from{transform:rotate(-18deg)}
+        to{transform:rotate(342deg)}}
+      html[data-lang="en"] .kpis .kpi::before,
+      html[data-lang="en"] .kpis .kpi + .kpi::before{top:72px}
+
+      /* sparkle on top of the ring; replaces the old
+         underline indicator */
+      html[data-theme] .kpis .kpi::after,
+      html[data-theme] .kpis .kpi.active::after,
+      html[data-theme] .kpis .kpi.teal::after,
+      html[data-theme] .kpis .kpi.red::after,
+      html[data-theme] .kpis .kpi.amber::after{
+        content:"\2726";position:absolute;left:50%;top:20px;
+        bottom:auto;width:auto;height:auto;border-radius:0;
+        background:none;opacity:.9;z-index:2;pointer-events:none;
+        font-size:12px;line-height:1;color:var(--blue);
+        text-shadow:0 0 7px currentColor;
+        transform:translateX(-50%);
+        animation:rasedKpiTwinkle 2.8s ease-in-out infinite}
+      html[data-theme] .kpis .kpi.teal::after{color:var(--teal)}
+      html[data-theme] .kpis .kpi.red::after{color:var(--red)}
+      html[data-theme] .kpis .kpi.amber::after{color:var(--amber)}
+      html[data-lang="en"][data-theme] .kpis .kpi::after{top:30px}
+      @keyframes rasedKpiTwinkle{
+        0%,100%{transform:translateX(-50%) scale(.8);opacity:.55}
+        50%{transform:translateX(-50%) scale(1.18);opacity:1}}
+
+      /* selected: glow, brighter faster orbit, lively sparkle */
+      html[data-theme] .kpis .kpi.active .k-num{
+        filter:saturate(1.15);
+        box-shadow:0 0 0 3px var(--glow),
+          0 12px 28px var(--glow),
+          inset 0 1px 0 rgba(255,255,255,.35)}
+      html[data-theme] .kpis .kpi.active::before{
+        animation-duration:5s;
+        filter:drop-shadow(0 0 5px var(--glow))}
+      html[data-theme] .kpis .kpi.active::after{
+        font-size:14px;animation-duration:1.6s}
+
+      /* touch: squeeze + ring flash; hover lifts */
+      html[data-theme] .kpis .kpi:active .k-num{
+        transform:scale(.92);
+        box-shadow:0 0 0 9px var(--glow),
+          0 6px 16px var(--glow)}
+      html[data-theme] .kpis .kpi:active::before{
+        filter:drop-shadow(0 0 6px var(--glow))}
+      @media (hover:hover){
+        html[data-theme] .kpis .kpi:hover .k-num{
+          transform:translateY(-2px)}}
+
+      /* standby: circles stay, numbers read zero, orbit rests */
+      html.rased-standby[data-theme] .kpis .kpi .k-num{
+        visibility:visible;color:transparent;animation:none;
+        filter:none}
+      html.rased-standby[data-theme] .kpis .kpi .k-num::before{
+        color:var(--ink2)}
+      html.rased-standby[data-theme] .kpis .kpi .k-num::after{
+        content:"0";position:absolute;inset:0;
+        display:flex;align-items:center;justify-content:center;
+        visibility:visible;font-size:20px;line-height:1;
+        color:var(--ink2)}
+      html.rased-standby[data-theme] .kpis .kpi::before{
+        animation-play-state:paused;opacity:.55;filter:none}
+      html.rased-standby[data-theme] .kpis .kpi::after{
+        content:none;animation:none}
+
+      @media (prefers-reduced-motion:reduce){
+        html[data-theme] .kpis .kpi::before,
+        html[data-theme] .kpis .kpi::after{animation:none}}
+    </style>
 
     <style>
       /* ===== Search, merged results (Haitham: «نفذي البحث
