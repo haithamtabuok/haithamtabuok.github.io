@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612262035">
+<meta name="majlis-build" content="202612262040">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -88,7 +88,8 @@ body::before{content:"";position:fixed;inset:-20vh 0;inset:-20lvh 0;z-index:0;
   background:var(--body-bg);background-color:var(--bg);
   background-size:cover;background-position:center;background-repeat:no-repeat}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px}
-input,textarea{font:inherit;color:var(--ink)}
+input,textarea,[contenteditable="true"]{font:inherit;color:var(--ink)}
+[contenteditable="true"]{-webkit-user-select:text;user-select:text;cursor:text;caret-color:var(--gold2)}
 ::-webkit-scrollbar{width:0;height:0}
 
 /* ---------- splash ---------- */
@@ -164,7 +165,7 @@ header .sp{flex:1}
 .choice{flex:1;min-width:120px;padding:11px;border-radius:13px;background:var(--choice-bg);border:1px solid var(--line);font-size:15px;font-weight:600}
 .choice:active,.choice.picked{background:var(--choice-picked)}
 #gameCard .gwait{font-size:13px;color:var(--muted)}
-#gameCard input{flex:1;min-width:160px;background:var(--input-bg);border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;outline:none}
+#gameCard .game-answer{flex:1;min-width:160px;min-height:44px;background:var(--input-bg);border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;outline:none;word-break:break-word}
 .btn{padding:10px 20px;border-radius:13px;background:var(--btn-bg);color:var(--btn-ink);font-weight:700;font-size:15px}
 .btn.ghost{background:var(--glass2);color:var(--ink);border:1px solid var(--border-soft)}
 .btn:disabled{opacity:.45}
@@ -173,7 +174,11 @@ header .sp{flex:1}
    The dock floats over the full-screen background (no solid band behind it;
    the sea image shows through), messages scroll underneath it, and --kb
    (set from visualViewport in JS) lifts it to sit directly above the
-   keyboard when the input is tapped. While typing (html.typing) the whole
+   keyboard when the field is tapped. The field is a contenteditable div,
+   never an input/textarea: iOS puts its form accessory bar (checkmark +
+   prev/next arrows) above the keyboard for form fields, and contenteditable
+   gets the keyboard only. Same for the room-code and game-answer fields.
+   While typing (html.typing) the whole
    composer bar — input, icons and send — fades/slides away so only the
    keyboard shows over the full background; it stays in flow at the same
    height (opacity/transform only, never display/visibility, which would
@@ -194,8 +199,8 @@ html.typing #dock>#composer{opacity:0;transform:translateY(16px);pointer-events:
 html.typing #composer *{pointer-events:none!important}
 #composer .round{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--composer-btn);border:1px solid var(--border-soft);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #composer .round svg{width:20px;height:20px;stroke:var(--gold2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#input{flex:1;min-width:0;min-height:44px;background:var(--composer-bg);border:1px solid var(--border-soft);border-radius:999px;padding:11px 18px;font-size:16px;outline:none;resize:none;max-height:110px;line-height:1.5;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
-#input::placeholder,#codeInput::placeholder,#gameCard input::placeholder{color:var(--muted)}
+#input{flex:1;min-width:0;min-height:44px;background:var(--composer-bg);border:1px solid var(--border-soft);border-radius:999px;padding:11px 18px;font-size:16px;outline:none;max-height:110px;overflow-y:auto;line-height:1.5;text-align:start;word-break:break-word;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
+[contenteditable="true"].is-empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
 #input:focus{border-color:var(--line)}
 #sendBtn{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--btn-bg);box-shadow:0 6px 16px rgba(0,0,0,.35)}
 #sendBtn svg{width:21px;height:21px;fill:var(--btn-ink);transform:scaleX(-1)}
@@ -213,8 +218,8 @@ html.typing #composer *{pointer-events:none!important}
 .seat-pick button.sel{border-color:var(--gold);background:var(--sel-bg)}
 .seat-pick .avatar{width:66px;height:66px}
 .seat-pick .nm{font-size:17px;font-weight:700}
-#codeInput{width:100%;text-align:center;font-size:19px;letter-spacing:1px;background:var(--input-bg);border:1px solid var(--border-soft);backdrop-filter:var(--blur);
-  border-radius:16px;padding:15px;outline:none}
+#codeInput{width:100%;min-height:58px;text-align:center;font-size:19px;line-height:1.5;letter-spacing:1px;background:var(--input-bg);border:1px solid var(--border-soft);backdrop-filter:var(--blur);
+  border-radius:16px;padding:15px;outline:none;overflow-wrap:anywhere}
 #codeInput:focus{border-color:var(--gold)}
 #enterBtn{width:100%;margin-top:14px;padding:15px;font-size:17px;border-radius:16px}
 .note{font-size:12.5px;color:var(--muted);line-height:1.9;margin-top:16px}
@@ -305,7 +310,7 @@ html.typing #composer *{pointer-events:none!important}
     <button id="pickHaitham"><span class="avatar">هـ</span><span class="nm">هيثم</span></button>
     <button id="pickFarah"><span class="avatar">ف</span><span class="nm">فرح</span></button>
   </div>
-  <input id="codeInput" type="text" autocomplete="off" autocapitalize="off" placeholder="رمز المجلس الخاص">
+  <div id="codeInput" class="is-empty" contenteditable="true" role="textbox" aria-label="رمز المجلس الخاص" data-placeholder="رمز المجلس الخاص" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
   <button id="enterBtn" class="btn">ادخل المجلس</button>
   <p class="note">الرسائل مشفّرة برمز المجلس قبل ما تطلع من جوالك،<br>وما أحد يقدر يدخل أو يقرأ بدون الرمز.<br>اختر رمز طويل ما ينخمن، وشاركه مع الطرف الثاني بس.</p>
 </div></div>
@@ -336,7 +341,7 @@ html.typing #composer *{pointer-events:none!important}
     <button class="round" id="imgBtn" aria-label="صورة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></button>
     <button class="round" id="giftBtn" aria-label="هدية"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></button>
     <button class="round" id="gameBtn" aria-label="ألعاب"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></button>
-    <textarea id="input" rows="1" placeholder="أدخل نص هنا" enterkeyhint="send"></textarea>
+    <div id="input" class="is-empty" contenteditable="true" role="textbox" aria-multiline="true" aria-label="أدخل نص هنا" data-placeholder="أدخل نص هنا" enterkeyhint="send"></div>
     <button id="sendBtn" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></button>
     <input type="file" id="fileInput" accept="image/*" hidden>
   </div>
@@ -400,7 +405,7 @@ html.typing #composer *{pointer-events:none!important}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262035";
+var MAJLIS_BUILD = "202612262040";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -474,6 +479,57 @@ function peerId(){ return me === "haitham" ? "farah" : "haitham"; }
 function seatName(id){ for(var i=0;i<SEATS.length;i++) if(SEATS[i].id===id) return SEATS[i].name; return id; }
 function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
 function savePoints(){ localStorage.setItem("majlis-points", String(myPoints)); localStorage.setItem("majlis-peer-points", String(peerPoints)); $("myPoints").textContent = myPoints; }
+
+/* ---------- contenteditable fields ----------
+   Every text field is a contenteditable div, not an input/textarea, so iOS
+   shows the keyboard only — no form accessory bar (checkmark + prev/next
+   arrows) above it. Placeholder, plain-text paste and Enter-to-send are
+   handled here to match the old form-field behaviour. */
+function editableText(el){ return (el.innerText || el.textContent || "").replace(/\u00a0/g, " "); }
+function syncPlaceholder(el){
+  var raw = editableText(el);
+  el.classList.toggle("is-empty", raw.trim() === "");
+  if(raw.replace(/[\n\r]/g, "") === "" && el.innerHTML) el.innerHTML = ""; /* drop the leftover <br> */
+}
+function setEditableText(el, v){ el.textContent = v || ""; syncPlaceholder(el); }
+function placeCaretEnd(el){
+  var sel = window.getSelection(), r = document.createRange();
+  r.selectNodeContents(el); r.collapse(false);
+  sel.removeAllRanges(); sel.addRange(r);
+}
+function insertPlainText(text){
+  if(document.execCommand && document.execCommand("insertText", false, text)) return;
+  var sel = window.getSelection();
+  if(sel && sel.rangeCount){
+    var r = sel.getRangeAt(0); r.deleteContents();
+    var n = document.createTextNode(text); r.insertNode(n);
+    r.setStartAfter(n); r.collapse(true);
+    sel.removeAllRanges(); sel.addRange(r);
+  }
+}
+function bindEditable(el, opts){
+  opts = opts || {};
+  syncPlaceholder(el);
+  el.addEventListener("paste", function(e){
+    e.preventDefault();
+    var text = ((e.clipboardData || window.clipboardData) || {getData:function(){return "";}}).getData("text/plain") || "";
+    if(opts.singleLine) text = text.replace(/[\r\n]+/g, "");
+    if(text) insertPlainText(text);
+    setTimeout(function(){ syncPlaceholder(el); }, 0);
+  });
+  el.addEventListener("input", function(){
+    if(opts.max && editableText(el).length > opts.max){
+      setEditableText(el, editableText(el).slice(0, opts.max)); placeCaretEnd(el);
+    }
+    syncPlaceholder(el);
+    if(opts.onInput) opts.onInput();
+  });
+  el.addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); if(opts.onEnter) opts.onEnter(); }
+    else if(opts.singleLine && e.key === "Enter"){ e.preventDefault(); }
+    else if(e.key === "Escape"){ el.blur(); }
+  });
+}
 
 /* ---------- crypto ----------
    No room secret is shipped in this page. The room code is typed by each
@@ -835,7 +891,7 @@ function renderGame(){
       '<button class="choice'+(mine===1?" picked":"")+'" data-c="1">'+esc(prompt[1])+'</button></div>';
   }else if(type === "qa"){
     h += '<div class="gq">'+esc(prompt)+'</div>';
-    if(mine === undefined) h += '<div class="grow"><input id="gameAnswer" placeholder="إجابتك…" maxlength="300"><button class="btn" id="gameSend">ارسل</button></div>';
+    if(mine === undefined) h += '<div class="grow"><div id="gameAnswer" class="game-answer is-empty" contenteditable="true" role="textbox" aria-label="إجابتك" data-placeholder="إجابتك…" enterkeyhint="send"></div><button class="btn" id="gameSend">ارسل</button></div>';
   }else{
     h += '<div class="gq">'+esc(prompt)+'</div>';
     if(mine === undefined) h += '<div class="grow"><button class="btn" id="gameDone">خلصت ✓</button></div>';
@@ -847,9 +903,12 @@ function renderGame(){
   card.querySelectorAll(".choice").forEach(function(b){
     b.addEventListener("click", function(){ if(activeGame.answers[me]===undefined) submitAnswer(parseInt(b.getAttribute("data-c"),10)); });
   });
-  var send = $("gameSend");
+  var send = $("gameSend"), ga = $("gameAnswer");
+  if(ga) bindEditable(ga, {singleLine:true, max:300, onEnter:function(){
+    var v = editableText(ga).trim(); if(v) submitAnswer(v);
+  }});
   if(send) send.addEventListener("click", function(){
-    var v = $("gameAnswer").value.trim(); if(v) submitAnswer(v);
+    var v = editableText($("gameAnswer")).trim(); if(v) submitAnswer(v);
   });
   var done = $("gameDone");
   if(done) done.addEventListener("click", function(){ submitAnswer("done"); });
@@ -960,7 +1019,7 @@ function paintPick(){
 $("pickHaitham").addEventListener("click", function(){ pickedSeat = "haitham"; paintPick(); });
 $("pickFarah").addEventListener("click", function(){ pickedSeat = "farah"; paintPick(); });
 $("enterBtn").addEventListener("click", function(){
-  var code = $("codeInput").value.trim();
+  var code = editableText($("codeInput")).trim();
   if(!pickedSeat){ toast("اختر مقعدك أول"); return; }
   if(code.length < 4){ toast("الرمز قصير، اختر رمز أطول ما ينخمن"); return; }
   me = pickedSeat; roomCode = code;
@@ -968,7 +1027,7 @@ $("enterBtn").addEventListener("click", function(){
   localStorage.setItem("majlis-code", roomCode);
   startApp();
 });
-$("codeInput").addEventListener("keydown", function(e){ if(e.key === "Enter") $("enterBtn").click(); });
+bindEditable($("codeInput"), {singleLine:true, onEnter:function(){ $("enterBtn").click(); }});
 
 async function startApp(){
   await setupCrypto(roomCode);
@@ -984,7 +1043,7 @@ function showEntry(){
   $("app").style.display = "none";
   $("entry").classList.add("show");
   pickedSeat = me; paintPick();
-  $("codeInput").value = roomCode || "";
+  setEditableText($("codeInput"), roomCode || "");
 }
 
 /* ---------- composer ---------- */
@@ -1062,8 +1121,8 @@ input.addEventListener("blur", function(){
 });
 syncKeyboard();
 function doSend(){
-  var v = input.value.trim(); if(!v) return;
-  input.value = ""; input.style.height = "auto";
+  var v = editableText(input).trim(); if(!v) return;
+  input.innerHTML = ""; syncPlaceholder(input);
   sendChat({kind:"text", text:v});
   dockPad();
   if(kbInset > 0) input.focus({preventScroll:true}); /* keyboard stays up */
@@ -1073,14 +1132,9 @@ $("sendBtn").addEventListener("pointerdown", function(e){
   if(document.activeElement === input) e.preventDefault();
 });
 $("sendBtn").addEventListener("click", doSend);
-input.addEventListener("keydown", function(e){
-  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); doSend(); }
-  else if(e.key === "Escape"){ input.blur(); }
-});
-input.addEventListener("input", function(){
-  input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 110) + "px";
+bindEditable(input, {onEnter:doSend, onInput:function(){
   if(Date.now() - lastTypingSent > 2500){ lastTypingSent = Date.now(); publish({t:"typing"}); }
-});
+}});
 $("imgBtn").addEventListener("click", function(){ $("fileInput").click(); });
 $("fileInput").addEventListener("change", function(){
   var file = this.files && this.files[0]; this.value = "";
