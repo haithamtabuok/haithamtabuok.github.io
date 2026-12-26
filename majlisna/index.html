@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612262033">
+<meta name="majlis-build" content="202612262035">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -173,7 +173,12 @@ header .sp{flex:1}
    The dock floats over the full-screen background (no solid band behind it;
    the sea image shows through), messages scroll underneath it, and --kb
    (set from visualViewport in JS) lifts it to sit directly above the
-   keyboard when the input is tapped. */
+   keyboard when the input is tapped. While typing (html.typing) the whole
+   composer bar — input, icons and send — fades/slides away so only the
+   keyboard shows over the full background; it stays in flow at the same
+   height (opacity/transform only, never display/visibility, which would
+   blur the input), so nothing jumps and typing keeps working. Enter sends,
+   and blur / keyboard close brings the bar back. */
 #dock{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:60;max-width:580px;margin:0 auto;
   background:transparent;pointer-events:none;
   padding-bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -183,7 +188,10 @@ html.kb-open #dock{padding-bottom:8px}
 #quoteBar{display:none;margin:0 14px 6px;padding:8px 12px;border-radius:12px;background:var(--composer-bg);border-inline-start:3px solid var(--gold);font-size:13px;color:var(--quote-ink);align-items:center;gap:8px;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #quoteBar.show{display:flex}
 #quoteBar .x{margin-inline-start:auto;color:var(--muted);font-size:17px;padding:2px 8px}
-#composer{display:flex;align-items:flex-end;gap:7px;padding:6px 12px 2px;background:transparent}
+#composer{display:flex;align-items:flex-end;gap:7px;padding:6px 12px 2px;background:transparent;
+  transition:opacity .28s ease,transform .28s ease}
+html.typing #dock>#composer{opacity:0;transform:translateY(16px);pointer-events:none}
+html.typing #composer *{pointer-events:none!important}
 #composer .round{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--composer-btn);border:1px solid var(--border-soft);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #composer .round svg{width:20px;height:20px;stroke:var(--gold2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #input{flex:1;min-width:0;min-height:44px;background:var(--composer-bg);border:1px solid var(--border-soft);border-radius:999px;padding:11px 18px;font-size:16px;outline:none;resize:none;max-height:110px;line-height:1.5;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
@@ -392,7 +400,7 @@ html.kb-open #dock{padding-bottom:8px}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262033";
+var MAJLIS_BUILD = "202612262035";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -998,6 +1006,8 @@ function dockPad(){
   chatEl.style.paddingBottom = (dock.offsetHeight + kbInset + gap + 12) + "px";
   if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
 }
+var kbWasOpen = false;
+function setTyping(on){ document.documentElement.classList.toggle("typing", !!on); }
 function syncKeyboard(){
   var vv = window.visualViewport, inset = 0;
   if(vv) inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
@@ -1006,6 +1016,13 @@ function syncKeyboard(){
     kbInset = inset;
     document.documentElement.style.setProperty("--kb", inset + "px");
     document.documentElement.classList.toggle("kb-open", inset > 0);
+  }
+  if(inset > 0) kbWasOpen = true;
+  else if(kbWasOpen){
+    /* keyboard closed (swiped down / dismissed) while the input may still
+       hold focus: bring the bar back so it can be tapped again */
+    kbWasOpen = false;
+    setTyping(false);
   }
   dockPad();
 }
@@ -1029,9 +1046,20 @@ window.addEventListener("orientationchange", function(){ setTimeout(function(){
 if(window.ResizeObserver) new ResizeObserver(dockPad).observe(dock);
 input.addEventListener("focus", function(){
   chatNearBottom = true;
+  setTyping(true); /* whole bar hides, keyboard only; input stays focused */
   setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 320);
 });
-input.addEventListener("blur", function(){ setTimeout(syncKeyboard, 60); });
+/* keyboard was dismissed but focus kept (bar restored): tapping it re-hides
+   the bar and re-opens the keyboard via a fresh focus in the same gesture */
+input.addEventListener("click", function(){
+  if(document.documentElement.classList.contains("typing")) return;
+  if(document.activeElement === input){ input.blur(); input.focus({preventScroll:true}); }
+  setTyping(true);
+});
+input.addEventListener("blur", function(){
+  setTyping(false); kbWasOpen = false;
+  setTimeout(syncKeyboard, 60);
+});
 syncKeyboard();
 function doSend(){
   var v = input.value.trim(); if(!v) return;
@@ -1047,6 +1075,7 @@ $("sendBtn").addEventListener("pointerdown", function(e){
 $("sendBtn").addEventListener("click", doSend);
 input.addEventListener("keydown", function(e){
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); doSend(); }
+  else if(e.key === "Escape"){ input.blur(); }
 });
 input.addEventListener("input", function(){
   input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 110) + "px";
