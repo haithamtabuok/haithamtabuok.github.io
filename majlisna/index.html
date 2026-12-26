@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612262053">
+<meta name="majlis-build" content="202612262103">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -35,7 +35,7 @@ try{if((navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: sta
   --game-bg:linear-gradient(150deg,rgba(201,163,92,.24),rgba(10,28,58,.55));
   --btn-bg:linear-gradient(145deg,#d8b26e,#a9823f);--btn-ink:#1a1206;--sel-bg:rgba(201,163,92,.24);
   --grab:rgba(255,255,255,.35);--blur:blur(14px) saturate(1.25);
-  --composer-bg:rgba(9,24,50,.30);--composer-btn:rgba(9,24,50,.26);--kb:0px;--full-h:100lvh;--standalone-gap:0px;
+  --composer-bg:rgba(9,24,50,.18);--composer-btn:rgba(9,24,50,.16);--kb:0px;--full-h:100lvh;--standalone-gap:0px;
   --text-shadow:0 1px 10px rgba(3,10,24,.75),0 1px 3px rgba(3,10,24,.6);
 }
 html[data-theme="rased-light"]{
@@ -53,7 +53,7 @@ html[data-theme="rased-light"]{
   --game-bg:linear-gradient(150deg,rgba(22,115,184,.14),rgba(255,255,255,.65));
   --btn-bg:linear-gradient(145deg,#1d86cf,#11639f);--btn-ink:#ffffff;--sel-bg:rgba(22,115,184,.14);
   --grab:rgba(18,49,78,.25);--blur:blur(10px) saturate(1.1);--text-shadow:none;
-  --composer-bg:rgba(255,255,255,.38);--composer-btn:rgba(255,255,255,.34);
+  --composer-bg:rgba(255,255,255,.30);--composer-btn:rgba(255,255,255,.26);
 }
 html[data-theme="rased-dark"]{
   --bg:#081426;--bg2:#0d2140;--gold:#4da3dd;--gold2:#9fd0f2;--ink:#eaf3fb;--muted:#93aec7;
@@ -70,11 +70,17 @@ html[data-theme="rased-dark"]{
   --game-bg:linear-gradient(150deg,rgba(77,163,221,.2),rgba(140,195,240,.06));
   --btn-bg:linear-gradient(145deg,#5db1e8,#2f7fb8);--btn-ink:#06182c;--sel-bg:rgba(77,163,221,.2);
   --grab:rgba(255,255,255,.28);--blur:blur(10px) saturate(1.15);--text-shadow:none;
-  --composer-bg:rgba(16,44,82,.30);--composer-btn:rgba(16,44,82,.26);
+  --composer-bg:rgba(16,44,82,.18);--composer-btn:rgba(16,44,82,.16);
 }
 html[data-theme="rased-light"] #toast{color:#eef6fb}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100lvh;min-height:100lvh;height:var(--full-h);min-height:var(--full-h);width:100%;position:fixed;top:0;left:0;right:0;overflow:hidden;overscroll-behavior:none}
+/* NOT position:fixed: a fixed html/body clips the overscanned
+   body::before background at the layout-viewport bottom, which brought
+   back the solid navy band under the sea image in standalone (the
+   layout viewport can stop short of the physical screen bottom).
+   Static html/body + overflow hidden + the fixed #app/dock keep the
+   page locked while the background paints past both ends. */
+html,body{height:100lvh;min-height:100lvh;height:var(--full-h);min-height:var(--full-h);width:100%;overflow:hidden;overscroll-behavior:none}
 html{background:var(--body-bg);background-color:var(--bg);background-size:cover;background-position:center;background-repeat:no-repeat}
 body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
   background:transparent;overflow:hidden;overscroll-behavior:none;touch-action:none}
@@ -84,7 +90,7 @@ body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe 
    short of the physical screen bottom (the solid navy band under the sea
    image); an exactly-viewport layer leaves that band bare, so the image
    itself is painted from -20lvh to 120lvh, edge to edge, every theme. */
-body::before{content:"";position:fixed;inset:-20vh 0;inset:-20lvh 0;z-index:0;
+body::before{content:"";position:fixed;inset:-25vh 0;inset:-25lvh 0;z-index:0;
   background:var(--body-bg);background-color:var(--bg);
   background-size:cover;background-position:center;background-repeat:no-repeat}
 [role="button"]{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px;display:block;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;outline:none}
@@ -93,7 +99,8 @@ body::before{content:"";position:fixed;inset:-20vh 0;inset:-20lvh 0;z-index:0;
 ::-webkit-scrollbar{width:0;height:0}
 
 /* ---------- splash ---------- */
-#splash{position:fixed;top:0;left:0;right:0;height:100lvh;height:var(--full-h);z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+#splash{position:fixed;top:-25vh;top:-25lvh;bottom:-25vh;bottom:-25lvh;left:0;right:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:var(--body-bg);background-color:var(--bg);background-size:cover;background-position:center;background-repeat:no-repeat;
   transition:opacity .6s ease,visibility 0s linear .6s}
 #splash.gone{opacity:0;visibility:hidden;pointer-events:none}
 #splash .mark{width:92px;height:92px;animation:rise 1s ease both}
@@ -168,71 +175,31 @@ header .sp{flex:1}
 #gameCard .game-answer{flex:1;min-width:160px;min-height:44px;background:var(--input-bg);border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;outline:none;word-break:break-word}
 .btn{padding:10px 20px;border-radius:13px;background:var(--btn-bg);color:var(--btn-ink);font-weight:700;font-size:15px}
 .btn.ghost{background:var(--glass2);color:var(--ink);border:1px solid var(--border-soft)}
-html.typing #chat,html.game-typing #chat{scroll-behavior:auto}
+html.kb-open #chat,html.game-typing #chat{scroll-behavior:auto}
 
-/* ---------- composer: fixed transparent glass dock, WePlay-style ----------
-   The dock floats over the full-screen background (no solid band behind it;
-   the sea image shows through), messages scroll underneath it, and --kb
-   (set from visualViewport in JS) lifts it to sit directly above the
-   keyboard when the field is tapped. The field is a contenteditable div,
+/* ---------- composer: ONE original bar, always ----------
+   Send, أدخل نص هنا, game, gift, image — the same single transparent
+   glass bar in every state; there is no second typing bar/pill. It
+   floats over the full-screen background (the sea shows through),
+   messages scroll underneath it, and --kb (set from visualViewport in
+   JS) lifts the whole bar to sit exactly above the keyboard, zero gap,
+   when the field is tapped once. The field is a contenteditable div,
    never an input/textarea: iOS puts its form accessory bar (checkmark +
-   prev/next arrows) above the keyboard for form fields, and contenteditable
-   gets the keyboard only. Same for the room-code and game-answer fields.
-   While typing (html.typing) the composer itself becomes a slim
-   WePlay-style typing pill flush above the keyboard (--kb lifts the dock):
-   transparent glass with the sea showing through, white typed text visible
-   in the same contenteditable field, gift icon on the right and emoji on
-   the left (both tappable),
-   and the image / game / send icons hidden. The field is never removed or display:none'd
-   (that would blur it), only restyled in place. Enter sends, and blur /
-   keyboard close restores the normal transparent composer. */
+   prev/next arrows) above the keyboard for form fields, and
+   contenteditable gets the keyboard only. Same for the room-code and
+   game-answer fields. Enter sends; blur drops the bar back down. */
 #dock{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:60;max-width:580px;margin:0 auto;
   background:transparent;pointer-events:none;
   padding-bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-html.kb-open #dock{padding-bottom:8px}
+html.kb-open #dock{padding-bottom:0}
+html:not(.kb-open) #dock{bottom:calc(-1 * var(--standalone-gap,0px))}
 #dock>*{pointer-events:auto}
 #quoteBar{display:none;margin:0 14px 6px;padding:8px 12px;border-radius:12px;background:var(--composer-bg);border-inline-start:3px solid var(--gold);font-size:13px;color:var(--quote-ink);align-items:center;gap:8px;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #quoteBar.show{display:flex}
 #quoteBar .x{margin-inline-start:auto;color:var(--muted);font-size:17px;padding:2px 8px}
 #composer{display:flex;align-items:flex-end;gap:7px;padding:6px 12px 2px;background:transparent}
-#composer #emojiBtn{display:none}
-#emojiBar{display:none;flex-wrap:wrap;justify-content:center;gap:2px;margin:0 8px 6px;padding:6px 8px;
-  background:rgba(9,24,50,.34);border:1px solid rgba(255,255,255,.24);border-radius:22px;
-  box-shadow:0 8px 24px rgba(2,8,20,.28);
-  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
-#emojiBar [role="button"]{width:38px;height:38px;font-size:23px;line-height:1;border-radius:50%;display:grid;place-items:center}
-#emojiBar [role="button"]:active{background:rgba(255,255,255,.16)}
-/* typing state: one slim transparent-glass pill directly above the
-   keyboard, shaped like the mockup — gift icon at the start (right in
-   RTL), emoji at the end (left), typed text visible in white between
-   them, sea showing through; image/game/send hidden */
-html.typing #dock{padding:6px 0 calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-html.typing.kb-open #dock{padding-bottom:6px}
-html.typing #composer{margin:0 8px;border-radius:26px;
-  background:rgba(9,24,50,.30);
-  border:1px solid rgba(255,255,255,.28);box-shadow:0 8px 24px rgba(2,8,20,.28),inset 0 1px 0 rgba(255,255,255,.22);
-  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);
-  align-items:center;gap:2px;padding:4px 6px}
-html.typing #imgBtn,html.typing #gameBtn,html.typing #sendBtn{display:none}
-html.typing #composer #emojiBtn{display:grid}
-html.typing #composer .round{width:42px;height:42px;background:transparent;border-color:transparent;
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-html.typing #composer .round svg{width:26px;height:26px;stroke:#ffffff}
-html.typing #input{background:transparent;border-color:transparent;color:#ffffff;
-  caret-color:#ecd3a0;min-height:42px;max-height:96px;padding:9px 8px;
-  text-shadow:0 1px 6px rgba(3,10,24,.55);
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-html.typing #input.is-empty::before{color:rgba(255,255,255,.72)}
-/* light theme: same transparent glass, dark ink so it stays readable */
-html[data-theme="rased-light"].typing #composer{background:rgba(255,255,255,.38);border-color:rgba(18,49,78,.14);
-  box-shadow:0 8px 24px rgba(22,80,130,.16),inset 0 1px 0 rgba(255,255,255,.7)}
-html[data-theme="rased-light"].typing #emojiBar{background:rgba(255,255,255,.42);border-color:rgba(18,49,78,.14)}
-html[data-theme="rased-light"].typing #composer .round svg{stroke:#0f5f99}
-html[data-theme="rased-light"].typing #input{color:#12314e;caret-color:#1673b8;text-shadow:none}
-html[data-theme="rased-light"].typing #input.is-empty::before{color:#5d7d99}
-html.typing.emoji-open #emojiBar{display:flex}
 html.game-typing #composer{display:none}
-html.game-typing #dock{padding-bottom:6px}
+html.game-typing #dock{padding-bottom:0}
 #composer .round{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--composer-btn);border:1px solid var(--border-soft);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #composer .round svg{width:20px;height:20px;stroke:var(--gold2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #input{flex:1;min-width:0;min-height:44px;background:var(--composer-bg);border:1px solid var(--border-soft);border-radius:999px;padding:11px 18px;font-size:16px;outline:none;max-height:110px;overflow-y:auto;line-height:1.5;text-align:start;word-break:break-word;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
@@ -373,14 +340,12 @@ html.game-typing #dock{padding-bottom:6px}
 
   <div id="quoteBar"><span id="quoteText"></span><div role="button" tabindex="-1" class="x" id="quoteCancel" aria-label="إلغاء الرد">✕</div></div>
 
-  <div id="emojiBar" aria-label="إيموجي"></div>
 
   <div id="composer">
     <div role="button" tabindex="-1" class="round" id="imgBtn" aria-label="صورة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></div>
     <div role="button" tabindex="-1" class="round" id="giftBtn" aria-label="هدية"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></div>
     <div role="button" tabindex="-1" class="round" id="gameBtn" aria-label="ألعاب"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></div>
     <div id="input" class="is-empty" contenteditable="true" tabindex="-1" inputmode="text" role="textbox" aria-multiline="true" aria-label="أدخل نص هنا" data-placeholder="أدخل نص هنا" enterkeyhint="send"></div>
-    <div role="button" tabindex="-1" class="round" id="emojiBtn" aria-label="إيموجي"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></div>
     <div role="button" tabindex="-1" id="sendBtn" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></div>
     <!-- no form/input/textarea anywhere in the composer: iOS shows its
          accessory bar (checkmark + prev/next arrows) above the keyboard
@@ -447,7 +412,7 @@ html.game-typing #dock{padding-bottom:6px}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262053";
+var MAJLIS_BUILD = "202612262103";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1031,7 +996,7 @@ document.addEventListener("click", function(e){
 });
 function clearQuote(){ quoteOf = null; $("quoteBar").classList.remove("show"); }
 $("quoteCancel").addEventListener("pointerdown", function(e){
-  if(document.documentElement.classList.contains("typing")) e.preventDefault();
+  if(document.activeElement === $("input")) e.preventDefault();
 });
 $("quoteCancel").addEventListener("click", clearQuote);
 $("imgView").addEventListener("click", function(){ $("imgView").classList.remove("show"); });
@@ -1157,11 +1122,12 @@ function dockPad(){
   if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
 }
 var kbWasOpen = false, kbCloseTimer = null, maxVvH = 0;
-var typingBeforeTap = false, inputFocusedAt = 0, exitTimer = null;
-/* The page itself never scrolls: html/body/#app are position:fixed and
-   overflow hidden, and any shift iOS still applies to reveal the field
-   is reset at once and repeatedly through the keyboard animation, so
-   the header and seats stay put and only the pill moves (via --kb). */
+var inputFocusedAt = 0;
+/* The page itself never scrolls: overflow is hidden, #app and the dock
+   are fixed, and any shift iOS still applies to reveal the field is
+   reset at once and repeatedly through the keyboard animation, so the
+   header and seats stay put and only the one composer bar moves (via
+   --kb) to sit exactly above the keyboard. */
 function lockScroll(){
   if($("entry").classList.contains("show")) return;
   var vv = window.visualViewport;
@@ -1186,47 +1152,23 @@ function setOtherEditables(enabled, except){
     el.setAttribute("tabindex", "-1");
   });
 }
-function setTyping(on){
-  document.documentElement.classList.toggle("typing", !!on);
-  if(!on) document.documentElement.classList.remove("emoji-open");
-}
-function enterTyping(){
-  chatNearBottom = true;
-  if(kbCloseTimer){ clearTimeout(kbCloseTimer); kbCloseTimer = null; }
-  if(exitTimer){ clearTimeout(exitTimer); exitTimer = null; }
-  sweepFormControls();
-  setOtherEditables(false, input); /* the field being typed in is the ONLY focusable/editable in the room */
-  setTyping(true); /* composer becomes the typing pill above the keyboard, instantly — no transition to flicker */
-  lockScroll();
-}
-function exitTypingNow(){
-  if(exitTimer){ clearTimeout(exitTimer); exitTimer = null; }
-  if(kbCloseTimer){ clearTimeout(kbCloseTimer); kbCloseTimer = null; }
-  kbWasOpen = false;
-  setTyping(false);
-  document.documentElement.classList.remove("game-typing");
+function restoreEditables(){
   var ga = $("gameAnswer");
   setOtherEditables(true, ga || input);
   if($("entry").classList.contains("show")) input.setAttribute("contenteditable","false");
   else $("codeInput").setAttribute("contenteditable","false");
+}
+function exitTypingNow(){
+  if(kbCloseTimer){ clearTimeout(kbCloseTimer); kbCloseTimer = null; }
+  kbWasOpen = false;
+  document.documentElement.classList.remove("game-typing");
+  restoreEditables();
 }
 function clearGameTyping(){
   document.documentElement.classList.remove("game-typing");
   if(document.activeElement !== input) input.setAttribute("contenteditable","true");
   if($("entry").classList.contains("show")) input.setAttribute("contenteditable","false");
   else $("codeInput").setAttribute("contenteditable","false");
-}
-function exitTypingDeferred(){
-  /* Blur fires while the keyboard is still animating down. Swapping the
-     pill back to the normal composer mid-animation shows two bars; keep
-     the pill until the keyboard is actually gone (syncKeyboard finishes
-     the exit), with a hard fallback so it can never stick. */
-  if(kbInset === 0 && !kbWasOpen){ exitTypingNow(); return; }
-  if(exitTimer) clearTimeout(exitTimer);
-  exitTimer = setTimeout(function(){
-    exitTimer = null;
-    if(document.activeElement !== input) exitTypingNow();
-  }, 650);
 }
 function syncKeyboard(){
   lockScroll();
@@ -1246,24 +1188,14 @@ function syncKeyboard(){
     document.documentElement.style.setProperty("--kb", inset + "px");
     document.documentElement.classList.toggle("kb-open", inset > 0);
   }
-  if(inset === 0 && shrink <= 140 && document.activeElement !== input &&
-     document.documentElement.classList.contains("typing")){
-    exitTypingNow();
-  }
   if(inset > 0 || shrink > 140){
     kbWasOpen = true;
-    /* fallback trigger: keyboard is up and the field holds focus, so the
-       typing pill must be showing even if a tap/focus trigger was missed
-       or a transient viewport wobble turned it off (build 2044 bug: one
-       zero-inset event during the keyboard animation killed the pill for
-       the whole typing session, leaving the normal composer up) */
-    if(document.activeElement === input) enterTyping();
+    if(kbCloseTimer){ clearTimeout(kbCloseTimer); kbCloseTimer = null; }
   }else if(kbWasOpen && !kbCloseTimer){
     /* keyboard may have closed (swiped down / dismissed) while the input
-       still holds focus: restore the normal composer so it can be tapped
-       again — but only after a re-check, since viewport events during
-       the open/close animation can report a momentary zero inset while
-       the keyboard is still up */
+       still holds focus: re-check before believing it, since viewport
+       events during the open/close animation can report a momentary
+       zero inset while the keyboard is still up */
     kbCloseTimer = setTimeout(function(){
       kbCloseTimer = null;
       var v2 = window.visualViewport, i2 = 0, s2 = 0;
@@ -1271,18 +1203,9 @@ function syncKeyboard(){
         i2 = Math.max(0, Math.round(window.innerHeight - v2.height - v2.offsetTop));
         s2 = Math.round(maxVvH - v2.height);
       }
-      if(i2 >= 60 || s2 > 140){
-        kbWasOpen = true;
-        if(document.activeElement === input) enterTyping();
-        return;
-      }
+      if(i2 >= 60 || s2 > 140){ kbWasOpen = true; return; }
       kbWasOpen = false;
-      if(document.activeElement === input){
-        /* keyboard dismissed, focus kept: normal composer back, tappable */
-        setTyping(false);
-        setOtherEditables(true, input);
-        $("codeInput").setAttribute("contenteditable","false");
-      }else exitTypingNow();
+      if(document.activeElement === input) restoreEditables();
     }, 450);
   }
   dockPad();
@@ -1306,46 +1229,48 @@ window.addEventListener("orientationchange", function(){ setTimeout(function(){
   syncKeyboard();
 }, 350); });
 if(window.ResizeObserver) new ResizeObserver(dockPad).observe(dock);
-/* Typing pill triggers, earliest first: touchstart/pointerdown on the
-   field (before focus, so the pill is already up as the keyboard rises),
-   then focusin/focus, then click as the last net — plus the
-   visualViewport shrink fallback in syncKeyboard. Any one of them puts
-   the pill up; none of them can be the single point of failure. Taps on
-   the composer buttons (image/gift/game/send) do not trigger it. */
+/* One tap, one bar. Nothing restyles or moves the composer on tap —
+   transforming it before iOS granted focus moved the field under the
+   finger, iOS cancelled the focus, and the keyboard only opened on a
+   second tap. A tap now does exactly one thing synchronously, in the
+   gesture itself: focus the same contenteditable field (passive
+   handlers, no preventDefault). The bar itself never changes shape;
+   --kb lifts it above the keyboard as the keyboard rises. */
 var composerEl = $("composer");
 function tapOnField(e){ return e.target === input || (input.contains && input.contains(e.target)); }
 ["touchstart", "pointerdown"].forEach(function(ev){
   composerEl.addEventListener(ev, function(e){
     if(!tapOnField(e)) return;
-    typingBeforeTap = document.documentElement.classList.contains("typing");
-    enterTyping(); lockScrollBurst();
+    if(document.activeElement !== input) input.focus({preventScroll:true});
   }, {passive:true});
 });
-composerEl.addEventListener("focusin", function(e){ if(tapOnField(e)) enterTyping(); });
 input.addEventListener("focus", function(){
   inputFocusedAt = Date.now();
-  enterTyping(); lockScrollBurst();
+  chatNearBottom = true;
+  sweepFormControls();
+  setOtherEditables(false, input); /* the field being typed in is the ONLY focusable/editable in the room */
+  lockScrollBurst();
   setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 320);
 });
-input.addEventListener("click", function(){
-  var wasTyping = typingBeforeTap;
-  enterTyping();
+function tapEndOnField(){
   if(document.activeElement !== input){
-    /* restyling on pointerdown moved the field and native focus was
-       lost: focus in this same gesture so the keyboard still opens */
+    /* native focus was lost: focus synchronously in this same gesture */
     input.focus({preventScroll:true});
-  }else if(!wasTyping && kbInset === 0 && !kbWasOpen &&
+    lockScrollBurst();
+  }else if(kbInset === 0 && !kbWasOpen &&
            Date.now() - inputFocusedAt > 800 && "ontouchstart" in window){
-    /* keyboard was dismissed but focus kept (normal composer restored):
-       a fresh focus in the same gesture re-opens the keyboard. The age
-       guard keeps this from firing on a fresh tap, where focus has only
-       just landed and the keyboard is still on its way up */
-    input.blur(); input.focus({preventScroll:true}); enterTyping();
+    /* keyboard was dismissed but focus kept, or focus landed without
+       the keyboard: a fresh focus in the same gesture re-opens it. The
+       age guard keeps this from firing on the tap that just focused
+       the field, while its keyboard is still rising. */
+    input.blur(); input.focus({preventScroll:true}); lockScrollBurst();
   }
-  typingBeforeTap = true;
+}
+["touchend", "pointerup", "click"].forEach(function(ev){
+  input.addEventListener(ev, tapEndOnField);
 });
 input.addEventListener("blur", function(){
-  exitTypingDeferred();
+  restoreEditables();
   setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 380);
 });
 syncKeyboard();
@@ -1360,7 +1285,6 @@ window.addEventListener("scroll", lockScroll, {passive:true});
 function doSend(){
   var v = editableText(input).trim(); if(!v) return;
   input.innerHTML = ""; syncPlaceholder(input);
-  document.documentElement.classList.remove("emoji-open");
   sendChat({kind:"text", text:v});
   dockPad();
   if(kbInset > 0 || document.activeElement === input){ input.focus({preventScroll:true}); lockScroll(); } /* keyboard stays up */
@@ -1409,35 +1333,13 @@ $("imgBtn").addEventListener("click", function(){
   document.body.appendChild(picker);
   picker.click();
 });
-/* gift + emoji stay tappable in the typing pill: pointerdown must not blur
-   the input first (blur restores the normal composer and moves the button
-   before pointerup, so the click would miss). Gift then opens its sheet,
-   which blurs the input and drops the keyboard; emoji toggles a slim row
-   above the pill and inserts at the caret, keyboard staying up. */
+/* gift stays tappable while typing: pointerdown must not blur the input
+   first (that would drop the keyboard and move the button before
+   pointerup, so the click would miss). The sheet then blurs the input. */
 $("giftBtn").addEventListener("pointerdown", function(e){
-  if(document.documentElement.classList.contains("typing")) e.preventDefault();
+  if(document.activeElement === input) e.preventDefault();
 });
 $("giftBtn").addEventListener("click", function(){ openSheet("giftSheet"); });
-var EMOJIS = ["😀","😂","🥰","😍","😘","🤔","😅","🙏","❤️","🌹"];
-$("emojiBar").innerHTML = EMOJIS.map(function(e){
-  return '<div role="button" tabindex="-1" data-emoji="' + e + '" aria-label="' + e + '">' + e + '</div>';
-}).join("");
-$("emojiBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
-$("emojiBtn").addEventListener("click", function(){
-  document.documentElement.classList.toggle("emoji-open");
-  dockPad();
-});
-$("emojiBar").addEventListener("pointerdown", function(e){ e.preventDefault(); });
-$("emojiBar").addEventListener("click", function(e){
-  var b = e.target.closest ? e.target.closest("[data-emoji]") : null;
-  if(!b) return;
-  var sel = window.getSelection();
-  if(document.activeElement !== input || !sel || !sel.rangeCount || !input.contains(sel.anchorNode)){
-    input.focus({preventScroll:true}); placeCaretEnd(input);
-  }
-  insertPlainText(b.getAttribute("data-emoji"));
-  syncPlaceholder(input);
-});
 $("gameBtn").addEventListener("click", function(){ openSheet("gameSheet"); });
 $("moodBtn").addEventListener("click", function(){ paintMoods(); openSheet("moodSheet"); });
 $("settingsBtn").addEventListener("click", function(){ openSheet("settingsSheet"); });
