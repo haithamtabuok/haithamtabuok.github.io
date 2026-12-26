@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612291400" />
+    <meta name="rased-build" content="202612291500" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -33905,7 +33905,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         .sheet[aria-label="تفاصيل الحاوية"] .vr-note{
         border-top-color:rgba(23,121,184,.16)}
       .sheet[aria-label="تفاصيل الحاوية"] .vr-action,
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh{
+      .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh,
+      .sheet[aria-label="تفاصيل الحاوية"] .vr-fixed{
         display:inline-flex;align-items:center;justify-content:center;
         gap:7px;border-radius:999px;cursor:pointer;
         font:inherit;font-weight:800;
@@ -33921,6 +33922,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         border:1px solid rgba(125,211,252,.42);
         background:rgba(87,182,236,.14);
         color:#cdeeff;font-size:12.5px}
+      .sheet[aria-label="تفاصيل الحاوية"] .vr-fixed{
+        flex:none;min-height:34px;padding:6px 12px;
+        border:1px solid rgba(47,208,184,.45);
+        background:rgba(47,208,184,.13);
+        color:#a7f3e8;font-size:12.5px;cursor:default}
+      .sheet[aria-label="تفاصيل الحاوية"] .vr-fixed svg{
+        width:14px;height:14px;flex:none}
       html[data-theme="light"]
         .sheet[aria-label="تفاصيل الحاوية"] .vr-action{
         border-color:rgba(23,121,184,.42);
@@ -33931,6 +33939,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh{
         border-color:rgba(23,121,184,.34);
         background:rgba(23,121,184,.09);color:var(--blue-d)}
+      html[data-theme="light"]
+        .sheet[aria-label="تفاصيل الحاوية"] .vr-fixed{
+        border-color:rgba(13,148,136,.38);
+        background:rgba(13,148,136,.09);color:#0f766e}
       .sheet[aria-label="تفاصيل الحاوية"] .vr-action:active,
       .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh:active{
         opacity:.72}
@@ -34020,7 +34032,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          with broader queries. Results are cached in IndexedDB
          per vessel+voyage+date and shared by every container on
          that voyage; v1 «unavailable» entries are discarded so
-         they auto-retry under these rules. The head usage wrapper already
+         they auto-retry under these rules. A successful cached
+         route is immutable: it is shown as «ثابتة» with no
+         refresh and is never re-searched or overwritten, and an
+         already-cached success is kept exactly as stored even
+         if newer validation rules would reject it today.
+         Refresh exists only for an «unavailable» result. The head usage wrapper already
          counts every Groq reply, so this search is included in
          «استخدام الفحص الذكي» with no new key or setting. */
       (function () {
@@ -34062,9 +34079,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               "في هذا المانيفست، فلا يمكن البحث عن مسار موثوق.",
             intro: "ابحث عن آخر موانئ مرّت بها السفينة قبل صلالة " +
               "(حتى 3 موانئ) قرب تاريخ المانيفست. يُرسل اسم السفينة " +
-              "ورقم الرحلة والتاريخ فقط، وتُحفظ النتيجة لكل حاويات الرحلة.",
+              "ورقم الرحلة والتاريخ فقط، وتُحفظ النتيجة لكل حاويات " +
+              "الرحلة، وإذا نجح البحث تثبت ولا تتغير بالتحديث.",
             fetch: "جلب المسار",
             refresh: "تحديث",
+            fixed: "ثابتة",
+            fixedTitle: "النتيجة المحفوظة ثابتة ولا تُحدّث",
+            saved: "تاريخ الحفظ",
             refreshing: "جارٍ التحديث…",
             loading: "جارٍ البحث عن مسار السفينة…",
             loadingSub: "يتحقق من جداول السفينة والناقل والموانئ قرب تاريخ المانيفست",
@@ -34099,9 +34120,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             intro: "Find the last ports this vessel called at " +
               "before Salalah (up to 3) near the manifest date. Only " +
               "the vessel name, voyage number and date are sent, and " +
-              "the result is saved for every container on the voyage.",
+              "the result is saved for every container on the voyage; " +
+              "once found it stays fixed and is not refreshed.",
             fetch: "Get route",
             refresh: "Refresh",
+            fixed: "Fixed",
+            fixedTitle: "The saved result is fixed and is not refreshed",
+            saved: "Saved",
             refreshing: "Refreshing…",
             loading: "Searching for the vessel route…",
             loadingSub: "Checking vessel, carrier and port schedules " +
@@ -34139,6 +34164,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           '<circle cx="12" cy="12" r="2.2"/>' +
           '<circle cx="19" cy="5" r="2.2"/>' +
           '<path d="M6.7 17.3 10.3 13.7M13.7 10.3l3.6-3.6"/></svg>';
+        var ICON_LOCK =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+          'stroke-width="2" stroke-linecap="round" ' +
+          'stroke-linejoin="round" aria-hidden="true">' +
+          '<rect x="5" y="11" width="14" height="9" rx="2"/>' +
+          '<path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
         var ICON_REFRESH =
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
           'stroke-width="2" stroke-linecap="round" ' +
@@ -34519,25 +34550,53 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             });
           }).catch(function () { return null; });
         }
+        function isAvailable(entry) {
+          return !!(entry && entry.status === "available");
+        }
+        /* A successful route is immutable: once an available
+           entry exists for a key, no later search, refresh or
+           migration may overwrite it. cacheWrite resolves with
+           the entry actually stored, so callers always display
+           the kept result, never a replacement. */
         function cacheWrite(entry) {
-          memoryCache[entry.key] = entry;
+          var kept = memoryCache[entry.key];
+          if (isAvailable(kept)) return Promise.resolve(kept);
           return idbGet(CACHE_KEY).catch(function () { return null; })
             .then(function (rec) {
               var entries = rec && rec.entries &&
                 typeof rec.entries === "object" ? rec.entries : {};
+              if (isAvailable(entries[entry.key])) {
+                memoryCache[entry.key] = entries[entry.key];
+                return entries[entry.key];
+              }
               entries[entry.key] = entry;
               var keys = Object.keys(entries);
               if (keys.length > CACHE_MAX) {
+                /* Evict unavailable entries first; a fixed
+                   successful route is the last thing dropped. */
                 keys.sort(function (a, b) {
+                  var rankA = isAvailable(entries[a]) ? 1 : 0;
+                  var rankB = isAvailable(entries[b]) ? 1 : 0;
+                  if (rankA !== rankB) return rankA - rankB;
                   return (entries[a].fetchedAt || 0) -
                     (entries[b].fetchedAt || 0);
                 });
                 while (keys.length > CACHE_MAX) {
-                  delete entries[keys.shift()];
+                  var drop = keys.shift();
+                  if (drop !== entry.key) delete entries[drop];
                 }
               }
-              return idbPut(CACHE_KEY, { v: 1, entries: entries });
-            }).catch(function () { /* cache is best-effort */ });
+              memoryCache[entry.key] = entry;
+              return idbPut(CACHE_KEY, { v: 1, entries: entries })
+                .then(function () { return entry; });
+            }).catch(function () {
+              /* Cache is best-effort; still keep it in memory
+                 for this session unless a success is kept. */
+              if (!isAvailable(memoryCache[entry.key])) {
+                memoryCache[entry.key] = entry;
+              }
+              return memoryCache[entry.key];
+            });
         }
 
         /* ---- strict validation: evidence or unavailable ---- */
@@ -34559,6 +34618,54 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
           return url.href;
         }
+        var GENERIC_SOURCE_NAMES = {
+          "lines tracking": 1, "line tracking": 1,
+          "vessel tracking": 1, "ship tracking": 1,
+          "container tracking": 1, "cargo tracking": 1,
+          "tracking": 1, "schedule": 1,
+          "carrier schedule": 1, "vessel schedule": 1,
+          "port schedule": 1, "ais": 1, "ais tracking": 1,
+          "website": 1, "web site": 1, "source": 1,
+          "online": 1, "internet": 1, "port calls": 1,
+          "port call history": 1, "vessel finder": 1
+        };
+        function isGenericSourceName(name) {
+          return !!GENERIC_SOURCE_NAMES[normText(name)];
+        }
+        /* Does a quoted source snippet itself state this date?
+           Accepts ISO, day/month/year and «24 December 2026» /
+           «December 24, 2026» (Arabic month names too). */
+        function quoteStatesDate(quote, iso) {
+          var q = clean(quote, 400);
+          if (!q || !validIsoDate(iso)) return false;
+          if (q.indexOf(iso) !== -1) return true;
+          var parts = iso.split("-");
+          var y = parts[0], mo = +parts[1], d = +parts[2];
+          var numeric = [
+            d + "/" + mo + "/" + y, d + "-" + mo + "-" + y,
+            ("0" + d).slice(-2) + "/" + ("0" + mo).slice(-2) +
+              "/" + y,
+            ("0" + d).slice(-2) + "-" + ("0" + mo).slice(-2) +
+              "-" + y,
+            d + "." + mo + "." + y
+          ];
+          for (var i = 0; i < numeric.length; i++) {
+            if (q.indexOf(numeric[i]) !== -1) return true;
+          }
+          var months = ["january", "february", "march", "april",
+            "may", "june", "july", "august", "september",
+            "october", "november", "december", "يناير", "فبراير",
+            "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس",
+            "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+          var month = months[mo - 1];
+          var arMonth = months[mo + 11];
+          var low = q.toLowerCase();
+          return low.indexOf(d + " " + month + " " + y) !== -1 ||
+            low.indexOf(month + " " + d + ", " + y) !== -1 ||
+            low.indexOf(month + " " + d + " " + y) !== -1 ||
+            q.indexOf(d + " " + arMonth + " " + y) !== -1 ||
+            q.indexOf(arMonth + " " + d + " " + y) !== -1;
+        }
         function validateStop(stop, isSalalah) {
           if (!stop || typeof stop !== "object") return null;
           var out = {
@@ -34569,8 +34676,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             date: clean(stop.date, 20),
             source_name: clean(stop.source_name, 120),
             source_type: clean(stop.source_type, 40),
-            source_url: validSourceUrl(stop.source_url)
+            source_url: validSourceUrl(stop.source_url),
+            date_explicit: stop.date_explicit === true,
+            source_quote: clean(stop.source_quote, 400)
           };
+          /* Every stop needs its own direct source URL; a
+             generic label («Lines Tracking», «Schedule»…) with
+             no URL behind it is not evidence at all. */
+          if (!out.source_url) return null;
+          if (isGenericSourceName(out.source_name) &&
+              !out.source_url) return null;
           if (!/[\u0600-\u06FF]/.test(out.port_ar) ||
               !/[\u0600-\u06FF]/.test(out.country_ar) ||
               !/[A-Za-z]/.test(out.port_en) ||
@@ -34638,7 +34753,20 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             return unavailableEntry(identity,
               "salalah_outside_date_window");
           }
+          /* The Salalah date must come from the source, never
+             be the manifest date copied across. Equality is
+             accepted only when the source explicitly states
+             that Salalah date, quoted in the reply. */
+          if (salalah.date === identity.date &&
+              !(salalah.date_explicit &&
+                quoteStatesDate(salalah.source_quote,
+                  salalah.date))) {
+            return unavailableEntry(identity,
+              "salalah_date_not_explicit");
+          }
           var ports = [], seen = {};
+          var salalahTime = isoTime(salalah.date);
+          var prevTime = null;
           for (var i = 0; i < raw.ports.length; i++) {
             var port = validateStop(raw.ports[i], false);
             if (!port) {
@@ -34651,15 +34779,37 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               return unavailableEntry(identity, "duplicate_port");
             }
             seen[distinct] = 1;
-            if (isoTime(port.date) >= isoTime(salalah.date)) {
+            var portTime = isoTime(port.date);
+            /* Chronology is validated, never repaired: ports
+               must already be in strictly increasing date
+               order, each before Salalah, within 90 days of
+               it, with no leg longer than 60 days. An
+               out-of-order or implausible sequence is
+               unavailable, not re-sorted into a route. */
+            if (portTime >= salalahTime) {
               return unavailableEntry(identity,
                 "date_not_before_salalah");
             }
+            if (prevTime !== null && portTime <= prevTime) {
+              return unavailableEntry(identity,
+                "chronology_invalid");
+            }
+            if (salalahTime - portTime > 90 * 86400000) {
+              return unavailableEntry(identity,
+                "port_too_far_before_salalah");
+            }
+            if (prevTime !== null &&
+                portTime - prevTime > 60 * 86400000) {
+              return unavailableEntry(identity,
+                "chronology_gap_implausible");
+            }
+            prevTime = portTime;
             ports.push(port);
           }
-          ports.sort(function (a, b) {
-            return isoTime(a.date) - isoTime(b.date);
-          });
+          if (salalahTime - prevTime > 60 * 86400000) {
+            return unavailableEntry(identity,
+              "chronology_gap_implausible");
+          }
           return {
             v: 2,
             key: cacheKey(identity),
@@ -34689,19 +34839,57 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             return entry.v === 2 ? entry : null;
           }
           if (entry.status !== "available") return null;
-          var checked = validateResult({
+          /* An already-cached success is kept exactly as
+             stored: newer validation rules apply to new
+             searches only and must never discard, re-order or
+             re-search a fixed route. Only basic shape and
+             text/URL sanitising are applied here. */
+          if (!Array.isArray(entry.ports) ||
+              entry.ports.length < 1 || entry.ports.length > 3 ||
+              !entry.salalah ||
+              typeof entry.salalah !== "object") return null;
+          function keptStop(stop) {
+            if (!stop || typeof stop !== "object" ||
+                !validIsoDate(clean(stop.date, 20))) return null;
+            var kept = {
+              port_ar: clean(stop.port_ar, 100),
+              port_en: clean(stop.port_en, 100),
+              country_ar: clean(stop.country_ar, 80),
+              country_en: clean(stop.country_en, 80),
+              date: clean(stop.date, 20),
+              source_name: clean(stop.source_name, 120),
+              source_type: clean(stop.source_type, 40),
+              source_url: validSourceUrl(stop.source_url),
+              date_explicit: stop.date_explicit === true,
+              source_quote: clean(stop.source_quote, 400)
+            };
+            return kept.port_ar && kept.port_en ? kept : null;
+          }
+          var keptPorts = [];
+          for (var i = 0; i < entry.ports.length; i++) {
+            var keptPort = keptStop(entry.ports[i]);
+            if (!keptPort) return null;
+            keptPorts.push(keptPort);
+          }
+          var keptSalalah = keptStop(entry.salalah);
+          if (!keptSalalah) return null;
+          var keptImo = clean(entry.imo || "", 20)
+            .replace(/\D/g, "");
+          return {
+            v: 2,
+            key: entry.key,
+            identity: {
+              vessel: identity.vessel, voyage: identity.voyage,
+              date: identity.date, dateKind: identity.dateKind
+            },
             status: "available",
-            vessel: identity.vessel,
-            manifest_voyage: identity.voyage,
-            schedule_voyage: entry.scheduleVoyage ||
-              identity.voyage,
-            imo: entry.imo || "",
-            ports: entry.ports,
-            salalah: entry.salalah
-          }, identity);
-          if (checked.status !== "available") return null;
-          checked.fetchedAt = Number(entry.fetchedAt) || Date.now();
-          return checked;
+            ports: keptPorts,
+            salalah: keptSalalah,
+            scheduleVoyage: clean(entry.scheduleVoyage || "", 60),
+            imo: /^\d{7}$/.test(keptImo) ? keptImo : "",
+            reason: "",
+            fetchedAt: Number(entry.fetchedAt) || Date.now()
+          };
         }
 
         /* ---- Groq browser_search request ---- */
@@ -34730,12 +34918,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "The manifest voyage may differ from the carrier schedule voyage, and the manifest date may be after the Salalah call. Do NOT reject a route for a different schedule voyage or for the manifest date being after Salalah. Report manifest_voyage as supplied and schedule_voyage exactly as the schedule shows it (empty string if unknown), plus the vessel IMO if evidenced (empty string if unknown).",
             "Acceptable evidence only: a carrier schedule, vessel schedule, port schedule, or port-call/AIS history page that directly supports the vessel, port and date around that Salalah call.",
             "Return the last evidenced port calls immediately before that Salalah call: prefer 3, but 1 or 2 evidenced ports are acceptable — never return unavailable merely because fewer than 3 are evidenced, and never pad the list. Exclude any earlier Salalah call itself from the ports list. List ports in chronological order.",
-            "Dates must be port-call or arrival/ETA dates in YYYY-MM-DD form, each before the Salalah date. Every port and Salalah must have its own direct source_url, source_name and source_type.",
+            "Dates must be port-call or arrival/ETA dates in YYYY-MM-DD form, each before the Salalah date, in strictly increasing chronological order with plausible legs; never reorder dates to make a route fit — if the evidenced dates are out of order, return unavailable.",
+            "The Salalah date must be read from the source itself. Never copy the supplied manifest/arrival date as the Salalah date. Only if the source page explicitly states that same date for the Salalah call may you use it, and then set salalah.date_explicit to true and put the exact short source wording stating that date in salalah.source_quote; otherwise date_explicit is false and source_quote is an empty string.",
+            "Every port and Salalah must have its own direct, specific source_url (the actual schedule/port-call page, never a homepage or search page), the real publisher/carrier/port name as source_name, and source_type. A generic source_name such as Lines Tracking, Vessel Tracking, Schedule or AIS is not acceptable evidence; name the actual site or publisher behind the URL.",
             "A generic service rotation is evidence only when the dated schedule ties this vessel to that Salalah call in the window; an undated rotation, the same vessel on a far-away rotation, an origin country, or container transshipment is NOT evidence.",
             "Never invent or infer a port, date, voyage, IMO, source or rotation. If no Salalah call in the window, or no evidenced port before it, or direct sources are missing, return unavailable.",
             "Echo vessel exactly as supplied. Give accurate Arabic and English port and country names.",
             "Return JSON only, with no markdown and no text outside the JSON, in exactly this shape:",
-            "{\"status\":\"available\",\"vessel\":\"...\",\"manifest_voyage\":\"...\",\"schedule_voyage\":\"...\",\"imo\":\"...\",\"salalah\":{\"port_ar\":\"صلالة\",\"port_en\":\"Salalah\",\"country_ar\":\"عُمان\",\"country_en\":\"Oman\",\"date\":\"YYYY-MM-DD\",\"source_name\":\"...\",\"source_type\":\"carrier_schedule|port_schedule|port_call_history|vessel_schedule|ais_port_call_history\",\"source_url\":\"https://...\"},\"ports\":[{\"port_ar\":\"...\",\"port_en\":\"...\",\"country_ar\":\"...\",\"country_en\":\"...\",\"date\":\"YYYY-MM-DD\",\"source_name\":\"...\",\"source_type\":\"carrier_schedule|port_schedule|port_call_history|vessel_schedule|ais_port_call_history\",\"source_url\":\"https://...\"}],\"reason\":\"\"}",
+            "{\"status\":\"available\",\"vessel\":\"...\",\"manifest_voyage\":\"...\",\"schedule_voyage\":\"...\",\"imo\":\"...\",\"salalah\":{\"port_ar\":\"صلالة\",\"port_en\":\"Salalah\",\"country_ar\":\"عُمان\",\"country_en\":\"Oman\",\"date\":\"YYYY-MM-DD\",\"date_explicit\":false,\"source_quote\":\"\",\"source_name\":\"...\",\"source_type\":\"carrier_schedule|port_schedule|port_call_history|vessel_schedule|ais_port_call_history\",\"source_url\":\"https://...\"},\"ports\":[{\"port_ar\":\"...\",\"port_en\":\"...\",\"country_ar\":\"...\",\"country_en\":\"...\",\"date\":\"YYYY-MM-DD\",\"date_explicit\":false,\"source_quote\":\"\",\"source_name\":\"...\",\"source_type\":\"carrier_schedule|port_schedule|port_call_history|vessel_schedule|ais_port_call_history\",\"source_url\":\"https://...\"}],\"reason\":\"\"}",
             "For unavailable return: {\"status\":\"unavailable\",\"vessel\":\"...\",\"manifest_voyage\":\"...\",\"schedule_voyage\":\"\",\"imo\":\"\",\"salalah\":null,\"ports\":[],\"reason\":\"insufficient_evidence\"}"
           ].join("\n");
           var user = JSON.stringify({
@@ -34899,6 +35089,22 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             : "";
           return parts.join(" · ") + date;
         }
+        function sourceHtml(stop) {
+          var label = t().source + ": " + stop.source_name;
+          if (!stop.source_url) {
+            return "<span>" + esc(label) + "</span>";
+          }
+          var host = "";
+          try {
+            host = new URL(stop.source_url).hostname
+              .replace(/^www\./, "");
+          } catch (e) { host = ""; }
+          return '<a class="vr-source" href="' +
+            esc(stop.source_url) +
+            '" target="_blank" rel="noopener noreferrer">' +
+            esc(label + (host ? " (" + host + ")" : "")) +
+            "</a>";
+        }
         function stopHtml(stop, isSalalah) {
           var ar = lang() !== "en";
           var port = ar ? stop.port_ar : stop.port_en;
@@ -34912,10 +35118,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               "</span></span></div>" +
             '<div class="vr-date-source"><span>' +
               esc(formatDate(stop.date)) + "</span>" +
-              '<a class="vr-source" href="' + esc(stop.source_url) +
-              '" target="_blank" rel="noopener noreferrer">' +
-              esc(t().source + ": " + stop.source_name) +
-              "</a></div></li>";
+              sourceHtml(stop) + "</div></li>";
         }
         function render(section) {
           if (!current() || !section || !section.isConnected) return;
@@ -34924,15 +35127,23 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           var identity = view.identity || null;
           var entry = view.entry || null;
           var busy = !!view.busy;
-          var refresh = entry
-            ? '<button type="button" class="vr-refresh" ' +
+          /* Success is fixed: no refresh control at all, only
+             the «ثابتة» marker. Refresh exists solely for an
+             unavailable result. */
+          var refresh = "";
+          if (entry && entry.status === "available") {
+            refresh = '<span class="vr-fixed" title="' +
+              esc(strings.fixedTitle) + '">' + ICON_LOCK +
+              "<span>" + esc(strings.fixed) + "</span></span>";
+          } else if (entry && entry.status === "unavailable") {
+            refresh = '<button type="button" class="vr-refresh" ' +
               'data-vr-action="refresh"' +
               (busy ? " disabled" : "") + ' aria-label="' +
               esc(strings.title + " — " + strings.refresh) + '">' +
               ICON_REFRESH + "<span>" +
               esc(busy ? strings.refreshing : strings.refresh) +
-              "</span></button>"
-            : "";
+              "</span></button>";
+          }
           var body = "";
           if (view.loadingIdentity) {
             body = '<div class="vr-loading"><span class="vr-spinner" ' +
@@ -34971,7 +35182,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
           if (entry && entry.fetchedAt) {
             body += '<p class="vr-fetched">' +
-              esc(strings.lastUpdated + ": " +
+              esc((entry.status === "available"
+                ? strings.saved : strings.lastUpdated) + ": " +
                 formatFetched(entry.fetchedAt)) + "</p>";
           }
           section.innerHTML =
@@ -35036,22 +35248,30 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                   });
               });
           }).then(function (entry) {
-            return cacheWrite(entry).then(function () {
-              return entry;
-            });
+            /* Resolves with the stored entry: if a fixed
+               success already existed, that kept result is
+               what gets displayed, never the new search. */
+            return cacheWrite(entry);
           });
         }
         function fetchRoute(section) {
           var view = section._vr;
           if (!view || view.busy ||
               !identityComplete(view.identity)) return;
+          /* A successful route is never re-searched: no auto
+             refresh, no manual refresh, nothing. */
+          if (isAvailable(view.entry)) return;
           view.busy = true;
           view.error = "";
           render(section);
           var key = cacheKey(view.identity);
           var promise = inFlight[key];
           if (!promise) {
-            promise = performFetch(view.identity);
+            promise = cacheRead(key, view.identity)
+              .then(function (cached) {
+                if (isAvailable(cached)) return cached;
+                return performFetch(view.identity);
+              });
             inFlight[key] = promise;
             promise.then(function () {
               if (inFlight[key] === promise) delete inFlight[key];
@@ -35205,7 +35425,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           identityFromManifest: identityFromManifest,
           parseDateValue: parseDateValue,
           parseModelJson: parseModelJson,
-          validateResult: validateResult
+          validateResult: validateResult,
+          validateEntry: validateEntry
         };
         queueScan();
       })();
