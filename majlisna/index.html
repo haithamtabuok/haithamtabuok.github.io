@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612270100">
+<meta name="majlis-build" content="202612270115">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -267,6 +267,15 @@ header .sp{flex:1}
 .sys{align-self:center;text-align:center;font-size:13px;color:var(--muted);background:var(--glass);border:1px solid var(--border-soft);
   padding:8px 16px;border-radius:14px;max-width:88%;line-height:1.7;animation:rise .35s ease both;backdrop-filter:var(--blur)}
 .sys b{color:var(--gold2)}
+/* gift in chat: tiny centered system notice, no bubble, no avatar */
+.gift-note{align-self:center;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);
+  background:var(--glass);border:1px solid var(--border-soft);padding:3px 11px;border-radius:999px;max-width:88%;
+  line-height:1.5;animation:rise .35s ease both;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);text-shadow:var(--text-shadow)}
+.gift-note img{width:20px;height:20px;object-fit:contain;display:block;flex:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.4))}
+.gift-note img.round{border-radius:50%;object-fit:cover}
+.gift-note .t{font-size:10.5px;font-weight:600;opacity:.85;white-space:nowrap}
+.gift-note .reacts{margin-top:0}
+.gift-note .reacts span{padding:0 6px;font-size:11px}
 .empty{margin:auto;transform:translateY(-110px);text-align:center;color:var(--muted);font-size:14.5px;line-height:2;padding:20px;text-shadow:var(--text-shadow)}
 .empty .big{font-size:17px;color:var(--ink);font-weight:600}
 
@@ -755,7 +764,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel{color:#0f5f99;bord
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612270100";
+var MAJLIS_BUILD = "202612270115";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1479,6 +1488,14 @@ function dayLabel(ts){
 function safeImg(s){ return (typeof s==="string" && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s)) ? s : ""; }
 function msgHtml(m){
   if(m.kind === "sys") return '<div class="sys" data-id="'+esc(m.id)+'">'+m.html+'</div>';
+  if(m.kind === "gift"){
+    var g = GIFTS[m.gift];
+    var label = g ? "أرسلت " + g.name : (m.text || "أرسلت هدية");
+    var icon = g ? '<img class="'+(g.hero ? "" : "round")+'" src="'+(g.hero || g.img)+'" alt="">' : "";
+    var reacts = (m.reactions && Object.keys(m.reactions).length)
+      ? '<span class="reacts">' + Object.keys(m.reactions).map(function(k){return "<span>"+esc(m.reactions[k])+"</span>";}).join("") + '</span>' : "";
+    return '<div class="gift-note" data-id="'+esc(m.id)+'">'+icon+'<span>'+esc(label)+'</span><span class="t">'+fmtTime(m.ts)+'</span>'+reacts+'</div>';
+  }
   var own = m.from === me;
   var h = '<div class="msg-row '+(own?"own":"peer")+'">'+
     '<div role="button" class="msg-ava" data-account="'+esc(m.from)+'" aria-label="ملف '+esc(seatName(m.from))+'" title="'+esc(seatName(m.from))+'">'+avatarInner(m.from)+'</div>'+
@@ -1486,7 +1503,6 @@ function msgHtml(m){
   if(!own) h += '<div class="who">'+esc(seatName(m.from))+'</div>';
   if(m.quote) h += '<div class="quote"><b>'+esc(seatName(m.quote.from))+'</b>'+esc(m.quote.text)+'</div>';
   if(m.kind === "image" && safeImg(m.img)) h += '<img class="ph" src="'+safeImg(m.img)+'" alt="صورة">';
-  else if(m.kind === "gift") h += '<div style="display:flex;align-items:center;gap:9px">'+(GIFTS[m.gift]?(GIFTS[m.gift].hero?'<img src="'+GIFTS[m.gift].hero+'" alt="" style="width:46px;height:42px;object-fit:contain;display:block;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))">':'<img src="'+GIFTS[m.gift].img+'" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;flex:none">'):"")+'<span>'+esc(m.text)+'</span></div>';
   else h += esc(m.text).replace(/\n/g,"<br>");
   if(m.reactions && Object.keys(m.reactions).length){
     h += '<div class="reacts">' + Object.keys(m.reactions).map(function(k){return "<span>"+esc(m.reactions[k])+"</span>";}).join("") + '</div>';
