@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612281900" />
+    <meta name="rased-build" content="202612282000" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -3405,6 +3405,45 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .cloud-note{margin:8px 2px 0;color:var(--muted);font-size:11.5px;line-height:1.6}
       .cloud-remove{display:block;margin:5px auto 0;font:inherit;font-size:11.5px;font-weight:600;
         color:#ff9d94b8;background:none;border:none;cursor:pointer;padding:3px 6px}
+      /* Backup health + diagnostics: discreet amber only, same rows
+         and glass as the rest of settings in both styles. */
+      #cloud-hint.warn,.backup-card .tool-hint.warn,.set-nav .tool-hint.warn{color:var(--amber);
+        font-weight:600}
+      .cloud-actions-row{flex-wrap:wrap}
+      .cloud-actions-row .btn{flex:1 1 30%}
+      .rased-backup-alert{border-color:var(--amber-line);
+        background:var(--amber-soft)}
+      .rased-backup-alert .rased-watch-ico{color:var(--amber);
+        border-color:var(--amber-line)}
+      html[data-theme="light"] .rased-backup-alert{
+        background:rgba(232,137,12,.08)}
+      .bell-dot.rased-backup-dot{background:var(--amber)}
+      .diag-modal{max-height:min(82dvh,720px);overflow-y:auto;
+        overscroll-behavior:contain;text-align:start}
+      .diag-modal h3,.diag-note{text-align:center}
+      .diag-list{display:flex;flex-direction:column;margin-top:12px;
+        border:1px solid var(--line);border-radius:15px;
+        background:#030e1a59;overflow:hidden}
+      html[data-theme="light"] .diag-list{background:#f2f8fc}
+      .diag-item{padding:10px 12px}
+      .diag-item+.diag-item{border-top:1px solid var(--line)}
+      .diag-top{display:flex;align-items:center;gap:8px}
+      .diag-kind{flex:none;border:1px solid var(--line2);
+        border-radius:99px;padding:1px 9px;color:var(--blue-d);
+        font-size:11px;font-weight:700}
+      .diag-kind.backup,.diag-kind.perf{color:var(--amber);
+        border-color:var(--amber-line);background:var(--amber-soft)}
+      .diag-kind.error,.diag-kind.restore{color:var(--red);
+        border-color:var(--red-line);background:var(--red-soft)}
+      .diag-time{color:var(--muted);font-size:11.5px;
+        font-variant-numeric:tabular-nums}
+      .diag-count{margin-inline-start:auto;color:var(--muted);
+        font-size:11.5px;font-variant-numeric:tabular-nums}
+      .diag-msg{margin-top:5px;color:var(--ink2);font-size:12.5px;
+        line-height:1.65;overflow-wrap:anywhere}
+      .diag-empty{padding:18px 12px;text-align:center;
+        color:var(--muted);font-size:13px}
+      .test-result .bk-line .v{text-align:left;overflow-wrap:anywhere}
 
       /* Settings tidy v27: three compact cards, same glass and rows as
          the analysis tools — title, then slim rows, no long paragraphs. */
@@ -5471,6 +5510,184 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       function yieldTurn() {
         return new Promise(function (resolve) { setTimeout(resolve, 0); });
       }
+      /* Silent local diagnostics (Haitham: «سجل أخطاء صامت يبين
+         سبب أي ثقل»): the last 80 errors, interface stalls and
+         backup/restore failures on THIS device only. It is never
+         part of the backup file or the cloud copy, never marks
+         the backup dirty, and carries no keys, container numbers
+         or manifest/company names — messages are scrubbed and
+         truncated before they are kept. Repeated events coalesce
+         into one counted row, and writes are debounced, so the
+         log itself cannot make the app heavy. It is viewable and
+         clearable from الإعدادات ← سجل الأخطاء والأداء. */
+      var DIAG_KEY = "diagnostics-log", DIAG_MAX = 80;
+      var diagEntries = [], diagLoaded = false, diagCleared = false;
+      var diagSaveTimer = null, diagSaving = false, diagSaveAgain = false;
+      function diagClean(value) {
+        var text = String(value == null ? "" : value)
+          .replace(/\s+/g, " ").trim();
+        text = text
+          .replace(/github_pat_[A-Za-z0-9_]+/g, "[مفتاح محذوف]")
+          .replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]+\b/g,
+            "[مفتاح محذوف]")
+          .replace(/\bgsk_[A-Za-z0-9_-]+\b/g, "[مفتاح محذوف]")
+          .replace(/Bearer\s+[^\s]+/gi, "Bearer [محذوف]")
+          .replace(/https?:\/\/[^\s)]+/gi, function (url) {
+            try {
+              var parsed = new URL(url);
+              return parsed.origin + parsed.pathname;
+            } catch (e) { return "[رابط]"; }
+          })
+          .replace(/\b[A-Z]{4}\d{7}\b/g, "[رقم حاوية]")
+          .replace(/\b[A-Za-z0-9_-]{48,}\b/g, "[قيمة طويلة محذوفة]");
+        return text.slice(0, 240);
+      }
+      function diagErrorText(err) {
+        if (!err) return "خطأ غير معروف";
+        var msg = err.message ? String(err.message) : String(err);
+        if (err.status) msg += " (رمز الخطأ " + err.status + ")";
+        return diagClean(msg);
+      }
+      function diagPersist() {
+        if (diagSaving) { diagSaveAgain = true; return; }
+        diagSaving = true;
+        idbPut(DIAG_KEY, { v: 1,
+          entries: diagEntries.slice(0, DIAG_MAX) })
+          .catch(function () { /* memory copy still shows */ })
+          .then(function () {
+            diagSaving = false;
+            if (diagSaveAgain) {
+              diagSaveAgain = false;
+              diagSaveSoon();
+            }
+          });
+      }
+      function diagSaveSoon() {
+        if (!diagLoaded || diagSaveTimer) return;
+        diagSaveTimer = setTimeout(function () {
+          diagSaveTimer = null;
+          diagPersist();
+        }, 1200);
+      }
+      function logDiag(kind, message, ms) {
+        try {
+          if (!currentMain()) return;
+          var msg = diagClean(message);
+          if (!msg) return;
+          var now = Date.now(), first = diagEntries[0];
+          if (first && first.kind === kind && first.msg === msg &&
+              now - (Date.parse(first.at || "") || 0) < 30000) {
+            first.at = new Date(now).toISOString();
+            first.count = (first.count || 1) + 1;
+            if (ms) first.ms = Math.max(first.ms || 0, Math.round(ms));
+          } else {
+            diagEntries.unshift({ at: new Date(now).toISOString(),
+              kind: kind, msg: msg, count: 1,
+              ms: ms ? Math.round(ms) : 0 });
+            if (diagEntries.length > DIAG_MAX) {
+              diagEntries.length = DIAG_MAX;
+            }
+          }
+          diagSaveSoon();
+          if (typeof paintDiagnosticsHint === "function") {
+            paintDiagnosticsHint();
+          }
+        } catch (e) { /* diagnostics must never break the app */ }
+      }
+      function clearDiagLog() {
+        diagEntries = [];
+        diagCleared = true;
+        diagLoaded = true;
+        if (diagSaveTimer) {
+          clearTimeout(diagSaveTimer);
+          diagSaveTimer = null;
+        }
+        diagPersist();
+        if (typeof paintDiagnosticsHint === "function") {
+          paintDiagnosticsHint();
+        }
+      }
+      idbGet(DIAG_KEY, "سجل الأخطاء والأداء").then(function (rec) {
+        var saved = rec && Array.isArray(rec.entries) ? rec.entries : [];
+        saved = saved.filter(function (e) {
+          return e && typeof e === "object" && e.at && e.msg;
+        }).map(function (e) {
+          return { at: String(e.at),
+            kind: ["error", "perf", "backup", "restore"]
+              .indexOf(e.kind) >= 0 ? e.kind : "error",
+            msg: diagClean(e.msg),
+            count: Math.max(1, Math.floor(Number(e.count)) || 1),
+            ms: Math.max(0, Math.round(Number(e.ms)) || 0) };
+        });
+        if (!diagCleared) {
+          diagEntries = diagEntries.concat(saved)
+            .sort(function (a, b) {
+              return String(b.at).localeCompare(String(a.at));
+            }).slice(0, DIAG_MAX);
+        }
+        diagLoaded = true;
+        diagSaveSoon();
+        if (typeof paintDiagnosticsHint === "function") {
+          paintDiagnosticsHint();
+        }
+      }).catch(function () { diagLoaded = true; });
+      window.addEventListener("error", function (e) {
+        if (!currentMain()) return;
+        var target = e && e.target;
+        if (target && target !== window &&
+            (target.src || target.href)) {
+          /* Font/stylesheet failures are network weather, not app
+             errors; logging them would fill the log offline. */
+          if (target.tagName === "LINK") return;
+          var raw = String(target.src || target.href);
+          logDiag("error", "تعذّر تحميل مورد: " +
+            raw.split("?")[0].split("/").pop());
+          return;
+        }
+        var msg = e && e.message ? e.message
+          : diagErrorText(e && e.error);
+        var src = e && e.filename
+          ? String(e.filename).split("?")[0].split("/").pop() : "";
+        logDiag("error", msg + (src
+          ? " (" + src + (e.lineno ? ":" + e.lineno : "") + ")" : ""));
+      }, true);
+      window.addEventListener("unhandledrejection", function (e) {
+        if (currentMain()) {
+          logDiag("error", "وعد غير معالج: " +
+            diagErrorText(e && e.reason));
+        }
+      });
+      try {
+        if (window.PerformanceObserver) {
+          var diagObserver = new PerformanceObserver(function (list) {
+            if (!currentMain()) { diagObserver.disconnect(); return; }
+            list.getEntries().forEach(function (entry) {
+              if (entry.duration >= 200) {
+                logDiag("perf", "توقف الواجهة مؤقتًا", entry.duration);
+              }
+            });
+          });
+          diagObserver.observe({ entryTypes: ["longtask"] });
+        }
+      } catch (e) { /* interval watch below still covers stalls */ }
+      /* iPhone Safari has no longtask entries, so a one-second
+         timer watches for main-thread stalls instead: if its own
+         callback lands 300ms+ late while the app is in front,
+         something held the interface. One cheap timer, no frame
+         loop, and background throttling is ignored. */
+      var diagExpectedAt = Date.now() + 1000;
+      setInterval(function () {
+        if (!currentMain()) return;
+        var now = Date.now(), delay = now - diagExpectedAt;
+        diagExpectedAt = now + 1000;
+        if (document.visibilityState === "visible" &&
+            delay >= 300 && delay < 10000) {
+          logDiag("perf", "توقف الواجهة مؤقتًا", delay);
+        }
+      }, 1000);
+      document.addEventListener("visibilitychange", function () {
+        diagExpectedAt = Date.now() + 1000;
+      });
       /* Bulk-import history file: {name,at,vessel,voyage,tuples} where a
          tuple is [role,company,goods,hs,count]. */
       function sanitizeBulkFile(fp, f) {
@@ -7121,6 +7338,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             sub.innerHTML = "آخر تصدير: <b>" + fmtDate(meta.lastBackupAt) +
               "</b> · المفاتيح لا تدخل الملف";
           }
+          var testHint = card.querySelector("#bk-test-hint");
+          if (testHint && meta.lastRestoreTest && meta.lastRestoreTest.at) {
+            var lastTest = meta.lastRestoreTest;
+            testHint.textContent = "آخر اختبار: " +
+              (!lastTest.ok ? "غير سليمة"
+                : lastTest.warn ? "سليمة مع ملاحظات" : "سليمة") +
+              " · " + fmtDate(lastTest.at);
+            testHint.classList.toggle("warn", !lastTest.ok || !!lastTest.warn);
+          }
         }).catch(function () { /* hints stay generic */ });
         refreshCloudUI();
       }
@@ -7418,6 +7644,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                 } catch (e) { prep.gzFile = null; }
               }
               if (prep.gzFailed) {
+                logDiag("backup", "تعذّر ضغط النسخة الاحتياطية قبل التصدير");
                 prep.jsonFile = null;
                 prep.downloadBlob = null;
                 prep.downloadName = "";
@@ -7456,6 +7683,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }).catch(function (err) {
             prep.preparing = false;
             prep.error = err;
+            logDiag("backup", "تعذّر تجهيز النسخة الاحتياطية: " +
+              diagErrorText(err));
             if (card) paintExportHint(card);
             if (prep.notifyReady) {
               prep.notifyReady = false;
@@ -7494,6 +7723,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         box.hidden = false;
       }
       function shareFailed(card, prep, err) {
+        if (!err || err.name !== "AbortError") {
+          logDiag("backup", "تعذّرت مشاركة النسخة الاحتياطية: " +
+            diagErrorText(err));
+        }
         showExportFallback(card, prep);
         if (err && err.name === "AbortError") {
           toast("أُلغي التصدير\n" +
@@ -7642,9 +7875,20 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         if (manifests.indexOf(null) !== -1 || notes.indexOf(null) !== -1) throw new Error("bad");
         var ids = {};
         manifests.forEach(function (m) { ids[m.id] = true; });
+        var droppedNotes = notes.filter(function (n) {
+          return !ids[n.manifestId];
+        }).length;
         notes = notes.filter(function (n) { return ids[n.manifestId]; });
         return {
           exportedAt: typeof obj.exportedAt === "string" ? obj.exportedAt : "",
+          declaredCounts: obj.counts && typeof obj.counts === "object"
+            ? obj.counts : null,
+          partial: !!obj.partial,
+          failedParts: asArray(obj.failedParts).map(function (f) {
+            return { part: String((f && f.part) || ""),
+              key: String((f && f.key) || "") };
+          }),
+          droppedNotes: droppedNotes,
           settings: asArray(data.settings),
           manifests: manifests,
           containerNotes: notes,
@@ -7669,6 +7913,270 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                 ? data.bulkHistory : { files: {} })
             : null
         };
+      }
+
+      /* Restore dry-run (Haitham: «اختبار استرجاع النسخة الاحتياطية»):
+         read and validate a backup exactly as restore would —
+         core records, every manifest's items/results, declared
+         counts, and every bulk-history file through the same
+         sanitizer — then discard it. Nothing here writes state,
+         chunks, watchlist, outcomes or the dictionary, and the
+         current data is never touched; the only writes are the
+         last-test stamp and, on failure, the local diagnostics
+         log. Bulk files are checked in batches with a yield, so
+         testing thousands of manifests cannot freeze the phone. */
+      function backupTestCounts(backup, bulkValid) {
+        return {
+          manifests: backup.manifests.length,
+          containerNotes: backup.containerNotes.length,
+          bulkManifests: bulkValid != null ? bulkValid
+            : backup.bulkCount != null ? backup.bulkCount
+            : backup.bulkHistory ? bulkFileCount(backup.bulkHistory) : 0,
+          watchlist: backup.watchlist ? backup.watchlist.length : null,
+          targetOutcomes: backup.targetOutcomes
+            ? backup.targetOutcomes.length : null,
+          goodsDict: backup.goodsDict
+            ? Object.keys(backup.goodsDict).length : null
+        };
+      }
+      function validateBackupCore(backup) {
+        var warnings = [], errors = [];
+        var items = 0, checked = 0, results = 0, duplicateIds = 0;
+        var seen = {};
+        backup.manifests.forEach(function (m) {
+          if (seen[m.id]) duplicateIds++;
+          seen[m.id] = true;
+          try {
+            var parsedItems = JSON.parse(m.itemsJson || "[]");
+            if (!Array.isArray(parsedItems)) throw new Error("items");
+            items += parsedItems.length;
+          } catch (e) {
+            errors.push("بنود مانيفست داخل النسخة غير قابلة للقراءة");
+          }
+          try {
+            var parsedResults = JSON.parse(m.resultsJson || "{}");
+            if (!parsedResults || typeof parsedResults !== "object" ||
+                Array.isArray(parsedResults)) throw new Error("results");
+            results += Object.keys(parsedResults).length;
+          } catch (e) {
+            errors.push("نتائج فحص داخل النسخة غير قابلة للقراءة");
+          }
+          try {
+            var parsedChecked = JSON.parse(m.checkedJson || "{}");
+            if (!parsedChecked || typeof parsedChecked !== "object" ||
+                Array.isArray(parsedChecked)) throw new Error("checked");
+            checked += Object.keys(parsedChecked).length;
+          } catch (e) {
+            errors.push("حالة فحص داخل النسخة غير قابلة للقراءة");
+          }
+        });
+        if (duplicateIds) {
+          errors.push("في النسخة " + num(duplicateIds) +
+            " مانيفست مكرر بنفس المعرف");
+        }
+        if (backup.droppedNotes) {
+          warnings.push(num(backup.droppedNotes) +
+            " استهداف داخل النسخة لا يقابل مانيفستًا فيها، " +
+            "وسيُتخطى عند الاسترجاع");
+        }
+        if (backup.partial) {
+          warnings.push("النسخة جزئية" +
+            (backup.failedParts && backup.failedParts.length
+              ? " — " + failedPartsText(backup.failedParts) : ""));
+        }
+        if (backup.exportedAt) {
+          var exportedAt = Date.parse(backup.exportedAt);
+          if (!isFinite(exportedAt)) {
+            warnings.push("تاريخ النسخة غير قابل للقراءة");
+          } else if (exportedAt > Date.now() + 86400000) {
+            warnings.push("تاريخ النسخة في المستقبل");
+          }
+        }
+        return { warnings: warnings, errors: errors, items: items,
+          checked: checked, results: results };
+      }
+      function compareDeclaredCounts(declared, counts, warnings) {
+        if (!declared || typeof declared !== "object") return;
+        var labels = { manifests: "المانيفستات",
+          containerNotes: "الاستهدافات",
+          bulkManifests: "مانيفستات التاريخ الجماعي",
+          watchlist: "قائمة المراقبة",
+          targetOutcomes: "نتائج الاستهدافات",
+          goodsDict: "قاموس البضائع" };
+        Object.keys(labels).forEach(function (key) {
+          var want = Number(declared[key]);
+          if (!isFinite(want) || counts[key] == null) return;
+          if (want !== counts[key]) {
+            warnings.push("عدد " + labels[key] + " المعلن " +
+              num(want) + " والمقروء " + num(counts[key]));
+          }
+        });
+      }
+      function validateBulkFiles(files, progress) {
+        var keys = Object.keys(files || {});
+        var index = 0, valid = 0, invalid = 0, tuples = 0;
+        function step() {
+          var end = Math.min(keys.length, index + 200);
+          for (; index < end; index++) {
+            var fp = keys[index];
+            var clean = sanitizeBulkFile(fp, files[fp]);
+            delete files[fp];
+            if (clean) {
+              valid++;
+              tuples += clean.tuples.length;
+            } else {
+              invalid++;
+            }
+          }
+          if (progress) progress(index, keys.length);
+          if (index < keys.length) return yieldTurn().then(step);
+          return { valid: valid, invalid: invalid, tuples: tuples,
+            total: keys.length };
+        }
+        return Promise.resolve().then(step);
+      }
+      function finishBackupValidation(backup, core, bulk, sourceLabel) {
+        var counts = backupTestCounts(backup,
+          bulk ? bulk.valid : null);
+        var warnings = core.warnings.slice();
+        var errors = core.errors.slice();
+        if (bulk && bulk.invalid) {
+          warnings.push(num(bulk.invalid) +
+            " مانيفست في التاريخ الجماعي غير صالح، " +
+            "وسيُتخطى عند الاسترجاع");
+        }
+        compareDeclaredCounts(backup.declaredCounts, counts, warnings);
+        return { ok: !errors.length, warn: !!warnings.length,
+          errors: errors, warnings: warnings, counts: counts,
+          items: core.items, checked: core.checked,
+          results: core.results, bulk: bulk || null,
+          exportedAt: backup.exportedAt || "",
+          sourceLabel: sourceLabel || "النسخة" };
+      }
+      function validateBackup(backup, sourceLabel, progress) {
+        var core = validateBackupCore(backup);
+        if (!backup.bulkHistory) {
+          return Promise.resolve(finishBackupValidation(
+            backup, core, null, sourceLabel));
+        }
+        return validateBulkFiles(backup.bulkHistory.files, progress)
+          .then(function (bulk) {
+            return finishBackupValidation(backup, core, bulk,
+              sourceLabel);
+          });
+      }
+      function recordRestoreTest(kind, result) {
+        return readMeta().then(function (meta) {
+          meta.lastRestoreTest = { kind: kind,
+            at: new Date().toISOString(), ok: !!result.ok,
+            warn: !!result.warn, counts: result.counts };
+          return idbPut(META_KEY, meta);
+        }).catch(function () { /* the result was already shown */ });
+      }
+      function backupTestLine(label, value) {
+        return '<div class="bk-line"><span class="k">' + label +
+          '</span><span class="v">' + value + "</span></div>";
+      }
+      function showBackupTestResult(result) {
+        var counts = result.counts;
+        var title = !result.ok ? "النسخة غير سليمة"
+          : result.warn ? "النسخة قابلة للاسترجاع مع ملاحظات"
+          : "النسخة سليمة";
+        var absent = "غير موجودة في نسخة قديمة — " +
+          "تبقى الحالية عند الاسترجاع";
+        var lines =
+          backupTestLine("مصدر النسخة", esc(result.sourceLabel)) +
+          (result.exportedAt
+            ? backupTestLine("تاريخ النسخة",
+                esc(fmtDate(result.exportedAt) || result.exportedAt))
+            : "") +
+          backupTestLine("المانيفستات", num(counts.manifests)) +
+          backupTestLine("بنود المانيفستات", num(result.items)) +
+          backupTestLine("نتائج الفحص", num(result.results)) +
+          backupTestLine("الاستهدافات", num(counts.containerNotes)) +
+          backupTestLine("التاريخ الجماعي",
+            num(counts.bulkManifests) + " مانيفست") +
+          backupTestLine("قائمة المراقبة",
+            counts.watchlist == null ? absent : num(counts.watchlist)) +
+          backupTestLine("نتائج الاستهدافات",
+            counts.targetOutcomes == null ? absent
+              : num(counts.targetOutcomes)) +
+          backupTestLine("قاموس البضائع",
+            counts.goodsDict == null ? absent : num(counts.goodsDict));
+        var notes = result.errors.concat(result.warnings);
+        var overlay = document.createElement("div");
+        overlay.className = "bk-overlay";
+        overlay.innerHTML =
+          '<div class="bk-modal test-result" role="dialog" ' +
+            'aria-modal="true" aria-label="نتيجة اختبار الاسترجاع">' +
+            "<h3>" + title + "</h3>" +
+            "<p>انتهى الاختبار دون استبدال أي بيانات. " +
+              "بياناتك الحالية كما هي.</p>" +
+            '<div class="bk-lines">' + lines + "</div>" +
+            (notes.length
+              ? '<div class="bk-lines">' + notes.map(function (note) {
+                  return backupTestLine(
+                    result.errors.indexOf(note) >= 0 ? "خطأ" : "ملاحظة",
+                    esc(note));
+                }).join("") + "</div>"
+              : "") +
+            '<div class="btn-row">' +
+              '<button type="button" class="btn primary" ' +
+                'id="bk-test-ok">حسنًا</button>' +
+            "</div>" +
+          "</div>";
+        document.body.appendChild(overlay);
+        function close() {
+          document.removeEventListener("keydown", onKey, true);
+          closeModal(overlay);
+        }
+        function onKey(e) {
+          if (e.key === "Escape") { e.preventDefault(); close(); }
+        }
+        document.addEventListener("keydown", onKey, true);
+        overlay.addEventListener("click", function (e) {
+          if (e.target === overlay) close();
+        });
+        var okBtn = overlay.querySelector("#bk-test-ok");
+        okBtn.addEventListener("click", close);
+        try { okBtn.focus({ preventScroll: true }); }
+        catch (e) { /* ignore */ }
+      }
+      function showBackupTestFailure(sourceLabel, err) {
+        logDiag("restore", "تعذّر إكمال اختبار استرجاع " +
+          sourceLabel + ": " + diagErrorText(err));
+        var overlay = document.createElement("div");
+        overlay.className = "bk-overlay";
+        overlay.innerHTML =
+          '<div class="bk-modal test-result" role="dialog" ' +
+            'aria-modal="true" aria-label="نتيجة اختبار الاسترجاع">' +
+            "<h3>تعذّر إكمال اختبار الاسترجاع</h3>" +
+            "<p>لم تكتمل قراءة " + esc(sourceLabel) +
+              " أو التحقق منها" +
+              (typeof ghErrorDetail === "function"
+                ? esc(ghErrorDetail(err)) : "") +
+              ". لم تُستبدل أي بيانات، وبياناتك الحالية كما هي.</p>" +
+            '<div class="btn-row">' +
+              '<button type="button" class="btn primary" ' +
+                'id="bk-test-ok">حسنًا</button>' +
+            "</div>" +
+          "</div>";
+        document.body.appendChild(overlay);
+        function close() {
+          document.removeEventListener("keydown", onKey, true);
+          closeModal(overlay);
+        }
+        function onKey(e) {
+          if (e.key === "Escape") { e.preventDefault(); close(); }
+        }
+        document.addEventListener("keydown", onKey, true);
+        overlay.addEventListener("click", function (e) {
+          if (e.target === overlay) close();
+        });
+        var okBtn = overlay.querySelector("#bk-test-ok");
+        okBtn.addEventListener("click", close);
+        try { okBtn.focus({ preventScroll: true }); }
+        catch (e) { /* ignore */ }
       }
 
       function closeModal(overlay) { if (overlay && overlay.parentNode) overlay.remove(); }
@@ -7871,7 +8379,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               var p = overlay.querySelector("p");
               if (p) p.textContent = "رجعت بياناتك من النسخة الاحتياطية. جارٍ إعادة فتح الراصد…";
               setTimeout(function () { if (window.__rasedSoftReload) window.__rasedSoftReload(); else window.location.reload(); }, 1000);
-            }).catch(function () {
+            }).catch(function (err) {
+              logDiag("restore", "تعذّر الاسترجاع: " +
+                diagErrorText(err));
               closeModal(overlay);
               toast("تعذّر الاسترجاع — بياناتك الحالية لم تتغير");
             });
@@ -8030,12 +8540,14 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         });
       }
 
-      function pickRestoreFile(card) {
+      function pickRestoreFile(card, testOnly) {
         if (busy) return;
         var input = document.createElement("input");
         input.type = "file";
         input.accept = ".json,.gz,application/json,application/gzip,application/x-gzip";
-        input.setAttribute("aria-label", "اختيار ملف النسخة الاحتياطية");
+        input.setAttribute("aria-label", testOnly
+          ? "اختيار ملف النسخة الاحتياطية للاختبار"
+          : "اختيار ملف النسخة الاحتياطية");
         input.style.display = "none";
         document.body.appendChild(input);
         input.addEventListener("change", function () {
@@ -8060,11 +8572,40 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             return new TextDecoder().decode(bytes);
           }).then(function (text) {
             var backup = parseBackup(text);
+            text = null;
+            if (!testOnly) {
+              setBusy(card, false);
+              confirmRestore(card, backup, file.name);
+              return null;
+            }
+            toast("جارٍ اختبار ملف النسخة دون استبدال بياناتك…");
+            return validateBackup(backup, "ملف النسخة",
+              function (done, total) {
+                var hint = card && card.querySelector("#bk-test-hint");
+                if (hint && total > 200) {
+                  hint.textContent = "جارٍ فحص التاريخ الجماعي… " +
+                    num(done) + " من " + num(total);
+                }
+              }).then(function (result) {
+              setBusy(card, false);
+              return recordRestoreTest("file", result).then(function () {
+                if (card) refreshCard(card);
+                showBackupTestResult(result);
+              });
+            });
+          }).catch(function (err) {
             setBusy(card, false);
-            confirmRestore(card, backup, file.name);
-          }).catch(function () {
-            setBusy(card, false);
-            toast("هذا الملف ليس نسخة احتياطية من الراصد");
+            if (card) refreshCard(card);
+            if (testOnly) {
+              recordRestoreTest("file",
+                { ok: false, warn: false, counts: {} })
+                .then(function () { if (card) refreshCard(card); });
+              showBackupTestFailure("ملف النسخة", err);
+            } else {
+              logDiag("restore",
+                "ملف الاسترجاع غير صالح: " + diagErrorText(err));
+              toast("هذا الملف ليس نسخة احتياطية من الراصد");
+            }
           });
         });
         input.click();
@@ -8090,6 +8631,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             '<span class="tool-ico" aria-hidden="true">' + icon("M12 15V4m0 0 4 4m-4-4L8 8|M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2") + "</span>" +
             '<span class="tool-txt"><span class="tool-label">استرجاع نسخة احتياطية</span>' +
             '<span class="tool-hint">استبدال البيانات الحالية بملف محفوظ</span></span>' + CHEV +
+          "</button>" +
+          '<button type="button" class="tool-row" id="bk-test" aria-label="اختبار استرجاع ملف">' +
+            '<span class="tool-ico" aria-hidden="true">' + icon("M9 3h6M10 3v5.5L5.8 17a2 2 0 0 0 1.8 3h8.8a2 2 0 0 0 1.8-3L14 8.5V3|M8 14h8") + "</span>" +
+            '<span class="tool-txt"><span class="tool-label">اختبار استرجاع ملف</span>' +
+            '<span class="tool-hint" id="bk-test-hint">فحص السلامة دون استبدال بياناتك</span></span>' + CHEV +
           "</button>";
         card.querySelector("#bk-export").addEventListener("click", function () { exportBackup(card); });
         card.querySelector(".bk-export-dl").addEventListener("click", function () {
@@ -8098,6 +8644,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           });
         });
         card.querySelector("#bk-import").addEventListener("click", function () { pickRestoreFile(card); });
+        card.querySelector("#bk-test").addEventListener("click", function () { pickRestoreFile(card, true); });
         card.appendChild(buildCloudSection());
         return card;
       }
@@ -8223,6 +8770,48 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       function cloudToken() {
         return cloudMeta && typeof cloudMeta.token === "string" && cloudMeta.token
           ? cloudMeta.token : "";
+      }
+      /* Backup-failure notice (Haitham: «تنبيه إذا تعطل النسخ»):
+         a failed or partial cloud backup is remembered on this
+         device and shown discreetly — an amber dot on the bell
+         until seen, one calm line in the notifications sheet,
+         and a warning hint in الإعدادات ← النسخ الاحتياطي —
+         never a repeated toast for automatic passes. A later
+         successful sync clears it. The same failure repeating
+         after it was seen does not light the bell again. */
+      function backupFailure() {
+        var failure = cloudMeta && cloudMeta.lastBackupFailure;
+        return failure && typeof failure === "object" && failure.text
+          ? failure : null;
+      }
+      function paintBackupFailure() {
+        refreshCloudUI();
+        try { applyBell(); } catch (e) { /* bell not painted yet */ }
+        try { applyNotif(); } catch (e) { /* sheet not open */ }
+        if (settingsNav && settingsNav.parentNode) {
+          settingsHints(settingsNav.parentNode);
+        }
+      }
+      function recordBackupFailure(text, status) {
+        var clean = String(text || "تعذّرت المزامنة السحابية")
+          .slice(0, 240);
+        logDiag("backup", clean);
+        return readCloudMeta().then(function (m) {
+          var prev = m.lastBackupFailure;
+          m.lastBackupFailure = { at: new Date().toISOString(),
+            text: clean, status: status || 0,
+            seen: !!(prev && prev.text === clean && prev.seen) };
+          return saveCloudMeta();
+        }).then(paintBackupFailure).catch(function () {
+          paintBackupFailure();
+        });
+      }
+      function clearBackupFailure() {
+        if (!backupFailure()) return Promise.resolve();
+        return readCloudMeta().then(function (m) {
+          delete m.lastBackupFailure;
+          return saveCloudMeta();
+        }).then(paintBackupFailure).catch(function () {});
       }
 
       /* Watch the app's own IndexedDB writes: state + bulk chunks
@@ -9362,6 +9951,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             m.lastPartialParts = res.failedParts.map(function (f) {
               return { part: f.part, key: f.key };
             });
+            var partialText = partialSyncText(res);
+            var prevFailure = m.lastBackupFailure;
+            m.lastBackupFailure = { at: new Date().toISOString(),
+              text: partialText, status: 0,
+              seen: !!(prevFailure &&
+                prevFailure.text === partialText && prevFailure.seen) };
           } else if (cloudNewerDirty(snapshot)) {
             /* Changed while this pass was uploading: only the parts
                changed since the snapshot stay pending. */
@@ -9385,11 +9980,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             delete m.lastPartialParts;
             cloudRetryAttempt = 0;
           }
+          if (!(res && res.partial)) delete m.lastBackupFailure;
           delete m.dismissedCloudAt;
           return saveCloudMeta();
         }).then(function () {
+          if (res && res.partial) {
+            logDiag("backup", partialSyncText(res));
+          }
           setCloudStatus(res && res.partial ? partialSyncText(res) : "");
-          refreshCloudUI();
+          paintBackupFailure();
         });
       }
 
@@ -9432,7 +10031,146 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           });
           return null;
         }).catch(function (err) {
+          logDiag("restore", "تعذّر تنزيل النسخة السحابية: " +
+            diagErrorText(err));
+          recordBackupFailure(ghErrorText(err), err && err.status);
           toast("تعذّر تنزيل النسخة السحابية — بياناتك لم تتغير" + ghErrorDetail(err));
+        });
+      }
+
+      /* Cloud restore dry-run: download the core and then every
+         bulk chunk one at a time (parts joined, gunzipped and
+         size-checked by downloadCloudPayload, file counts checked
+         against the meta, every file through the restore
+         sanitizer), compare against the meta counts, and discard
+         each chunk as it is checked. No IndexedDB data write, no
+         pending/dirty change, no overwrite — only the last-test
+         stamp. Legacy single-file backups ride validateBackup. */
+      function validateCloudBackup(head, progress) {
+        if (!isCloudStreamed(head)) {
+          return downloadCloudBackup(head).then(function (backup) {
+            return validateBackup(backup, "النسخة السحابية", progress);
+          });
+        }
+        return downloadCloudCore(head).then(function (backup) {
+          var core = validateBackupCore(backup);
+          var total = backup.cloudBulk.length;
+          var valid = 0, invalid = 0, tuples = 0, files = 0;
+          var chain = Promise.resolve();
+          backup.cloudBulk.forEach(function (info, idx) {
+            chain = chain.then(function () {
+              if (progress) progress(idx, total);
+              return downloadCloudPayload(head, info)
+                .then(function (text) {
+                  var chunk = JSON.parse(text);
+                  text = null;
+                  if (!chunk || typeof chunk !== "object" ||
+                      !chunk.files || typeof chunk.files !== "object" ||
+                      Array.isArray(chunk.files)) {
+                    throw new Error("cloud chunk unreadable");
+                  }
+                  var keys = Object.keys(chunk.files);
+                  if (typeof info.files === "number" &&
+                      keys.length !== info.files) {
+                    throw new Error("cloud chunk incomplete");
+                  }
+                  keys.forEach(function (fp) {
+                    var clean = sanitizeBulkFile(fp, chunk.files[fp]);
+                    delete chunk.files[fp];
+                    files++;
+                    if (clean) {
+                      valid++;
+                      tuples += clean.tuples.length;
+                    } else {
+                      invalid++;
+                    }
+                  });
+                  chunk = null;
+                }).then(yieldTurn);
+            });
+          });
+          return chain.then(function () {
+            if (progress) progress(total, total);
+            var result = finishBackupValidation(backup, core,
+              { valid: valid, invalid: invalid, tuples: tuples,
+                total: files, chunks: total },
+              "النسخة السحابية");
+            var metaCounts = head.meta && head.meta.counts;
+            if (metaCounts) {
+              var before = result.warnings.length;
+              compareDeclaredCounts(metaCounts, result.counts,
+                result.warnings);
+              if (result.warnings.length > before) result.warn = true;
+            }
+            return result;
+          });
+        });
+      }
+      function testCloudBackup() {
+        readCloudMeta().then(function (m) {
+          if (!cloudToken()) { toast("أدخل مفتاح GitHub أولًا"); return; }
+          if (cloudSyncing || busy) return;
+          cloudSyncing = true;
+          setCloudStatus("جارٍ اختبار النسخة السحابية دون استبدال بياناتك…");
+          refreshCloudUI();
+          fetchCloudHead().then(function (head) {
+            if (!cloudHasBackupFile(head)) {
+              var missing = new Error("no cloud backup");
+              missing.noCloudBackup = true;
+              throw missing;
+            }
+            return validateCloudBackup(head, function (done, total) {
+              if (total > 1) {
+                setCloudStatus("جارٍ اختبار النسخة السحابية… (جزء " +
+                  num(Math.min(done + 1, total)) + " من " +
+                  num(total) + ")");
+              }
+            });
+          }).then(function (result) {
+            cloudSyncing = false;
+            setCloudStatus("");
+            return recordRestoreTest("cloud", result).then(function () {
+              return readCloudMeta().then(function (mm) {
+                mm.lastRestoreTest = { kind: "cloud",
+                  at: new Date().toISOString(), ok: !!result.ok,
+                  warn: !!result.warn, counts: result.counts };
+                return saveCloudMeta();
+              });
+            }).then(function () {
+              refreshCloudUI();
+              if (backupCard) refreshCard(backupCard);
+              if (cloudSyncQueued && cloudMeta && cloudMeta.pending) {
+                cloudSyncQueued = false;
+                scheduleCloudQuiet();
+              } else {
+                cloudSyncQueued = false;
+              }
+              showBackupTestResult(result);
+            });
+          }).catch(function (err) {
+            cloudSyncing = false;
+            setCloudStatus("");
+            refreshCloudUI();
+            if (cloudSyncQueued && cloudMeta && cloudMeta.pending) {
+              cloudSyncQueued = false;
+              scheduleCloudQuiet();
+            } else {
+              cloudSyncQueued = false;
+            }
+            if (err && err.noCloudBackup) {
+              toast("لا نسخة سحابية بعد في مستودعك الخاص");
+            } else {
+              recordRestoreTest("cloud",
+                { ok: false, warn: false, counts: {} });
+              readCloudMeta().then(function (mm) {
+                mm.lastRestoreTest = { kind: "cloud",
+                  at: new Date().toISOString(), ok: false,
+                  warn: false, counts: {} };
+                return saveCloudMeta();
+              }).then(refreshCloudUI);
+              showBackupTestFailure("النسخة السحابية", err);
+            }
+          });
         });
       }
 
@@ -9639,6 +10377,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             return;
           }
           setCloudStatus(ghErrorText(err));
+          recordBackupFailure(ghErrorText(err), err && err.status);
           if (opts.manual || opts.overwrite) toast(ghErrorText(err));
           scheduleCloudRetry(err);
         }).then(function () { cloudSyncDone(snapshot); });
@@ -9757,6 +10496,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               return;
             }
             setCloudStatus(ghErrorText(err));
+            recordBackupFailure(ghErrorText(err), err && err.status);
             if (manual) toast(ghErrorText(err));
             scheduleCloudRetry(err);
             cloudSyncDone(snapshot);
@@ -9809,6 +10549,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }).catch(function (err) {
             cloudSyncing = false;
             setCloudStatus(ghErrorText(err));
+            recordBackupFailure(ghErrorText(err), err && err.status);
             toast(ghErrorText(err));
             refreshCloudUI();
           });
@@ -9825,9 +10566,19 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           var hintEl = host.querySelector("#cloud-hint");
           if (formEl) formEl.style.display = has ? "none" : "";
           if (actionsEl) actionsEl.style.display = has ? "" : "none";
+          var failure = backupFailure();
           if (hintEl) {
+            hintEl.classList.toggle("warn", !!failure ||
+              /^(تعذّر|مفتاح GitHub غير|المفتاح لا|المستودع الخاص غير|تعارض|حجم الرفع|تمت المزامنة جزئيًا)/.test(cloudStatus || ""));
             if (cloudStatus) hintEl.textContent = cloudStatus;
-            else if (has && m.lastSyncAt) {
+            else if (has && failure) {
+              hintEl.innerHTML = "تعطّل النسخ السحابي · " +
+                esc(failure.text) +
+                (m.lastSyncAt
+                  ? " · آخر مزامنة ناجحة: <b>" +
+                    fmtDate(m.lastSyncAt) + "</b>"
+                  : "");
+            } else if (has && m.lastSyncAt) {
               hintEl.innerHTML = "مفعّل · آخر مزامنة: <b>" + fmtDate(m.lastSyncAt) + "</b>" +
                 (m.pending && m.lastPartialParts && m.lastPartialParts.length
                   ? " · " + failedPartsText(m.lastPartialParts) + " — ستُعاد محاولته تلقائيًا"
@@ -9837,8 +10588,24 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
           var syncBtn = host.querySelector("#cloud-sync");
           var restoreBtn = host.querySelector("#cloud-restore-btn");
+          var testBtn = host.querySelector("#cloud-test-btn");
           if (syncBtn) syncBtn.disabled = cloudSyncing;
           if (restoreBtn) restoreBtn.disabled = cloudSyncing;
+          if (testBtn) testBtn.disabled = cloudSyncing;
+          var testNote = host.querySelector("#cloud-test-note");
+          if (testNote) {
+            var lastTest = m.lastRestoreTest;
+            if (has && lastTest && lastTest.at) {
+              testNote.hidden = false;
+              testNote.textContent = "آخر اختبار للنسخة السحابية: " +
+                (!lastTest.ok ? "غير سليمة"
+                  : lastTest.warn ? "سليمة مع ملاحظات" : "سليمة") +
+                " · " + fmtDate(lastTest.at);
+            } else {
+              testNote.hidden = true;
+              testNote.textContent = "";
+            }
+          }
         });
       }
 
@@ -9869,10 +10636,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             '<p class="cloud-note">المفتاح على هذا الجهاز فقط، ولا يدخل النسخة الاحتياطية.</p>' +
           "</div>" +
           '<div id="cloud-actions" style="display:none">' +
-            '<div class="btn-row" style="margin-top:10px">' +
+            '<div class="btn-row cloud-actions-row" style="margin-top:10px">' +
               '<button type="button" class="btn primary" id="cloud-sync">مزامنة الآن</button>' +
+              '<button type="button" class="btn ghost" id="cloud-test-btn">اختبار النسخة السحابية</button>' +
               '<button type="button" class="btn ghost" id="cloud-restore-btn">استرجاع من السحابة</button>' +
             "</div>" +
+            '<p class="cloud-note" id="cloud-test-note" hidden></p>' +
             '<button type="button" class="cloud-remove" id="cloud-remove-token">حذف مفتاح GitHub من هذا الجهاز</button>' +
           "</div>";
         div.querySelector("#cloud-save-token").addEventListener("click", function () {
@@ -9891,6 +10660,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         });
         div.querySelector("#cloud-sync").addEventListener("click", function () { syncCloud(true); });
         div.querySelector("#cloud-restore-btn").addEventListener("click", manualCloudRestore);
+        div.querySelector("#cloud-test-btn").addEventListener("click", testCloudBackup);
         var removeBtn = div.querySelector("#cloud-remove-token");
         removeBtn.addEventListener("click", function () {
           if (removeBtn.dataset.armed !== "1") {
@@ -9904,6 +10674,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
           readCloudMeta().then(function (m) {
             delete m.token;
+            delete m.lastBackupFailure;
             m.pending = false;
             delete m.dirtyKeys;
             delete m.pendingSince;
@@ -9914,7 +10685,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             removeBtn.textContent = "حذف مفتاح GitHub من هذا الجهاز";
             setCloudStatus("");
             toast("حُذف المفتاح من هذا الجهاز — النسخة السحابية باقية في مستودعك");
-            refreshCloudUI();
+            paintBackupFailure();
           });
         });
         return div;
@@ -9929,7 +10700,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (lastStateSig === null) lastStateSig = stateSig(state);
         }).catch(function () {});
         readCloudMeta().then(function (m) {
-          refreshCloudUI();
+          paintBackupFailure();
           if (!cloudToken()) return;
           /* Pending from an earlier session uploads once the app
              has settled (the quiet/max-wait clock already ran while
@@ -11642,17 +12413,27 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       function applyBell() {
         var btn = document.querySelector(".bell-btn");
         if (!btn) return;
-        var unread = intel.alerts.some(function (a) { return !a.read; });
-        var ours = btn.querySelector(".rased-watch-dot");
-        var theirs = btn.querySelector(".bell-dot:not(.rased-watch-dot)");
-        if (unread && !theirs) {
+        var watchUnread = typeof intel !== "undefined" && intel &&
+          intel.alerts.some(function (a) { return !a.read; });
+        var failure = backupFailure();
+        var backupUnread = !!(failure && !failure.seen);
+        var ours = btn.querySelector(
+          ".rased-watch-dot,.rased-backup-dot");
+        var theirs = btn.querySelector(
+          ".bell-dot:not(.rased-watch-dot):not(.rased-backup-dot)");
+        if ((watchUnread || backupUnread) && !theirs) {
           if (!ours) {
-            var dot = document.createElement("span");
-            dot.className = "bell-dot rased-watch-dot";
-            dot.setAttribute("aria-hidden", "true");
-            btn.appendChild(dot);
+            ours = document.createElement("span");
+            ours.setAttribute("aria-hidden", "true");
+            btn.appendChild(ours);
           }
-          btn.setAttribute("aria-label", "الإشعارات — تنبيه شركة مراقبة جديد");
+          /* Watch/high-risk keeps the red dot; a backup failure
+             alone is a discreet amber dot. */
+          ours.className = "bell-dot " + (watchUnread
+            ? "rased-watch-dot" : "rased-backup-dot");
+          btn.setAttribute("aria-label", watchUnread
+            ? "الإشعارات — تنبيه شركة مراقبة جديد"
+            : "الإشعارات — تعطّل النسخ السحابي");
         } else if (ours) {
           ours.remove();
         }
@@ -11664,17 +12445,37 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var body = sheet.querySelector(".notif-body");
         if (!body) return;
         var existing = body.querySelector(".rased-watch-alerts");
-        if (!intel.alerts.length) {
+        var failure = backupFailure();
+        var alerts = typeof intel !== "undefined" && intel
+          ? intel.alerts : [];
+        if (!alerts.length && !failure) {
           if (existing) existing.remove();
           return;
         }
-        var sig = intel.alerts.map(function (a) {
-          return a.id + (a.read ? "r" : "u");
-        }).join(",");
+        var sig = (failure
+            ? "backup:" + failure.at + ":" +
+              (failure.seen ? "r" : "u") + ":" + failure.text + "|"
+            : "") + alerts.map(function (a) {
+            return a.id + (a.read ? "r" : "u");
+          }).join(",");
         if (existing && existing.dataset.sig === sig) return;
-        var wrap = document.createElement("div");
-        wrap.className = "rased-watch-alerts";
-        wrap.innerHTML = intel.alerts.slice(0, 10).map(function (a) {
+        var backupHtml = failure
+          ? '<div class="rased-watch-alert rased-backup-alert' +
+              (failure.seen ? "" : " unread") + '">' +
+              '<span class="rased-watch-ico" aria-hidden="true">' +
+                icon("M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19.3 11 3.8 3.8 0 0 1 18 18z|M12 9v4m0 3h.01") +
+              "</span>" +
+              '<span class="rased-watch-txt">' +
+                "<b>تعطّل النسخ السحابي</b>" +
+                (failure.seen ? "" : '<span class="notif-new">جديد</span>') +
+                '<span class="rased-watch-meta">' +
+                  esc(failure.text) +
+                  (failure.at ? " · " + esc(fmtDate(failure.at)) : "") +
+                  " — راجعه من الإعدادات ← النسخ الاحتياطي" +
+                "</span>" +
+              "</span></div>"
+          : "";
+        var watchHtml = alerts.slice(0, 10).map(function (a) {
           return '<div class="rased-watch-alert' + (a.read ? "" : " unread") + '">' +
             '<span class="rased-watch-ico" aria-hidden="true">' + icon(EYE_PATH) + "</span>" +
             '<span class="rased-watch-txt">' +
@@ -11687,23 +12488,42 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               "</span>" +
             "</span></div>";
         }).join("");
+        var wrap = document.createElement("div");
+        wrap.className = "rased-watch-alerts";
+        wrap.innerHTML = backupHtml + watchHtml;
         if (existing) existing.remove();
         body.insertBefore(wrap, body.firstChild);
         var subtitle = sheet.querySelector(".notif-subtitle");
-        if (subtitle && intel.alerts.some(function (a) { return !a.read; }) &&
+        if (subtitle &&
+            ((failure && !failure.seen) ||
+             alerts.some(function (a) { return !a.read; })) &&
             subtitle.textContent.trim() === "لا إشعارات جديدة") {
-          subtitle.textContent = "تنبيه شركة مراقبة بانتظارك";
+          subtitle.textContent = failure && !failure.seen
+            ? "تنبيه نسخ احتياطي بانتظارك"
+            : "تنبيه شركة مراقبة بانتظارك";
         }
         var empty = body.querySelector(".notif-empty");
         if (empty) empty.style.display = "none";
-        if (intel.alerts.some(function (a) { return !a.read; })) {
-          intel.alerts.forEach(function (a) { a.read = true; });
+        var changed = false;
+        if (alerts.some(function (a) { return !a.read; })) {
+          alerts.forEach(function (a) { a.read = true; });
           saveAlerts();
-          applyBell();
+          changed = true;
         }
-        wrap.dataset.sig = intel.alerts.map(function (a) {
-          return a.id + (a.read ? "r" : "u");
-        }).join(",");
+        if (failure && !failure.seen) {
+          /* Seen in the bell: the amber dot clears, while the
+             settings warning stays until a sync succeeds. */
+          failure.seen = true;
+          saveCloudMeta();
+          changed = true;
+        }
+        if (changed) applyBell();
+        wrap.dataset.sig = (failure
+            ? "backup:" + failure.at + ":" +
+              (failure.seen ? "r" : "u") + ":" + failure.text + "|"
+            : "") + alerts.map(function (a) {
+            return a.id + (a.read ? "r" : "u");
+          }).join(",");
       }
 
       /* Registry statistics: companies + goods across the whole history.
@@ -15786,7 +16606,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           bkStatus = bkStatus.replace(/^مفعّل \u00b7 /, "")
             .replace(/، \d{4}،/, "،");
         }
+        var failure = backupFailure();
+        if (failure) bkStatus = "تعطّل النسخ السحابي — افتح للمراجعة";
         setHintText("set-hint-backup", bkStatus);
+        var backupHint = settingsNav.querySelector("#set-hint-backup");
+        if (backupHint) backupHint.classList.toggle("warn", !!failure);
         var counts = backupCard && backupCard.querySelector("#bk-export-hint");
         var savedCounts = counts ? counts.textContent.trim()
           .replace(" بالتاريخ الجماعي", " بالتاريخ") : "";
@@ -15795,6 +16619,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             ? savedCounts
             : "حذف المانيفست الحالي أو مسح كل شيء");
         paintUsageHint();
+        paintDiagnosticsHint();
       }
       function renameSettingsHeads(section) {
         [[".key-card > h3", "الفحص الذكي", SET_TITLES.key],
@@ -16298,6 +17123,106 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         try { okBtn.focus({ preventScroll: true }); }
         catch (e) { /* ignore */ }
       }
+      function diagKindLabel(kind) {
+        return kind === "perf" ? "بطء"
+          : kind === "backup" ? "نسخ احتياطي"
+          : kind === "restore" ? "استرجاع" : "خطأ";
+      }
+      function paintDiagnosticsHint() {
+        if (!settingsNav) return;
+        var el = settingsNav.querySelector("#set-hint-diagnostics");
+        if (!el) return;
+        if (!diagEntries.length) {
+          el.textContent = "لا أخطاء أو بطء مسجل";
+          return;
+        }
+        var first = diagEntries[0];
+        var when = new Date(first.at);
+        var day = isNaN(when.getTime()) ? ""
+          : when.toLocaleDateString("ar",
+              { day: "numeric", month: "long" });
+        el.textContent = (diagEntries.length === 1 ? "حدث واحد"
+            : num(diagEntries.length) + " أحداث") +
+          (day ? " · آخرها " + day : "");
+      }
+      function openDiagnosticsDialog(row) {
+        if (document.querySelector(".diag-overlay")) return;
+        var overlay = document.createElement("div");
+        overlay.className = "bk-overlay diag-overlay";
+        overlay.innerHTML =
+          '<div class="bk-modal diag-modal" role="dialog" ' +
+            'aria-modal="true" aria-label="سجل الأخطاء والأداء">' +
+            "<h3>سجل الأخطاء والأداء</h3>" +
+            '<p class="diag-note">آخر الأخطاء والبطء وفشل النسخ ' +
+              "على هذا الجهاز فقط، بحد أقصى " + num(DIAG_MAX) +
+              " حدثًا. لا يدخل النسخة الاحتياطية.</p>" +
+            '<div class="diag-list" id="diag-list"></div>' +
+            '<div class="btn-row">' +
+              '<button type="button" class="btn primary" ' +
+                'id="diag-ok">حسنًا</button>' +
+              '<button type="button" class="btn ghost" ' +
+                'id="diag-clear">مسح السجل</button>' +
+            "</div>" +
+          "</div>";
+        document.body.appendChild(overlay);
+        var list = overlay.querySelector("#diag-list");
+        var clearBtn = overlay.querySelector("#diag-clear");
+        function render() {
+          list.innerHTML = diagEntries.length
+            ? diagEntries.map(function (entry) {
+                return '<div class="diag-item">' +
+                  '<div class="diag-top">' +
+                    '<span class="diag-kind ' + esc(entry.kind) + '">' +
+                      diagKindLabel(entry.kind) + "</span>" +
+                    '<span class="diag-time">' +
+                      esc(fmtDate(entry.at)) + "</span>" +
+                    (entry.count > 1
+                      ? '<span class="diag-count">×' +
+                        num(entry.count) + "</span>"
+                      : "") +
+                  "</div>" +
+                  '<div class="diag-msg" dir="auto">' +
+                    esc(entry.msg) +
+                    (entry.ms
+                      ? " (" + num(entry.ms) + " مللي ثانية)"
+                      : "") +
+                  "</div></div>";
+              }).join("")
+            : '<div class="diag-empty">' +
+              "لا أخطاء أو بطء مسجل على هذا الجهاز.</div>";
+          clearBtn.disabled = !diagEntries.length;
+        }
+        function close(restoreFocus) {
+          document.removeEventListener("keydown", onKey, true);
+          closeModal(overlay);
+          if (restoreFocus && row && row.isConnected) {
+            try { row.focus({ preventScroll: true }); }
+            catch (e) { /* ignore */ }
+          }
+        }
+        function onKey(e) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            close(true);
+          }
+        }
+        document.addEventListener("keydown", onKey, true);
+        overlay.addEventListener("click", function (e) {
+          if (e.target === overlay) close(true);
+        });
+        overlay.querySelector("#diag-ok").addEventListener("click",
+          function () { close(true); });
+        clearBtn.addEventListener("click", function () {
+          clearDiagLog();
+          render();
+          toast("تم مسح سجل الأخطاء والأداء");
+        });
+        render();
+        var okBtn = overlay.querySelector("#diag-ok");
+        try { okBtn.focus({ preventScroll: true }); }
+        catch (e) { /* ignore */ }
+      }
       function buildSettingsNav() {
         /* AI glyph for the settings AI rows: bare sparkles,
            no circle (Haitham: «ماريد دواير هنا»), same size
@@ -16361,6 +17286,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             '<span class="tool-hint" id="set-hint-backup">تصدير واسترجاع والنسخ السحابي التلقائي</span></span>' +
             CHEV +
           "</button>" +
+          '<button type="button" class="tool-row set-row" data-set-kind="diagnostics" ' +
+            'aria-label="سجل الأخطاء والأداء">' +
+            '<span class="tool-ico" aria-hidden="true">' +
+              icon("M4 19V5m0 14h16|M8 15l3-4 3 2 4-6") +
+            "</span>" +
+            '<span class="tool-txt"><span class="tool-label">سجل الأخطاء والأداء</span>' +
+            '<span class="tool-hint" id="set-hint-diagnostics">لا أخطاء أو بطء مسجل</span></span>' +
+            CHEV +
+          "</button>" +
           '<button type="button" class="tool-row set-row" data-set-kind="report" ' +
             'aria-label="تقرير جاهز للطباعة">' +
             '<span class="tool-ico" aria-hidden="true">' +
@@ -16418,6 +17352,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             }
             if (row.getAttribute("data-set-kind") === "usage") {
               openUsageDialog(row);
+              return;
+            }
+            if (row.getAttribute("data-set-kind") === "diagnostics") {
+              openDiagnosticsDialog(row);
               return;
             }
             openSettingsSheet(row.getAttribute("data-set-kind"), row);
@@ -20867,6 +21805,61 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         "النسخ الاحتياطي": "Backup",
         "تصدير واسترجاع والنسخ السحابي التلقائي":
           "Export, restore and automatic cloud backup",
+        "سجل الأخطاء والأداء": "Error & performance log",
+        "لا أخطاء أو بطء مسجل": "No errors or slowness logged",
+        "لا أخطاء أو بطء مسجل على هذا الجهاز.":
+          "No errors or slowness logged on this device.",
+        "مسح السجل": "Clear log",
+        "تم مسح سجل الأخطاء والأداء":
+          "Error & performance log cleared",
+        "خطأ": "Error", "بطء": "Slowness",
+        "نسخ احتياطي": "Backup", "استرجاع": "Restore",
+        "تعطّل النسخ السحابي": "Cloud backup failed",
+        "تعطّل النسخ السحابي — افتح للمراجعة":
+          "Cloud backup failed — open to review",
+        "تنبيه نسخ احتياطي بانتظارك":
+          "A backup alert is waiting for you",
+        "الإشعارات — تعطّل النسخ السحابي":
+          "Notifications — cloud backup failed",
+        "اختبار استرجاع ملف": "Test restore from file",
+        "فحص السلامة دون استبدال بياناتك":
+          "Check integrity without replacing your data",
+        "اختبار النسخة السحابية": "Test cloud copy",
+        "جارٍ اختبار ملف النسخة دون استبدال بياناتك…":
+          "Testing the backup file without replacing your data…",
+        "جارٍ اختبار النسخة السحابية دون استبدال بياناتك…":
+          "Testing the cloud copy without replacing your data…",
+        "النسخة سليمة": "Backup is sound",
+        "النسخة قابلة للاسترجاع مع ملاحظات":
+          "Backup can be restored, with notes",
+        "النسخة غير سليمة": "Backup is not sound",
+        "انتهى الاختبار دون استبدال أي بيانات. بياناتك الحالية كما هي.":
+          "The test finished without replacing any data. Your current data is unchanged.",
+        "تعذّر إكمال اختبار الاسترجاع":
+          "Could not complete the restore test",
+        "نتيجة اختبار الاسترجاع": "Restore test result",
+        "مصدر النسخة": "Backup source", "ملف النسخة": "Backup file",
+        "النسخة السحابية": "Cloud copy",
+        "بنود المانيفستات": "Manifest items",
+        "نتائج الفحص": "Check results",
+        "التاريخ الجماعي": "Bulk history",
+        "قاموس البضائع": "Goods dictionary",
+        "ملاحظة": "Note",
+        "غير موجودة في نسخة قديمة — تبقى الحالية عند الاسترجاع":
+          "Not in an older backup — current data stays on restore",
+        "توقف الواجهة مؤقتًا": "Interface stalled briefly",
+        "بنود مانيفست داخل النسخة غير قابلة للقراءة":
+          "Manifest items inside the backup are unreadable",
+        "نتائج فحص داخل النسخة غير قابلة للقراءة":
+          "Check results inside the backup are unreadable",
+        "حالة فحص داخل النسخة غير قابلة للقراءة":
+          "Check state inside the backup is unreadable",
+        "النسخة جزئية": "The backup is partial",
+        "تاريخ النسخة غير قابل للقراءة":
+          "The backup date is unreadable",
+        "تاريخ النسخة في المستقبل": "The backup date is in the future",
+        "اختيار ملف النسخة الاحتياطية للاختبار":
+          "Choose backup file to test",
         "صفحة واحدة للمشاركة أو الطباعة": "One page to share or print",
         "تحديث التطبيق": "App update",
         "البيانات المحفوظة والحذف": "Saved data & deletion",
@@ -21715,6 +22708,60 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           "Uploading to your private repository… (part $1 of $2)"],
         [/^جارٍ الاسترجاع من السحابة… \(جزء (\d[\d,]*) من (\d[\d,]*)\)$/,
           "Restoring from the cloud… (part $1 of $2)"],
+        [/^جارٍ اختبار النسخة السحابية… \(جزء (\d[\d,]*) من (\d[\d,]*)\)$/,
+          "Testing the cloud copy… (part $1 of $2)"],
+        [/^جارٍ فحص التاريخ الجماعي… (\d[\d,]*) من (\d[\d,]*)$/,
+          "Checking bulk history… $1 of $2"],
+        [/^آخر اختبار: (سليمة مع ملاحظات|غير سليمة|سليمة) · (.+)$/,
+          function (m) {
+            return "Last test: " + (m[1] === "سليمة" ? "sound"
+              : m[1] === "غير سليمة" ? "not sound"
+              : "sound with notes") + " · " + dateEn(m[2]); }],
+        [/^آخر اختبار للنسخة السحابية: (سليمة مع ملاحظات|غير سليمة|سليمة) · (.+)$/,
+          function (m) {
+            return "Last cloud-copy test: " + (m[1] === "سليمة" ? "sound"
+              : m[1] === "غير سليمة" ? "not sound"
+              : "sound with notes") + " · " + dateEn(m[2]); }],
+        [/^(حدث واحد|(\d[\d,]*) أحداث) · آخرها (.+)$/,
+          function (m) {
+            return (m[2] ? m[2] + " events" : "1 event") +
+              " · latest " + dateEn(m[3]); }],
+        [/^تعطّل النسخ السحابي · (.+)$/, function (m) {
+          return "Cloud backup failed · " +
+            (translateString(m[1], {}) || m[1]); }],
+        [/^(.+) — راجعه من الإعدادات ← النسخ الاحتياطي$/,
+          function (m) {
+            return (translateString(m[1], {}) || m[1]) +
+              " — review it in Settings → Backup"; }],
+        [/^في النسخة (\d[\d,]*) مانيفست مكرر بنفس المعرف$/,
+          "$1 manifests in the backup share the same ID"],
+        [/^(\d[\d,]*) استهداف داخل النسخة لا يقابل مانيفستًا فيها، وسيُتخطى عند الاسترجاع$/,
+          "$1 targets in the backup match no manifest in it and will be skipped on restore"],
+        [/^(\d[\d,]*) مانيفست في التاريخ الجماعي غير صالح، وسيُتخطى عند الاسترجاع$/,
+          "$1 bulk-history manifests are invalid and will be skipped on restore"],
+        [/^عدد (.+) المعلن (\d[\d,]*) والمقروء (\d[\d,]*)$/,
+          function (m) {
+            return "Declared " + (EXACT[m[1]] || m[1]) + " count " +
+              m[2] + ", read " + m[3]; }],
+        [/^وعد غير معالج: (.+)$/, "Unhandled promise: $1"],
+        [/^تعذّر تحميل مورد: (.+)$/, "Could not load resource: $1"],
+        [/^\((\d[\d,]*) مللي ثانية\)$/, "($1 ms)"],
+        [/^آخر الأخطاء والبطء وفشل النسخ على هذا الجهاز فقط، بحد أقصى (\d[\d,]*) حدثًا\. لا يدخل النسخة الاحتياطية\.$/,
+          "The latest errors, slowness and backup failures on this device only, up to $1 events. It never enters the backup."],
+        [/^لم تكتمل قراءة (.+?) أو التحقق منها( \(رمز الخطأ \d+\))?\. لم تُستبدل أي بيانات، وبياناتك الحالية كما هي\.$/,
+          function (m) {
+            return "Could not finish reading or validating " +
+              (EXACT[m[1]] || m[1]).toLowerCase() +
+              (m[2] ? " (error code " +
+                m[2].replace(/\D/g, "") + ")" : "") +
+              ". No data was replaced; your current data is unchanged.";
+          }],
+        [/^(.+) · آخر مزامنة ناجحة: (.+)$/, function (m) {
+          return (translateString(m[1], {}) || m[1]) +
+            " · last successful sync: " + dateEn(m[2]); }],
+        [/^النسخة جزئية — (.+)$/, function (m) {
+          return "The backup is partial — " +
+            (translateString(m[1], {}) || m[1]); }],
         [/^\(جزء (\d[\d,]*) من (\d[\d,]*)\)$/, "(part $1 of $2)"],
         [/^مفعّل · آخر مزامنة: (.+?)(?: · (فيه تغييرات بانتظار الرفع))?$/,
           function (m) {
