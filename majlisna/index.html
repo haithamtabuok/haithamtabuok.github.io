@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612262107">
+<meta name="majlis-build" content="202612262115">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -35,7 +35,7 @@ try{if((navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: sta
   --game-bg:linear-gradient(150deg,rgba(201,163,92,.24),rgba(10,28,58,.55));
   --btn-bg:linear-gradient(145deg,#d8b26e,#a9823f);--btn-ink:#1a1206;--sel-bg:rgba(201,163,92,.24);
   --grab:rgba(255,255,255,.35);--blur:blur(14px) saturate(1.25);
-  --composer-bg:rgba(9,24,50,.18);--composer-btn:rgba(9,24,50,.16);--kb:0px;--full-h:100lvh;--standalone-gap:0px;
+  --composer-bg:rgba(9,24,50,.18);--composer-btn:rgba(9,24,50,.16);--kb:0px;--kb-lift:0px;--vv-top:0px;--full-h:100lvh;--standalone-gap:0px;
   --text-shadow:0 1px 10px rgba(3,10,24,.75),0 1px 3px rgba(3,10,24,.6);
 }
 html[data-theme="rased-light"]{
@@ -92,10 +92,15 @@ body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe 
    itself is painted from -20lvh to 120lvh, edge to edge, every theme. */
 body::before{content:"";position:fixed;inset:-25vh 0;inset:-25lvh 0;z-index:0;
   background:var(--body-bg);background-color:var(--bg);
-  background-size:cover;background-position:center;background-repeat:no-repeat}
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  /* --vv-top compensates any visualViewport scroll iOS applies to reveal
+     the field, so the sea (painted past both ends, full bottom) and the
+     header/seats stay exactly where they were while typing */
+  transform:translateY(var(--vv-top,0px))}
 [role="button"]{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px;display:block;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;outline:none}
-[contenteditable="true"]{font:inherit;color:var(--ink);touch-action:pan-y}
-[contenteditable="true"]{-webkit-user-select:text;user-select:text;cursor:text;caret-color:var(--gold2)}
+input[type="text"]{font:inherit;color:var(--ink);caret-color:var(--gold2);
+  -webkit-appearance:none;appearance:none;touch-action:manipulation}
+input[type="text"]::placeholder{color:var(--muted);opacity:1}
 ::-webkit-scrollbar{width:0;height:0}
 
 /* ---------- splash ---------- */
@@ -110,7 +115,7 @@ body::before{content:"";position:fixed;inset:-25vh 0;inset:-25lvh 0;z-index:0;
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* ---------- layout ---------- */
-#app{position:fixed;top:0;left:0;right:0;bottom:calc(-1 * var(--standalone-gap,0px));z-index:1;max-width:580px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;
+#app{position:fixed;top:0;left:0;right:0;bottom:calc(-1 * var(--standalone-gap,0px));z-index:1;max-width:580px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;transform:translateY(var(--vv-top,0px));will-change:transform;
   padding-top:env(safe-area-inset-top,0px)}
 header{display:flex;align-items:center;gap:10px;padding:10px 16px 2px;text-shadow:var(--text-shadow)}
 header .title{font-size:19px;font-weight:700}
@@ -173,6 +178,7 @@ header .sp{flex:1}
 .choice:active,.choice.picked{background:var(--choice-picked)}
 #gameCard .gwait{font-size:13px;color:var(--muted)}
 #gameCard .game-answer{flex:1;min-width:160px;min-height:44px;background:var(--input-bg);border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;outline:none;word-break:break-word}
+#gameCard input.game-answer{height:46px;padding:0 12px}
 .btn{padding:10px 20px;border-radius:13px;background:var(--btn-bg);color:var(--btn-ink);font-weight:700;font-size:15px}
 .btn.ghost{background:var(--glass2);color:var(--ink);border:1px solid var(--border-soft)}
 html.kb-open #chat,html.game-typing #chat{scroll-behavior:auto}
@@ -180,37 +186,39 @@ html.kb-open #chat,html.game-typing #chat{scroll-behavior:auto}
 /* ---------- composer: ONE original bar, always ----------
    Send, أدخل نص هنا, game, gift, image — the same single transparent
    glass bar in every state; there is no second typing bar/pill. It
-   floats over the full-screen background (the sea shows through),
-   messages scroll underneath it, and --kb (the visualViewport inset,
-   set in JS) lifts the whole bar so its bottom is exactly the keyboard
-   top, zero gap, when the field is tapped once. That inset includes
-   iOS's form accessory bar (checkmark + prev/next arrows) whenever iOS
-   adds one — and iOS adds it when the page holds other focusable
-   elements to step between. So: the field is a contenteditable div,
-   never an input/textarea; it is the ONLY contenteditable in the DOM
-   while in the room (room-code and game-answer fields are removed from
-   the DOM, recreated on demand); and no element anywhere carries
-   tabindex (tabindex="-1" is still focusable and iOS counts it).
-   With nothing to step between, iOS shows the keyboard only and the
-   adopted bar takes the accessory bar's place. Enter sends; blur
+   floats over the full-screen background (the sea shows through) and
+   messages scroll underneath it. The field is a real single-line
+   <input type="text">: a contenteditable is what made iOS standalone
+   paint its form accessory bar (checkmark + prev/next arrows) above
+   the keyboard, and it is also what iOS scrolls the page to reveal,
+   which made the top of the page jump down and back up. Exactly one
+   text field exists in the DOM at any time (room code on entry, this
+   field in the room, game answer while answering; the others are
+   detached), and no element anywhere carries tabindex, so there is
+   nothing for iOS to step between. The keyboard never resizes the
+   layout: the dock keeps its size and padding and is lifted by
+   transform only (--kb-lift, set in JS from visualViewport), so the
+   bar's bottom lands exactly on the keyboard top, zero gap, while
+   header, seats, chat and background stay put. #app is fixed with
+   overflow hidden and counter-translated by --vv-top (see body::before).
+   The dock sits inside #app, whose bottom already extends past the
+   layout viewport by --standalone-gap, so bottom:0 here is the same
+   physical place the old bottom:-gap gave it. Enter sends; blur
    drops the bar back down. */
-#dock{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:60;max-width:580px;margin:0 auto;
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:60;max-width:580px;margin:0 auto;
   background:transparent;pointer-events:none;
+  transform:translateY(calc(-1 * var(--kb-lift,0px)));will-change:transform;
   padding-bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-html.kb-open #dock{padding-bottom:0}
-html.kb-open #composer{padding-bottom:0} /* bar sits exactly on the keyboard top, zero gap */
 html.game-typing #gameCard{margin-bottom:0}
-html:not(.kb-open) #dock{bottom:calc(-1 * var(--standalone-gap,0px))}
 #dock>*{pointer-events:auto}
 #quoteBar{display:none;margin:0 14px 6px;padding:8px 12px;border-radius:12px;background:var(--composer-bg);border-inline-start:3px solid var(--gold);font-size:13px;color:var(--quote-ink);align-items:center;gap:8px;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #quoteBar.show{display:flex}
 #quoteBar .x{margin-inline-start:auto;color:var(--muted);font-size:17px;padding:2px 8px}
 #composer{display:flex;align-items:flex-end;gap:7px;padding:6px 12px 2px;background:transparent}
 html.game-typing #composer{display:none}
-html.game-typing #dock{padding-bottom:0}
 #composer .round{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--composer-btn);border:1px solid var(--border-soft);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #composer .round svg{width:20px;height:20px;stroke:var(--gold2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#input{flex:1;min-width:0;min-height:44px;background:var(--composer-bg);border:1px solid var(--border-soft);border-radius:999px;padding:11px 18px;font-size:16px;outline:none;max-height:110px;overflow-y:auto;line-height:1.5;text-align:start;word-break:break-word;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
+#input{flex:1;min-width:0;height:44px;background:var(--composer-bg);border:1px solid var(--border-soft);border-radius:999px;padding:0 18px;font-size:16px;outline:none;text-align:start;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 .is-empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
 #input:focus{border-color:var(--line)}
 #sendBtn{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--btn-bg);box-shadow:0 6px 16px rgba(0,0,0,.35)}
@@ -229,8 +237,8 @@ html.game-typing #dock{padding-bottom:0}
 .seat-pick [role="button"].sel{border-color:var(--gold);background:var(--sel-bg)}
 .seat-pick .avatar{width:66px;height:66px}
 .seat-pick .nm{font-size:17px;font-weight:700}
-#codeInput{width:100%;min-height:58px;text-align:center;font-size:19px;line-height:1.5;letter-spacing:1px;background:var(--input-bg);border:1px solid var(--border-soft);backdrop-filter:var(--blur);
-  border-radius:16px;padding:15px;outline:none;overflow-wrap:anywhere}
+#codeInput{display:block;width:100%;height:58px;text-align:center;font-size:19px;letter-spacing:1px;background:var(--input-bg);border:1px solid var(--border-soft);backdrop-filter:var(--blur);
+  border-radius:16px;padding:0 15px;outline:none}
 #codeInput:focus{border-color:var(--gold)}
 #enterBtn{width:100%;margin-top:14px;padding:15px;font-size:17px;border-radius:16px}
 .note{font-size:12.5px;color:var(--muted);line-height:1.9;margin-top:16px}
@@ -277,9 +285,10 @@ html.game-typing #dock{padding-bottom:0}
 #imgView{position:fixed;inset:-20vh 0;inset:-20lvh 0;z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
 #imgView.show{display:grid}
 #imgView img{max-width:100%;max-height:92lvh;border-radius:14px}
-#toast{position:fixed;bottom:calc(96px + var(--kb,0px) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:88%;z-index:88;
-  background:var(--toast-bg);border:1px solid var(--line);color:var(--ink);padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease;text-align:center}
-#toast.show{opacity:1;transform:translateY(-6px)}
+#toast{position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:88%;z-index:88;
+  background:var(--toast-bg);border:1px solid var(--line);color:var(--ink);padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease;text-align:center;
+  transform:translateY(calc(var(--vv-top,0px) - var(--kb-lift,0px)))}
+#toast.show{opacity:1;transform:translateY(calc(var(--vv-top,0px) - var(--kb-lift,0px) - 6px))}
 
 /* ---------- gift stage ---------- */
 #giftStage{position:fixed;inset:0;z-index:84;display:none;place-items:center;pointer-events:none}
@@ -321,7 +330,7 @@ html.game-typing #dock{padding-bottom:0}
     <div role="button" id="pickHaitham"><span class="avatar">هـ</span><span class="nm">هيثم</span></div>
     <div role="button" id="pickFarah"><span class="avatar">ف</span><span class="nm">فرح</span></div>
   </div>
-  <div id="codeInput" class="is-empty" contenteditable="true" role="textbox" aria-label="رمز المجلس الخاص" data-placeholder="رمز المجلس الخاص" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+  <input id="codeInput" type="text" placeholder="رمز المجلس الخاص" aria-label="رمز المجلس الخاص" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div role="button" id="enterBtn" class="btn">ادخل المجلس</div>
   <p class="note">الرسائل مشفّرة برمز المجلس قبل ما تطلع من جوالك،<br>وما أحد يقدر يدخل أو يقرأ بدون الرمز.<br>اختر رمز طويل ما ينخمن، وشاركه مع الطرف الثاني بس.</p>
 </div></div>
@@ -353,18 +362,16 @@ html.game-typing #dock{padding-bottom:0}
     <div role="button" class="round" id="imgBtn" aria-label="صورة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></div>
     <div role="button" class="round" id="giftBtn" aria-label="هدية"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></div>
     <div role="button" class="round" id="gameBtn" aria-label="ألعاب"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></div>
-    <!-- the composer field is created in JS and inserted here only while
-         in the room: exactly ONE contenteditable exists in the DOM at any
-         time (room-code on entry, this field in the room, game answer
-         while answering), and no element anywhere carries tabindex.
-         tabindex="-1" is still focusable, and iOS counts focusable
-         elements when deciding to show its form accessory bar
-         (checkmark + prev/next arrows) above the keyboard. -->
+    <!-- the composer field (a real single-line input) is created in JS
+         and inserted here only while in the room: exactly ONE text
+         field exists in the DOM at any time (room-code on entry, this
+         field in the room, game answer while answering), and no
+         element anywhere carries tabindex, so iOS has nothing to step
+         between and adds no accessory bar above the keyboard. -->
     <div role="button" id="sendBtn" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></div>
-    <!-- no form/input/textarea anywhere in the composer either: iOS shows
-         its accessory bar above the keyboard for form fields. The image
-         picker is created on demand in JS, outside the composer, and
-         removed when it returns. -->
+    <!-- the image picker is created on demand in JS, outside the
+         composer, and removed as soon as it returns, so it never
+         survives into a typing session. -->
   </div>
   </div>
 </div>
@@ -426,20 +433,22 @@ html.game-typing #dock{padding-bottom:0}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262107";
+var MAJLIS_BUILD = "202612262115";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
-/* iOS shows its form accessory bar (checkmark + prev/next arrows) above the
-   keyboard when the page holds other focusable elements to step between.
-   tabindex="-1" does NOT help: the element is still focusable and iOS
-   counts it. So there are NO button/input/textarea/select/form/a[href]
-   elements in this page, NO tabindex attribute anywhere, and exactly ONE
-   contenteditable in the DOM at any time (see ensureComposerInput /
-   ensureCodeInput / activateGameAnswer below). The field being typed in
-   is then the only focusable thing in the page, iOS has nothing to step
-   between, and the keyboard opens with no accessory bar. This sweep
-   re-asserts that on anything rendered later. */
+/* iOS standalone paints its form accessory bar (checkmark + prev/next
+   arrows) above the keyboard for a contenteditable, and when the page
+   holds other focusable elements to step between. tabindex="-1" does
+   NOT help: the element is still focusable and iOS counts it. So every
+   text field here is a real single-line <input type="text">, there are
+   NO button/textarea/select/form/a[href] elements, NO tabindex anywhere,
+   and exactly ONE text field in the DOM at any time (see
+   ensureComposerInput / ensureCodeInput / activateGameAnswer below).
+   The field being typed in is then the only focusable thing in the
+   page, iOS has nothing to step between, and the keyboard opens with
+   no accessory bar — the adopted composer bar sits in its place. This
+   sweep re-asserts that on anything rendered later. */
 function stripFocusable(root){
   var scope = root && root.querySelectorAll ? root : document;
   if(root && root.nodeType === 1 && root.removeAttribute) root.removeAttribute("tabindex");
@@ -448,8 +457,10 @@ function stripFocusable(root){
 }
 function sweepFormControls(){
   /* a leftover file-picker input (cancelled pick) must never survive into
-     a typing session — it alone would bring the accessory bar back */
+     a typing session — it alone would bring the accessory bar back.
+     The one real text field (composer / room code / game answer) stays. */
   document.querySelectorAll("input,textarea,select,form").forEach(function(el){
+    if(el === input || el === codeInputEl || el === gameAnswerEl) return;
     if(el.parentNode) el.parentNode.removeChild(el);
   });
 }
@@ -524,73 +535,41 @@ function seatName(id){ for(var i=0;i<SEATS.length;i++) if(SEATS[i].id===id) retu
 function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
 function savePoints(){ localStorage.setItem("majlis-points", String(myPoints)); localStorage.setItem("majlis-peer-points", String(peerPoints)); $("myPoints").textContent = myPoints; }
 
-/* ---------- contenteditable fields ----------
-   Every text field is a contenteditable div, not an input/textarea, so iOS
-   shows the keyboard only — no form accessory bar (checkmark + prev/next
-   arrows) above it. Placeholder, plain-text paste and Enter-to-send are
-   handled here to match the old form-field behaviour. */
-function editableText(el){ return (el.innerText || el.textContent || "").replace(/\u00a0/g, " "); }
-function syncPlaceholder(el){
-  var raw = editableText(el);
-  el.classList.toggle("is-empty", raw.trim() === "");
-  if(raw.replace(/[\n\r]/g, "") === "" && el.innerHTML) el.innerHTML = ""; /* drop the leftover <br> */
-}
-function setEditableText(el, v){ el.textContent = v || ""; syncPlaceholder(el); }
+/* ---------- text fields ----------
+   Every text field is a real single-line <input type="text"> styled to
+   match the bar it sits in (transparent glass, same height and radius).
+   Native placeholder, caret and paste come for free; Enter is wired to
+   send/enter here. No contenteditable anywhere: that is what brought
+   iOS's accessory bar and its scroll-the-page-to-the-caret jump. */
+function fieldText(el){ return el.value || ""; }
+function setFieldText(el, v){ el.value = v || ""; }
 function placeCaretEnd(el){
-  var sel = window.getSelection(), r = document.createRange();
-  r.selectNodeContents(el); r.collapse(false);
-  sel.removeAllRanges(); sel.addRange(r);
+  try{ var n = el.value.length; el.setSelectionRange(n, n); }catch(e){}
 }
-function insertPlainText(text){
-  if(document.execCommand && document.execCommand("insertText", false, text)) return;
-  var sel = window.getSelection();
-  if(sel && sel.rangeCount){
-    var r = sel.getRangeAt(0); r.deleteContents();
-    var n = document.createTextNode(text); r.insertNode(n);
-    r.setStartAfter(n); r.collapse(true);
-    sel.removeAllRanges(); sel.addRange(r);
-  }
-}
-function bindEditable(el, opts){
+function bindTextField(el, opts){
   opts = opts || {};
-  syncPlaceholder(el);
-  el.addEventListener("paste", function(e){
-    e.preventDefault();
-    var text = ((e.clipboardData || window.clipboardData) || {getData:function(){return "";}}).getData("text/plain") || "";
-    if(opts.singleLine) text = text.replace(/[\r\n]+/g, "");
-    if(text) insertPlainText(text);
-    setTimeout(function(){ syncPlaceholder(el); }, 0);
-  });
-  el.addEventListener("input", function(){
-    if(opts.max && editableText(el).length > opts.max){
-      setEditableText(el, editableText(el).slice(0, opts.max)); placeCaretEnd(el);
-    }
-    syncPlaceholder(el);
-    if(opts.onInput) opts.onInput();
-  });
+  if(opts.max) el.maxLength = opts.max;
+  el.addEventListener("input", function(){ if(opts.onInput) opts.onInput(); });
   el.addEventListener("keydown", function(e){
-    if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); if(opts.onEnter) opts.onEnter(); }
-    else if(opts.singleLine && e.key === "Enter"){ e.preventDefault(); }
+    if(e.key === "Enter"){ e.preventDefault(); if(opts.onEnter) opts.onEnter(); }
     else if(e.key === "Escape"){ el.blur(); }
   });
 }
 
-/* ---------- exactly one editable in the DOM ----------
+/* ---------- exactly one text field in the DOM ----------
    Three fields exist over the app's life — room code (entry), composer
    (room), game answer (while answering a question) — but only ONE of
    them is in the DOM at any moment. The others are detached nodes held
-   in JS (or not yet created), so iOS never sees a second editable or
+   in JS (or not yet created), so iOS never sees a second field or
    focusable element to step to, and never adds its accessory bar. */
 var codeInputEl = $("codeInput");
-var input = document.createElement("div");
-input.id = "input"; input.className = "is-empty";
-input.setAttribute("contenteditable", "true");
-input.setAttribute("inputmode", "text");
-input.setAttribute("role", "textbox");
-input.setAttribute("aria-multiline", "true");
+var input = document.createElement("input");
+input.type = "text";
+input.id = "input";
+input.placeholder = "أدخل نص هنا";
 input.setAttribute("aria-label", "أدخل نص هنا");
-input.setAttribute("data-placeholder", "أدخل نص هنا");
 input.setAttribute("enterkeyhint", "send");
+input.setAttribute("autocomplete", "off");
 var gameAnswerEl = null, gameDraft = "";
 function detachEl(el){ if(el && el.parentNode) el.parentNode.removeChild(el); }
 function removeGameAnswer(){ if(gameAnswerEl){ detachEl(gameAnswerEl); gameAnswerEl = null; } }
@@ -606,19 +585,19 @@ function activateGameAnswer(slot){
   if(!slot || !slot.parentNode || gameAnswerEl) return;
   sweepFormControls();
   detachEl(input); detachEl(codeInputEl);
-  var ga = document.createElement("div");
-  ga.id = "gameAnswer"; ga.className = "game-answer is-empty";
-  ga.setAttribute("contenteditable", "true");
-  ga.setAttribute("role", "textbox");
+  var ga = document.createElement("input");
+  ga.type = "text";
+  ga.id = "gameAnswer"; ga.className = "game-answer";
+  ga.placeholder = "إجابتك…";
   ga.setAttribute("aria-label", "إجابتك");
-  ga.setAttribute("data-placeholder", "إجابتك…");
   ga.setAttribute("enterkeyhint", "send");
+  ga.setAttribute("autocomplete", "off");
   slot.parentNode.replaceChild(ga, slot);
   gameAnswerEl = ga;
-  if(gameDraft) setEditableText(ga, gameDraft);
-  bindEditable(ga, {singleLine:true, max:300,
-    onEnter:function(){ var v = editableText(ga).trim(); if(v){ gameDraft = ""; submitAnswer(v); } },
-    onInput:function(){ gameDraft = editableText(ga); }});
+  if(gameDraft) setFieldText(ga, gameDraft);
+  bindTextField(ga, {max:300,
+    onEnter:function(){ var v = fieldText(ga).trim(); if(v){ gameDraft = ""; submitAnswer(v); } },
+    onInput:function(){ gameDraft = fieldText(ga); }});
   ga.addEventListener("focus", function(){
     sweepFormControls();
     document.documentElement.classList.add("game-typing");
@@ -626,7 +605,7 @@ function activateGameAnswer(slot){
   });
   ga.addEventListener("blur", function(){
     if(gameAnswerEl !== ga) return; /* already submitted/removed */
-    gameDraft = editableText(ga);
+    gameDraft = fieldText(ga);
     document.documentElement.classList.remove("game-typing");
     removeGameAnswer(); ensureComposerInput(); renderGame();
     setTimeout(syncKeyboard, 60);
@@ -978,7 +957,7 @@ function renderGame(){
   if(gameAnswerEl){
     /* the answer field is about to be rebuilt away: keep the draft,
        unless the answer already went out */
-    gameDraft = (activeGame && activeGame.answers[me] === undefined) ? editableText(gameAnswerEl) : "";
+    gameDraft = (activeGame && activeGame.answers[me] === undefined) ? fieldText(gameAnswerEl) : "";
     gameAnswerEl = null;
   }
   if(!activeGame){ gameDraft = ""; card.className = ""; card.innerHTML = ""; clearGameTyping(); return; }
@@ -1018,15 +997,15 @@ function renderGame(){
   var send = $("gameSend"), slot = $("gameAnswerSlot");
   stripFocusable(card);
   if(slot){
-    /* not editable yet: tapping it swaps the composer field out of the
+    /* not a field yet: tapping it swaps the composer field out of the
        DOM and this answer field in, so there is still exactly one
-       editable in the page while typing the answer */
+       text field in the page while typing the answer */
     slot.addEventListener("pointerdown", function(){ activateGameAnswer(slot); });
     slot.addEventListener("click", function(){ activateGameAnswer(slot); });
   }
   if(send) send.addEventListener("pointerdown", function(e){ e.preventDefault(); });
   if(send) send.addEventListener("click", function(){
-    var v = (gameAnswerEl ? editableText(gameAnswerEl) : gameDraft).trim();
+    var v = (gameAnswerEl ? fieldText(gameAnswerEl) : gameDraft).trim();
     if(v){ gameDraft = ""; submitAnswer(v); }
   });
   var done = $("gameDone");
@@ -1148,7 +1127,7 @@ function paintPick(){
 $("pickHaitham").addEventListener("click", function(){ pickedSeat = "haitham"; paintPick(); });
 $("pickFarah").addEventListener("click", function(){ pickedSeat = "farah"; paintPick(); });
 $("enterBtn").addEventListener("click", function(){
-  var code = editableText(codeInputEl).trim();
+  var code = fieldText(codeInputEl).trim();
   if(!pickedSeat){ toast("اختر مقعدك أول"); return; }
   if(code.length < 4){ toast("الرمز قصير، اختر رمز أطول ما ينخمن"); return; }
   me = pickedSeat; roomCode = code;
@@ -1156,14 +1135,16 @@ $("enterBtn").addEventListener("click", function(){
   localStorage.setItem("majlis-code", roomCode);
   startApp();
 });
-bindEditable(codeInputEl, {singleLine:true, onEnter:function(){ $("enterBtn").click(); }});
+bindTextField(codeInputEl, {onEnter:function(){ $("enterBtn").click(); }});
 
 async function startApp(){
   await setupCrypto(roomCode);
   loadHistory();
   $("entry").classList.remove("show");
   ensureComposerInput(); /* room-code field leaves the DOM entirely */
+  resetKeyboardVars();
   $("app").style.display = "flex";
+  dockPad();
   $("setSeatVal").textContent = seatName(me);
   $("buildStamp").textContent = "majlis-build " + MAJLIS_BUILD;
   renderSeats(); renderChat(true); renderGame();
@@ -1171,50 +1152,68 @@ async function startApp(){
 }
 function showEntry(){
   exitTypingNow();
+  resetKeyboardVars();
   ensureCodeInput(); /* composer field leaves the DOM entirely */
   $("app").style.display = "none";
   $("entry").classList.add("show");
   pickedSeat = me; paintPick();
-  setEditableText(codeInputEl, roomCode || "");
+  setFieldText(codeInputEl, roomCode || "");
 }
 
 /* ---------- composer ---------- */
 var lastTypingSent = 0;
-/* Keyboard tracking: the dock is fixed to the bottom of the layout viewport.
-   When the keyboard opens, visualViewport shrinks by the keyboard height
-   while the layout viewport (and the full-screen background) stays put —
-   in iOS standalone and in Safari alike. --kb is that difference, so the
-   dock bottom lands exactly on the keyboard top, zero gap, and drops
-   back when it closes. The inset also includes iOS's form accessory bar
-   whenever iOS adds one, which is why the page keeps exactly one
-   editable in the DOM and no tabindex anywhere: with nothing to step
-   between, iOS adds no accessory bar and the adopted composer bar sits
-   in its place, directly above the keyboard. (The accessory bar is
-   painted by the system above web content, so it cannot be covered by
-   positioning the dock over it — it has to not appear.) If a browser
-   instead shrinks the layout viewport itself, the difference is ~0 and
-   fixed-bottom already sits above the keyboard. */
-var dock = $("dock"), chatEl = $("chat"), kbInset = 0, chatNearBottom = true;
+/* Keyboard tracking, transform only. The layout viewport never resizes
+   (interactive-widget=resizes-visual; #app is fixed, overflow hidden),
+   the chat padding never changes with the keyboard, and the dock keeps
+   its size and padding in every state. When the keyboard opens,
+   visualViewport shrinks by the keyboard height; --kb-lift is that
+   height (plus the standalone gap, minus the dock's constant bottom
+   padding), and the dock is translateY(-lift) so the bar's bottom
+   lands exactly on the keyboard top, zero gap, then drops back when
+   it closes. If iOS also scrolls the visual viewport to reveal the
+   field (offsetTop > 0 — the jump that moved the top of the page),
+   --vv-top counter-translates #app and the background by the same
+   amount, so header, seats and sea stay put; the lift formula uses
+   the full shrink (innerHeight - vv.height), which already includes
+   that offset, so the bar still lands on the keyboard top. A scrollTo
+   lock during focus (lockScrollBurst) keeps the document itself at
+   0,0 through the keyboard animation. If a browser instead shrinks
+   the layout viewport itself, the difference is ~0 and fixed-bottom
+   already sits above the keyboard. */
+var dock = $("dock"), chatEl = $("chat"), kbInset = 0, kbLift = 0, vvTop = 0;
+var dockBottomPad = 0, chatNearBottom = true;
 chatEl.addEventListener("scroll", function(){
   chatNearBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 90;
 }, {passive:true});
 function dockPad(){
-  /* keep the last message scrollable clear of the floating dock (+ keyboard) */
+  /* keep the last message scrollable clear of the floating dock. This
+     padding is constant across keyboard states — the keyboard moves
+     the dock by transform only, never by resizing the layout. */
   var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--standalone-gap")) || 0;
-  chatEl.style.paddingBottom = (dock.offsetHeight + kbInset + gap + 12) + "px";
+  dockBottomPad = parseFloat(getComputedStyle(dock).paddingBottom) || 0;
+  chatEl.style.paddingBottom = (dock.offsetHeight + gap + 12) + "px";
   if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
 }
+function resetKeyboardVars(){
+  kbInset = 0; kbLift = 0; vvTop = 0; kbWasOpen = false;
+  var root = document.documentElement;
+  root.style.setProperty("--kb", "0px");
+  root.style.setProperty("--kb-lift", "0px");
+  root.style.setProperty("--vv-top", "0px");
+  root.classList.remove("kb-open");
+}
 var kbWasOpen = false, kbCloseTimer = null, maxVvH = 0;
-var inputFocusedAt = 0;
 /* The page itself never scrolls: overflow is hidden, #app and the dock
-   are fixed, and any shift iOS still applies to reveal the field is
-   reset at once and repeatedly through the keyboard animation, so the
-   header and seats stay put and only the one composer bar moves (via
-   --kb) to sit exactly above the keyboard. */
+   are fixed, the document is scroll-locked to 0,0 through the keyboard
+   animation, and any visualViewport offset iOS still applies is
+   compensated by --vv-top, so the header and seats stay put and only
+   the one composer bar moves (transform) to sit above the keyboard. */
 function lockScroll(){
   if($("entry").classList.contains("show")) return;
-  var vv = window.visualViewport;
-  if(window.scrollX || window.scrollY || (vv && (vv.offsetTop > 0 || vv.offsetLeft > 0))){
+  /* lock the document at 0,0; a visualViewport offset is NOT fought
+     with scrollTo (that fight is the down/up jump) — syncKeyboard
+     compensates it with --vv-top instead */
+  if(window.scrollX || window.scrollY){
     try{ window.scrollTo(0, 0); }catch(e){}
   }
   if(document.documentElement.scrollTop) document.documentElement.scrollTop = 0;
@@ -1225,17 +1224,10 @@ function lockScrollBurst(){
   lockScroll();
   lockTimers.forEach(clearTimeout); lockTimers = [];
   [40, 110, 220, 380, 600].forEach(function(ms){
-    lockTimers.push(setTimeout(lockScroll, ms));
+    lockTimers.push(setTimeout(syncKeyboard, ms)); /* re-lock + re-compensate */
   });
 }
-function setOtherEditables(enabled, except){
-  /* kept name, new mechanism: the other fields are not disabled, they
-     are out of the DOM. Only `except` may exist as an editable. */
-  if(except === input) ensureComposerInput();
-  else if(except === codeInputEl) ensureCodeInput();
-  else if(except && except === gameAnswerEl){ detachEl(input); detachEl(codeInputEl); }
-}
-function restoreEditables(){
+function restoreField(){
   if(gameAnswerEl && document.activeElement === gameAnswerEl) return;
   if($("entry").classList.contains("show")) ensureCodeInput();
   else ensureComposerInput();
@@ -1245,10 +1237,10 @@ function exitTypingNow(){
   kbWasOpen = false;
   document.documentElement.classList.remove("game-typing");
   if(gameAnswerEl){
-    gameDraft = editableText(gameAnswerEl);
+    gameDraft = fieldText(gameAnswerEl);
     removeGameAnswer();
     if(!$("entry").classList.contains("show")){ ensureComposerInput(); renderGame(); }
-  }else restoreEditables();
+  }else restoreField();
 }
 function clearGameTyping(){
   document.documentElement.classList.remove("game-typing");
@@ -1257,41 +1249,52 @@ function clearGameTyping(){
   else ensureComposerInput();
 }
 function syncKeyboard(){
+  var root = document.documentElement;
+  if($("entry").classList.contains("show")){
+    /* entry is a normal scrollable form page: no dock to lift, and the
+       background must not counter-translate away from it */
+    if(kbInset || kbLift || vvTop) resetKeyboardVars();
+    return;
+  }
   lockScroll();
-  var vv = window.visualViewport, inset = 0, shrink = 0;
+  var vv = window.visualViewport, total = 0, top = 0, shrink = 0;
   if(vv){
-    inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-    /* shrink vs the tallest visual viewport seen with no keyboard: a
-       keyboard signal that survives Safari scrolling the visual viewport
-       to the field (offsetTop), which can zero the inset above */
+    top = Math.max(0, Math.round(vv.offsetTop || 0));
+    /* full shrink of the visual viewport = keyboard height, including
+       any offsetTop iOS scrolled by to reveal the field */
+    total = Math.max(0, Math.round(window.innerHeight - vv.height));
     shrink = Math.round(maxVvH - vv.height);
-    if(document.activeElement !== input) maxVvH = vv.height;
+    if(document.activeElement !== input && document.activeElement !== gameAnswerEl) maxVvH = vv.height;
     else if(vv.height > maxVvH) maxVvH = vv.height;
   }
-  if(inset < 60) inset = 0; /* browser-chrome wobble, not a keyboard */
-  if(inset !== kbInset){
-    kbInset = inset;
-    document.documentElement.style.setProperty("--kb", inset + "px");
-    document.documentElement.classList.toggle("kb-open", inset > 0);
+  if(total < 60) total = 0; /* browser-chrome wobble, not a keyboard */
+  var gap = parseFloat(getComputedStyle(root).getPropertyValue("--standalone-gap")) || 0;
+  var lift = total > 0 ? Math.max(0, Math.round(total + gap - dockBottomPad)) : 0;
+  if(total !== kbInset){
+    kbInset = total;
+    root.style.setProperty("--kb", total + "px");
+    root.classList.toggle("kb-open", total > 0);
   }
-  if(inset > 0 || shrink > 140){
+  if(lift !== kbLift){ kbLift = lift; root.style.setProperty("--kb-lift", lift + "px"); }
+  if(top !== vvTop){ vvTop = top; root.style.setProperty("--vv-top", top + "px"); }
+  if(total > 0 || shrink > 140){
     kbWasOpen = true;
     if(kbCloseTimer){ clearTimeout(kbCloseTimer); kbCloseTimer = null; }
   }else if(kbWasOpen && !kbCloseTimer){
-    /* keyboard may have closed (swiped down / dismissed) while the input
+    /* keyboard may have closed (swiped down / dismissed) while the field
        still holds focus: re-check before believing it, since viewport
        events during the open/close animation can report a momentary
-       zero inset while the keyboard is still up */
+       zero shrink while the keyboard is still up */
     kbCloseTimer = setTimeout(function(){
       kbCloseTimer = null;
-      var v2 = window.visualViewport, i2 = 0, s2 = 0;
+      var v2 = window.visualViewport, t2 = 0, s2 = 0;
       if(v2){
-        i2 = Math.max(0, Math.round(window.innerHeight - v2.height - v2.offsetTop));
+        t2 = Math.max(0, Math.round(window.innerHeight - v2.height));
         s2 = Math.round(maxVvH - v2.height);
       }
-      if(i2 >= 60 || s2 > 140){ kbWasOpen = true; return; }
+      if(t2 >= 60 || s2 > 140){ kbWasOpen = true; return; }
       kbWasOpen = false;
-      if(document.activeElement === input) restoreEditables();
+      if(document.activeElement === input) restoreField();
     }, 450);
   }
   dockPad();
@@ -1315,48 +1318,20 @@ window.addEventListener("orientationchange", function(){ setTimeout(function(){
   syncKeyboard();
 }, 350); });
 if(window.ResizeObserver) new ResizeObserver(dockPad).observe(dock);
-/* One tap, one bar. Nothing restyles or moves the composer on tap —
-   transforming it before iOS granted focus moved the field under the
-   finger, iOS cancelled the focus, and the keyboard only opened on a
-   second tap. A tap now does exactly one thing synchronously, in the
-   gesture itself: focus the same contenteditable field (passive
-   handlers, no preventDefault). The bar itself never changes shape;
-   --kb lifts it above the keyboard as the keyboard rises. */
-var composerEl = $("composer");
-function tapOnField(e){ return e.target === input || (input.contains && input.contains(e.target)); }
-["touchstart", "pointerdown"].forEach(function(ev){
-  composerEl.addEventListener(ev, function(e){
-    if(!tapOnField(e)) return;
-    if(document.activeElement !== input) input.focus({preventScroll:true});
-  }, {passive:true});
-});
+/* One tap, one bar. A real input focuses natively on the first tap —
+   no pointerdown focus juggling, no blur/refocus, nothing moves the
+   field under the finger. Focus only locks the page scroll and starts
+   tracking visualViewport; the dock then rides the keyboard by
+   transform. Tapping the field again after dismissing the keyboard
+   re-opens it natively. */
 input.addEventListener("focus", function(){
-  inputFocusedAt = Date.now();
-  chatNearBottom = true;
   sweepFormControls();
-  setOtherEditables(false, input); /* the field being typed in is the ONLY editable/focusable in the DOM */
+  ensureComposerInput(); /* the field being typed in is the ONLY text field in the DOM */
   lockScrollBurst();
   setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 320);
 });
-function tapEndOnField(){
-  if(document.activeElement !== input){
-    /* native focus was lost: focus synchronously in this same gesture */
-    input.focus({preventScroll:true});
-    lockScrollBurst();
-  }else if(kbInset === 0 && !kbWasOpen &&
-           Date.now() - inputFocusedAt > 800 && "ontouchstart" in window){
-    /* keyboard was dismissed but focus kept, or focus landed without
-       the keyboard: a fresh focus in the same gesture re-opens it. The
-       age guard keeps this from firing on the tap that just focused
-       the field, while its keyboard is still rising. */
-    input.blur(); input.focus({preventScroll:true}); lockScrollBurst();
-  }
-}
-["touchend", "pointerup", "click"].forEach(function(ev){
-  input.addEventListener(ev, tapEndOnField);
-});
 input.addEventListener("blur", function(){
-  restoreEditables();
+  restoreField();
   setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 380);
 });
 syncKeyboard();
@@ -1369,8 +1344,8 @@ document.addEventListener("touchmove", function(e){
 }, {passive:false});
 window.addEventListener("scroll", lockScroll, {passive:true});
 function doSend(){
-  var v = editableText(input).trim(); if(!v) return;
-  input.innerHTML = ""; syncPlaceholder(input);
+  var v = fieldText(input).trim(); if(!v) return;
+  input.value = "";
   sendChat({kind:"text", text:v});
   dockPad();
   if(kbInset > 0 || document.activeElement === input){ input.focus({preventScroll:true}); lockScroll(); } /* keyboard stays up */
@@ -1380,18 +1355,16 @@ $("sendBtn").addEventListener("pointerdown", function(e){
   if(document.activeElement === input) e.preventDefault();
 });
 $("sendBtn").addEventListener("click", doSend);
-bindEditable(input, {onEnter:doSend, onInput:function(){
+bindTextField(input, {onEnter:doSend, onInput:function(){
   if(Date.now() - lastTypingSent > 2500){ lastTypingSent = Date.now(); publish({t:"typing"}); }
 }});
 $("imgBtn").addEventListener("click", function(){
   /* The file picker is created on demand, outside the composer, and
-     removed as soon as it returns: no form/input/textarea lives in the
-     composer (or the page) while typing, so iOS has no form field to
-     hang its accessory bar (checkmark + prev/next arrows) on. The
-     contenteditable field gets the keyboard only. */
+     removed as soon as it returns, so no second field ever survives
+     into a typing session to bring iOS's accessory bar back. */
   var picker = document.createElement("input");
   picker.type = "file"; picker.accept = "image/*"; picker.hidden = true;
-  picker.setAttribute("aria-hidden","true"); /* no tabindex: nothing focusable but the one editable */
+  picker.setAttribute("aria-hidden","true"); /* no tabindex: nothing focusable but the one text field */
   function dropPicker(){ if(picker.parentNode) picker.parentNode.removeChild(picker); }
   picker.addEventListener("cancel", dropPicker);
   window.addEventListener("focus", function onBack(){
