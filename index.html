@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612292300" />
+    <meta name="rased-build" content="202612300000" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -32945,26 +32945,43 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
     </style>
   <script>
 (function(){
+  /* KPI circle count-up — stable on tab return (Haitham:
+     «ثبتي المسار والدوائر»): home unmounts on another tab, so
+     the circles come back as brand-new elements and used to
+     recount from zero on every return. Each circle slot now
+     remembers its last shown value for the session: a return
+     with the same values renders the final numbers instantly,
+     and the count-up runs only on first load or when a value
+     actually changes (vessel switch, new results). The
+     ذكاء الراصد ignition/count-up is separate and untouched. */
   var reduce=false;
   try{reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
   var state=new WeakMap();
+  var settled={};
   function fmt(n){return Math.round(n).toLocaleString("en-US")}
-  function animate(el,target){
-    var st=state.get(el)||{shown:0,raf:0,lastWritten:""};
+  function animate(el,target,slot){
+    var st=state.get(el);
+    if(!st){
+      st={shown:(slot in settled)?settled[slot]:0,raf:0,lastWritten:""};
+      state.set(el,st);
+    }
     if(st.raf)cancelAnimationFrame(st.raf);
     var from=st.shown||0;
-    st.target=target;state.set(el,st);
+    st.target=target;
     if(reduce||from===target){
-      st.shown=target;st.lastWritten=fmt(target);el.textContent=st.lastWritten;return;
+      st.shown=target;settled[slot]=target;
+      st.lastWritten=fmt(target);el.textContent=st.lastWritten;return;
     }
     var dur=Math.min(900,380+Math.sqrt(Math.abs(target-from))*9);
     var t0=performance.now();
     function step(t){
       var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);
       var v=from+(target-from)*e;
-      st.shown=v;st.lastWritten=fmt(v);el.textContent=st.lastWritten;
+      st.shown=v;settled[slot]=v;
+      st.lastWritten=fmt(v);el.textContent=st.lastWritten;
       if(p<1){st.raf=requestAnimationFrame(step)}
-      else{st.shown=target;st.raf=0;st.lastWritten=fmt(target);el.textContent=st.lastWritten}
+      else{st.shown=target;settled[slot]=target;st.raf=0;
+        st.lastWritten=fmt(target);el.textContent=st.lastWritten}
     }
     st.raf=requestAnimationFrame(step);
   }
@@ -32975,7 +32992,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       if(st&&el.textContent===st.lastWritten)continue;
       var digits=el.textContent.replace(/[^0-9]/g,"");
       if(!digits)continue;
-      animate(el,parseInt(digits,10));
+      animate(el,parseInt(digits,10),i);
     }
   }
   function start(){
@@ -35586,9 +35603,24 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           });
         }
 
-        function loadView(label, force) {
-          view = { label: label, identity: null, entry: null,
-            busy: false, error: "", ready: false, sig: view.sig };
+        function loadView(label, force, keep) {
+          /* Tab return with the same vessel (Haitham: «ثبتي
+             المسار والدوائر»): keep the shown route mounted
+             and final while the identity/cache re-read runs
+             behind it — resetting ready/entry here used to
+             drop the strip and pop it back in after the async
+             read on every return, shifting the circles down.
+             The strip now re-inserts synchronously with the
+             home render, and only a real change (new identity
+             or a different cached entry) re-renders it. First
+             appearance and vessel switch load as before. */
+          view = keep && view.label === label && view.ready
+            ? { label: label, identity: view.identity,
+                entry: view.entry, busy: false,
+                error: view.error, ready: true, sig: view.sig }
+            : { label: label, identity: null, entry: null,
+                busy: false, error: "", ready: false,
+                sig: view.sig };
           identityForActive(label, force).then(function (identity) {
             if (!current() || view.label !== label) return null;
             view.identity = identity;
@@ -35606,7 +35638,23 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               /* Cached success shows instantly and is fixed;
                  cached unavailable waits for a tap. */
               view.entry = entry;
+              view.error = "";
               renderStrip();
+              queueScan();
+            } else if (view.entry &&
+                view.entry.key !== cacheKey(view.identity)) {
+              /* Kept strip from a tab return, but the vessel
+                 was re-imported under the same name with a new
+                 identity and no cached route: the old route is
+                 not this identity's — drop it and search. */
+              view.entry = null;
+              view.error = "";
+              if (!autoTried[cacheKey(view.identity)]) {
+                autoTried[cacheKey(view.identity)] = true;
+                fetchRoute();
+              } else {
+                renderStrip();
+              }
               queueScan();
             } else if (!autoTried[cacheKey(view.identity)]) {
               /* No cache: search once, automatically. */
@@ -35659,8 +35707,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           } else if (returning && !view.busy) {
             /* Back on home: re-read the selected vessel (a
                re-import under the same name may carry a new
-               date); a fixed success is served from cache. */
-            loadView(label, true);
+               date) behind the strip already on screen — it
+               stays final and still, no re-open, no shift. */
+            loadView(label, true, true);
           }
           if (!view.ready || view.label !== label) {
             if (strip && strip.parentNode) strip.remove();
