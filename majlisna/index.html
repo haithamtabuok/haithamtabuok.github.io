@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612262040">
+<meta name="majlis-build" content="202612262044">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -178,12 +178,14 @@ header .sp{flex:1}
    never an input/textarea: iOS puts its form accessory bar (checkmark +
    prev/next arrows) above the keyboard for form fields, and contenteditable
    gets the keyboard only. Same for the room-code and game-answer fields.
-   While typing (html.typing) the whole
-   composer bar — input, icons and send — fades/slides away so only the
-   keyboard shows over the full background; it stays in flow at the same
-   height (opacity/transform only, never display/visibility, which would
-   blur the input), so nothing jumps and typing keeps working. Enter sends,
-   and blur / keyboard close brings the bar back. */
+   While typing (html.typing) the composer itself becomes a slim
+   WePlay-style typing pill flush above the keyboard (--kb lifts the dock):
+   transparent glass with the sea showing through, white typed text visible
+   in the same contenteditable field, gift icon on the right and emoji on
+   the left (both tappable),
+   and the image / game / send icons hidden. The field is never removed or display:none'd
+   (that would blur it), only restyled in place. Enter sends, and blur /
+   keyboard close restores the normal transparent composer. */
 #dock{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:60;max-width:580px;margin:0 auto;
   background:transparent;pointer-events:none;
   padding-bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -194,9 +196,43 @@ html.kb-open #dock{padding-bottom:8px}
 #quoteBar.show{display:flex}
 #quoteBar .x{margin-inline-start:auto;color:var(--muted);font-size:17px;padding:2px 8px}
 #composer{display:flex;align-items:flex-end;gap:7px;padding:6px 12px 2px;background:transparent;
-  transition:opacity .28s ease,transform .28s ease}
-html.typing #dock>#composer{opacity:0;transform:translateY(16px);pointer-events:none}
-html.typing #composer *{pointer-events:none!important}
+  transition:background-color .25s ease}
+#composer #emojiBtn{display:none}
+#emojiBar{display:none;flex-wrap:wrap;justify-content:center;gap:2px;margin:0 8px 6px;padding:6px 8px;
+  background:rgba(9,24,50,.34);border:1px solid rgba(255,255,255,.24);border-radius:22px;
+  box-shadow:0 8px 24px rgba(2,8,20,.28);
+  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
+#emojiBar button{width:38px;height:38px;font-size:23px;line-height:1;border-radius:50%}
+#emojiBar button:active{background:rgba(255,255,255,.16)}
+/* typing state: one slim transparent-glass pill directly above the
+   keyboard, shaped like the mockup — gift icon at the start (right in
+   RTL), emoji at the end (left), typed text visible in white between
+   them, sea showing through; image/game/send hidden */
+html.typing #dock{padding:6px 0 calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+html.typing.kb-open #dock{padding-bottom:6px}
+html.typing #composer{margin:0 8px;border-radius:26px;
+  background:rgba(9,24,50,.30);
+  border:1px solid rgba(255,255,255,.28);box-shadow:0 8px 24px rgba(2,8,20,.28),inset 0 1px 0 rgba(255,255,255,.22);
+  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);
+  align-items:center;gap:2px;padding:4px 6px}
+html.typing #imgBtn,html.typing #gameBtn,html.typing #sendBtn{display:none}
+html.typing #composer #emojiBtn{display:grid}
+html.typing #composer .round{width:42px;height:42px;background:transparent;border-color:transparent;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+html.typing #composer .round svg{width:26px;height:26px;stroke:#ffffff}
+html.typing #input{background:transparent;border-color:transparent;color:#ffffff;
+  caret-color:#ecd3a0;min-height:42px;max-height:96px;padding:9px 8px;
+  text-shadow:0 1px 6px rgba(3,10,24,.55);
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+html.typing #input.is-empty::before{color:rgba(255,255,255,.72)}
+/* light theme: same transparent glass, dark ink so it stays readable */
+html[data-theme="rased-light"].typing #composer{background:rgba(255,255,255,.38);border-color:rgba(18,49,78,.14);
+  box-shadow:0 8px 24px rgba(22,80,130,.16),inset 0 1px 0 rgba(255,255,255,.7)}
+html[data-theme="rased-light"].typing #emojiBar{background:rgba(255,255,255,.42);border-color:rgba(18,49,78,.14)}
+html[data-theme="rased-light"].typing #composer .round svg{stroke:#0f5f99}
+html[data-theme="rased-light"].typing #input{color:#12314e;caret-color:#1673b8;text-shadow:none}
+html[data-theme="rased-light"].typing #input.is-empty::before{color:#5d7d99}
+html.typing.emoji-open #emojiBar{display:flex}
 #composer .round{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--composer-btn);border:1px solid var(--border-soft);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #composer .round svg{width:20px;height:20px;stroke:var(--gold2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #input{flex:1;min-width:0;min-height:44px;background:var(--composer-bg);border:1px solid var(--border-soft);border-radius:999px;padding:11px 18px;font-size:16px;outline:none;max-height:110px;overflow-y:auto;line-height:1.5;text-align:start;word-break:break-word;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
@@ -337,11 +373,14 @@ html.typing #composer *{pointer-events:none!important}
 
   <div id="quoteBar"><span id="quoteText"></span><button class="x" id="quoteCancel" aria-label="إلغاء الرد">✕</button></div>
 
+  <div id="emojiBar" aria-label="إيموجي"></div>
+
   <div id="composer">
     <button class="round" id="imgBtn" aria-label="صورة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></button>
     <button class="round" id="giftBtn" aria-label="هدية"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></button>
     <button class="round" id="gameBtn" aria-label="ألعاب"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></button>
     <div id="input" class="is-empty" contenteditable="true" role="textbox" aria-multiline="true" aria-label="أدخل نص هنا" data-placeholder="أدخل نص هنا" enterkeyhint="send"></div>
+    <button class="round" id="emojiBtn" aria-label="إيموجي"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></button>
     <button id="sendBtn" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></button>
     <input type="file" id="fileInput" accept="image/*" hidden>
   </div>
@@ -405,7 +444,7 @@ html.typing #composer *{pointer-events:none!important}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262040";
+var MAJLIS_BUILD = "202612262044";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1066,7 +1105,10 @@ function dockPad(){
   if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
 }
 var kbWasOpen = false;
-function setTyping(on){ document.documentElement.classList.toggle("typing", !!on); }
+function setTyping(on){
+  document.documentElement.classList.toggle("typing", !!on);
+  if(!on) document.documentElement.classList.remove("emoji-open");
+}
 function syncKeyboard(){
   var vv = window.visualViewport, inset = 0;
   if(vv) inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
@@ -1079,7 +1121,7 @@ function syncKeyboard(){
   if(inset > 0) kbWasOpen = true;
   else if(kbWasOpen){
     /* keyboard closed (swiped down / dismissed) while the input may still
-       hold focus: bring the bar back so it can be tapped again */
+       hold focus: restore the normal composer so it can be tapped again */
     kbWasOpen = false;
     setTyping(false);
   }
@@ -1105,11 +1147,12 @@ window.addEventListener("orientationchange", function(){ setTimeout(function(){
 if(window.ResizeObserver) new ResizeObserver(dockPad).observe(dock);
 input.addEventListener("focus", function(){
   chatNearBottom = true;
-  setTyping(true); /* whole bar hides, keyboard only; input stays focused */
+  setTyping(true); /* composer becomes the typing pill above the keyboard */
   setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 320);
 });
-/* keyboard was dismissed but focus kept (bar restored): tapping it re-hides
-   the bar and re-opens the keyboard via a fresh focus in the same gesture */
+/* keyboard was dismissed but focus kept (normal composer restored):
+   tapping it brings back the typing pill and re-opens the keyboard via a
+   fresh focus in the same gesture */
 input.addEventListener("click", function(){
   if(document.documentElement.classList.contains("typing")) return;
   if(document.activeElement === input){ input.blur(); input.focus({preventScroll:true}); }
@@ -1123,6 +1166,7 @@ syncKeyboard();
 function doSend(){
   var v = editableText(input).trim(); if(!v) return;
   input.innerHTML = ""; syncPlaceholder(input);
+  document.documentElement.classList.remove("emoji-open");
   sendChat({kind:"text", text:v});
   dockPad();
   if(kbInset > 0) input.focus({preventScroll:true}); /* keyboard stays up */
@@ -1154,7 +1198,35 @@ $("fileInput").addEventListener("change", function(){
   img.onerror = function(){ toast("ما قدرت أقرأ الصورة"); };
   img.src = url;
 });
+/* gift + emoji stay tappable in the typing pill: pointerdown must not blur
+   the input first (blur restores the normal composer and moves the button
+   before pointerup, so the click would miss). Gift then opens its sheet,
+   which blurs the input and drops the keyboard; emoji toggles a slim row
+   above the pill and inserts at the caret, keyboard staying up. */
+$("giftBtn").addEventListener("pointerdown", function(e){
+  if(document.documentElement.classList.contains("typing")) e.preventDefault();
+});
 $("giftBtn").addEventListener("click", function(){ openSheet("giftSheet"); });
+var EMOJIS = ["😀","😂","🥰","😍","😘","🤔","😅","🙏","❤️","🌹"];
+$("emojiBar").innerHTML = EMOJIS.map(function(e){
+  return '<button type="button" data-emoji="' + e + '" aria-label="' + e + '">' + e + '</button>';
+}).join("");
+$("emojiBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
+$("emojiBtn").addEventListener("click", function(){
+  document.documentElement.classList.toggle("emoji-open");
+  dockPad();
+});
+$("emojiBar").addEventListener("pointerdown", function(e){ e.preventDefault(); });
+$("emojiBar").addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("[data-emoji]") : null;
+  if(!b) return;
+  var sel = window.getSelection();
+  if(document.activeElement !== input || !sel || !sel.rangeCount || !input.contains(sel.anchorNode)){
+    input.focus({preventScroll:true}); placeCaretEnd(input);
+  }
+  insertPlainText(b.getAttribute("data-emoji"));
+  syncPlaceholder(input);
+});
 $("gameBtn").addEventListener("click", function(){ openSheet("gameSheet"); });
 $("moodBtn").addEventListener("click", function(){ paintMoods(); openSheet("moodSheet"); });
 $("settingsBtn").addEventListener("click", function(){ openSheet("settingsSheet"); });
