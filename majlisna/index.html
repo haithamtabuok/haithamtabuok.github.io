@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a1428">
+<meta name="majlis-build" content="202612262004">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مجلسنا">
+<title>مجلسنا</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230a1428'/%3E%3Ccircle cx='30' cy='58' r='11' fill='none' stroke='%23c9a35c' stroke-width='4'/%3E%3Ccircle cx='50' cy='42' r='11' fill='none' stroke='%23e8cf9a' stroke-width='4'/%3E%3Ccircle cx='70' cy='58' r='11' fill='none' stroke='%23c9a35c' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a1428'/%3E%3Ccircle cx='54' cy='104' r='20' fill='none' stroke='%23c9a35c' stroke-width='7'/%3E%3Ccircle cx='90' cy='76' r='20' fill='none' stroke='%23e8cf9a' stroke-width='7'/%3E%3Ccircle cx='126' cy='104' r='20' fill='none' stroke='%23c9a35c' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+:root{
+  --bg:#0a1428;--bg2:#0d1c38;--gold:#c9a35c;--gold2:#e8cf9a;--ink:#eef2f8;--muted:#9fb0c7;
+  --glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);--line:rgba(201,163,92,.28);
+  --own:linear-gradient(145deg,rgba(201,163,92,.30),rgba(201,163,92,.16));
+  --peer:rgba(255,255,255,.075);--ok:#57d99a;--off:#5b6b82;--danger:#e07a7a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+  background:radial-gradient(120% 70% at 50% -10%,#1a3160 0%,var(--bg2) 45%,var(--bg) 100%);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px}
+input,textarea{font:inherit;color:var(--ink)}
+::-webkit-scrollbar{width:0;height:0}
+
+/* ---------- splash ---------- */
+#splash{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:radial-gradient(120% 80% at 50% 0%,#1a3160,var(--bg) 70%);transition:opacity .6s ease}
+#splash.gone{opacity:0;pointer-events:none}
+#splash .mark{width:92px;height:92px;animation:rise 1s ease both}
+#splash h1{margin:0;font-size:34px;font-weight:700;letter-spacing:.5px;animation:rise 1s .1s ease both}
+#splash .rule{width:64px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:rise 1s .2s ease both}
+#splash p{margin:0;color:var(--muted);font-size:14px;animation:rise 1s .3s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- layout ---------- */
+#app{height:100dvh;max-width:580px;margin:0 auto;display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top,0px)}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px 2px}
+header .title{font-size:19px;font-weight:700}
+header .sub{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--off);flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 8px rgba(87,217,154,.8)}
+.dot.wait{background:var(--gold);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+header .sp{flex:1}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid rgba(255,255,255,.08)}
+.icon-btn svg{width:19px;height:19px;stroke:var(--gold2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.points-chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-size:13px;color:var(--gold2)}
+.points-chip b{font-size:14px}
+
+/* ---------- seats ---------- */
+#seats{display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,5vw,30px);padding:14px 12px 4px}
+.seat{display:flex;flex-direction:column;align-items:center;gap:5px;width:74px;text-align:center}
+.seat:nth-child(1),.seat:nth-child(4){transform:translateY(16px)}
+.avatar{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:700;
+  background:linear-gradient(150deg,#223c6e,#12234a);border:1.5px solid var(--line);color:var(--gold2)}
+.seat.ai .avatar{width:52px;height:52px;font-size:20px;color:var(--muted);border-style:dashed;background:rgba(255,255,255,.04)}
+.seat.me .avatar{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,163,92,.18),0 6px 18px rgba(0,0,0,.35)}
+.seat .pres{position:absolute;bottom:1px;inset-inline-start:1px;width:14px;height:14px;border-radius:50%;background:var(--off);border:2.5px solid var(--bg)}
+.seat .pres.on{background:var(--ok)}
+.seat .nm{font-size:13.5px;font-weight:600;line-height:1.2}
+.seat .st{font-size:11px;color:var(--muted);line-height:1.35;min-height:15px;max-width:78px}
+.seat .pts{font-size:11px;color:var(--gold2)}
+#typing{min-height:20px;text-align:center;font-size:12.5px;color:var(--gold2);padding:2px 0 0;opacity:0;transition:opacity .3s}
+#typing.show{opacity:1}
+
+/* ---------- chat ---------- */
+#chat{flex:1;overflow-y:auto;padding:8px 14px 14px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+.day{align-self:center;font-size:11.5px;color:var(--muted);background:var(--glass);padding:3px 12px;border-radius:999px;margin:6px 0 2px}
+.msg{max-width:80%;padding:9px 13px;border-radius:18px;font-size:15.5px;line-height:1.65;position:relative;word-break:break-word;animation:rise .35s ease both}
+.msg.peer{align-self:flex-start;background:var(--peer);border:1px solid rgba(255,255,255,.06);border-start-start-radius:6px}
+.msg.own{align-self:flex-end;background:var(--own);border:1px solid rgba(201,163,92,.35);border-start-end-radius:6px}
+.msg .who{font-size:11.5px;color:var(--gold2);font-weight:600;margin-bottom:2px}
+.msg .meta{display:flex;gap:6px;align-items:center;justify-content:flex-end;font-size:10.5px;color:var(--muted);margin-top:3px}
+.msg .ticks{color:var(--muted);letter-spacing:-2px}
+.msg .ticks.seen{color:var(--ok)}
+.msg img.ph{max-width:100%;width:240px;border-radius:12px;display:block;cursor:pointer}
+.quote{border-inline-start:3px solid var(--gold);background:rgba(0,0,0,.22);border-radius:8px;padding:5px 9px;margin-bottom:6px;font-size:13px;color:#d7e0ee}
+.quote b{color:var(--gold2);font-size:11.5px;display:block}
+.reacts{display:flex;gap:4px;margin-top:5px}
+.reacts span{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:13px}
+.sys{align-self:center;text-align:center;font-size:13px;color:var(--muted);background:var(--glass);border:1px solid rgba(255,255,255,.06);
+  padding:8px 16px;border-radius:14px;max-width:88%;line-height:1.7;animation:rise .35s ease both}
+.sys b{color:var(--gold2)}
+.empty{margin:auto;text-align:center;color:var(--muted);font-size:14.5px;line-height:2;padding:20px}
+.empty .big{font-size:17px;color:var(--ink);font-weight:600}
+
+/* ---------- game card ---------- */
+#gameCard{margin:0 14px 8px;padding:14px 16px;border-radius:18px;background:linear-gradient(150deg,rgba(201,163,92,.16),rgba(255,255,255,.05));
+  border:1px solid var(--line);display:none;animation:rise .4s ease both}
+#gameCard.show{display:block}
+#gameCard .gt{font-size:12px;color:var(--gold2);font-weight:700}
+#gameCard .gq{font-size:16.5px;font-weight:600;line-height:1.7;margin:4px 0 10px}
+#gameCard .grow{display:flex;gap:8px;flex-wrap:wrap}
+.choice{flex:1;min-width:120px;padding:11px;border-radius:13px;background:rgba(0,0,0,.25);border:1px solid var(--line);font-size:15px;font-weight:600}
+.choice:active,.choice.picked{background:rgba(201,163,92,.35)}
+#gameCard .gwait{font-size:13px;color:var(--muted)}
+#gameCard input{flex:1;min-width:160px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;outline:none}
+.btn{padding:10px 20px;border-radius:13px;background:linear-gradient(145deg,var(--gold),#a9823f);color:#1a1206;font-weight:700;font-size:15px}
+.btn.ghost{background:var(--glass2);color:var(--ink);border:1px solid rgba(255,255,255,.14)}
+.btn:disabled{opacity:.45}
+
+/* ---------- composer ---------- */
+#quoteBar{display:none;margin:0 14px 6px;padding:8px 12px;border-radius:12px;background:var(--glass);border-inline-start:3px solid var(--gold);font-size:13px;color:#d7e0ee;align-items:center;gap:8px}
+#quoteBar.show{display:flex}
+#quoteBar .x{margin-inline-start:auto;color:var(--muted);font-size:17px;padding:2px 8px}
+#composer{display:flex;align-items:flex-end;gap:7px;padding:8px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#composer .round{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid rgba(255,255,255,.09)}
+#composer .round svg{width:20px;height:20px;stroke:var(--gold2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#input{flex:1;background:var(--glass2);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:11px 16px;font-size:15.5px;outline:none;resize:none;max-height:110px;line-height:1.5}
+#input:focus{border-color:var(--line)}
+#sendBtn{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,var(--gold),#a9823f);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#sendBtn svg{width:21px;height:21px;fill:#1a1206;transform:scaleX(-1)}
+
+/* ---------- entry ---------- */
+#entry{position:fixed;inset:0;z-index:80;overflow-y:auto;background:radial-gradient(120% 80% at 50% 0%,#1a3160,var(--bg) 72%);
+  display:none;padding:calc(28px + env(safe-area-inset-top,0px)) 22px 40px}
+#entry.show{display:block}
+#entry .wrap{max-width:440px;margin:0 auto;text-align:center}
+#entry h1{font-size:32px;margin:10px 0 4px}
+#entry p{color:var(--muted);line-height:1.9;font-size:14.5px}
+.seat-pick{display:flex;gap:12px;margin:22px 0}
+.seat-pick button{flex:1;padding:20px 10px;border-radius:20px;background:var(--glass);border:1.5px solid rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:center;gap:9px}
+.seat-pick button.sel{border-color:var(--gold);background:rgba(201,163,92,.14)}
+.seat-pick .avatar{width:66px;height:66px}
+.seat-pick .nm{font-size:17px;font-weight:700}
+#codeInput{width:100%;text-align:center;font-size:19px;letter-spacing:1px;background:var(--glass2);border:1px solid rgba(255,255,255,.15);
+  border-radius:16px;padding:15px;outline:none}
+#codeInput:focus{border-color:var(--gold)}
+#enterBtn{width:100%;margin-top:14px;padding:15px;font-size:17px;border-radius:16px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.9;margin-top:16px}
+
+/* ---------- sheets & modals ---------- */
+.sheet-wrap{position:fixed;inset:0;z-index:70;display:none}
+.sheet-wrap.show{display:block}
+.backdrop{position:absolute;inset:0;background:rgba(4,9,20,.62);backdrop-filter:blur(4px)}
+.sheet{position:absolute;inset-inline:0;bottom:0;max-width:580px;margin:0 auto;background:linear-gradient(180deg,#14264a,#0c1832);
+  border-top:1px solid var(--line);border-radius:26px 26px 0 0;padding:12px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  max-height:86dvh;overflow-y:auto;animation:sheetUp .38s cubic-bezier(.2,.9,.3,1) both}
+@keyframes sheetUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
+.grab{width:44px;height:4.5px;border-radius:99px;background:rgba(255,255,255,.28);margin:2px auto 14px}
+.sheet h2{margin:0 0 4px;font-size:18px}
+.sheet .hint{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 14px}
+.gift-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gift-grid button{padding:16px 6px 12px;border-radius:18px;background:var(--glass);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13.5px}
+.gift-grid button:active{background:rgba(201,163,92,.2)}
+.gift-grid svg{width:44px;height:44px}
+.game-list{display:flex;flex-direction:column;gap:10px}
+.game-list button{text-align:start;padding:15px 16px;border-radius:16px;background:var(--glass);border:1px solid rgba(255,255,255,.08)}
+.game-list b{font-size:16px;display:block;margin-bottom:2px}
+.game-list span{color:var(--muted);font-size:13px}
+.mood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.mood-grid button{padding:13px 4px;border-radius:15px;background:var(--glass);border:1px solid rgba(255,255,255,.08);font-size:14px}
+.mood-grid button.sel{border-color:var(--gold);background:rgba(201,163,92,.16);color:var(--gold2);font-weight:700}
+.set-row{display:flex;align-items:center;gap:12px;padding:14px 2px;border-bottom:1px solid rgba(255,255,255,.07);width:100%;text-align:start}
+.set-row .t{flex:1}.set-row .t b{display:block;font-size:15.5px;font-weight:600}
+.set-row .t span{color:var(--muted);font-size:12.5px;line-height:1.7}
+.set-row .val{color:var(--gold2);font-size:14px}
+.set-row.danger .t b{color:var(--danger)}
+.build-stamp{text-align:center;color:var(--off);font-size:11.5px;margin-top:16px;letter-spacing:.4px}
+.modal{position:fixed;inset:0;z-index:75;display:none;place-items:center;padding:24px}
+.modal.show{display:grid}
+.modal .card{position:relative;width:100%;max-width:380px;background:linear-gradient(170deg,#162a52,#0c1832);border:1px solid var(--line);
+  border-radius:24px;padding:26px 22px;text-align:center;animation:rise .35s ease both}
+.modal h3{margin:0 0 8px;font-size:19px}
+.modal p{color:var(--muted);line-height:1.9;margin:0 0 18px;font-size:14.5px}
+.modal .row{display:flex;gap:10px}.modal .row .btn{flex:1;padding:13px}
+#reactPop{position:fixed;z-index:76;display:none;gap:4px;background:#162a52;border:1px solid var(--line);border-radius:999px;padding:6px 8px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#reactPop.show{display:flex}
+#reactPop button{font-size:21px;width:42px;height:42px;border-radius:50%}
+#reactPop button:active{background:rgba(201,163,92,.25)}
+#imgView{position:fixed;inset:0;z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
+#imgView.show{display:grid}
+#imgView img{max-width:100%;max-height:92dvh;border-radius:14px}
+#toast{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom,0px));inset-inline:0;margin:auto;width:fit-content;max-width:88%;z-index:88;
+  background:#1a2f58;border:1px solid var(--line);color:var(--ink);padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.35s;text-align:center}
+#toast.show{opacity:1;transform:translateY(-6px)}
+
+/* ---------- gift stage ---------- */
+#giftStage{position:fixed;inset:0;z-index:84;display:none;place-items:center;pointer-events:none}
+#giftStage.show{display:grid}
+#giftStage .inner{text-align:center;animation:giftIn 2.6s ease both}
+#giftStage svg{width:min(46vw,210px);height:min(46vw,210px);filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
+#giftStage .cap{margin-top:10px;font-size:16px;font-weight:600;color:var(--gold2);text-shadow:0 2px 14px #000}
+@keyframes giftIn{0%{opacity:0;transform:scale(.4) translateY(50px)}14%{opacity:1;transform:scale(1.06)}22%{transform:scale(1)}
+  78%{opacity:1;transform:scale(1) translateY(-8px)}100%{opacity:0;transform:scale(1.04) translateY(-34px)}}
+.spark{position:absolute;border-radius:50%;pointer-events:none;animation:sparkFly 1.5s ease-out both}
+@keyframes sparkFly{from{opacity:1;transform:translate(0,0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <svg class="mark" viewBox="0 0 100 100"><circle cx="28" cy="60" r="13" fill="none" stroke="#c9a35c" stroke-width="3.5"/><circle cx="50" cy="40" r="13" fill="none" stroke="#e8cf9a" stroke-width="3.5"/><circle cx="72" cy="60" r="13" fill="none" stroke="#c9a35c" stroke-width="3.5"/></svg>
+  <h1>مجلسنا</h1><div class="rule"></div><p>مجلس هادي لنا</p>
+</div>
+
+<!-- entry -->
+<div id="entry"><div class="wrap">
+  <svg width="76" height="76" viewBox="0 0 100 100"><circle cx="28" cy="60" r="13" fill="none" stroke="#c9a35c" stroke-width="3.5"/><circle cx="50" cy="40" r="13" fill="none" stroke="#e8cf9a" stroke-width="3.5"/><circle cx="72" cy="60" r="13" fill="none" stroke="#c9a35c" stroke-width="3.5"/></svg>
+  <h1>مجلسنا</h1>
+  <p>اختر مقعدك، وادخل رمز المجلس الخاص.<br>نفس الرمز عند الطرفين يفتح نفس المجلس.</p>
+  <div class="seat-pick">
+    <button id="pickHaitham"><span class="avatar">هـ</span><span class="nm">هيثم</span></button>
+    <button id="pickFarah"><span class="avatar">ف</span><span class="nm">فرح</span></button>
+  </div>
+  <input id="codeInput" type="text" autocomplete="off" autocapitalize="off" placeholder="رمز المجلس الخاص">
+  <button id="enterBtn" class="btn">ادخل المجلس</button>
+  <p class="note">الرسائل مشفّرة برمز المجلس قبل ما تطلع من جوالك،<br>وما أحد يقدر يدخل أو يقرأ بدون الرمز.<br>اختر رمز طويل ما ينخمن، وشاركه مع الطرف الثاني بس.</p>
+</div></div>
+
+<!-- app -->
+<div id="app" style="display:none">
+  <header>
+    <div>
+      <div class="title">مجلسنا</div>
+      <div class="sub"><span class="dot wait" id="connDot"></span><span id="connText">جارٍ الاتصال…</span></div>
+    </div>
+    <div class="sp"></div>
+    <div class="points-chip" title="نقاطي">✦ <b id="myPoints">0</b></div>
+    <button class="icon-btn" id="moodBtn" aria-label="الحالة"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></button>
+    <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button>
+  </header>
+
+  <div id="seats"></div>
+  <div id="typing"></div>
+  <div id="chat"></div>
+
+  <div id="gameCard"></div>
+
+  <div id="quoteBar"><span id="quoteText"></span><button class="x" id="quoteCancel" aria-label="إلغاء الرد">✕</button></div>
+
+  <div id="composer">
+    <button class="round" id="imgBtn" aria-label="صورة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></button>
+    <button class="round" id="giftBtn" aria-label="هدية"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></button>
+    <button class="round" id="gameBtn" aria-label="ألعاب"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></button>
+    <textarea id="input" rows="1" placeholder="اكتب رسالتك…"></textarea>
+    <button id="sendBtn" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></button>
+    <input type="file" id="fileInput" accept="image/*" hidden>
+  </div>
+</div>
+
+<!-- gifts sheet -->
+<div class="sheet-wrap" id="giftSheet"><div class="backdrop" data-close></div><div class="sheet">
+  <div class="grab"></div><h2>هدية</h2><p class="hint">اختر هدية توصل كبيرة عند الطرف الثاني.</p>
+  <div class="gift-grid" id="giftGrid"></div>
+</div></div>
+
+<!-- games sheet -->
+<div class="sheet-wrap" id="gameSheet"><div class="backdrop" data-close></div><div class="sheet">
+  <div class="grab"></div><h2>ألعاب سريعة</h2><p class="hint">تبدأ اللعبة إذا وافق الطرف الثاني، والنقاط تنحسب لكم الاثنين.</p>
+  <div class="game-list">
+    <button data-game="wyr"><b>لو خيّروك</b><span>خيارين، وإذا اتفقتوا تكسبون نقاط</span></button>
+    <button data-game="qa"><b>أسئلة عن بعض</b><span>سؤال واحد وإجابتين تنكشف مع بعض</span></button>
+    <button data-game="challenge"><b>تحدي سريع</b><span>مهمة خفيفة، والأسرع يكسب أكثر</span></button>
+  </div>
+</div></div>
+
+<!-- mood sheet -->
+<div class="sheet-wrap" id="moodSheet"><div class="backdrop" data-close></div><div class="sheet">
+  <div class="grab"></div><h2>حالتي</h2><p class="hint">تظهر تحت اسمك في المجلس.</p>
+  <div class="mood-grid" id="moodGrid"></div>
+</div></div>
+
+<!-- settings sheet -->
+<div class="sheet-wrap" id="settingsSheet"><div class="backdrop" data-close></div><div class="sheet">
+  <div class="grab"></div><h2>الإعدادات</h2><p class="hint">مجلسنا المستقل — يشتغل من المتصفح وكتطبيق من الشاشة الرئيسية.</p>
+  <button class="set-row" id="setSeat"><span class="t"><b>مقعدي</b><span>الاسم اللي تظهر فيه رسائلك</span></span><span class="val" id="setSeatVal"></span></button>
+  <button class="set-row" id="setCode"><span class="t"><b>رمز المجلس</b><span>تغييره ينقلك لمجلس ثاني فاضي</span></span><span class="val">تغيير</span></button>
+  <button class="set-row" id="setUpdate"><span class="t"><b>تحديث التطبيق</b><span id="updateHint">يشيك إذا فيه نسخة أحدث</span></span><span class="val" id="updateVal">شيّك</span></button>
+  <button class="set-row" id="setInstall"><span class="t"><b>تثبيت كتطبيق</b><span>أيقونة بالشاشة الرئيسية وفتح ملء الشاشة</span></span><span class="val">الطريقة</span></button>
+  <button class="set-row danger" id="setClear"><span class="t"><b>مسح المحادثة من جوالي</b><span>يمسح النسخة المحفوظة هنا بس</span></span></button>
+  <button class="set-row danger" id="setLeave"><span class="t"><b>الخروج من المجلس</b><span>يرجعك لشاشة الدخول</span></span></button>
+  <div class="build-stamp" id="buildStamp"></div>
+</div></div>
+
+<div class="modal" id="modal"><div class="backdrop"></div><div class="card">
+  <h3 id="modalTitle"></h3><p id="modalBody"></p>
+  <div class="row"><button class="btn ghost" id="modalNo">لا</button><button class="btn" id="modalYes">نعم</button></div>
+</div></div>
+
+<div id="reactPop"></div>
+<div id="imgView"><img id="imgViewImg" alt="صورة مكبرة"></div>
+<div id="giftStage"><div class="inner" id="giftInner"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+var MAJLIS_BUILD = "202612262004";
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
+var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
+
+/* PWA manifest (blob) */
+try{
+  var iconSvg = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0a1428"/><circle cx="150" cy="300" r="58" fill="none" stroke="#c9a35c" stroke-width="20"/><circle cx="256" cy="212" r="58" fill="none" stroke="#e8cf9a" stroke-width="20"/><circle cx="362" cy="300" r="58" fill="none" stroke="#c9a35c" stroke-width="20"/></svg>');
+  var manifest = {name:"مجلسنا",short_name:"مجلسنا",display:"standalone",orientation:"portrait",
+    background_color:"#0a1428",theme_color:"#0a1428",start_url:".",scope:".",
+    icons:[{src:iconSvg,sizes:"512x512",type:"image/svg+xml",purpose:"any"}]};
+  var ml = document.createElement("link"); ml.rel = "manifest";
+  ml.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:"application/json"}));
+  document.head.appendChild(ml);
+}catch(e){}
+
+var SEATS = [
+  {id:"haitham", name:"هيثم", ini:"هـ", ai:false},
+  {id:"farah",   name:"فرح",  ini:"ف",  ai:false},
+  {id:"muse",    name:"ميوز", ini:"م",  ai:true},
+  {id:"najd",    name:"نجد",  ini:"ن",  ai:true}
+];
+var MOODS = ["رايق","مشتاق","مبسوط","هادي","نعسان","مشغول","يفكّر","يحتاج حضن"];
+var GIFTS = {
+  heart:{name:"قلب", svg:'<svg viewBox="0 0 100 100"><path d="M50 84C22 62 12 46 12 32 12 19 21 11 32 11c8 0 15 5 18 12 3-7 10-12 18-12 11 0 20 8 20 21 0 14-10 30-38 52z" fill="#e2556b"/><path d="M28 26c-4 2-7 6-7 11" stroke="#ffd3da" stroke-width="5" fill="none" stroke-linecap="round"/></svg>'},
+  kiss:{name:"قبلة", svg:'<svg viewBox="0 0 100 100"><path d="M50 38c6-9 18-13 28-8-6 3-9 7-10 11 6 1 12 0 18-3-4 15-18 26-36 26S18 53 14 38c6 3 12 4 18 3-1-4-4-8-10-11 10-5 22-1 28 8z" fill="#d94f70"/><path d="M20 46c9 5 19 7 30 7s21-2 30-7" stroke="#8f2745" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>'},
+  rose:{name:"وردة", svg:'<svg viewBox="0 0 100 100"><path d="M50 52c0 16-2 26-6 38" stroke="#3f9e63" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M47 72c-12 2-20-3-24-13 11-2 20 3 24 13zm2 8c11 3 20-1 25-10-11-3-20 1-25 10z" fill="#3f9e63"/><path d="M50 14c13 0 22 9 22 21 0 13-10 22-22 22S28 48 28 35c0-12 9-21 22-21z" fill="#c93a55"/><path d="M50 24c7 0 12 5 12 11 0 7-5 12-12 12s-12-5-12-12c0-6 5-11 12-11z" fill="#e2556b"/><path d="M50 32c3.5 0 6 2.5 6 6 0 4-2.5 6-6 6s-6-2-6-6c0-3.5 2.5-6 6-6z" fill="#f08a9b"/></svg>'},
+  cat:{name:"قطوة", svg:'<svg viewBox="0 0 100 100"><path d="M24 34 18 12l22 12zm52 0 6-22-22 12z" fill="#e8a34c"/><path d="M27 30 23 18l13 8zm46 0 4-12-13 8z" fill="#f6c9a0"/><circle cx="50" cy="56" r="34" fill="#f0b25e"/><circle cx="38" cy="52" r="4" fill="#33302b"/><circle cx="62" cy="52" r="4" fill="#33302b"/><path d="M46 62h8l-4 5z" fill="#d96a7e"/><path d="M50 67c0 4-4 6-8 5m8-5c0 4 4 6 8 5M14 58l14 3M15 70l13-2M86 58l-14 3M85 70l-13-2" stroke="#b97c33" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'},
+  batman:{name:"باتمان", svg:'<svg viewBox="0 0 120 80"><ellipse cx="60" cy="40" rx="56" ry="34" fill="#e8c33c"/><path d="M60 26l4 8c5-5 11-7 17-6-1 4 0 7 3 10 7-6 16-8 26-6-6 4-9 9-9 15-5-4-10-5-15-3-3 6-8 10-14 11-2-4-6-6-12-6s-10 2-12 6c-6-1-11-5-14-11-5-2-10-1-15 3 0-6-3-11-9-15 10-2 19 0 26 6 3-3 4-6 3-10 6-1 12 1 17 6l4-8z" fill="#14161c"/></svg>'},
+  fireworks:{name:"ألعاب نارية", svg:'<svg viewBox="0 0 100 100"><g stroke-linecap="round" stroke-width="4"><path d="M50 50V14M50 50l24-24M50 50h34M50 50l24 24M50 50v34M50 50 26 74M50 50H16M50 50 26 26" stroke="#e8cf9a"/><path d="M50 50 38 18M50 50l32-12M50 50l12 32M50 50 18 62" stroke="#e2556b"/></g><circle cx="50" cy="50" r="6" fill="#fff"/></svg>'}
+};
+var GAMES = {
+  wyr:{title:"لو خيّروك", prompts:[
+    ["سفرة بحر هادية","سفرة جبل باردة"],["قهوة الصباح مع بعض","سهرة طويلة مع بعض"],
+    ["بيت صغير على البحر","شقة عالية تطل على المدينة"],["فيلم كوميدي","فيلم رومانسي"],
+    ["عشاء فاخر مرة","عشوات بسيطة كل أسبوع"],["صيف على الشاطئ","شتاء عند نار هادية"],
+    ["هدية مفاجئة","كلام حلو كل يوم"],["يوم كامل بدون جوال مع بعض","يوم تسوق ولفّة بالسيارة"],
+    ["أغاني قديمة","أغاني جديدة"],["نوم مبكر وصحيان فجر","سهر لآخر الليل"],
+    ["رحلة طويلة بالسيارة","طيارة لمكان بعيد"],["طبخ مع بعض بالبيت","طلب جاهز وفيلم"]]},
+  qa:{title:"أسئلة عن بعض", prompts:[
+    "وش أول شي لفت نظرك فيّ؟","وش أكثر لحظة تضحكك إذا تذكرتها معي؟",
+    "لو تهديني شي الحين، وش بيكون؟","وش الشي اللي تتمنى نسويه مع بعض قريب؟",
+    "وش أكثر صفة تحبها فيّ؟","إذا زعلت مني، وش يرضيك بسرعة؟",
+    "وش أغنية تذكرك فيّ؟","لو نسافر بكرة، وين نروح وليش؟",
+    "وش كلمة مني تفرحك دايم؟","وش الشي الصغير اللي أسويه ويعني لك كثير؟",
+    "لو عندنا يوم كامل فاضي، كيف نقضيه؟","وش حلمك اللي تبغاني أكون جزء منه؟"]},
+  challenge:{title:"تحدي سريع", prompts:[
+    "ارسل صورة لشي حولك الحين يعجبك","اكتب لي ثلاث كلمات حلوة بسرعة",
+    "غنّي سطر من أغنية تحبها بصوتك أو كتابة","ارسل أجمل صورة عندك بالجوال",
+    "قل لي نكتة تضحكني","صف يومك بثلاث كلمات بس",
+    "ارسل صورة قهوتك أو مشروبك الحين","اكتب اسمي بطريقة مزخرفة",
+    "قل شي ما قلته لي من قبل","ارسم قلب بأي شي حولك وصوّره",
+    "اختر أغنية لنا وقل لي اسمها","اكتب وعد صغير لليوم"]}
+};
+
+/* ---------- state ---------- */
+var me = localStorage.getItem("majlis-seat") || "";
+var roomCode = localStorage.getItem("majlis-code") || "";
+var mood = localStorage.getItem("majlis-mood") || "";
+var myPoints = parseInt(localStorage.getItem("majlis-points") || "0", 10) || 0;
+var peerPoints = parseInt(localStorage.getItem("majlis-peer-points") || "0", 10) || 0;
+var messages = [], seenIds = {}, quoteOf = null, client = null, connected = false;
+var topic = "", cryptoKey = null, clientId = "majlis-" + uid();
+var peerLastSeen = 0, peerMood = "", peerTypingUntil = 0, sendQueue = [];
+var activeGame = null, awarded = {};
+try{ awarded = JSON.parse(localStorage.getItem("majlis-awarded") || "{}"); }catch(e){}
+try{ activeGame = JSON.parse(localStorage.getItem("majlis-game") || "null"); }catch(e){}
+var BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+var brokerIdx = 0;
+
+function peerId(){ return me === "haitham" ? "farah" : "haitham"; }
+function seatName(id){ for(var i=0;i<SEATS.length;i++) if(SEATS[i].id===id) return SEATS[i].name; return id; }
+function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
+function savePoints(){ localStorage.setItem("majlis-points", String(myPoints)); localStorage.setItem("majlis-peer-points", String(peerPoints)); $("myPoints").textContent = myPoints; }
+
+/* ---------- crypto ----------
+   No room secret is shipped in this page. The room code is typed by each
+   participant on their own phone, never embedded here. The MQTT topic is a
+   SHA-256 hash of that code, and every payload is AES-GCM encrypted with a
+   PBKDF2 key derived from the code, so the public broker only ever carries
+   ciphertext on an unguessable topic. Nothing is sent unencrypted. */
+function b64(buf){ var s=""; var b=new Uint8Array(buf); for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
+function unb64(s){ var bin=atob(s), b=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return b; }
+async function setupCrypto(code){
+  topic = ""; cryptoKey = null;
+  if(window.crypto && crypto.subtle){
+    var enc = new TextEncoder();
+    var hash = await crypto.subtle.digest("SHA-256", enc.encode("majlisna-room:" + code));
+    topic = "majlisna/" + Array.from(new Uint8Array(hash)).map(function(x){return x.toString(16).padStart(2,"0");}).join("").slice(0,40);
+    var base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveKey"]);
+    cryptoKey = await crypto.subtle.deriveKey(
+      {name:"PBKDF2", salt:enc.encode("majlisna-v1"), iterations:60000, hash:"SHA-256"},
+      base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+  }else{
+    var h=0; for(var i=0;i<code.length;i++){ h=((h<<5)-h+code.charCodeAt(i))|0; }
+    topic = "majlisna/fallback-" + Math.abs(h).toString(16) + "-" + code.length;
+  }
+}
+async function encodePayload(obj){
+  var text = JSON.stringify(obj);
+  if(!cryptoKey) return null; /* never send unencrypted */
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var ct = await crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, cryptoKey, new TextEncoder().encode(text));
+  return JSON.stringify({v:1, iv:b64(iv), ct:b64(ct)});
+}
+async function decodePayload(raw){
+  try{
+    var p = JSON.parse(raw);
+    if(p.v === 1 && cryptoKey){
+      var pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(p.iv)}, cryptoKey, unb64(p.ct));
+      return JSON.parse(new TextDecoder().decode(pt));
+    }
+  }catch(e){}
+  return null;
+}
+
+/* ---------- history ---------- */
+function histKey(){ return "majlis-history-" + topic; }
+function loadHistory(){
+  messages = []; seenIds = {};
+  try{ messages = JSON.parse(localStorage.getItem(histKey()) || "[]"); }catch(e){ messages = []; }
+  messages.forEach(function(m){ seenIds[m.id] = true; });
+}
+function saveHistory(){
+  var keep = messages.slice(-300);
+  try{ localStorage.setItem(histKey(), JSON.stringify(keep)); }
+  catch(e){ /* quota: drop images, then trim */
+    try{ localStorage.setItem(histKey(), JSON.stringify(keep.slice(-120).map(function(m){ var c=Object.assign({},m); if(c.img) c.img=""; return c; }))); }catch(e2){}
+  }
+}
+
+/* ---------- rendering ---------- */
+function fmtTime(ts){ var d=new Date(ts); return d.toLocaleTimeString("ar",{hour:"numeric",minute:"2-digit"}); }
+function dayLabel(ts){
+  var d=new Date(ts), now=new Date();
+  var same=function(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();};
+  if(same(d,now)) return "اليوم";
+  var y=new Date(now); y.setDate(now.getDate()-1);
+  if(same(d,y)) return "أمس";
+  return d.toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"});
+}
+function safeImg(s){ return (typeof s==="string" && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s)) ? s : ""; }
+function msgHtml(m){
+  if(m.kind === "sys") return '<div class="sys" data-id="'+esc(m.id)+'">'+m.html+'</div>';
+  var own = m.from === me;
+  var h = '<div class="msg '+(own?"own":"peer")+'" data-id="'+esc(m.id)+'">';
+  if(!own) h += '<div class="who">'+esc(seatName(m.from))+'</div>';
+  if(m.quote) h += '<div class="quote"><b>'+esc(seatName(m.quote.from))+'</b>'+esc(m.quote.text)+'</div>';
+  if(m.kind === "image" && safeImg(m.img)) h += '<img class="ph" src="'+safeImg(m.img)+'" alt="صورة">';
+  else if(m.kind === "gift") h += '<div style="display:flex;align-items:center;gap:9px"><span style="width:38px;height:38px;display:inline-block">'+(GIFTS[m.gift]?GIFTS[m.gift].svg:"")+'</span><span>'+esc(m.text)+'</span></div>';
+  else h += esc(m.text).replace(/\n/g,"<br>");
+  if(m.reactions && Object.keys(m.reactions).length){
+    h += '<div class="reacts">' + Object.keys(m.reactions).map(function(k){return "<span>"+esc(m.reactions[k])+"</span>";}).join("") + '</div>';
+  }
+  h += '<div class="meta"><span>'+fmtTime(m.ts)+'</span>';
+  if(own) h += '<span class="ticks'+(m.seen?" seen":"")+'">'+(m.seen?"✓✓":"✓")+'</span>';
+  h += '</div></div>';
+  return h;
+}
+function renderChat(scroll){
+  var chat = $("chat"), h = "", lastDay = "";
+  if(!messages.length){
+    h = '<div class="empty"><div class="big">المجلس فاضي وهادي</div>أول رسالة منك تفتح السوالف.<br>وإذا دخل '+esc(seatName(peerId()))+' بنفس الرمز، توصلكم الرسائل مباشرة.</div>';
+  }
+  messages.forEach(function(m){
+    var dl = dayLabel(m.ts);
+    if(dl !== lastDay){ h += '<div class="day">'+dl+'</div>'; lastDay = dl; }
+    h += msgHtml(m);
+  });
+  chat.innerHTML = h;
+  if(scroll !== false) chat.scrollTop = chat.scrollHeight;
+  bindMsgEvents();
+}
+function bindMsgEvents(){
+  var els = $("chat").querySelectorAll(".msg");
+  els.forEach(function(el){
+    var img = el.querySelector("img.ph");
+    if(img) img.addEventListener("click", function(){ $("imgViewImg").src = img.src; $("imgView").classList.add("show"); });
+    var timer = null;
+    el.addEventListener("touchstart", function(){ timer = setTimeout(function(){ openReact(el); }, 480); }, {passive:true});
+    el.addEventListener("touchend", function(){ clearTimeout(timer); });
+    el.addEventListener("touchmove", function(){ clearTimeout(timer); }, {passive:true});
+    el.addEventListener("contextmenu", function(ev){ ev.preventDefault(); openReact(el); });
+    el.addEventListener("dblclick", function(){ openReact(el); });
+  });
+}
+function renderSeats(){
+  var peerOnline = Date.now() - peerLastSeen < 22000;
+  $("seats").innerHTML = SEATS.map(function(s){
+    var isMe = s.id === me, isPeer = s.id === peerId();
+    var on = isMe ? connected : (isPeer ? peerOnline : false);
+    var st = "";
+    if(s.ai) st = "غير متصلة هنا";
+    else if(isMe) st = mood || (connected ? "متصل" : "يتصل…");
+    else st = peerOnline ? (peerMood || "متصل الحين") : "غير متصل";
+    var pts = s.ai ? "" : '<div class="pts">✦ '+(isMe ? myPoints : peerPoints)+'</div>';
+    return '<div class="seat'+(s.ai?" ai":"")+(isMe?" me":"")+'">'+
+      '<div class="avatar">'+s.ini+'<span class="pres'+(on?" on":"")+'"></span></div>'+
+      '<div class="nm">'+s.name+(isMe?" (أنت)":"")+'</div><div class="st">'+esc(st)+'</div>'+pts+'</div>';
+  }).join("");
+  savePoints();
+}
+function setConn(state){
+  var dot = $("connDot"), txt = $("connText");
+  dot.className = "dot" + (state==="on" ? " on" : state==="wait" ? " wait" : "");
+  txt.textContent = state==="on" ? "المجلس مفتوح" : state==="wait" ? "جارٍ الاتصال…" : "انقطع الاتصال، نحاول من جديد";
+}
+
+/* ---------- messaging ---------- */
+function addMessage(m, render){
+  if(seenIds[m.id]) return false;
+  seenIds[m.id] = true; messages.push(m);
+  messages.sort(function(a,b){ return a.ts - b.ts; });
+  saveHistory();
+  if(render !== false) renderChat(true);
+  return true;
+}
+function sysMsg(html, id){
+  addMessage({id:id || uid(), kind:"sys", html:html, ts:Date.now(), from:"sys"});
+}
+async function publish(obj){
+  obj.cid = clientId; obj.from = me; obj.ts = obj.ts || Date.now();
+  var payload = await encodePayload(obj);
+  if(!payload){ toast("هذا المتصفح ما يدعم التشفير، افتح مجلسنا من سفاري عبر رابط آمن"); return; }
+  if(client && connected){ client.publish(topic, payload, {qos:1}); }
+  else if(obj.t === "msg" || obj.t === "game" || obj.t === "react"){ sendQueue.push(payload); }
+}
+function sendChat(partial){
+  var m = Object.assign({id:uid(), from:me, ts:Date.now(), kind:"text", text:""}, partial);
+  if(quoteOf && m.kind === "text"){ m.quote = quoteOf; clearQuote(); }
+  addMessage(m);
+  publish({t:"msg", msg:m});
+  return m;
+}
+function sendPresence(){
+  publish({t:"presence", mood:mood, points:myPoints});
+}
+function markSeen(upTo){
+  var changed = false;
+  messages.forEach(function(m){ if(m.from===me && m.ts<=upTo && !m.seen){ m.seen=true; changed=true; } });
+  if(changed){ saveHistory(); renderChat(false); }
+}
+
+/* ---------- incoming ---------- */
+async function onWire(raw){
+  var obj = await decodePayload(raw);
+  if(!obj || obj.cid === clientId || obj.from === me) return;
+  if(obj.t === "presence"){
+    peerLastSeen = Date.now(); peerMood = obj.mood || "";
+    if(typeof obj.points === "number") peerPoints = obj.points;
+    renderSeats();
+  }
+  else if(obj.t === "hello"){ peerLastSeen = Date.now(); sendPresence(); publish({t:"seen", upTo:Date.now()}); }
+  else if(obj.t === "typing"){ peerTypingUntil = Date.now() + 3500; showTyping(); }
+  else if(obj.t === "seen"){ peerLastSeen = Date.now(); markSeen(obj.upTo || Date.now()); }
+  else if(obj.t === "msg"){
+    peerLastSeen = Date.now();
+    var raw = obj.msg || {};
+    var m = {
+      id: String(raw.id || uid()).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40) || uid(),
+      from: peerId(),
+      ts: typeof raw.ts === "number" ? raw.ts : Date.now(),
+      kind: ["text","image","gift"].indexOf(raw.kind) >= 0 ? raw.kind : "text",
+      text: String(raw.text || "").slice(0, 4000),
+      img: safeImg(raw.img),
+      gift: GIFTS[raw.gift] ? raw.gift : "",
+      quote: raw.quote ? {from: ["haitham","farah"].indexOf(raw.quote.from)>=0 ? raw.quote.from : peerId(),
+                          text: String(raw.quote.text || "").slice(0,120)} : null,
+      reactions: {}
+    };
+    if(m.kind === "image" && !m.img) m.kind = "text";
+    if(addMessage(m)){
+      publish({t:"seen", upTo:m.ts});
+      if(m.kind === "gift") playGift(m.gift, seatName(m.from) + " أرسل لك " + (GIFTS[m.gift]?GIFTS[m.gift].name:"هدية"));
+    }
+    renderSeats();
+  }
+  else if(obj.t === "react"){
+    var target = messages.find(function(x){ return x.id === obj.msgId; });
+    if(target){ target.reactions = target.reactions || {}; if(obj.reaction) target.reactions[obj.from]=obj.reaction; else delete target.reactions[obj.from]; saveHistory(); renderChat(false); }
+  }
+  else if(obj.t === "game"){ onGameEvent(obj); }
+  else if(obj.t === "point"){ awardPoints(obj.amount || 0, obj.reason); }
+}
+function showTyping(){
+  var el = $("typing");
+  if(Date.now() < peerTypingUntil){ el.textContent = seatName(peerId()) + " يكتب الحين…"; el.classList.add("show"); }
+  else el.classList.remove("show");
+}
+setInterval(function(){ showTyping(); renderSeats(); }, 5000);
+
+/* ---------- gifts ---------- */
+function playGift(key, caption){
+  var g = GIFTS[key]; if(!g) return;
+  var stage = $("giftStage"), inner = $("giftInner");
+  inner.innerHTML = g.svg + '<div class="cap">'+esc(caption)+'</div>';
+  stage.classList.remove("show"); void stage.offsetWidth; stage.classList.add("show");
+  var colors = ["#e8cf9a","#e2556b","#57d99a","#7ab3e8","#c9a35c"];
+  for(var i=0;i<26;i++){
+    var s = document.createElement("span"); s.className = "spark";
+    var size = 5 + Math.random()*7;
+    s.style.cssText = "left:50%;top:46%;width:"+size+"px;height:"+size+"px;background:"+colors[i%colors.length]+
+      ";--dx:"+((Math.random()-.5)*340)+"px;--dy:"+((Math.random()-.65)*340)+"px";
+    stage.appendChild(s);
+    (function(el){ setTimeout(function(){ el.remove(); }, 1600); })(s);
+  }
+  setTimeout(function(){ stage.classList.remove("show"); }, 2650);
+}
+function buildGiftGrid(){
+  $("giftGrid").innerHTML = Object.keys(GIFTS).map(function(k){
+    return '<button data-gift="'+k+'">'+GIFTS[k].svg+'<span>'+GIFTS[k].name+'</span></button>';
+  }).join("");
+  $("giftGrid").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      closeSheets();
+      var k = b.getAttribute("data-gift");
+      sendChat({kind:"gift", gift:k, text:"أرسلت لك " + GIFTS[k].name});
+      playGift(k, "أرسلت " + GIFTS[k].name + " لـ" + seatName(peerId()));
+    });
+  });
+}
+
+/* ---------- games ---------- */
+function saveGame(){ try{ localStorage.setItem("majlis-game", JSON.stringify(activeGame)); }catch(e){} }
+function awardPoints(n, reason){
+  if(!n) return;
+  myPoints += n; savePoints(); renderSeats();
+  if(reason) toast("+" + n + " نقطة — " + reason);
+}
+function inviteGame(type){
+  if(activeGame && !activeGame.done){ toast("فيه لعبة شغالة الحين"); return; }
+  var prompts = GAMES[type].prompts;
+  var idx = Math.floor(Math.random() * prompts.length);
+  var gameId = uid();
+  activeGame = {id:gameId, type:type, idx:idx, state:"waiting", answers:{}, startedBy:me};
+  saveGame(); renderGame();
+  publish({t:"game", ev:"invite", gameId:gameId, type:type, idx:idx});
+  toast("أرسلت دعوة " + GAMES[type].title + " لـ" + seatName(peerId()));
+}
+function onGameEvent(obj){
+  peerLastSeen = Date.now();
+  if(obj.ev === "invite"){
+    showModal("دعوة لعبة", seatName(peerId()) + " يدعوك تلعب «" + GAMES[obj.type].title + "». تلعبون؟", "العب", "مو الحين",
+      function(){
+        activeGame = {id:obj.gameId, type:obj.type, idx:obj.idx, state:"playing", answers:{}, startedBy:peerId(), startedAt:Date.now()};
+        saveGame(); renderGame();
+        publish({t:"game", ev:"accept", gameId:obj.gameId, type:obj.type, idx:obj.idx});
+      },
+      function(){ publish({t:"game", ev:"decline", gameId:obj.gameId}); });
+  }
+  else if(obj.ev === "accept"){
+    if(activeGame && activeGame.id === obj.gameId){
+      activeGame.state = "playing"; activeGame.startedAt = Date.now(); saveGame(); renderGame();
+      toast(seatName(peerId()) + " وافق، بدت اللعبة");
+    }
+  }
+  else if(obj.ev === "decline"){
+    if(activeGame && activeGame.id === obj.gameId){ activeGame = null; saveGame(); renderGame(); toast(seatName(peerId()) + " ما يقدر يلعب الحين"); }
+  }
+  else if(obj.ev === "answer"){
+    if(activeGame && activeGame.id === obj.gameId){
+      activeGame.answers[peerId()] = obj.answer;
+      activeGame.answerTs = activeGame.answerTs || {}; activeGame.answerTs[peerId()] = obj.ts;
+      saveGame(); renderGame(); maybeFinishGame();
+    }
+  }
+  else if(obj.ev === "cancel"){
+    if(activeGame && activeGame.id === obj.gameId){ activeGame = null; saveGame(); renderGame(); toast("انتهت اللعبة"); }
+  }
+}
+function submitAnswer(answer){
+  if(!activeGame) return;
+  activeGame.answers[me] = answer;
+  activeGame.answerTs = activeGame.answerTs || {}; activeGame.answerTs[me] = Date.now();
+  saveGame(); renderGame();
+  publish({t:"game", ev:"answer", gameId:activeGame.id, answer:answer});
+  maybeFinishGame();
+}
+function maybeFinishGame(){
+  if(!activeGame || activeGame.done) return;
+  var a = activeGame.answers[me], b = activeGame.answers[peerId()];
+  if(a === undefined || b === undefined) return;
+  activeGame.done = true;
+  var type = activeGame.type, prompt = GAMES[type].prompts[activeGame.idx];
+  var html = "", myGain = 0;
+  if(type === "wyr"){
+    var same = a === b;
+    myGain = same ? 15 : 5;
+    html = "<b>لو خيّروك</b><br>" + esc(prompt[0]) + " أو " + esc(prompt[1]) + "<br>" +
+      "أنت: " + esc(prompt[a]) + " · " + esc(seatName(peerId())) + ": " + esc(prompt[b]) + "<br>" +
+      (same ? "اتفقتوا! ✦ +15 لكل واحد" : "اختلفتوا، وكل واحد ذوقه ✦ +5");
+  }else if(type === "qa"){
+    myGain = 10;
+    html = "<b>أسئلة عن بعض</b><br>" + esc(prompt) + "<br>أنت: " + esc(a) + "<br>" +
+      esc(seatName(peerId())) + ": " + esc(b) + "<br>✦ +10 لكل واحد";
+  }else{
+    var myTs = (activeGame.answerTs||{})[me] || 0, peerTs = (activeGame.answerTs||{})[peerId()] || 0;
+    var iFirst = myTs <= peerTs;
+    myGain = iFirst ? 15 : 5;
+    html = "<b>تحدي سريع</b><br>" + esc(prompt) + "<br>" +
+      (iFirst ? "أنت خلصت أول ✦ +15" : esc(seatName(peerId())) + " خلص أول، وأنت ✦ +5");
+  }
+  if(!awarded[activeGame.id]){
+    awarded[activeGame.id] = true;
+    try{ localStorage.setItem("majlis-awarded", JSON.stringify(awarded)); }catch(e){}
+    awardPoints(myGain, GAMES[type].title);
+  }
+  sysMsg(html, "game-" + activeGame.id);
+  var finished = activeGame;
+  setTimeout(function(){ if(activeGame === finished){ activeGame = null; saveGame(); renderGame(); } }, 4000);
+  saveGame(); renderGame();
+}
+function renderGame(){
+  var card = $("gameCard");
+  if(!activeGame){ card.className = ""; card.innerHTML = ""; return; }
+  card.className = "show";
+  var type = activeGame.type, prompt = GAMES[type].prompts[activeGame.idx];
+  var h = '<div class="gt">' + GAMES[type].title + '</div>';
+  if(activeGame.state === "waiting"){
+    h += '<div class="gq">بانتظار موافقة ' + esc(seatName(peerId())) + '…</div>' +
+      '<div class="grow"><button class="btn ghost" id="gameCancel">إلغاء الدعوة</button></div>';
+    card.innerHTML = h;
+    $("gameCancel").addEventListener("click", function(){
+      publish({t:"game", ev:"cancel", gameId:activeGame.id});
+      activeGame = null; saveGame(); renderGame();
+    });
+    return;
+  }
+  var mine = activeGame.answers[me], theirs = activeGame.answers[peerId()];
+  if(type === "wyr"){
+    h += '<div class="gq">لو خيّروك…</div><div class="grow">' +
+      '<button class="choice'+(mine===0?" picked":"")+'" data-c="0">'+esc(prompt[0])+'</button>' +
+      '<button class="choice'+(mine===1?" picked":"")+'" data-c="1">'+esc(prompt[1])+'</button></div>';
+  }else if(type === "qa"){
+    h += '<div class="gq">'+esc(prompt)+'</div>';
+    if(mine === undefined) h += '<div class="grow"><input id="gameAnswer" placeholder="إجابتك…" maxlength="300"><button class="btn" id="gameSend">ارسل</button></div>';
+  }else{
+    h += '<div class="gq">'+esc(prompt)+'</div>';
+    if(mine === undefined) h += '<div class="grow"><button class="btn" id="gameDone">خلصت ✓</button></div>';
+  }
+  if(mine !== undefined && theirs === undefined)
+    h += '<div class="gwait" style="margin-top:8px">وصلت إجابتك، بانتظار ' + esc(seatName(peerId())) + '…</div>';
+  if(activeGame.done) h += '<div class="gwait" style="margin-top:8px">انتهت اللعبة، النتيجة بالمحادثة تحت ✦</div>';
+  card.innerHTML = h;
+  card.querySelectorAll(".choice").forEach(function(b){
+    b.addEventListener("click", function(){ if(activeGame.answers[me]===undefined) submitAnswer(parseInt(b.getAttribute("data-c"),10)); });
+  });
+  var send = $("gameSend");
+  if(send) send.addEventListener("click", function(){
+    var v = $("gameAnswer").value.trim(); if(v) submitAnswer(v);
+  });
+  var done = $("gameDone");
+  if(done) done.addEventListener("click", function(){ submitAnswer("done"); });
+}
+
+/* ---------- reactions & quote ---------- */
+var reactTarget = null;
+function openReact(el){
+  reactTarget = el.getAttribute("data-id");
+  var pop = $("reactPop");
+  pop.innerHTML = ["♥","😍","😂","👏","✨"].map(function(r){ return '<button data-r="'+r+'">'+r+'</button>'; }).join("") +
+    '<button data-r="quote" title="رد" style="font-size:16px;color:var(--gold2)">رد</button>';
+  var rect = el.getBoundingClientRect();
+  pop.classList.add("show");
+  pop.style.top = Math.max(8, rect.top - 58) + "px";
+  pop.style.insetInlineStart = Math.max(8, Math.min(rect.left, window.innerWidth - 300)) + "px";
+  pop.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      var r = b.getAttribute("data-r");
+      pop.classList.remove("show");
+      var m = messages.find(function(x){ return x.id === reactTarget; });
+      if(!m) return;
+      if(r === "quote"){
+        quoteOf = {from:m.from, text:(m.kind==="image" ? "صورة" : (m.text || "")).slice(0,90)};
+        $("quoteText").textContent = "رد على " + seatName(m.from) + ": " + quoteOf.text;
+        $("quoteBar").classList.add("show"); $("input").focus();
+      }else{
+        m.reactions = m.reactions || {};
+        var next = m.reactions[me] === r ? "" : r;
+        if(next) m.reactions[me] = next; else delete m.reactions[me];
+        saveHistory(); renderChat(false);
+        publish({t:"react", msgId:m.id, reaction:next});
+      }
+    });
+  });
+}
+document.addEventListener("click", function(e){
+  if(!$("reactPop").contains(e.target)) $("reactPop").classList.remove("show");
+});
+function clearQuote(){ quoteOf = null; $("quoteBar").classList.remove("show"); }
+$("quoteCancel").addEventListener("click", clearQuote);
+$("imgView").addEventListener("click", function(){ $("imgView").classList.remove("show"); });
+
+/* ---------- sheets & modal ---------- */
+function openSheet(id){ closeSheets(); $(id).classList.add("show"); }
+function closeSheets(){ document.querySelectorAll(".sheet-wrap").forEach(function(s){ s.classList.remove("show"); }); }
+document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", closeSheets); });
+var modalCb = null, modalNoCb = null;
+function showModal(title, body, yes, no, onYes, onNo){
+  $("modalTitle").textContent = title; $("modalBody").textContent = body;
+  $("modalYes").textContent = yes; $("modalNo").textContent = no;
+  modalCb = onYes; modalNoCb = onNo;
+  $("modal").classList.add("show");
+}
+$("modalYes").addEventListener("click", function(){ $("modal").classList.remove("show"); if(modalCb) modalCb(); });
+$("modalNo").addEventListener("click", function(){ $("modal").classList.remove("show"); if(modalNoCb) modalNoCb(); });
+
+/* ---------- connection ---------- */
+var mqttFallbackTried = false;
+function connect(){
+  if(typeof mqtt === "undefined"){
+    if(!mqttFallbackTried){
+      mqttFallbackTried = true; setConn("wait");
+      var s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js";
+      s.onload = function(){ connect(); };
+      s.onerror = function(){ setConn("off"); toast("ما تحملت مكتبة الاتصال، شيّك على النت وحدّث الصفحة"); };
+      document.head.appendChild(s);
+      return;
+    }
+    setConn("off"); toast("ما تحملت مكتبة الاتصال، شيّك على النت وحدّث الصفحة"); return;
+  }
+  if(client){ try{ client.end(true); }catch(e){} }
+  setConn("wait");
+  client = mqtt.connect(BROKERS[brokerIdx], {
+    clientId: clientId + "-" + Math.random().toString(36).slice(2,7),
+    clean: true, reconnectPeriod: 3500, connectTimeout: 12000, keepalive: 30
+  });
+  var everConnected = false;
+  client.on("connect", function(){
+    everConnected = true; connected = true; setConn("on"); renderSeats();
+    client.subscribe(topic, {qos:1});
+    publish({t:"hello"});
+    sendPresence();
+    var q = sendQueue; sendQueue = [];
+    q.forEach(function(p){ client.publish(topic, p, {qos:1}); });
+  });
+  client.on("message", function(t, payload){ onWire(payload.toString()); });
+  client.on("offline", function(){ connected = false; setConn("off"); renderSeats(); });
+  client.on("close", function(){ connected = false; setConn("off"); renderSeats(); });
+  client.on("error", function(){
+    if(!everConnected && brokerIdx < BROKERS.length - 1){
+      brokerIdx++; try{ client.end(true); }catch(e){} setTimeout(connect, 600);
+    }
+  });
+}
+setInterval(function(){ if(connected) sendPresence(); }, 9000);
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden && connected){ sendPresence(); publish({t:"seen", upTo:Date.now()}); }
+});
+
+/* ---------- entry & boot ---------- */
+var pickedSeat = me || "";
+function paintPick(){
+  $("pickHaitham").classList.toggle("sel", pickedSeat === "haitham");
+  $("pickFarah").classList.toggle("sel", pickedSeat === "farah");
+}
+$("pickHaitham").addEventListener("click", function(){ pickedSeat = "haitham"; paintPick(); });
+$("pickFarah").addEventListener("click", function(){ pickedSeat = "farah"; paintPick(); });
+$("enterBtn").addEventListener("click", function(){
+  var code = $("codeInput").value.trim();
+  if(!pickedSeat){ toast("اختر مقعدك أول"); return; }
+  if(code.length < 4){ toast("الرمز قصير، اختر رمز أطول ما ينخمن"); return; }
+  me = pickedSeat; roomCode = code;
+  localStorage.setItem("majlis-seat", me);
+  localStorage.setItem("majlis-code", roomCode);
+  startApp();
+});
+$("codeInput").addEventListener("keydown", function(e){ if(e.key === "Enter") $("enterBtn").click(); });
+
+async function startApp(){
+  await setupCrypto(roomCode);
+  loadHistory();
+  $("entry").classList.remove("show");
+  $("app").style.display = "flex";
+  $("setSeatVal").textContent = seatName(me);
+  $("buildStamp").textContent = "majlis-build " + MAJLIS_BUILD;
+  renderSeats(); renderChat(true); renderGame();
+  connect();
+}
+function showEntry(){
+  $("app").style.display = "none";
+  $("entry").classList.add("show");
+  pickedSeat = me; paintPick();
+  $("codeInput").value = roomCode || "";
+}
+
+/* ---------- composer ---------- */
+var input = $("input"), lastTypingSent = 0;
+function doSend(){
+  var v = input.value.trim(); if(!v) return;
+  input.value = ""; input.style.height = "auto";
+  sendChat({kind:"text", text:v});
+}
+$("sendBtn").addEventListener("click", doSend);
+input.addEventListener("keydown", function(e){
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); doSend(); }
+});
+input.addEventListener("input", function(){
+  input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 110) + "px";
+  if(Date.now() - lastTypingSent > 2500){ lastTypingSent = Date.now(); publish({t:"typing"}); }
+});
+$("imgBtn").addEventListener("click", function(){ $("fileInput").click(); });
+$("fileInput").addEventListener("change", function(){
+  var file = this.files && this.files[0]; this.value = "";
+  if(!file) return;
+  var img = new Image(), url = URL.createObjectURL(file);
+  img.onload = function(){
+    URL.revokeObjectURL(url);
+    var max = 880, scale = Math.min(1, max / Math.max(img.width, img.height));
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    var data = canvas.toDataURL("image/jpeg", 0.72);
+    if(data.length > 240000) data = canvas.toDataURL("image/jpeg", 0.5);
+    if(data.length > 340000){ toast("الصورة كبيرة مرة، جرّب صورة أصغر"); return; }
+    sendChat({kind:"image", img:data, text:"صورة"});
+  };
+  img.onerror = function(){ toast("ما قدرت أقرأ الصورة"); };
+  img.src = url;
+});
+$("giftBtn").addEventListener("click", function(){ openSheet("giftSheet"); });
+$("gameBtn").addEventListener("click", function(){ openSheet("gameSheet"); });
+$("moodBtn").addEventListener("click", function(){ paintMoods(); openSheet("moodSheet"); });
+$("settingsBtn").addEventListener("click", function(){ openSheet("settingsSheet"); });
+document.querySelectorAll("[data-game]").forEach(function(b){
+  b.addEventListener("click", function(){ closeSheets(); inviteGame(b.getAttribute("data-game")); });
+});
+function paintMoods(){
+  $("moodGrid").innerHTML = MOODS.map(function(m){
+    return '<button data-mood="'+esc(m)+'" class="'+(mood===m?"sel":"")+'">'+esc(m)+'</button>';
+  }).join("") + '<button data-mood="">بدون حالة</button>';
+  $("moodGrid").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      mood = b.getAttribute("data-mood");
+      localStorage.setItem("majlis-mood", mood);
+      closeSheets(); renderSeats(); sendPresence();
+      toast(mood ? "حالتك: " + mood : "شلت الحالة");
+    });
+  });
+}
+
+/* ---------- settings ---------- */
+$("setSeat").addEventListener("click", function(){
+  closeSheets();
+  showModal("تغيير المقعد", "تبدّل مقعدك إلى " + seatName(peerId()) + "؟", "بدّل", "خلك", function(){
+    me = peerId(); localStorage.setItem("majlis-seat", me);
+    $("setSeatVal").textContent = seatName(me);
+    renderSeats(); renderChat(false); sendPresence();
+  });
+});
+$("setCode").addEventListener("click", function(){ closeSheets(); if(client) try{client.end(true);}catch(e){} connected=false; showEntry(); });
+$("setLeave").addEventListener("click", function(){
+  closeSheets();
+  showModal("الخروج من المجلس", "تطلع من المجلس وترجع لشاشة الدخول؟ محادثتك المحفوظة تبقى على جوالك.", "اطلع", "ابقى", function(){
+    if(client) try{client.end(true);}catch(e){}
+    connected = false; showEntry();
+  });
+});
+$("setClear").addEventListener("click", function(){
+  closeSheets();
+  showModal("مسح المحادثة", "تمسح المحادثة المحفوظة على جوالك بس؟ ما تنمسح عند الطرف الثاني.", "امسح", "خلك", function(){
+    messages = []; seenIds = {}; saveHistory(); renderChat(true); toast("انمسحت المحادثة من جوالك");
+  });
+});
+$("setInstall").addEventListener("click", function(){
+  closeSheets();
+  showModal("تثبيت كتطبيق",
+    "من سفاري: اضغط زر المشاركة، بعدين «إضافة إلى الشاشة الرئيسية». بيصير مجلسنا أيقونة ويفتح ملء الشاشة كأنه تطبيق. نفس الخطوة عند الطرف الثاني، وبنفس رمز المجلس.",
+    "تمام", "إغلاق", function(){});
+});
+var updateReady = false;
+$("setUpdate").addEventListener("click", async function(){
+  if(updateReady){ location.reload(); return; }
+  $("updateVal").textContent = "يشيّك…";
+  try{
+    var res = await fetch(location.href.split("#")[0], {cache:"no-store"});
+    var text = await res.text();
+    var m = text.match(/majlis-build["']?\s+content=["'](\d{12})["']/) || text.match(/MAJLIS_BUILD\s*=\s*["'](\d{12})["']/);
+    if(m && m[1] > MAJLIS_BUILD){
+      updateReady = true;
+      $("updateHint").textContent = "فيه نسخة أحدث: " + m[1];
+      $("updateVal").textContent = "حدّث الحين";
+      toast("فيه تحديث جديد، اضغط «حدّث الحين»");
+    }else{
+      $("updateHint").textContent = "أنت على أحدث نسخة (" + MAJLIS_BUILD + ")";
+      $("updateVal").textContent = "شيّك";
+    }
+  }catch(e){
+    $("updateHint").textContent = "ما قدرت أشيّك الحين، جرّب بعد شوي";
+    $("updateVal").textContent = "شيّك";
+  }
+});
+
+/* ---------- init ---------- */
+buildGiftGrid();
+savePoints();
+window.addEventListener("load", function(){
+  setTimeout(function(){
+    $("splash").classList.add("gone");
+    if(me && roomCode) startApp(); else showEntry();
+  }, 1150);
+});
+</script>
+</body>
+</html>
