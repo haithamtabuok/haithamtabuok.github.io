@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612262234">
+<meta name="majlis-build" content="202612262253">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -388,7 +388,11 @@ html.game-typing #composer{display:none}
   padding:16px 16px 18px;text-shadow:var(--text-shadow);
   max-height:min(72lvh,560px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
   transform-origin:var(--pop-origin,50% 100%);animation:popIn .34s cubic-bezier(.2,1.25,.32,1) both}
-#giftSheet .sheet{width:min(332px,calc(100vw - 20px));background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(16,40,80,.20));border-color:rgba(255,255,255,.38);box-shadow:0 18px 48px rgba(2,10,24,.40),inset 0 1px 0 rgba(255,255,255,.45)}
+/* gifts: one small row of six icons, centered, name under each */
+#giftSheet .sheet{width:min(560px,calc(100vw - 16px));padding:14px 10px 11px;border-radius:28px;overflow:visible;
+  background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(16,40,80,.20));border-color:rgba(255,255,255,.38);
+  box-shadow:0 18px 48px rgba(2,10,24,.40),inset 0 1px 0 rgba(255,255,255,.45)}
+html[data-theme="rased-light"] #giftSheet .sheet{background:linear-gradient(160deg,rgba(255,255,255,.74),rgba(214,233,246,.58));border-color:rgba(22,115,184,.30)}
 /* mood: wheel of glass circles around a glowing centre (approved
    mockup), background blurred behind it */
 #moodSheet .backdrop{background:rgba(4,12,28,.32);
@@ -416,10 +420,14 @@ html[data-theme="rased-light"] #gameSheet h2{color:#12314e;text-shadow:0 1px 8px
 .grab{display:none}
 .sheet h2{margin:0 0 4px;font-size:18px}
 .sheet .hint{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 14px}
-.gift-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px}
-.gift-grid [role="button"]{padding:2px 2px 0;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13.5px;transition:transform .15s}
-.gift-grid [role="button"]:active{transform:scale(.93)}
-.gift-grid img{width:min(24vw,82px);height:min(24vw,82px);border-radius:50%;object-fit:cover;display:block;box-shadow:0 10px 24px rgba(2,10,24,.45),inset 0 0 0 1px rgba(255,255,255,.35)}
+.gift-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;align-items:start;justify-items:center}
+.gift-grid [role="button"]{padding:0;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;gap:6px;
+  font-size:11px;font-weight:600;line-height:1.35;text-shadow:var(--text-shadow);transition:transform .15s}
+.gift-grid [role="button"] span{white-space:nowrap}
+.gift-grid [role="button"]:active{transform:scale(.9)}
+.gift-grid img{width:min(12vw,50px);height:min(12vw,50px);border-radius:50%;object-fit:cover;display:block;
+  box-shadow:0 7px 18px rgba(2,10,24,.42),inset 0 0 0 1px rgba(255,255,255,.35)}
+@media (max-width:360px){.gift-grid [role="button"]{font-size:10px}.gift-grid img{width:43px;height:43px}}
 .game-list{display:flex;gap:10px}
 .game-list [role="button"]{flex:1;min-width:0;aspect-ratio:1;border-radius:50%;padding:12px 8px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;
@@ -529,16 +537,66 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel{color:#0f5f99;bord
 .prof-remove{color:var(--danger);font-size:12.5px;padding:4px;cursor:pointer}
 .prof-note{font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.7}
 
-/* ---------- gift stage ---------- */
-#giftStage{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:84;display:none;place-items:center;pointer-events:none}
-#giftStage.show{display:grid}
-#giftStage .inner{text-align:center;animation:giftIn 2.6s ease both}
-#giftStage img{width:min(52vw,230px);height:min(52vw,230px);border-radius:50%;object-fit:cover;display:block;margin:0 auto;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.35)}
-#giftStage .cap{margin-top:10px;font-size:16px;font-weight:600;color:var(--gold2);text-shadow:0 2px 14px #000}
-@keyframes giftIn{0%{opacity:0;transform:scale(.4) translateY(50px)}14%{opacity:1;transform:scale(1.06)}22%{transform:scale(1)}
-  78%{opacity:1;transform:scale(1) translateY(-8px)}100%{opacity:0;transform:scale(1.04) translateY(-34px)}}
-.spark{position:absolute;border-radius:50%;pointer-events:none;animation:sparkFly 1.5s ease-out both}
-@keyframes sparkFly{from{opacity:1;transform:translate(0,0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+/* ---------- gift stage: full-page interactive animation ----------
+   Sending a gift is not a picture: a canvas covers the whole page
+   (fireworks exploding everywhere, hearts floating up, petals
+   falling, lip prints stamping, paw prints, a bat flying across)
+   while the gift itself moves its own way in the middle — heart
+   pulsing, rose blooming, lips stamping then flying off, cat
+   jumping. Fireworks and batman are pure canvas, no picture. */
+#giftStage{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:84;display:none;pointer-events:none;overflow:hidden}
+#giftStage.show{display:block}
+#giftCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+#giftStage .inner{position:absolute;z-index:2;left:50%;top:44%;width:min(46vw,190px);aspect-ratio:1;
+  margin-left:calc(min(46vw,190px) * -.5);margin-top:calc(min(46vw,190px) * -.5)}
+#giftStage .inner:empty{display:none}
+#giftStage img.hero{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;
+  box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.35)}
+#giftStage .inner::after{content:"";position:absolute;inset:-13px;border-radius:50%;opacity:0;pointer-events:none;
+  border:2px solid rgba(236,211,160,.6)}
+#giftStage[data-gift="heart"] .inner{animation:giftHeart 3.4s ease both}
+#giftStage[data-gift="heart"] img.hero{box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 54px rgba(226,60,90,.55),inset 0 0 0 1px rgba(255,255,255,.35)}
+#giftStage[data-gift="rose"] .inner{animation:giftRose 3.4s ease both}
+#giftStage[data-gift="rose"] img.hero{box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 50px rgba(214,64,96,.45),inset 0 0 0 1px rgba(255,255,255,.35)}
+#giftStage[data-gift="kiss"] .inner{animation:giftKiss 3.4s ease both}
+#giftStage[data-gift="cat"] .inner{animation:giftCat 3.4s ease both}
+#giftStage[data-gift="heart"] .inner::after,#giftStage[data-gift="rose"] .inner::after,
+#giftStage[data-gift="kiss"] .inner::after{animation:giftRing 3.4s ease both}
+@keyframes giftHeart{0%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:scale(1.09)}
+  20%{transform:scale(.95)}29%{transform:scale(1.13)}38%{transform:scale(1)}
+  50%{transform:scale(1.08)}60%{transform:scale(1)}72%{transform:scale(1.08)}82%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(1.05) translateY(-20px)}}
+@keyframes giftRose{0%{opacity:0;transform:scale(.32) rotate(-16deg);filter:blur(7px) saturate(.65)}
+  34%{opacity:1;transform:scale(1.05) rotate(2deg);filter:blur(0) saturate(1.12)}
+  50%{transform:scale(1) rotate(0)}84%{opacity:1;transform:scale(1.01) translateY(-7px)}
+  100%{opacity:0;transform:scale(1.04) translateY(-28px)}}
+@keyframes giftKiss{0%{opacity:0;transform:scale(2.5) rotate(-11deg)}
+  15%{opacity:1;transform:scale(.9) rotate(-4deg)}23%{transform:scale(1.02) rotate(-2deg)}
+  32%{transform:scale(1) rotate(0)}56%{opacity:1;transform:translate(0,0) scale(1) rotate(0)}
+  79%{opacity:.92;transform:translate(-36vw,-29vh) scale(.55) rotate(-15deg)}
+  100%{opacity:0;transform:translate(-54vw,-43vh) scale(.34) rotate(-22deg)}}
+@keyframes giftCat{0%{opacity:0;transform:translate(19vw,25vh) scale(.68)}
+  12%{opacity:1;transform:translate(15vw,23vh) scale(1.09,.8)}
+  33%{transform:translate(1vw,-17vh) scale(.93,1.09) rotate(-7deg)}
+  49%{transform:translate(-12vw,17vh) scale(1.12,.82)}
+  63%{transform:translate(-17vw,-7vh) scale(.96,1.06) rotate(5deg)}
+  77%{transform:translate(-21vw,15vh) scale(1.05,.9)}
+  88%{opacity:1;transform:translate(-23vw,13vh) scale(1)}
+  100%{opacity:0;transform:translate(-26vw,7vh) scale(.92)}}
+@keyframes giftRing{0%,9%{opacity:0;transform:scale(.72)}20%{opacity:.85;transform:scale(1.02)}
+  42%,100%{opacity:0;transform:scale(1.42)}}
+#giftStage .cap{position:absolute;z-index:3;left:50%;transform:translateX(-50%);
+  bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  max-width:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:var(--pop-bg);border:1px solid var(--pop-border);color:var(--ink);
+  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);
+  box-shadow:var(--pop-shadow);padding:7px 18px;border-radius:999px;
+  font-size:14.5px;font-weight:600;text-shadow:var(--text-shadow);animation:giftCap 3.4s ease both}
+#giftStage[data-gift="fireworks"] .cap{animation-duration:3.6s}
+@keyframes giftCap{0%{opacity:0;transform:translate(-50%,12px)}12%{opacity:1;transform:translate(-50%,0)}
+  84%{opacity:1}100%{opacity:0;transform:translate(-50%,-8px)}}
+#giftStage.still .inner,#giftStage.still .cap{animation:none;opacity:1}
+#giftStage.still .inner::after{animation:none}
 .theme-list{display:flex;flex-direction:column;gap:10px}
 .theme-list [role="button"]{display:flex;align-items:center;gap:13px;text-align:start;padding:11px 13px;border-radius:17px;background:var(--pop-item);border:1.5px solid var(--border-soft);width:100%}
 .theme-list [role="button"].sel{border-color:var(--gold);background:var(--sel-bg)}
@@ -616,7 +674,6 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel{color:#0f5f99;bord
 
 <!-- gifts sheet -->
 <div class="sheet-wrap" id="giftSheet"><div class="backdrop" data-close></div><div class="sheet">
-  <div class="grab"></div><h2>هدية</h2><p class="hint" id="giftHint">اختر هدية توصل كبيرة عند الطرف الثاني.</p>
   <div class="gift-grid" id="giftGrid"></div>
 </div></div>
 
@@ -671,12 +728,12 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel{color:#0f5f99;bord
 
 <div id="reactPop"></div>
 <div id="imgView"><img id="imgViewImg" alt="صورة مكبرة"></div>
-<div id="giftStage"><div class="inner" id="giftInner"></div></div>
+<div id="giftStage"><canvas id="giftCanvas"></canvas><div class="inner" id="giftInner"></div><div class="cap" id="giftCap"></div></div>
 <div id="toast"></div>
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262234";
+var MAJLIS_BUILD = "202612262253";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1576,7 +1633,6 @@ function refreshProfileIfOpen(id){
 }
 function openGiftsFor(id){
   giftTarget = id;
-  $("giftHint").textContent = "هدية لـ" + seatName(id) + "، توصل كبيرة في المجلس.";
   openSheet("giftSheet", $("giftBtn"));
 }
 
@@ -1762,7 +1818,13 @@ function showTyping(){
 }
 setInterval(function(){ showTyping(); renderSeats(); }, 5000);
 
-/* ---------- gifts ---------- */
+/* ---------- gifts: full-page interactive animation ----------
+   Both phones run the same show from the existing gift message:
+   the sender plays it locally, the receiver plays it when the
+   message lands. Each gift has its own motion and its own
+   full-page canvas particles; fireworks and batman are pure
+   canvas (no picture at all). */
+var giftAnimId = 0, giftRaf = 0, giftTimer = 0, giftWatch = 0;
 function playGift(key, caption, fromId){
   var g = GIFTS[key]; if(!g) return;
   if(fromId){
@@ -1777,19 +1839,333 @@ function playGift(key, caption, fromId){
       setTimeout(function(){ if(fl.parentNode) fl.parentNode.removeChild(fl); }, 1950);
     }
   }
-  var stage = $("giftStage"), inner = $("giftInner");
-  inner.innerHTML = '<img src="' + g.img + '" alt="' + esc(g.name) + '"><div class="cap">'+esc(caption)+'</div>';
+  var stage = $("giftStage"), inner = $("giftInner"), canvas = $("giftCanvas");
+  var reduced = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var pureCanvas = (key === "fireworks" || key === "batman");
+  stage.setAttribute("data-gift", key);
+  stage.classList.toggle("still", reduced);
+  inner.innerHTML = (pureCanvas && !reduced) ? ""
+    : '<img class="hero" src="' + g.img + '" alt="' + esc(g.name) + '">';
+  $("giftCap").textContent = caption;
   stage.classList.remove("show"); void stage.offsetWidth; stage.classList.add("show");
-  var colors = ["#e8cf9a","#e2556b","#57d99a","#7ab3e8","#c9a35c"];
-  for(var i=0;i<26;i++){
-    var s = document.createElement("span"); s.className = "spark";
-    var size = 5 + Math.random()*7;
-    s.style.cssText = "left:50%;top:46%;width:"+size+"px;height:"+size+"px;background:"+colors[i%colors.length]+
-      ";--dx:"+((Math.random()-.5)*340)+"px;--dy:"+((Math.random()-.65)*340)+"px";
-    stage.appendChild(s);
-    (function(el){ setTimeout(function(){ el.remove(); }, 1600); })(s);
+  var token = ++giftAnimId;
+  if(giftRaf) cancelAnimationFrame(giftRaf);
+  clearTimeout(giftTimer); clearInterval(giftWatch);
+  var dur = reduced ? 1700 : (key === "fireworks" ? 3600 : 3400);
+  if(!reduced) runGiftCanvas(key, canvas, token, dur);
+  giftTimer = setTimeout(function(){
+    if(token !== giftAnimId) return;
+    stage.classList.remove("show");
+    var ctx = canvas.getContext("2d");
+    if(ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }, dur + 160);
+}
+function giftRand(a, b){ return a + Math.random() * (b - a); }
+function giftPick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+function drawHeartShape(ctx, x, y, size, rot){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(size / 30, size / 30);
+  ctx.beginPath();
+  ctx.moveTo(0, 11);
+  ctx.bezierCurveTo(-19, -3, -15, -17, -7.5, -17);
+  ctx.bezierCurveTo(-2.5, -17, 0, -12.5, 0, -9);
+  ctx.bezierCurveTo(0, -12.5, 2.5, -17, 7.5, -17);
+  ctx.bezierCurveTo(15, -17, 19, -3, 0, 11);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function drawPetalShape(ctx, x, y, size, rot){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.beginPath();
+  ctx.moveTo(0, -size);
+  ctx.bezierCurveTo(size * .85, -size * .55, size * .7, size * .6, 0, size);
+  ctx.bezierCurveTo(-size * .7, size * .6, -size * .85, -size * .55, 0, -size);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha *= .35; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, -size * .8); ctx.quadraticCurveTo(size * .18, 0, 0, size * .82); ctx.stroke();
+  ctx.restore();
+}
+function drawLipsShape(ctx, x, y, w, rot){
+  var h = w * .46;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, 0);
+  ctx.bezierCurveTo(-w * .36, -h * .85, -w * .15, -h * .78, 0, -h * .34);
+  ctx.bezierCurveTo(w * .15, -h * .78, w * .36, -h * .85, w / 2, 0);
+  ctx.bezierCurveTo(w * .28, h * .72, -w * .28, h * .72, -w / 2, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha *= .65; ctx.strokeStyle = "rgba(90,0,18,.85)"; ctx.lineWidth = Math.max(1, w * .03);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, 0);
+  ctx.bezierCurveTo(-w * .2, h * .22, w * .2, h * .22, w / 2, 0);
+  ctx.stroke(); ctx.restore();
+}
+function drawPawShape(ctx, x, y, size, rot){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.beginPath(); ctx.ellipse(0, size * .22, size * .52, size * .42, 0, 0, Math.PI * 2); ctx.fill();
+  var toes = [[-.62, -.28], [-.22, -.52], [.22, -.52], [.62, -.28]];
+  for(var i = 0; i < toes.length; i++){
+    ctx.beginPath();
+    ctx.ellipse(toes[i][0] * size, toes[i][1] * size, size * .2, size * .27, toes[i][0] * .5, 0, Math.PI * 2);
+    ctx.fill();
   }
-  setTimeout(function(){ stage.classList.remove("show"); }, 2650);
+  ctx.restore();
+}
+function drawBatShape(ctx, x, y, s, flap, alpha){
+  /* s = half wingspan; flap -1..1 lifts the wingtips */
+  var fy = flap * s * .24;
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = alpha;
+  ctx.fillStyle = "#060d1d";
+  ctx.strokeStyle = "rgba(236,211,160,.38)"; ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-s, -fy);
+  ctx.quadraticCurveTo(-s * .58, -s * .3 - fy * .65, -s * .19, -s * .13);
+  ctx.lineTo(-s * .1, -s * .32); ctx.lineTo(-s * .035, -s * .17);
+  ctx.lineTo(s * .035, -s * .17); ctx.lineTo(s * .1, -s * .32);
+  ctx.lineTo(s * .19, -s * .13);
+  ctx.quadraticCurveTo(s * .58, -s * .3 - fy * .65, s, -fy);
+  ctx.quadraticCurveTo(s * .87, s * .05 - fy * .35, s * .74, s * .02 - fy * .25);
+  ctx.quadraticCurveTo(s * .63, s * .2, s * .5, s * .15);
+  ctx.quadraticCurveTo(s * .4, s * .3, s * .27, s * .22);
+  ctx.quadraticCurveTo(s * .14, s * .34, 0, s * .4);
+  ctx.quadraticCurveTo(-s * .14, s * .34, -s * .27, s * .22);
+  ctx.quadraticCurveTo(-s * .4, s * .3, -s * .5, s * .15);
+  ctx.quadraticCurveTo(-s * .63, s * .2, -s * .74, s * .02 - fy * .25);
+  ctx.quadraticCurveTo(-s * .87, s * .05 - fy * .35, -s, -fy);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, s * .03, s * .105, s * .24, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(236,211,160,.9)";
+  ctx.beginPath(); ctx.ellipse(0, s * .02, s * .062, s * .034, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-s * .04, -s * .13, Math.max(1.2, s * .014), 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * .04, -s * .13, Math.max(1.2, s * .014), 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function runGiftCanvas(key, canvas, token, dur){
+  var stage = $("giftStage");
+  var w = stage.clientWidth || window.innerWidth;
+  var h = stage.clientHeight || window.innerHeight;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  var ctx = canvas.getContext("2d");
+  if(!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var start = performance.now(), last = start;
+  var parts = [], rockets = [], marks = [], i;
+  var scale = Math.min(w, h) / 400;
+
+  if(key === "heart"){
+    for(i = 0; i < 44; i++) parts.push({kind:"heart", x:giftRand(0, w), y:giftRand(h * .25, h + 60),
+      vy:giftRand(.75, 2.1), size:giftRand(9, 30), phase:giftRand(0, 6.28), amp:giftRand(8, 30),
+      color:giftPick(["#e63c5c", "#f26d8d", "#d81f45", "#f4a7bb", "#e8cf9a"]), alpha:giftRand(.35, .92),
+      outline:Math.random() < .28});
+    for(i = 0; i < 34; i++) parts.push({kind:"dust", x:giftRand(0, w), y:giftRand(0, h),
+      vy:giftRand(.2, .7), size:giftRand(1, 2.6), phase:giftRand(0, 6.28), color:"#f6e3b4"});
+  } else if(key === "rose"){
+    for(i = 0; i < 48; i++) parts.push({kind:"petal", x:giftRand(-20, w + 20), y:giftRand(-h * .7, h * .35),
+      vy:giftRand(.7, 1.9), size:giftRand(9, 24), phase:giftRand(0, 6.28), amp:giftRand(14, 42),
+      rot:giftRand(0, 6.28), vr:giftRand(-.035, .035),
+      color:giftPick(["#c9183c", "#e63c5c", "#f26d8d", "#a81230", "#f4a7bb"]), alpha:giftRand(.55, .95)});
+    for(i = 0; i < 26; i++) parts.push({kind:"dust", x:giftRand(0, w), y:giftRand(0, h),
+      vy:giftRand(-.15, .3), size:giftRand(1, 2.4), phase:giftRand(0, 6.28), color:"#f6e3b4"});
+  } else if(key === "kiss"){
+    var spots = [[-.3, -.2], [.3, -.26], [-.34, .08], [.32, .12], [-.18, -.38], [.14, .3]];
+    for(i = 0; i < spots.length; i++) marks.push({at:520 + i * 330,
+      x:w / 2 + spots[i][0] * w, y:h * .44 + spots[i][1] * h,
+      size:giftRand(52, 88), rot:giftRand(-.45, .45),
+      color:giftPick(["#d81f45", "#e63c5c", "#c2183a"])});
+    for(i = 0; i < 22; i++) parts.push({kind:"heart", x:giftRand(0, w), y:giftRand(h * .5, h + 40),
+      vy:giftRand(.6, 1.5), size:giftRand(8, 18), phase:giftRand(0, 6.28), amp:giftRand(8, 24),
+      color:giftPick(["#f26d8d", "#e63c5c", "#f4a7bb"]), alpha:giftRand(.3, .7), outline:false});
+  } else if(key === "cat"){
+    for(i = 0; i < 9; i++) marks.push({at:260 + i * 300,
+      x:w * (.8 - i * .072), y:h * .8 + (i % 2 ? 16 : -8) + Math.sin(i * 1.1) * 10,
+      size:giftRand(15, 20), rot:-.5 + (i % 2 ? .22 : -.1), color:"#f0d9a8"});
+  } else if(key === "batman"){
+    for(i = 0; i < 40; i++) parts.push({kind:"dust", x:giftRand(0, w), y:giftRand(0, h * .8),
+      vy:giftRand(-.05, .2), size:giftRand(.8, 2.2), phase:giftRand(0, 6.28), color:"#f6e3b4"});
+  }
+  var launches = key === "fireworks" ? [
+    {at:0, x:.5, y:.27, colors:["#f6d488", "#e8a33d", "#fff3d6"]},
+    {at:380, x:.2, y:.19, colors:["#f26d8d", "#e63c5c", "#ffd3de"]},
+    {at:760, x:.8, y:.23, colors:["#7ab3e8", "#4da3dd", "#d6ecff"]},
+    {at:1180, x:.37, y:.15, colors:["#b79ced", "#8f6fe8", "#e6dcff"]},
+    {at:1620, x:.64, y:.3, colors:["#57d99a", "#2fb97c", "#d8ffe9"]},
+    {at:2080, x:.13, y:.26, colors:["#f6d488", "#f26d8d", "#fff3d6"]},
+    {at:2480, x:.87, y:.17, colors:["#fff3d6", "#e8a33d", "#f26d8d"], big:true}
+  ] : [];
+
+  function explode(x, y, colors, big){
+    var n = big ? 170 : 115;
+    for(var j = 0; j < n; j++){
+      var a = Math.random() * Math.PI * 2;
+      var sp = giftRand(.6, big ? 8.6 : 7.2) * Math.max(.75, scale);
+      parts.push({kind:"spark", x:x, y:y, px:x, py:y,
+        vx:Math.cos(a) * sp, vy:Math.sin(a) * sp,
+        life:giftRand(52, 98), age:0, size:giftRand(1.3, 2.9),
+        color:giftPick(colors), flicker:Math.random() < .3});
+    }
+    parts.push({kind:"flash", x:x, y:y, age:0, life:16, size:(big ? 120 : 88) * Math.max(.7, scale),
+      color:colors[0]});
+  }
+
+  var rafPending = false, lastFrameAt = start;
+  function scheduleFrame(){
+    if(rafPending) return;
+    rafPending = true;
+    giftRaf = requestAnimationFrame(function(now){ rafPending = false; frame(now); });
+  }
+  function frame(now){
+    if(token !== giftAnimId) return;
+    lastFrameAt = now;
+    var t = now - start;
+    var dt = Math.min(2.4, Math.max(.2, (now - last) / 16.667));
+    last = now;
+    ctx.clearRect(0, 0, w, h);
+    var fade = t > dur - 420 ? Math.max(0, (dur - t) / 420) : 1;
+    var j, pt;
+
+    if(key === "fireworks"){
+      ctx.globalCompositeOperation = "lighter";
+      for(j = 0; j < launches.length; j++){
+        var L = launches[j];
+        if(!L.done && t >= L.at){
+          L.done = true;
+          rockets.push({x:L.x * w + giftRand(-14, 14), y:h + 12, targetY:L.y * h,
+            vy:-(h - L.y * h) / 46, vx:giftRand(-.5, .5), colors:L.colors, big:!!L.big});
+        }
+      }
+      for(j = rockets.length - 1; j >= 0; j--){
+        var r = rockets[j];
+        r.x += r.vx * dt; r.y += r.vy * dt; r.vy += .11 * dt;
+        parts.push({kind:"trail", x:r.x + giftRand(-2, 2), y:r.y + 6, life:giftRand(16, 30), age:0,
+          size:giftRand(1, 2.2), color:"#f6d488"});
+        ctx.globalAlpha = fade; ctx.fillStyle = "#fff3d6";
+        ctx.beginPath(); ctx.arc(r.x, r.y, 2.6, 0, Math.PI * 2); ctx.fill();
+        if(r.y <= r.targetY || r.vy > -2.2){ explode(r.x, r.y, r.colors, r.big); rockets.splice(j, 1); }
+      }
+    }
+
+    if(key === "rose" || key === "heart"){
+      var glowR = Math.min(w, h) * .42 * (1 + Math.sin(t / 340) * .05);
+      var grad = ctx.createRadialGradient(w / 2, h * .44, 0, w / 2, h * .44, glowR);
+      grad.addColorStop(0, key === "rose" ? "rgba(230,60,92,.30)" : "rgba(230,60,92,.34)");
+      grad.addColorStop(1, "rgba(230,60,92,0)");
+      ctx.globalAlpha = fade * Math.min(1, t / 500);
+      ctx.fillStyle = grad;
+      ctx.fillRect(w / 2 - glowR, h * .44 - glowR, glowR * 2, glowR * 2);
+    }
+
+    if(key === "batman"){
+      var p = Math.min(1, t / dur);
+      var moonA = Math.sin(Math.min(1, p * 1.15) * Math.PI);
+      var mx = w * .79, my = h * .19, mr = Math.min(w, h) * .115;
+      var mg = ctx.createRadialGradient(mx, my, mr * .2, mx, my, mr * 2.6);
+      mg.addColorStop(0, "rgba(246,227,180,.5)"); mg.addColorStop(1, "rgba(246,227,180,0)");
+      ctx.globalAlpha = moonA * fade; ctx.fillStyle = mg;
+      ctx.fillRect(mx - mr * 2.6, my - mr * 2.6, mr * 5.2, mr * 5.2);
+      ctx.fillStyle = "#f3e2b8";
+      ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(201,163,92,.35)";
+      ctx.beginPath(); ctx.arc(mx - mr * .3, my + mr * .18, mr * .16, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx + mr * .34, my - mr * .3, mr * .11, 0, Math.PI * 2); ctx.fill();
+      var eased = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      var bx = w * (1.18 - 1.48 * eased);
+      var by = h * (.66 - .5 * eased) - Math.sin(p * Math.PI) * h * .13;
+      var bs = Math.min(w * .4, 185) * (.72 + Math.sin(p * Math.PI) * .42);
+      var flap = Math.sin(t / 105);
+      for(j = 0; j < 3; j++) parts.push({kind:"trail",
+        x:bx + giftRand(-bs * .5, bs * .5), y:by + giftRand(0, bs * .3),
+        life:giftRand(22, 44), age:0, size:giftRand(1, 2.6), color:"#e8cf9a"});
+      drawBatShape(ctx, bx + bs * 1.15, by + bs * .62, bs * .34, Math.sin(t / 105 + 1.4), .5 * fade);
+      drawBatShape(ctx, bx + bs * 1.7, by - bs * .5, bs * .24, Math.sin(t / 105 + 2.6), .38 * fade);
+      drawBatShape(ctx, bx, by, bs, flap, fade);
+    }
+
+    if(key === "cat"){
+      var cp = Math.min(1, t / dur);
+      var cx = w * (.69 - .42 * cp);
+      var hop = Math.abs(Math.sin(cp * Math.PI * 2.1));
+      var cy = h * .68 - hop * h * .3;
+      ctx.globalAlpha = .3 * fade * (1 - hop * .55);
+      ctx.fillStyle = "#020914";
+      ctx.beginPath();
+      ctx.ellipse(cx, h * .83, 62 * (1 - hop * .35), 11 * (1 - hop * .3), 0, 0, Math.PI * 2);
+      ctx.fill();
+      if(t > 240 && t < dur - 500) for(j = 0; j < 3; j++) parts.push({kind:"trail",
+        x:cx + giftRand(-46, 46), y:cy + giftRand(-16, 52),
+        life:giftRand(20, 42), age:0, size:giftRand(1.1, 2.8), color:"#f0d9a8"});
+    }
+
+    for(j = 0; j < marks.length; j++){
+      var mk = marks[j];
+      if(t < mk.at) continue;
+      var mt = Math.min(1, (t - mk.at) / 240);
+      var mScale = mt < .6 ? .55 + (mt / .6) * .58 : 1.13 - ((mt - .6) / .4) * .13;
+      ctx.globalAlpha = fade * Math.min(1, mt * 2.4) * .92;
+      ctx.fillStyle = mk.color;
+      if(key === "kiss") drawLipsShape(ctx, mk.x, mk.y, mk.size * mScale, mk.rot);
+      else drawPawShape(ctx, mk.x, mk.y, mk.size * mScale, mk.rot);
+    }
+
+    for(j = parts.length - 1; j >= 0; j--){
+      pt = parts[j];
+      if(pt.kind === "heart"){
+        pt.y -= pt.vy * dt;
+        var hx = pt.x + Math.sin(t / 620 + pt.phase) * pt.amp;
+        ctx.globalAlpha = fade * pt.alpha * Math.min(1, t / 600);
+        ctx.fillStyle = pt.color; ctx.strokeStyle = pt.color; ctx.lineWidth = 1.6;
+        if(pt.outline) ctx.globalAlpha *= .45;
+        drawHeartShape(ctx, hx, pt.y, pt.size, Math.sin(t / 700 + pt.phase) * .22);
+        if(pt.y < -50) parts.splice(j, 1);
+      } else if(pt.kind === "petal"){
+        pt.y += pt.vy * dt; pt.rot += pt.vr * dt;
+        var px2 = pt.x + Math.sin(t / 780 + pt.phase) * pt.amp;
+        ctx.globalAlpha = fade * pt.alpha * Math.min(1, t / 500);
+        ctx.fillStyle = pt.color;
+        drawPetalShape(ctx, px2, pt.y, pt.size, pt.rot);
+        if(pt.y > h + 50) parts.splice(j, 1);
+      } else if(pt.kind === "dust"){
+        pt.y -= pt.vy * dt;
+        ctx.globalAlpha = fade * (.35 + .65 * Math.abs(Math.sin(t / 480 + pt.phase)));
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+      } else if(pt.kind === "trail"){
+        pt.age += dt;
+        ctx.globalAlpha = fade * Math.max(0, 1 - pt.age / pt.life) * .85;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+        if(pt.age >= pt.life) parts.splice(j, 1);
+      } else if(pt.kind === "flash"){
+        pt.age += dt;
+        var fr = pt.size * (pt.age / pt.life);
+        var fg = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, Math.max(1, fr));
+        fg.addColorStop(0, "rgba(255,246,220,.85)"); fg.addColorStop(1, "rgba(255,246,220,0)");
+        ctx.globalAlpha = fade * Math.max(0, 1 - pt.age / pt.life);
+        ctx.fillStyle = fg;
+        ctx.fillRect(pt.x - fr, pt.y - fr, fr * 2, fr * 2);
+        if(pt.age >= pt.life) parts.splice(j, 1);
+      } else if(pt.kind === "spark"){
+        pt.age += dt; pt.px = pt.x; pt.py = pt.y;
+        pt.vx *= Math.pow(.986, dt); pt.vy = pt.vy * Math.pow(.986, dt) + .05 * dt;
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+        var lifeA = Math.max(0, 1 - pt.age / pt.life);
+        ctx.globalAlpha = fade * lifeA * (pt.flicker ? (.35 + .65 * Math.abs(Math.sin(t / 55 + pt.x))) : 1);
+        ctx.strokeStyle = pt.color; ctx.lineWidth = pt.size; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(pt.px, pt.py); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+        if(pt.age >= pt.life) parts.splice(j, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    if(t < dur) scheduleFrame();
+    else { clearInterval(giftWatch); ctx.clearRect(0, 0, w, h); }
+  }
+  scheduleFrame();
+  /* watchdog: if rAF is throttled or paused (some in-app webviews),
+     keep the show moving on a timer instead of freezing blank */
+  clearInterval(giftWatch);
+  giftWatch = setInterval(function(){
+    if(token !== giftAnimId){ clearInterval(giftWatch); return; }
+    if(performance.now() - lastFrameAt > 80) frame(performance.now());
+  }, 50);
 }
 function buildGiftGrid(){
   $("giftGrid").innerHTML = Object.keys(GIFTS).map(function(k){
