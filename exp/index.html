@@ -44,8 +44,8 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612291400" />
-    <meta name="rased-exp" content="test-copy-sync-291400-tracktainer-route-v2" />
+    <meta name="rased-build" content="202612291600" />
+    <meta name="rased-exp" content="test-copy-vessel-route-home-291600" />
     <script>
       /* الراصد التجريبي — isolation guard, first script after the
          build stamp. This copy must never spend the real Groq
@@ -83,14 +83,12 @@
         window.fetch = function (input, init) {
           var url = typeof input === "string" ? input
             : (input && input.url) || "";
-          /* The one external host this copy may reach:
-             Tracktainer route tracking, only on «جلب المسار»
-             with the key entered here. Groq/GitHub stay
-             blocked below. */
-          if (url.indexOf("api.tracktainer.com") !== -1)
-            return origFetch.apply(this, arguments);
+          /* No external service may be reached from this copy:
+             Groq, the GitHub API and route-tracking hosts are
+             all answered locally with 403. */
           if (url.indexOf("api.groq.com") !== -1 ||
-              url.indexOf("api.github.com") !== -1) {
+              url.indexOf("api.github.com") !== -1 ||
+              url.indexOf("api.tracktainer.com") !== -1) {
             var body = JSON.stringify({ error: { message:
               "معطّل في النسخة التجريبية — لا مفتاح حقيقي ولا مزامنة إنتاج" } });
             return Promise.resolve(new Response(body, {
@@ -34282,1001 +34280,319 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       })();
     </script>
     <style>
-      /* ===== مسار الحاوية (Tracktainer) — test copy layer =====
-         Route card inside container detail + مفتاح تتبع المسار row
-         in settings. Colours ride the theme variables, so both
-         styles (and the sky settings titles) apply unchanged. */
-      .sheet[aria-label="تفاصيل الحاوية"] .gd-route-path{--sec:var(--blue)}
-      .sheet[aria-label="تفاصيل الحاوية"] .gd-route-path h4{color:var(--blue-d)}
-      .route-path-body{font-size:13.5px;line-height:1.8;color:var(--ink2)}
-      .route-path-body p{margin:0}
-      .route-path-btn{margin-top:10px;min-height:40px;padding:8px 18px;
-        border-radius:99px;border:1px solid var(--blue);
-        background:var(--blue-soft,rgba(93,185,236,.16));
-        color:var(--blue-d);font:inherit;font-size:13.5px;font-weight:700;
-        cursor:pointer}
-      .route-path-btn[disabled]{opacity:.55;cursor:default}
-      .route-path-note{margin-top:8px;font-size:12px;color:var(--muted)}
-      .route-path-err{color:var(--red);font-weight:600}
-      .route-path-chain{display:flex;flex-wrap:wrap;align-items:center;
-        gap:6px;margin:2px 0 10px;font-weight:700;color:var(--ink)}
-      .route-path-chain .rp-arrow{color:var(--blue);font-weight:700}
-      .route-path-chain .rp-final{color:var(--teal)}
-      .route-path-list{list-style:none;margin:0;padding:0}
-      .route-path-list li{position:relative;padding:7px 0 7px 0;
-        padding-inline-start:18px;border-top:1px solid var(--line)}
-      .route-path-list li::before{content:"";position:absolute;
-        inset-inline-start:2px;top:16px;width:7px;height:7px;
-        border-radius:50%;background:var(--blue)}
-      .route-path-list .rp-port{font-weight:700;color:var(--ink)}
-      .route-path-list .rp-meta{display:block;font-size:12px;
-        color:var(--muted)}
-      /* Eleven settings rows now: keep the one-screen fit. */
-      section[aria-label="الإعدادات"] .set-nav .set-row,
-      section[aria-label="الإعدادات"] .set-nav .theme-row,
-      section[aria-label="الإعدادات"] .set-nav .lang-row{min-height:48px}
-      .route-key-scrim{position:fixed;inset:0;z-index:70;
+      /* ===== مسار السفينة قبل صلالة — home strip (test copy) =====
+         Option 3 as chosen: a slim pale-sky glass strip directly
+         under the vessel name and ABOVE the KPI circles, with a
+         horizontal RTL timeline; tapping opens the details sheet.
+         The route belongs to the vessel, so it no longer lives in
+         the container file. Sample data only (invented vessel);
+         no tracking service is called from this copy. */
+      .vr-strip{display:flex;align-items:center;gap:7px;width:100%;
+        box-sizing:border-box;margin:0 0 10px;padding:9px 10px;
+        border-radius:20px;border:1px solid rgba(125,190,235,.55);
+        background:linear-gradient(160deg,rgba(255,255,255,.88),
+          rgba(214,238,252,.72));
+        box-shadow:0 8px 22px rgba(38,110,170,.13),
+          inset 0 1px 0 rgba(255,255,255,.9);
+        backdrop-filter:blur(16px)saturate(150%);
+        -webkit-backdrop-filter:blur(16px)saturate(150%);
+        color:var(--ink);font:inherit;text-align:start;cursor:pointer;
+        -webkit-tap-highlight-color:transparent}
+      .vr-strip:active{transform:scale(.992)}
+      .vr-ico{flex:0 0 40px;width:40px;height:40px;border-radius:50%;
+        display:grid;place-items:center;background:#fff;
+        border:1px solid rgba(125,190,235,.6);
+        box-shadow:0 3px 10px rgba(38,110,170,.16)}
+      .vr-ico svg{width:21px;height:21px;stroke:var(--blue-d,#14648f);
+        fill:none;stroke-width:1.7;stroke-linecap:round;
+        stroke-linejoin:round}
+      .vr-title{flex:0 0 auto;font-size:12px;font-weight:800;
+        line-height:1.45;color:var(--blue-d,#14648f);white-space:nowrap}
+      .vr-title span{display:block;font-weight:600;font-size:11px;
+        color:var(--ink2)}
+      .vr-line{position:relative;flex:1 1 auto;min-width:0;
+        display:flex;align-items:flex-start}
+      .vr-line::before{content:"";position:absolute;top:34px;
+        inset-inline:12.5%;height:2px;border-radius:2px;
+        background:linear-gradient(to left,rgba(93,185,236,.25),
+          rgba(93,185,236,.75) 55%,rgba(20,160,110,.65))}
+      .vr-port{position:relative;flex:1 1 0;min-width:0;
+        display:flex;flex-direction:column;align-items:center;gap:3px}
+      .vr-name{height:26px;display:flex;align-items:flex-end;
+        justify-content:center;text-align:center;padding:0 1px;
+        font-size:10px;font-weight:700;line-height:1.3;
+        color:var(--ink)}
+      .vr-dot{width:9px;height:9px;border-radius:50%;flex:none;
+        background:#5db9ec;border:2px solid #fff;
+        box-shadow:0 0 0 1px rgba(93,185,236,.55),
+          0 2px 6px rgba(38,110,170,.3)}
+      .vr-port.vr-final .vr-name{color:#0d8a5f}
+      .vr-port.vr-final .vr-dot{width:11px;height:11px;margin:-1px 0;
+        background:#17b978;border-color:#eafff5;
+        box-shadow:0 0 0 2px rgba(23,185,120,.35),
+          0 0 10px rgba(23,185,120,.55)}
+      .vr-date{font-size:9.5px;line-height:1.3;color:var(--muted);
+        white-space:nowrap;font-variant-numeric:tabular-nums}
+      .vr-port.vr-final .vr-date{color:#0d8a5f;font-weight:700}
+      .vr-chev{flex:0 0 auto;display:grid;place-items:center;
+        color:var(--blue-d,#14648f);opacity:.75}
+      .vr-chev svg{width:15px;height:15px;stroke:currentColor;
+        fill:none;stroke-width:2.2;stroke-linecap:round;
+        stroke-linejoin:round}
+      html[dir="ltr"] .vr-chev svg{transform:scaleX(-1)}
+      /* Dark style: same strip in navy liquid glass. */
+      html[data-theme="dark"] .vr-strip{
+        border-color:rgba(93,185,236,.32);
+        background:linear-gradient(160deg,rgba(24,54,82,.82),
+          rgba(8,28,49,.78));
+        box-shadow:0 8px 22px rgba(0,0,0,.35),
+          inset 0 1px 0 rgba(160,215,250,.18)}
+      html[data-theme="dark"] .vr-ico{background:rgba(255,255,255,.94);
+        border-color:rgba(160,215,250,.5)}
+      html[data-theme="dark"] .vr-title{color:#a8dcf7}
+      html[data-theme="dark"] .vr-port.vr-final .vr-name,
+      html[data-theme="dark"] .vr-port.vr-final .vr-date{color:#3ddc97}
+      html[data-theme="dark"] .vr-chev{color:#a8dcf7}
+      /* Details sheet */
+      .vr-scrim{position:fixed;inset:0;z-index:70;
         background:rgba(2,8,16,.45);backdrop-filter:blur(6px);
         -webkit-backdrop-filter:blur(6px)}
-      .route-key-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;
-        max-width:560px;margin:0 auto;padding:18px 20px
+      .vr-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;
+        max-width:560px;margin:0 auto;padding:14px 20px
         calc(18px + max(env(safe-area-inset-bottom,0px),
           var(--bottom-padding,0px)));
         border-radius:26px 26px 0 0;border-top:1px solid var(--line2);
-        background:linear-gradient(170deg,#183652f2,#061322f7);
+        background:linear-gradient(170deg,#fffffffa,#eaf4fcf5);
         backdrop-filter:blur(26px)saturate(160%);
         -webkit-backdrop-filter:blur(26px)saturate(160%);
-        box-shadow:0 -16px 48px rgba(0,0,0,.55);color:var(--ink)}
-      html[data-theme="light"] .route-key-sheet{
-        background:linear-gradient(170deg,#fffffffa,#eaf4fcf5)}
-      .route-key-sheet h3{margin:0 0 6px;font-size:17px;color:var(--blue-d)}
-      .route-key-sheet p{margin:0 0 12px;font-size:13px;line-height:1.8;
-        color:var(--ink2)}
-      .route-key-sheet input{width:100%;box-sizing:border-box;
-        min-height:46px;padding:10px 14px;border-radius:14px;
-        border:1px solid var(--line2);background:transparent;
-        color:var(--ink);font:inherit;font-size:15px}
-      .route-key-actions{display:flex;gap:10px;margin-top:14px}
-      .route-key-actions button{flex:1;min-height:44px;border-radius:99px;
-        font:inherit;font-size:14px;font-weight:700;cursor:pointer;
-        border:1px solid var(--line2);background:transparent;
-        color:var(--ink)}
-      .route-key-actions .route-key-save{border-color:var(--blue);
-        background:var(--blue-soft,rgba(93,185,236,.16));
-        color:var(--blue-d)}
-      .route-key-actions .route-key-del{color:var(--red);
-        border-color:var(--red-line,rgba(255,90,90,.4))}
+        box-shadow:0 -16px 48px rgba(0,0,0,.35);color:var(--ink);
+        max-height:86vh;overflow-y:auto}
+      html[data-theme="dark"] .vr-sheet{
+        background:linear-gradient(170deg,#183652f2,#061322f7);
+        box-shadow:0 -16px 48px rgba(0,0,0,.55)}
+      .vr-grab{width:44px;height:5px;border-radius:99px;margin:0 auto 12px;
+        background:var(--line2)}
+      .vr-sheet-head{display:flex;align-items:center;gap:10px}
+      .vr-sheet-head h3{margin:0;font-size:17px;font-weight:800;
+        color:var(--blue-d,#14648f);flex:1}
+      html[data-theme="dark"] .vr-sheet-head h3{color:#a8dcf7}
+      .vr-fixed{flex:none;font-size:11.5px;font-weight:800;
+        padding:4px 12px;border-radius:99px;color:#0d8a5f;
+        border:1px solid rgba(23,185,120,.45);
+        background:rgba(23,185,120,.1)}
+      html[data-theme="dark"] .vr-fixed{color:#3ddc97}
+      .vr-close{flex:none;width:34px;height:34px;border-radius:50%;
+        display:grid;place-items:center;border:1px solid var(--line2);
+        background:transparent;color:var(--ink2);cursor:pointer}
+      .vr-close svg{width:15px;height:15px;stroke:currentColor;
+        fill:none;stroke-width:2.2;stroke-linecap:round}
+      .vr-vessel{margin:6px 0 2px;font-size:13px;color:var(--ink2)}
+      .vr-sample{margin:0 0 6px;font-size:12px;font-weight:700;
+        color:var(--muted)}
+      .vr-list{list-style:none;margin:10px 0 4px;padding:0}
+      .vr-list li{position:relative;padding:9px 0;
+        padding-inline-start:24px}
+      .vr-list li::before{content:"";position:absolute;
+        inset-inline-start:4px;top:16px;width:9px;height:9px;
+        border-radius:50%;background:#5db9ec;border:2px solid #fff;
+        box-shadow:0 0 0 1px rgba(93,185,236,.55);z-index:1}
+      .vr-list li::after{content:"";position:absolute;
+        inset-inline-start:8px;top:28px;bottom:-12px;width:2px;
+        background:rgba(93,185,236,.4)}
+      .vr-list li:last-child::after{display:none}
+      .vr-list li.vr-final::before{background:#17b978;
+        box-shadow:0 0 0 2px rgba(23,185,120,.35),
+          0 0 10px rgba(23,185,120,.55)}
+      .vr-pname{font-size:15px;font-weight:800;color:var(--ink)}
+      .vr-list li.vr-final .vr-pname{color:#0d8a5f}
+      html[data-theme="dark"] .vr-list li.vr-final .vr-pname{color:#3ddc97}
+      .vr-pmeta{display:block;margin-top:2px;font-size:12.5px;
+        color:var(--muted)}
+      .vr-pmeta b{color:var(--blue-d,#14648f);font-weight:700}
+      html[data-theme="dark"] .vr-pmeta b{color:#a8dcf7}
+      .vr-note{margin:14px 0 0;padding-top:12px;
+        border-top:1px solid var(--line);font-size:12.5px;
+        line-height:1.85;color:var(--ink2)}
+      @media (prefers-reduced-motion:reduce){
+        .vr-strip:active{transform:none}}
     </style>
     <script>
-      /* مسار الحاوية — real route from Tracktainer, last 3
-         actual sea ports before Salalah. The key lives on this
-         device only (rased-exp-tracktainer-key), never in the
-         state/backup. On «جلب المسار» only the BL/booking/
-         shipment reference (or, failing that, the container
-         number alone) goes to api.tracktainer.com — the one
-         external host this test copy is allowed to reach;
-         Groq/GitHub stay blocked by the head guard. Tracking
-         is asynchronous there: an existing shipment is read
-         for free first (list lookup / cached id), a new one is
-         created once (1 credit; a duplicate answers 409 with
-         existing_id and is never charged), then the shipment
-         is polled until its movements arrive. A reply is shown
-         only when it demonstrably ends at Salalah and matches
-         this manifest's vessel/voyage/date; anything else
-         reads «لا تطابق رحلة صلالة» and no route is displayed —
-         a wrong voyage is never presented as the route.
-         Validated routes cache per manifest+container. */
+      /* مسار السفينة قبل صلالة — home vessel-route strip.
+         The route is the vessel's, one for every container on
+         her, so it sits on الرئيسية under the vessel name and
+         above the KPI circles (option 3), and the container
+         file no longer carries a route section or a tracking
+         key. This test copy calls no tracking service at all:
+         the invented sample vessel shows an invented sample
+         route (labelled as such in the details sheet) purely so
+         the design can be judged; any other vessel hides the
+         strip rather than wear a sample route. Standby hides
+         it too. The old Tracktainer/Traqo keys and route cache
+         are dropped from this device. */
       (function () {
-        var gen = (window.__rasedRouteGen =
-          (window.__rasedRouteGen || 0) + 1);
-        function current() { return window.__rasedRouteGen === gen; }
+        var gen = (window.__rasedVesselRouteGen =
+          (window.__rasedVesselRouteGen || 0) + 1);
+        function current() {
+          return window.__rasedVesselRouteGen === gen;
+        }
         function en() {
           return document.documentElement.getAttribute("lang") === "en";
         }
-        var KEY = "rased-exp-tracktainer-key";
-        /* The old Traqo key is useless here; drop it so no
-           stale credential lingers on the device. */
-        try { localStorage.removeItem("rased-exp-traqo-key"); }
-        catch (e) { /* private mode */ }
-        var CACHE_KEY = "rased-exp-route-cache";
-        function getKey() {
-          try { return (localStorage.getItem(KEY) || "").trim(); }
-          catch (e) { return ""; }
+        try {
+          localStorage.removeItem("rased-exp-tracktainer-key");
+          localStorage.removeItem("rased-exp-traqo-key");
+          localStorage.removeItem("rased-exp-route-cache");
+        } catch (e) { /* private mode */ }
+        var PORTS = [
+          { ar: "كولومبو", en: "Colombo", countryAr: "سريلانكا",
+            countryEn: "Sri Lanka", dateAr: "27 نوفمبر 2026",
+            dateEn: "27 Nov 2026", shortAr: "27 نوفمبر",
+            shortEn: "27 Nov" },
+          { ar: "تانجونغ بليباس", en: "Tanjung Pelepas",
+            countryAr: "ماليزيا", countryEn: "Malaysia",
+            dateAr: "4 ديسمبر 2026", dateEn: "4 Dec 2026",
+            shortAr: "4 ديسمبر", shortEn: "4 Dec" },
+          { ar: "جواهرلال نهرو", en: "Jawaharlal Nehru",
+            countryAr: "الهند", countryEn: "India",
+            dateAr: "18 ديسمبر 2026", dateEn: "18 Dec 2026",
+            shortAr: "18 ديسمبر", shortEn: "18 Dec" },
+          { ar: "صلالة", en: "Salalah", countryAr: "عُمان",
+            countryEn: "Oman", dateAr: "24 ديسمبر 2026",
+            dateEn: "24 Dec 2026", shortAr: "24 ديسمبر",
+            shortEn: "24 Dec", final: true }
+        ];
+        var ROUTE_ICO =
+          '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+          '<circle cx="5.5" cy="18.5" r="2.4"/>' +
+          '<circle cx="18.5" cy="5.5" r="2.4"/>' +
+          '<path d="M7.6 17.2C11 15 9.5 10.5 13 8.6c1.2-.7 2.2-1 3.2-1.1" ' +
+          'stroke-dasharray="2.6 2.4"/></svg>';
+        var CHEV =
+          '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+          '<path d="M14.5 5.5L8 12l6.5 6.5"/></svg>';
+        var strip = null, stripLang = "", sheetEls = null;
+        function vesselLabel() {
+          var b = document.querySelector(".manifest-chip b");
+          return b ? (b.textContent || "").trim() : "";
         }
-        function esc(s) {
-          return String(s == null ? "" : s)
-            .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        function isSampleVessel() {
+          var v = vesselLabel();
+          return v.indexOf("تجريبية") !== -1 ||
+            v.toUpperCase().indexOf("TEST") !== -1;
         }
-        var PORT_AR = {
-          "salalah": "صلالة", "jebel ali": "جبل علي",
-          "khor fakkan": "خورفكان", "khorfakkan": "خورفكان",
-          "dubai": "دبي", "sharjah": "الشارقة", "fujairah": "الفجيرة",
-          "abu dhabi": "أبوظبي", "sohar": "صحار", "muscat": "مسقط",
-          "duqm": "الدقم", "jeddah": "جدة", "dammam": "الدمام",
-          "jubail": "الجبيل", "doha": "الدوحة", "hamad": "ميناء حمد",
-          "kuwait": "الكويت", "shuwaikh": "الشويخ",
-          "manama": "المنامة", "umm qasr": "أم قصر",
-          "bandar abbas": "بندر عباس", "aden": "عدن",
-          "hodeidah": "الحديدة", "djibouti": "جيبوتي",
-          "mombasa": "مومباسا", "dar es salaam": "دار السلام",
-          "karachi": "كراتشي", "port qasim": "ميناء قاسم",
-          "mundra": "موندرا", "nhava sheva": "نافا شيفا",
-          "mumbai": "مومباي", "chennai": "تشيناي",
-          "tuticorin": "توتيكورين", "cochin": "كوتشي",
-          "kolkata": "كولكاتا", "hazira": "هازيرا",
-          "pipavav": "بيبافاف", "colombo": "كولومبو",
-          "chittagong": "شيتاغونغ", "chattogram": "شيتاغونغ",
-          "singapore": "سنغافورة", "port klang": "بورت كلانغ",
-          "penang": "بينانغ", "bangkok": "بانكوك",
-          "ho chi minh": "هو تشي منه", "haiphong": "هايفونغ",
-          "jakarta": "جاكرتا", "surabaya": "سورابايا",
-          "manila": "مانيلا", "kaohsiung": "كاوهسيونغ",
-          "shanghai": "شنغهاي", "shenzhen": "شنتشن",
-          "ningbo": "نينغبو", "qingdao": "تشينغداو",
-          "guangzhou": "غوانغجو", "xiamen": "شيامن",
-          "tianjin": "تيانجين", "dalian": "داليان",
-          "busan": "بوسان", "incheon": "إنتشون", "tokyo": "طوكيو",
-          "yokohama": "يوكوهاما", "kobe": "كوبي", "nagoya": "ناغويا",
-          "port said": "بورسعيد", "alexandria": "الإسكندرية",
-          "sokhna": "السخنة", "damietta": "دمياط",
-          "istanbul": "إسطنبول", "izmir": "إزمير",
-          "mersin": "مرسين", "piraeus": "بيرايوس",
-          "rotterdam": "روتردام", "antwerp": "أنتويرب",
-          "hamburg": "هامبورغ", "bremerhaven": "بريمرهافن",
-          "genoa": "جنوة", "naples": "نابولي", "valencia": "فالنسيا",
-          "barcelona": "برشلونة", "algeciras": "الجزيرة الخضراء",
-          "marseille": "مرسيليا", "le havre": "لو هافر",
-          "tangier": "طنجة", "casablanca": "الدار البيضاء",
-          "aqaba": "العقبة", "beirut": "بيروت", "latakia": "اللاذقية",
-          "limassol": "ليماسول", "durban": "ديربان",
-          "cape town": "كيب تاون", "lagos": "لاغوس", "tema": "تيما",
-          "new york": "نيويورك", "savannah": "سافانا",
-          "los angeles": "لوس أنجلوس", "long beach": "لونغ بيتش",
-          "houston": "هيوستن", "sydney": "سيدني",
-          "melbourne": "ملبورن", "mogadishu": "مقديشو",
-          "victoria": "فيكتوريا", "male": "ماليه"
-        };
-        var COUNTRY_AR = {
-          "oman": "عُمان", "united arab emirates": "الإمارات",
-          "uae": "الإمارات", "saudi arabia": "السعودية",
-          "qatar": "قطر", "kuwait": "الكويت", "bahrain": "البحرين",
-          "iraq": "العراق", "iran": "إيران", "yemen": "اليمن",
-          "djibouti": "جيبوتي", "kenya": "كينيا",
-          "tanzania": "تنزانيا", "pakistan": "باكستان",
-          "india": "الهند", "sri lanka": "سريلانكا",
-          "bangladesh": "بنغلاديش", "singapore": "سنغافورة",
-          "malaysia": "ماليزيا", "thailand": "تايلاند",
-          "vietnam": "فيتنام", "indonesia": "إندونيسيا",
-          "philippines": "الفلبين", "taiwan": "تايوان",
-          "china": "الصين", "south korea": "كوريا الجنوبية",
-          "korea": "كوريا", "japan": "اليابان", "egypt": "مصر",
-          "turkey": "تركيا", "turkiye": "تركيا", "greece": "اليونان",
-          "netherlands": "هولندا", "belgium": "بلجيكا",
-          "germany": "ألمانيا", "italy": "إيطاليا", "spain": "إسبانيا",
-          "france": "فرنسا", "morocco": "المغرب", "jordan": "الأردن",
-          "lebanon": "لبنان", "syria": "سوريا", "cyprus": "قبرص",
-          "south africa": "جنوب أفريقيا", "nigeria": "نيجيريا",
-          "ghana": "غانا", "united states": "أمريكا", "usa": "أمريكا",
-          "australia": "أستراليا", "somalia": "الصومال",
-          "seychelles": "سيشل", "maldives": "المالديف",
-          "switzerland": "سويسرا", "united kingdom": "بريطانيا",
-          "uk": "بريطانيا", "romania": "رومانيا",
-          "ukraine": "أوكرانيا", "russia": "روسيا"
-        };
-        function arName(map, name) {
-          if (en() || !name) return name || "";
-          var k = String(name).toLowerCase().trim()
-            .replace(/\s+/g, " ");
-          if (map[k]) return map[k];
-          for (var key in map) {
-            if (k.indexOf(key) !== -1) return map[key];
-          }
-          return name;
+        function standbyOn() {
+          var sb = window.__rasedStandby;
+          return !!(sb && sb.isOn && sb.isOn());
         }
-        function fmtDate(iso) {
-          var d = new Date(iso);
-          if (isNaN(d.getTime())) return String(iso || "");
-          try {
-            return d.toLocaleDateString(en() ? "en-GB" : "ar",
-              { day: "numeric", month: "long", year: "numeric" });
-          } catch (e) { return String(iso); }
-        }
-        function normRef(s) {
-          return String(s || "").trim().toUpperCase()
-            .replace(/[\s-]+/g, "");
-        }
-        function isSalalah(s) {
-          var t = String(s || "").toLowerCase();
-          return t.indexOf("salalah") !== -1 ||
-            t.indexOf("صلالة") !== -1 || t.indexOf("omsll") !== -1;
-        }
-        /* ---- state lookup: which manifest/item is this container ---- */
-        function readState() {
-          return new Promise(function (resolve) {
-            try {
-              var req = indexedDB.open("rased-exp-home", 1);
-              req.onerror = function () { resolve(null); };
-              req.onsuccess = function () {
-                var db = req.result;
-                try {
-                  var get = db.transaction("kv", "readonly")
-                    .objectStore("kv").get("state");
-                  get.onsuccess = function () {
-                    db.close(); resolve(get.result || null);
-                  };
-                  get.onerror = function () { db.close(); resolve(null); };
-                } catch (e) { db.close(); resolve(null); }
-              };
-            } catch (e) { resolve(null); }
-          });
-        }
-        function findItem(state, container) {
-          if (!state || !state.manifests) return null;
-          var want = normRef(container);
-          var active = state.settings && state.settings[0] &&
-            state.settings[0].activeManifestId;
-          var hits = [];
-          state.manifests.forEach(function (m) {
-            var items = [];
-            try { items = JSON.parse(m.itemsJson || "[]"); }
-            catch (e) { items = []; }
-            items.forEach(function (it) {
-              if (normRef(it.container) === want)
-                hits.push({ manifest: m, item: it });
-            });
-          });
-          if (!hits.length) return null;
-          for (var i = 0; i < hits.length; i++)
-            if (hits[i].manifest.id === active) return hits[i];
-          hits.sort(function (a, b) {
-            return String(b.manifest.importedAt || "")
-              .localeCompare(String(a.manifest.importedAt || ""));
-          });
-          return hits[0];
-        }
-        function pickRef(item, container) {
-          var src = {};
-          if (item && item.raw && typeof item.raw === "object")
-            Object.keys(item.raw).forEach(function (k) {
-              src[k.toLowerCase().replace(/[^a-z0-9]+/g, "")] =
-                item.raw[k];
-            });
-          if (item) Object.keys(item).forEach(function (k) {
-            var nk = k.toLowerCase().replace(/[^a-z0-9]+/g, "");
-            if (src[nk] == null || src[nk] === "") src[nk] = item[k];
-          });
-          var groups = [
-            { type: "BILL_OF_LADING", keys:
-              ["billoflading", "billofladingnumber", "blnumber",
-               "blno", "bl", "bol", "masterbl", "housebl",
-               "tpdoc", "tpdocnumber", "transportdocument"] },
-            { type: "BOOKING", keys:
-              ["bookingnumber", "bookingno", "booking",
-               "bookingref", "bookingreference",
-               "reservationnumber"] },
-            { type: "BOOKING", keys:
-              ["shipmentnumber", "shipmentno", "shipment",
-               "shipmentref", "shipmentreference", "shipmentid"] }
-          ];
-          for (var g = 0; g < groups.length; g++) {
-            for (var i = 0; i < groups[g].keys.length; i++) {
-              var v = src[groups[g].keys[i]];
-              if (v == null) continue;
-              v = String(v).trim();
-              if (v.length >= 5 && /^[A-Za-z0-9][A-Za-z0-9\-\/]*$/.test(v) &&
-                  normRef(v) !== normRef(container))
-                return { ref: v, type: groups[g].type };
-            }
-          }
-          return { ref: container, type: "CONTAINER" };
-        }
-        /* ---- Tracktainer reply parsing ---- */
-        function collect(obj, keyNames, out, depth) {
-          if (!obj || depth > 6) return out;
-          if (Array.isArray(obj)) {
-            obj.forEach(function (v) { collect(v, keyNames, out, depth + 1); });
-            return out;
-          }
-          if (typeof obj === "object") {
-            Object.keys(obj).forEach(function (k) {
-              var nk = k.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-              if (keyNames.indexOf(nk) !== -1) out.push(obj[k]);
-              collect(obj[k], keyNames, out, depth + 1);
-            });
-          }
-          return out;
-        }
-        function strOf(v) {
-          if (v == null) return "";
-          if (typeof v === "string" || typeof v === "number")
-            return String(v).trim();
-          if (typeof v === "object")
-            return strOf(v.name || v.port_name || v.location ||
-              v.city || v.code || v.unlocode || "");
-          return "";
-        }
-        function fieldOf(obj, names) {
-          if (!obj || typeof obj !== "object") return "";
-          var keys = Object.keys(obj);
-          for (var i = 0; i < names.length; i++) {
-            for (var j = 0; j < keys.length; j++) {
-              if (keys[j].toLowerCase().replace(/[^a-z0-9]+/g, "_") ===
-                  names[i]) {
-                var v = strOf(obj[keys[j]]);
-                if (v) return v;
-              }
-            }
-          }
-          return "";
-        }
-        function parseEvents(data, container) {
-          /* Only this container's movements: a BL/booking
-             shipment can hold several containers travelling
-             different routes. */
-          var attrs = (data && data.data && data.data.attributes) || {};
-          var boxes = Array.isArray(attrs.containers)
-            ? attrs.containers : [];
-          var mine = null;
-          boxes.forEach(function (b) {
-            if (b && normRef(b.container_number) ===
-                normRef(container)) mine = b;
-          });
-          if (!mine && boxes.length === 1) mine = boxes[0];
-          var rows = mine && Array.isArray(mine.movements)
-            ? mine.movements : [];
-          var events = rows.map(function (r) {
-            if (!r || typeof r !== "object") return null;
-            var port = fieldOf(r, ["port_name", "port", "location_name",
-              "location", "city", "place", "name", "unlocode",
-              "port_code", "location_code"]);
-            if (!port) return null;
-            var date = fieldOf(r, ["actual_date", "event_date", "date",
-              "datetime", "timestamp", "arrival_date", "arrival",
-              "eta", "departure_date", "departure", "etd", "time"]);
-            var type = fieldOf(r, ["event_type", "event", "type",
-              "status", "description", "activity", "milestone"]);
-            /* DCSA classifier: ACT happened, EST is planned. */
-            var actual = fieldOf(r, ["classifier"]) === "ACT";
-            var loc = (r.location && typeof r.location === "object")
-              ? r.location : {};
-            return {
-              port: port,
-              code: loc.code || "",
-              country: (loc.country && loc.country.name) ||
-                fieldOf(r, ["country_name", "country",
-                  "country_code"]),
-              date: date,
-              vessel: fieldOf(r, ["vessel_name", "vessel",
-                "ship_name", "ship"]),
-              voyage: fieldOf(r, ["voyage_number", "voyage",
-                "voyage_no", "voyage_id"]),
-              mode: fieldOf(r, ["transport_mode"]),
-              type: type,
-              actual: actual,
-              t: date ? new Date(date).getTime() : NaN
-            };
-          }).filter(Boolean);
-          /* Sea legs only: DCSA LOAD/DEPA/ARRI/DISC on a
-             vessel; drop gate/empty/inland handling
-             (GTIN/GTOT/EMSH/EMRT, truck/rail/barge legs). */
-          events = events.filter(function (e) {
-            return (!e.mode || e.mode === "VESSEL") &&
-              !/^(GTIN|GTOT|EMSH|EMRT)$/i.test(e.type) &&
-              !/gate|empty|truck|rail|depot|warehouse|customs|deliver|returned|pickup|drop.?off|inland/i
-                .test(e.type);
-          });
-          events.sort(function (a, b) {
-            var ta = isNaN(a.t) ? 0 : a.t, tb = isNaN(b.t) ? 0 : b.t;
-            return ta - tb;
-          });
-          return events;
-        }
-        function normWord(s) {
-          return String(s || "").toUpperCase()
-            .replace(/[^A-Z0-9]+/g, " ").trim();
-        }
-        function vesselMatches(want, got) {
-          var w = normWord(want), g = normWord(got);
-          if (!w || !g) return true;
-          if (w === g || g.indexOf(w) !== -1 || w.indexOf(g) !== -1)
-            return true;
-          var wt = w.split(" ").filter(function (x) { return x.length > 2; });
-          var gt = g.split(" ");
-          return wt.length > 0 && wt.every(function (x) {
-            return gt.indexOf(x) !== -1;
-          });
-        }
-        function voyageMatches(want, got) {
-          var w = normRef(want), g = normRef(got);
-          if (!w || !g) return true;
-          return w === g || g.indexOf(w) !== -1 || w.indexOf(g) !== -1;
-        }
-        function validateAndExtract(data, hit, container) {
-          var events = parseEvents(data, container);
-          var dests = collect(data,
-            ["destination", "final_destination", "port_of_discharge",
-             "discharge_port", "pod", "destination_port",
-             "place_of_delivery", "delivery_port"], [], 0)
-            .map(strOf).filter(Boolean);
-          var salalahEvent = null;
-          events.forEach(function (e) {
-            if (isSalalah(e.port) || isSalalah(e.code))
-              salalahEvent = e;
-          });
-          var destSalalah = dests.some(isSalalah);
-          var destKnown = dests.length > 0;
-          if ((destKnown && !destSalalah) ||
-              (!destSalalah && !salalahEvent))
-            return { mismatch: true };
-          /* Container must be the one asked about, when named. */
-          var conts = collect(data, ["container_number", "container_no",
-            "container", "equipment_number"], [], 0)
-            .map(strOf).filter(function (v) {
-              return /^[A-Za-z]{4}\d{7}$/.test(normRef(v));
-            });
-          if (conts.length && !conts.some(function (v) {
-            return normRef(v) === normRef(container);
-          })) return { mismatch: true };
-          /* Vessel / voyage of this manifest (invented seed exempt). */
-          var item = hit ? hit.item : {};
-          var manifest = hit ? hit.manifest : {};
-          var wantVessel = item.vessel || "";
-          var wantVoyage = item.voyage || "";
-          if ((!wantVessel || !wantVoyage) && manifest.name) {
-            var parts = String(manifest.name).split("·");
-            if (!wantVessel) wantVessel = (parts[0] || "").trim();
-            if (!wantVoyage) wantVoyage = (parts[1] || "").trim();
-          }
-          if (/تجريبي|test/i.test(wantVessel)) wantVessel = "";
-          if (/test/i.test(wantVoyage)) wantVoyage = "";
-          var vessels = events.map(function (e) {
-            return e.vessel;
-          }).filter(Boolean);
-          if (wantVessel && vessels.length &&
-              !vessels.some(function (v) {
-                return vesselMatches(wantVessel, v);
-              })) return { mismatch: true };
-          var voyages = events.map(function (e) {
-            return e.voyage;
-          }).filter(Boolean);
-          if (wantVoyage && voyages.length &&
-              !voyages.some(function (v) {
-                return voyageMatches(wantVoyage, v);
-              })) return { mismatch: true };
-          /* Date proximity: Salalah arrival vs manifest import. */
-          var imported = manifest.importedAt
-            ? new Date(manifest.importedAt).getTime() : NaN;
-          var arrival = salalahEvent && !isNaN(salalahEvent.t)
-            ? salalahEvent.t : NaN;
-          if (!isNaN(imported) && !isNaN(arrival) &&
-              Math.abs(arrival - imported) > 180 * 86400000)
-            return { mismatch: true };
-          /* Last 3 distinct ACTUAL sea ports before Salalah:
-             estimated future calls are never presented as the
-             route the container really took. */
-          var upto = events.length;
-          if (salalahEvent) upto = events.indexOf(salalahEvent);
-          var seen = {}, ports = [];
-          for (var i = upto - 1; i >= 0 && ports.length < 3; i--) {
-            var e = events[i];
-            if (!e.actual) continue;
-            if (isSalalah(e.port) || isSalalah(e.code)) continue;
-            var k = normWord(e.port);
-            if (seen[k]) continue;
-            seen[k] = true;
-            ports.unshift({
-              port: e.port, country: e.country,
-              date: e.date, vessel: e.vessel
-            });
-          }
-          if (!ports.length) return { empty: true };
-          return {
-            ports: ports,
-            salalahDate: salalahEvent ? salalahEvent.date : ""
-          };
-        }
-        /* ---- cache ---- */
-        function readCache() {
-          try {
-            var c = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}");
-            return c && typeof c === "object" ? c : {};
-          } catch (e) { return {}; }
-        }
-        function writeCache(cache) {
-          try {
-            var keys = Object.keys(cache);
-            if (keys.length > 60) {
-              keys.sort(function (a, b) {
-                return String(cache[a].at || "")
-                  .localeCompare(String(cache[b].at || ""));
-              });
-              keys.slice(0, keys.length - 60).forEach(function (k) {
-                delete cache[k];
-              });
-            }
-            localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-          } catch (e) { /* cache is best-effort */ }
-        }
-        /* ---- detail card ---- */
-        function routeIcon() {
-          return '<span class="gd-ico" aria-hidden="true">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" ' +
-            'stroke-linecap="round" stroke-linejoin="round">' +
-            '<circle cx="5" cy="19" r="2.2"/>' +
-            '<circle cx="19" cy="5" r="2.2"/>' +
-            '<path d="M7.2 19H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h.8" ' +
-            'stroke-dasharray="3 3"/></svg></span>';
-        }
-        function renderRoute(body, cached) {
-          var chain = cached.ports.map(function (p) {
-            return '<span dir="auto">' +
-              esc(arName(PORT_AR, p.port)) + "</span>";
-          }).join('<span class="rp-arrow">' +
-            (en() ? "→" : "←") + "</span>");
-          chain += '<span class="rp-arrow">' + (en() ? "→" : "←") +
-            '</span><span class="rp-final">' +
-            (en() ? "Salalah" : "صلالة") + "</span>";
-          var items = cached.ports.map(function (p) {
-            var meta = [];
-            if (p.country) meta.push(arName(COUNTRY_AR, p.country));
-            if (p.date) meta.push(fmtDate(p.date));
-            if (p.vessel) meta.push(p.vessel);
-            return '<li><span class="rp-port" dir="auto">' +
-              esc(arName(PORT_AR, p.port)) + "</span>" +
-              (meta.length
-                ? '<span class="rp-meta" dir="auto">' +
-                  esc(meta.join(" · ")) + "</span>" : "") +
-              "</li>";
+        function stripHtml() {
+          var ports = PORTS.map(function (p) {
+            return '<span class="vr-port' +
+              (p.final ? " vr-final" : "") + '">' +
+              '<span class="vr-name">' + (en() ? p.en : p.ar) +
+              '</span><span class="vr-dot"></span>' +
+              '<span class="vr-date">' +
+              (en() ? p.shortEn : p.shortAr) + "</span></span>";
           }).join("");
-          body.innerHTML =
-            '<div class="route-path-chain">' + chain + "</div>" +
-            '<ul class="route-path-list">' + items + "</ul>" +
-            '<p class="route-path-note">' +
-            (en() ? "Last 3 ports before Salalah · fetched "
-                  : "آخر 3 موانئ قبل صلالة · جُلب في ") +
-            esc(fmtDate(cached.at)) + "</p>" +
-            '<button type="button" class="route-path-btn" ' +
-            'data-route-fetch="1">' +
-            (en() ? "Refresh route" : "تحديث المسار") + "</button>";
+          return '<span class="vr-ico">' + ROUTE_ICO + "</span>" +
+            '<span class="vr-title">' +
+            (en() ? "Vessel route<span>before Salalah</span>"
+                  : "مسار السفينة<span>قبل صلالة</span>") +
+            '</span><span class="vr-line">' + ports + "</span>" +
+            '<span class="vr-chev">' + CHEV + "</span>";
         }
-        function renderIdle(body, msg, isErr) {
-          body.innerHTML =
-            (msg ? '<p' + (isErr ? ' class="route-path-err"' : "") +
-              ">" + esc(msg) + "</p>" : "") +
-            '<button type="button" class="route-path-btn" ' +
-            'data-route-fetch="1">' +
-            (en() ? "Fetch route" : "جلب المسار") + "</button>" +
-            '<p class="route-path-note">' +
-            (en()
-              ? "Sends only the bill/booking/shipment reference if present, otherwise the container number alone, to Tracktainer."
-              : "يُرسل مرجع البوليصة/الحجز/الشحنة إن وُجد، وإلا رقم الحاوية فقط، إلى Tracktainer.") +
-            "</p>";
-        }
-        function fetchRoute(card, container) {
-          var body = card.querySelector(".route-path-body");
-          var key = getKey();
-          if (!key) {
-            body.innerHTML = '<p class="route-path-err">' +
-              (en()
-                ? "Add the route-tracking key (Tracktainer) in Settings first."
-                : "أدخل مفتاح تتبع المسار (Tracktainer) من الإعدادات أولًا.") +
-              "</p>";
+        function ensure() {
+          if (!current()) return;
+          var home = document.querySelector(
+            'section[aria-label="الرئيسية"],' +
+            'section[aria-label="Home"]');
+          var kpis = home ? home.querySelector(".kpis") : null;
+          var show = !!(kpis && isSampleVessel() && !standbyOn());
+          if (!show) {
+            if (strip && strip.parentNode) strip.remove();
             return;
           }
-          body.innerHTML = "<p>" +
-            (en() ? "Fetching the route…" : "جارٍ جلب المسار…") + "</p>";
-          var API = "https://api.tracktainer.com/v1/ocean/shipments";
-          function apiFetch(url, init) {
-            init = init || {};
-            init.headers = {
-              "Authorization": "Bearer " + key,
-              "Accept": "application/vnd.api+json"
-            };
-            if (init.body)
-              init.headers["Content-Type"] = "application/json";
-            var ctrl = window.AbortController
-              ? new AbortController() : null;
-            var timer = ctrl ? setTimeout(function () {
-              ctrl.abort();
-            }, 25000) : 0;
-            if (ctrl) init.signal = ctrl.signal;
-            return fetch(url, init).then(function (res) {
-              if (timer) clearTimeout(timer);
-              return res.text().then(function (text) {
-                var data = null;
-                try { data = JSON.parse(text); } catch (e) {}
-                return { status: res.status, ok: res.ok, data: data };
-              });
-            }, function (err) {
-              if (timer) clearTimeout(timer);
-              throw err;
-            });
+          if (!strip) {
+            strip = document.createElement("button");
+            strip.type = "button";
+            strip.className = "vr-strip";
+            strip.addEventListener("click", openSheet);
           }
-          function fail(msg, isErr) {
-            if (!card.isConnected) return;
-            renderIdle(body, msg, isErr !== false);
-            bindFetch(card, container);
+          var lang = en() ? "en" : "ar";
+          if (stripLang !== lang) {
+            stripLang = lang;
+            strip.innerHTML = stripHtml();
+            strip.setAttribute("aria-label", en()
+              ? "Vessel route before Salalah — view details"
+              : "مسار السفينة قبل صلالة — عرض التفاصيل");
           }
-          function errMsg(status) {
-            if (status === 401 || status === 403)
-              return en()
-                ? "The Tracktainer key was rejected — check it in Settings."
-                : "رفض Tracktainer المفتاح — تأكد منه في الإعدادات.";
-            if (status === 402)
-              return en()
-                ? "Tracktainer credit is exhausted — tracking a new shipment needs credit."
-                : "نفد رصيد Tracktainer — تتبع شحنة جديدة يحتاج رصيدًا.";
-            if (status === 404)
-              return en()
-                ? "Tracktainer found no shipment for this reference."
-                : "لم يعثر Tracktainer على شحنة بهذا المرجع.";
-            if (status === 422)
-              return en()
-                ? "Tracktainer rejected this reference — check the bill/booking/container number."
-                : "رفض Tracktainer هذا المرجع — تحقق من رقم البوليصة/الحجز/الحاوية.";
-            if (status === 429)
-              return en()
-                ? "Tracktainer request limit reached — try again later."
-                : "بلغت حد طلبات Tracktainer — حاول لاحقًا.";
-            return (en() ? "Tracktainer replied with an error ("
-              : "ردّ Tracktainer بخطأ (") + status + ").";
-          }
-          readState().then(function (state) {
-            if (!current() || !card.isConnected) return;
-            var hit = findItem(state, container);
-            var pick = hit ? pickRef(hit.item, container)
-              : { ref: container, type: "CONTAINER" };
-            var cacheKey = (hit ? hit.manifest.id : "?") + "|" +
-              normRef(container);
-            function rememberId(id) {
-              if (!id) return;
-              var cache = readCache();
-              var entry = cache[cacheKey] || {};
-              entry.shipmentId = id;
-              cache[cacheKey] = entry;
-              writeCache(cache);
-            }
-            function waiting() {
-              if (!card.isConnected) return;
-              body.innerHTML = "<p>" +
-                (en()
-                  ? "Fetching the route from Tracktainer… the carrier data is being collected and may take about a minute."
-                  : "جارٍ جلب المسار من Tracktainer… تُجمع البيانات من شركة الشحن وقد يستغرق ذلك نحو دقيقة.") +
-                "</p>";
-            }
-            function stillCollecting() {
-              fail(en()
-                ? "Tracking has started at Tracktainer and the carrier data is still being collected — tap “Fetch route” again in a little while; re-checking is free."
-                : "بدأ التتبع عند Tracktainer والبيانات ما زالت تُجمع من شركة الشحن — اضغط «جلب المسار» بعد قليل، وإعادة التحقق مجانية.",
-                false);
-            }
-            function handleShipment(data, id, tries) {
-              if (!current() || !card.isConnected) return;
-              var attrs = (data && data.data &&
-                data.data.attributes) || {};
-              if (attrs.failure_reason) {
-                var fm = {
-                  "NOT_FOUND": en()
-                    ? "Tracktainer found no shipment for this reference."
-                    : "لم يعثر Tracktainer على شحنة بهذا المرجع.",
-                  "CARRIER_NOT_DETECTED": en()
-                    ? "Tracktainer could not identify the shipping line from this reference."
-                    : "تعذّر على Tracktainer تحديد شركة الشحن من هذا المرجع.",
-                  "CARRIER_NOT_SUPPORTED": en()
-                    ? "This shipping line is not supported by Tracktainer."
-                    : "شركة الشحن هذه غير مدعومة عند Tracktainer.",
-                  "CANCELLED": en()
-                    ? "Tracking for this shipment was cancelled at Tracktainer."
-                    : "أُلغي تتبع هذه الشحنة عند Tracktainer."
-                };
-                fail(fm[attrs.failure_reason] || errMsg(404));
-                return;
-              }
-              var events = parseEvents(data, container);
-              var destKnown = !!(attrs.port_of_discharge ||
-                attrs.destination);
-              var salalahMove = events.some(function (e) {
-                return isSalalah(e.port) || isSalalah(e.code);
-              });
-              /* Asynchronous collection: no movements yet, or
-                 the destination is not known yet while tracking
-                 is still active — poll, never guess. */
-              if (!events.length ||
-                  (!destKnown && !salalahMove &&
-                   attrs.tracking_active !== false)) {
-                if (tries < 18) {
-                  waiting();
-                  setTimeout(function () {
-                    if (current() && card.isConnected)
-                      getShipment(id, tries + 1, false);
-                  }, 4000);
-                } else stillCollecting();
-                return;
-              }
-              var out = validateAndExtract(data, hit, container);
-              if (out.mismatch) {
-                fail(en()
-                  ? "Does not match the Salalah voyage — the result does not end in Salalah or does not match this vessel/voyage, so no route is shown."
-                  : "لا تطابق رحلة صلالة — النتيجة لا تنتهي بصلالة أو لا تطابق سفينة/رحلة هذا المانيفست، فلم يُعرض أي مسار.");
-                return;
-              }
-              if (out.empty) {
-                if (attrs.tracking_active !== false &&
-                    attrs.shipment_status !== "ARRIVED" &&
-                    attrs.shipment_status !== "COMPLETED")
-                  stillCollecting();
-                else
-                  fail(en()
-                    ? "The route is not available from the shipping line yet."
-                    : "المسار غير متاح من شركة الشحن بعد.");
-                return;
-              }
-              var cached = {
-                at: new Date().toISOString(),
-                ports: out.ports,
-                salalahDate: out.salalahDate || "",
-                shipmentId: id || ""
-              };
-              var cache = readCache();
-              cache[cacheKey] = cached;
-              writeCache(cache);
-              renderRoute(body, cached);
-              bindFetch(card, container);
-            }
-            function getShipment(id, tries, fromCache) {
-              return apiFetch(API + "/" + encodeURIComponent(id))
-                .then(function (r) {
-                  if (r.status === 404 && fromCache) {
-                    listLookup();
-                    return;
-                  }
-                  if (!r.ok || !r.data) {
-                    fail(errMsg(r.status));
-                    return;
-                  }
-                  rememberId(id);
-                  handleShipment(r.data, id, tries);
-                });
-            }
-            function create() {
-              return apiFetch(API, {
-                method: "POST",
-                body: JSON.stringify({ data: {
-                  type: "ocean-shipments",
-                  attributes: {
-                    shipment_number: pick.ref,
-                    shipment_number_type: pick.type
-                  }
-                } })
-              }).then(function (r) {
-                /* Already tracked: 409 carries existing_id and
-                   no credit is charged — just read it. */
-                if (r.status === 409 && r.data &&
-                    r.data.existing_id) {
-                  rememberId(r.data.existing_id);
-                  return getShipment(r.data.existing_id, 0, false);
-                }
-                if (!r.ok || !r.data || !r.data.data ||
-                    !r.data.data.id) {
-                  fail(errMsg(r.status));
-                  return;
-                }
-                rememberId(r.data.data.id);
-                waiting();
-                return getShipment(r.data.data.id, 0, false);
-              });
-            }
-            function listLookup() {
-              /* Free read first: if this reference is already
-                 tracked, never spend a credit creating it. */
-              var listType = pick.type === "CONTAINER"
-                ? "CONTAINER" : "BOOKING";
-              var url = API + "?" +
-                encodeURIComponent("filter[shipment_number]") +
-                "=" + encodeURIComponent(pick.ref) + "&" +
-                encodeURIComponent("filter[shipment_number_type]") +
-                "=" + listType;
-              return apiFetch(url).then(function (r) {
-                if (r.ok && r.data && Array.isArray(r.data.data)) {
-                  var hits = r.data.data.filter(function (it) {
-                    return it && it.id && it.attributes &&
-                      normRef(it.attributes.shipment_number) ===
-                        normRef(pick.ref);
-                  });
-                  hits.sort(function (a, b) {
-                    return String(b.attributes.updated_at || "")
-                      .localeCompare(
-                        String(a.attributes.updated_at || ""));
-                  });
-                  if (hits.length) {
-                    rememberId(hits[0].id);
-                    return getShipment(hits[0].id, 0, false);
-                  }
-                  return create();
-                }
-                if (r.status === 401 || r.status === 402 ||
-                    r.status === 429) {
-                  fail(errMsg(r.status));
-                  return;
-                }
-                return create();
-              });
-            }
-            var cache = readCache();
-            var knownId = cache[cacheKey] &&
-              cache[cacheKey].shipmentId;
-            var flow = knownId
-              ? getShipment(knownId, 0, true)
-              : listLookup();
-            return flow.catch(function () {
-              fail(en()
-                ? "Could not reach Tracktainer — check the connection and try again."
-                : "تعذّر الاتصال بـ Tracktainer — تأكد من الشبكة وحاول مجددًا.");
-            });
-          });
-        }
-        function bindFetch(card, container) {
-          var btn = card.querySelector("[data-route-fetch]");
-          if (btn && !btn.__routeBound) {
-            btn.__routeBound = true;
-            btn.addEventListener("click", function () {
-              fetchRoute(card, container);
-            });
+          if (strip.parentNode !== kpis.parentNode ||
+              strip.nextSibling !== kpis) {
+            kpis.parentNode.insertBefore(strip, kpis);
           }
         }
-        function ensureCard(sheet) {
-          var body = sheet.querySelector(".sheet-body");
-          if (!body) return;
-          var cnum = sheet.querySelector(".gd-main .cnum") ||
-            sheet.querySelector(".sheet-title .cnum");
-          var container = cnum ? cnum.textContent.trim() : "";
-          if (!container) return;
-          var card = body.querySelector(".gd-route-path");
-          if (card && card.getAttribute("data-container") === container)
-            return;
-          if (card) card.remove();
-          card = document.createElement("div");
-          card.className = "d-card gd-sec gd-route-path";
-          card.setAttribute("data-container", container);
-          card.innerHTML = "<h4>" + routeIcon() +
-            (en() ? "Container route" : "مسار الحاوية") + "</h4>" +
-            '<div class="route-path-body"></div>';
-          var anchor = body.querySelector(".gd-info") ||
-            body.querySelector(".gd-missing") ||
-            body.querySelector(".gd-verify") ||
-            body.querySelector(".gd-reasons");
-          if (anchor && anchor.parentNode === body)
-            body.insertBefore(card, anchor.nextSibling);
-          else body.appendChild(card);
-          var inner = card.querySelector(".route-path-body");
-          if (!getKey()) {
-            inner.innerHTML = "<p>" +
-              (en()
-                ? "Add the route-tracking key (Tracktainer) in Settings to fetch the last 3 ports before Salalah."
-                : "أدخل مفتاح تتبع المسار (Tracktainer) من الإعدادات لجلب آخر 3 موانئ قبل صلالة.") +
-              "</p>";
-            return;
-          }
-          renderIdle(inner, "", false);
-          bindFetch(card, container);
-          /* Cached route for this manifest+container, if any. */
-          readState().then(function (state) {
-            if (!current() || !card.isConnected) return;
-            var hit = findItem(state, container);
-            var cache = readCache();
-            var cached = cache[(hit ? hit.manifest.id : "?") + "|" +
-              normRef(container)];
-            if (cached && cached.ports && cached.ports.length) {
-              renderRoute(inner, cached);
-              bindFetch(card, container);
-            }
-          });
+        function closeSheet() {
+          if (!sheetEls) return;
+          sheetEls.forEach(function (el) { el.remove(); });
+          sheetEls = null;
+          document.removeEventListener("keydown", onKey, true);
         }
-        /* ---- settings row + key sheet ---- */
-        function hintText() {
-          var k = getKey();
-          if (k) return (en() ? "Saved ✓ ends in " : "محفوظ ✓ ينتهي بـ ") +
-            k.slice(-4);
-          return en() ? "Not saved yet — Tracktainer"
-            : "غير محفوظ بعد — Tracktainer";
+        function onKey(e) {
+          if (e.key === "Escape") closeSheet();
         }
-        function openKeySheet() {
-          if (document.querySelector(".route-key-sheet")) return;
+        function openSheet() {
+          closeSheet();
           var scrim = document.createElement("div");
-          scrim.className = "route-key-scrim";
+          scrim.className = "vr-scrim";
+          scrim.addEventListener("click", closeSheet);
           var sheet = document.createElement("div");
-          sheet.className = "route-key-sheet";
+          sheet.className = "vr-sheet";
           sheet.setAttribute("role", "dialog");
-          sheet.setAttribute("aria-label",
-            en() ? "Route-tracking key" : "مفتاح تتبع المسار");
-          var k = getKey();
+          sheet.setAttribute("aria-modal", "true");
+          sheet.setAttribute("aria-label", en()
+            ? "Vessel route before Salalah"
+            : "مسار السفينة قبل صلالة");
+          var rows = PORTS.map(function (p) {
+            return '<li' + (p.final ? ' class="vr-final"' : "") + ">" +
+              '<span class="vr-pname">' +
+              (en() ? p.en + " · " + p.countryEn
+                    : p.ar + " · " + p.countryAr) + "</span>" +
+              '<span class="vr-pmeta">' +
+              (en() ? p.dateEn : p.dateAr) + " · <b>" +
+              (en() ? "Source: sample data"
+                    : "المصدر: بيانات تجريبية") + "</b></span></li>";
+          }).join("");
           sheet.innerHTML =
-            "<h3>" + (en() ? "Route-tracking key" : "مفتاح تتبع المسار") +
-            "</h3><p>" +
+            '<div class="vr-grab"></div>' +
+            '<div class="vr-sheet-head"><h3>' +
+            (en() ? "Vessel route before Salalah"
+                  : "مسار السفينة قبل صلالة") + "</h3>" +
+            '<span class="vr-fixed">' +
+            (en() ? "Fixed" : "ثابتة") + "</span>" +
+            '<button type="button" class="vr-close" aria-label="' +
+            (en() ? "Close" : "إغلاق") + '">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+            '<path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+            '<p class="vr-vessel" dir="auto"></p>' +
+            '<p class="vr-sample">' +
+            (en() ? "Sample route for design review — invented data."
+                  : "مسار تجريبي لمعاينة التصميم — بيانات مخترعة.") +
+            '</p><ul class="vr-list">' + rows + "</ul>" +
+            '<p class="vr-note">' +
             (en()
-              ? "Tracktainer key. Kept on this device only and never included in backups. Fetching a route sends only the bill/booking/shipment reference, or the container number alone."
-              : "مفتاح Tracktainer. يُحفظ على هذا الجهاز فقط ولا يدخل النسخ الاحتياطي أبدًا. عند جلب المسار يُرسل مرجع البوليصة/الحجز/الشحنة فقط، أو رقم الحاوية وحده.") +
-            '</p><input type="password" autocomplete="off" ' +
-            'autocapitalize="off" spellcheck="false" dir="ltr" ' +
-            'placeholder="' +
-            (k ? "••••••••" + esc(k.slice(-4))
-               : (en() ? "Paste the Tracktainer key" : "الصق مفتاح Tracktainer")) +
-            '">' +
-            '<div class="route-key-actions">' +
-            '<button type="button" class="route-key-save">' +
-            (en() ? "Save" : "حفظ") + "</button>" +
-            (k ? '<button type="button" class="route-key-del">' +
-              (en() ? "Delete key" : "حذف المفتاح") + "</button>" : "") +
-            '<button type="button" class="route-key-close">' +
-            (en() ? "Close" : "إغلاق") + "</button></div>";
-          function close() { scrim.remove(); sheet.remove(); sweep(); }
-          scrim.addEventListener("click", close);
-          sheet.querySelector(".route-key-close")
-            .addEventListener("click", close);
-          sheet.querySelector(".route-key-save")
-            .addEventListener("click", function () {
-              var v = sheet.querySelector("input").value.trim();
-              if (v) {
-                try { localStorage.setItem(KEY, v); } catch (e) {}
-              }
-              close();
-            });
-          var del = sheet.querySelector(".route-key-del");
-          if (del) del.addEventListener("click", function () {
-            try { localStorage.removeItem(KEY); } catch (e) {}
-            close();
-          });
+              ? "This is the vessel's route, not necessarily the " +
+                "container's; a container may have been transshipped " +
+                "from another vessel before Salalah."
+              : "هذا مسار السفينة، وليس بالضرورة مسار الحاوية؛ " +
+                "قد تكون الحاوية نُقلت من سفينة أخرى قبل صلالة.") +
+            "</p>";
+          sheet.querySelector(".vr-vessel").textContent =
+            vesselLabel();
+          sheet.querySelector(".vr-close")
+            .addEventListener("click", closeSheet);
           document.body.appendChild(scrim);
           document.body.appendChild(sheet);
-        }
-        function ensureSettingsRow() {
-          var nav = document.querySelector(".set-nav");
-          if (!nav) return;
-          var row = nav.querySelector('[data-set-kind="tracktainer"]');
-          if (!row) {
-            row = document.createElement("button");
-            row.type = "button";
-            row.className = "tool-row set-row";
-            row.setAttribute("data-set-kind", "tracktainer");
-            row.setAttribute("aria-label", "مفتاح تتبع المسار");
-            row.innerHTML =
-              '<span class="tool-ico" aria-hidden="true">' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" ' +
-              'stroke-linecap="round" stroke-linejoin="round">' +
-              '<circle cx="5" cy="19" r="2.2"/>' +
-              '<circle cx="19" cy="5" r="2.2"/>' +
-              '<path d="M7.2 19H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h.8" ' +
-              'stroke-dasharray="3 3"/></svg></span>' +
-              '<span class="tool-txt"><span class="tool-label">' +
-              (en() ? "Route-tracking key" : "مفتاح تتبع المسار") +
-              '</span><span class="tool-hint" id="set-hint-tracktainer">' +
-              esc(hintText()) + "</span></span>" +
-              '<span class="notif-chev" aria-hidden="true">' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" ' +
-              'stroke-linecap="round" stroke-linejoin="round">' +
-              '<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></span>';
-            var usage = nav.querySelector('[data-set-kind="usage"]');
-            if (usage && usage.parentNode === nav)
-              nav.insertBefore(row, usage.nextSibling);
-            else nav.appendChild(row);
-            row.addEventListener("click", openKeySheet);
-          }
-          var hint = row.querySelector("#set-hint-tracktainer");
-          if (hint && hint.textContent !== hintText())
-            hint.textContent = hintText();
-          var label = row.querySelector(".tool-label");
-          var wantLabel = en() ? "Route-tracking key"
-            : "مفتاح تتبع المسار";
-          if (label && label.textContent !== wantLabel)
-            label.textContent = wantLabel;
-        }
-        function sweep() {
-          if (!current()) return;
-          ensureSettingsRow();
-          document.querySelectorAll(
-            '.sheet[aria-label="تفاصيل الحاوية"]'
-          ).forEach(ensureCard);
+          sheetEls = [scrim, sheet];
+          document.addEventListener("keydown", onKey, true);
         }
         var queued = false;
         function queue() {
@@ -35284,14 +34600,20 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           queued = true;
           requestAnimationFrame(function () {
             queued = false;
-            sweep();
+            ensure();
           });
         }
-        new MutationObserver(queue).observe(document.body, {
-          childList: true, subtree: true
+        var obs = new MutationObserver(function (muts) {
+          for (var i = 0; i < muts.length; i++) {
+            var t = muts[i].target;
+            if (strip && t === strip) continue;
+            if (sheetEls && sheetEls.indexOf(t) !== -1) continue;
+            queue();
+            return;
+          }
         });
-        sweep();
-        queue();
+        obs.observe(document.body, { childList: true, subtree: true });
+        ensure();
       })();
     </script>
 </body>
