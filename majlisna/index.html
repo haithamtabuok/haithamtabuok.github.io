@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612272300">
+<meta name="majlis-build" content="202612280000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -263,6 +263,17 @@ html[data-theme="rased-light"] header .title,html[data-theme="rased-light"] #spl
 .seat .nm,.seat .avatar,.msg-ava{min-height:0}
 #typing{min-height:20px;text-align:center;font-size:12.5px;color:var(--gold2);padding:2px 0 0;opacity:0;transition:opacity .3s;text-shadow:var(--text-shadow)}
 #typing.show{opacity:1}
+/* restoring pill: shown while the retained profiles are being
+   fetched after a fresh install / icon re-add, so defaults on
+   screen read as "loading", never as "your name is gone" */
+#restoreBar{flex:none;position:relative;z-index:3;align-self:center;display:none;align-items:center;gap:8px;
+  margin:2px auto 0;padding:7px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--gold2);
+  background:var(--glass2);border:1px solid var(--line);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  text-shadow:var(--text-shadow)}
+#restoreBar.show{display:inline-flex}
+#restoreBar .spin{width:14px;height:14px;flex:none;border-radius:50%;
+  border:2px solid rgba(236,211,160,.30);border-top-color:var(--gold2);animation:restoreSpin .8s linear infinite}
+@keyframes restoreSpin{to{transform:rotate(360deg)}}
 
 /* ---------- chat ---------- */
 /* The chat box itself reaches up behind the header and seats
@@ -721,48 +732,71 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
   backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
   animation:profBlurIn .32s ease both}
 @keyframes profBlurIn{from{opacity:0}to{opacity:1}}
-#profileSheet .sheet{width:min(322px,calc(100vw - 40px));padding:0;overflow:hidden;border-radius:28px;
+#profileSheet .sheet{width:min(62vw,300px);padding:0;overflow:hidden;border-radius:24px;
   background:var(--prof-bg);border-color:rgba(255,255,255,.28);max-height:min(88lvh,640px);overflow-y:auto}
 /* second mockup: the person's own photo IS the cover — big, full
    bleed across the top of the card — with the name overlaid on it,
    a big mood pill under it, and round photo/name/mood buttons for
    your own profile. The other profile is view-only plus gift. */
-.prof-cover{height:min(44lvh,338px);min-height:250px;position:relative;overflow:hidden}
-#profileSheet.editing .prof-cover{height:158px;min-height:158px}
+.prof-cover{height:min(38lvh,272px);min-height:208px;position:relative;overflow:hidden}
+#profileSheet.editing .prof-cover{height:140px;min-height:140px}
 .prof-cover img.cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%}
 .prof-cover::after{content:"";position:absolute;inset:0;
   background:linear-gradient(180deg,rgba(4,14,34,.34) 0%,transparent 26%,transparent 52%,rgba(4,14,34,.30) 76%,rgba(4,14,34,.78) 100%)}
-.prof-top{position:absolute;top:12px;inset-inline:12px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.prof-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff;
+.prof-top{position:absolute;top:9px;inset-inline:9px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.prof-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:700;color:#fff;
   background:rgba(8,22,46,.42);border:1px solid rgba(255,255,255,.38);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
   text-shadow:0 1px 6px rgba(2,10,24,.7)}
 .prof-pill .pres{width:9px;height:9px;border-radius:50%;background:var(--off);flex:none}
 .prof-pill .pres.on{background:var(--ok);box-shadow:0 0 8px rgba(87,217,154,.9)}
 .prof-pill.points{color:#f3dfae}
-.prof-name-wrap{position:absolute;z-index:2;bottom:14px;inset-inline:18px;text-align:start}
-.prof-name{font-size:31px;font-weight:700;line-height:1.25;color:#fff;display:inline-flex;align-items:center;gap:8px;max-width:100%;
+.prof-name-wrap{position:absolute;z-index:2;bottom:11px;inset-inline:14px;text-align:start}
+.prof-name{font-size:26px;font-weight:700;line-height:1.25;color:#fff;display:inline-flex;align-items:center;gap:7px;max-width:100%;
   text-shadow:0 2px 14px rgba(2,10,24,.85),0 1px 3px rgba(2,10,24,.8);word-break:break-word}
 .prof-name svg{width:17px;height:17px;stroke:#f3dfae;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.prof-body{padding:14px 16px 16px;text-align:center}
-.prof-mood{width:100%;min-height:54px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;
-  font-size:17px;font-weight:700;padding:10px 16px;background:var(--pop-item);border:1px solid var(--border-soft);color:var(--ink)}
+.prof-body{padding:11px 12px 13px;text-align:center}
+.prof-mood{width:100%;min-height:46px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:15px;font-weight:700;padding:8px 12px;background:var(--pop-item);border:1px solid var(--border-soft);color:var(--ink)}
 .prof-mood svg{width:20px;height:20px;stroke:var(--gold2);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .prof-mood .lbl{font-size:12px;font-weight:600;color:var(--muted)}
-.prof-rounds{display:flex;justify-content:center;gap:26px;margin-top:16px}
-.prof-round{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink);min-height:0}
-.prof-round .orb{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;
+.prof-rounds{display:flex;justify-content:center;gap:18px;margin-top:13px}
+.prof-round{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ink);min-height:0}
+.prof-round .orb{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;
   background:var(--top-glass);border:1px solid var(--top-border);box-shadow:var(--glass-hi);
   backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);transition:transform .15s ease}
 .prof-round:active .orb{transform:scale(.93)}
 .prof-round svg{width:23px;height:23px;stroke:var(--gold2);fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
-.prof-actions{display:flex;flex-direction:column;gap:8px;margin-top:16px}
-.prof-actions .btn{width:100%;padding:13px;font-size:15.5px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:7px}
-.prof-actions svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .prof-remove{color:var(--danger);font-size:12.5px;padding:6px 4px 0;cursor:pointer}
-.prof-note{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.7}
 .prof-name-edit{display:none;margin-top:14px;text-align:start}
 #profileSheet.editing .prof-name-edit{display:block}
 #profileSheet.editing .prof-rounds,#profileSheet.editing .prof-remove{display:none}
+/* other person's profile (approved golden mockup, same both
+   directions): tall photo, gold Ruqaa name, mood as an elegant
+   gold script line under the name — no box — points/presence
+   pills on top, round gift/game buttons below, no seat note */
+#profileSheet.peer .sheet{max-height:min(92lvh,640px);
+  background:linear-gradient(180deg,#10264c,#0a1c3a 72%);border-color:rgba(236,211,160,.55);
+  box-shadow:0 24px 60px rgba(2,10,24,.55),0 0 0 1px rgba(201,163,92,.18),0 0 34px rgba(201,163,92,.16)}
+#profileSheet.peer .prof-cover{height:min(46lvh,344px);min-height:258px}
+#profileSheet.peer .prof-cover::after{background:linear-gradient(180deg,rgba(4,14,34,.38) 0%,transparent 24%,transparent 44%,rgba(6,18,40,.55) 72%,#0a1c3a 100%)}
+#profileSheet.peer .prof-pill{background:rgba(8,20,42,.45);border-color:rgba(236,211,160,.50)}
+#profileSheet.peer .prof-name-wrap{bottom:10px;inset-inline:12px;text-align:center}
+#profileSheet.peer .prof-name{font-family:"Aref Ruqaa","IBM Plex Sans Arabic",serif;font-size:34px;line-height:1.55;
+  background:linear-gradient(180deg,#f9ecc8 0%,#ecd3a0 48%,#c9a35c 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 10px rgba(2,10,24,.65))}
+.prof-mood-line{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:1px;
+  font-family:"Aref Ruqaa","IBM Plex Sans Arabic",serif;font-size:16px;line-height:1.6;color:#f3dfae;
+  text-shadow:0 1px 8px rgba(2,10,24,.8)}
+.prof-mood-line .rule{flex:none;width:30px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(236,211,160,.85),transparent)}
+#profileSheet.peer .prof-body{padding:3px 12px 14px}
+#profileSheet.peer .prof-rounds{margin-top:2px;gap:34px}
+#profileSheet.peer .prof-round{color:#f3dfae;font-size:12.5px}
+#profileSheet.peer .prof-round .orb{width:56px;height:56px;border-color:rgba(236,211,160,.60);
+  background:radial-gradient(120% 120% at 50% 18%,rgba(236,211,160,.26),rgba(13,32,66,.42) 68%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 8px 22px rgba(2,10,24,.35),0 0 18px rgba(201,163,92,.22)}
+#profileSheet.peer .prof-round svg{width:23px;height:23px;stroke:#f3dfae}
 .prof-name-field{height:52px;border-radius:999px;background:var(--composer-bg);border:1px solid var(--composer-border);
   box-shadow:var(--glass-hi);padding:0 18px;font-size:17px;font-weight:600;display:flex;align-items:center}
 .prof-name-row{display:flex;gap:8px;margin-top:10px}
@@ -887,6 +921,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
   </header>
 
   <div id="seats"></div>
+  <div id="restoreBar" role="status"><span class="spin"></span>أسترجع حسابك ونقاطك…</div>
   <div id="typing"></div>
   <div id="chat"></div>
 
@@ -991,7 +1026,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612272300";
+var MAJLIS_BUILD = "202612280000";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1134,6 +1169,13 @@ var profileTopics = {}, profileSeen = {haitham:false, farah:false};
 var profileReady = false, profileRestoreTimer = null, restoreGen = 0;
 var pendingRetained = {haitham:false, farah:false}, retainedTimers = {};
 var retainedSeededBy = {}, retainedFieldTs = {haitham:0, farah:0};
+/* the retained copies live on BOTH brokers: a dedicated profile
+   client per broker subscribes + publishes, so whichever broker
+   a phone lands on (or whichever drops its retained copy), the
+   other still restores both accounts */
+var profileClients = [null, null], profileBrokerTopic = "";
+var retainedBrokerTs = {haitham:[0,0], farah:[0,0]}, lastRetainedKey = {};
+var restoreRetryTimers = [], restoreShowTimer = null, restoreToastShown = false;
 var localNewerThanRetained = {haitham:false, farah:false};
 var pendingAwards = [];
 var peerLastSeen = 0, peerMood = "", peerTypingUntil = 0, sendQueue = [];
@@ -1920,33 +1962,69 @@ function profilePayload(id){
 function queueRetained(id){
   if(id !== "haitham" && id !== "farah") return;
   pendingRetained[id] = true;
-  if(!profileReady || !connected || !client) return; /* flushed after restore */
+  if(!profileReady) return; /* flushed after restore */
   clearTimeout(retainedTimers[id]);
   retainedTimers[id] = setTimeout(function(){ flushRetained(id); }, id === me ? 60 : 800);
 }
+function retryRetained(id){
+  pendingRetained[id] = true;
+  clearTimeout(retainedTimers[id]);
+  retainedTimers[id] = setTimeout(function(){ flushRetained(id); }, 2500);
+}
 async function flushRetained(id){
-  if(!pendingRetained[id]) return;
-  if(!connected || !client || !profileTopics[id] || !cryptoKey) return;
+  if(!pendingRetained[id] || !profileReady) return;
+  if(!profileTopics[id] || !cryptoKey) return;
+  /* NEVER seed defaults: a fresh install holding nothing real for
+     an account publishes nothing for it — it only restores, so a
+     deleted-icon phone can never overwrite the saved profile */
+  if(!hasProfileData(id)){ pendingRetained[id] = false; return; }
   /* a peer backup only writes when the mirror is genuinely newer
-     than the retained copy already on the broker */
-  if(id !== me && profileSeen[id] && maxProfileTs(id) <= retainedFieldTs[id]){
+     than the retained copy on at least one broker (the stale
+     broker gets healed; both current = nothing to write) */
+  if(id !== me && profileSeen[id] &&
+     retainedBrokerTs[id][0] >= maxProfileTs(id) &&
+     retainedBrokerTs[id][1] >= maxProfileTs(id)){
     pendingRetained[id] = false; return;
   }
-  pendingRetained[id] = false;
   var obj = profilePayload(id);
   obj.cid = clientId; obj.from = me; obj.ts = Date.now();
   var payload = await encodePayload(obj);
-  if(payload && client && connected){
-    client.publish(profileTopics[id], payload, {qos:1, retain:true});
-  }else pendingRetained[id] = true;
+  if(!payload){ retryRetained(id); return; }
+  /* publish the same retained copy to BOTH brokers (the main
+     client covers its broker if that profile client is down),
+     and keep retrying until a broker acknowledges */
+  var targets = [], covered = {};
+  profileClients.forEach(function(pc, i){
+    if(pc && pc.connected){ targets.push(pc); covered[i] = true; }
+  });
+  if(client && connected && !covered[brokerIdx]) targets.push(client);
+  if(!targets.length){ retryRetained(id); return; }
+  pendingRetained[id] = false;
+  var acked = false;
+  targets.forEach(function(c){
+    try{
+      c.publish(profileTopics[id], payload, {qos:1, retain:true}, function(err){
+        if(err){ if(!acked) retryRetained(id); }
+        else acked = true;
+      });
+    }catch(e){ if(!acked) retryRetained(id); }
+  });
 }
-function applyRetained(id, obj){
+function applyRetained(id, obj, brokerI){
   if(obj.id && obj.id !== id) return;
   profileSeen[id] = true;
-  retainedSeededBy[id] = obj.seededBy || obj.from || "";
-  retainedFieldTs[id] = Math.max(obj.nameTs||0, obj.photoTs||0, obj.moodTs||0,
+  var objMax = Math.max(obj.nameTs||0, obj.photoTs||0, obj.moodTs||0,
     obj.pointsTs||0, obj.seatTs||0, obj.themeTs||0);
+  if(brokerI === 0 || brokerI === 1)
+    retainedBrokerTs[id][brokerI] = Math.max(retainedBrokerTs[id][brokerI], objMax);
+  if(objMax >= retainedFieldTs[id]) retainedSeededBy[id] = obj.seededBy || obj.from || "";
+  retainedFieldTs[id] = Math.max(retainedFieldTs[id], objMax);
   if(obj.cid === clientId){ maybeFinishRestoreSoon(); return; } /* own echo */
+  /* the same retained copy arrives from both brokers — merge once */
+  var key = (obj.cid || "") + ":" + (obj.ts || 0) + ":" + objMax;
+  if(lastRetainedKey[id] === key){ maybeFinishRestoreSoon(); return; }
+  lastRetainedKey[id] = key;
+  var wasFreshName = fieldFresh(id, "name");
   var changed = false, newer = false;
   function take(field, localTs, retTs, apply){
     if(typeof retTs !== "number" || !isFinite(retTs)) retTs = 0;
@@ -2011,7 +2089,11 @@ function applyRetained(id, obj){
     if(id === me && typeof theme !== "undefined" && theme !== obj.theme) applyTheme(obj.theme);
     return obj.theme !== before;
   });
-  localNewerThanRetained[id] = newer;
+  localNewerThanRetained[id] = newer || localNewerThanRetained[id] && maxProfileTs(id) > retainedFieldTs[id];
+  if(id === me && wasFreshName && !restoreToastShown && seatName(id) !== defaultName(id)){
+    restoreToastShown = true;
+    toast("رجع حسابك: " + seatName(id));
+  }
   /* sync live variables + repaint everywhere the profile shows */
   if(me){ mood = storedMood(me); peerMood = storedMood(peerId()); }
   if(me){ mySeatPos = storedPos(me); peerSeatPos = storedPos(peerId()); persistSeatPositions(); }
@@ -2028,16 +2110,37 @@ function applyRetained(id, obj){
   }
   maybeFinishRestoreSoon();
 }
+function paintRestore(){
+  var el = $("restoreBar"); if(!el) return;
+  clearTimeout(restoreShowTimer);
+  if(profileReady || !me || $("app").style.display === "none"){
+    el.classList.remove("show"); return;
+  }
+  /* brief reconnects don't flash the pill; a real restore does */
+  restoreShowTimer = setTimeout(function(){
+    if(!profileReady && me && $("app").style.display !== "none")
+      el.classList.add("show");
+  }, 700);
+}
 function maybeFinishRestoreSoon(){
   if(profileReady || !profileSeen.haitham || !profileSeen.farah) return;
   var gen = restoreGen;
   clearTimeout(profileRestoreTimer);
-  profileRestoreTimer = setTimeout(function(){ finishProfileRestore(gen); }, 120);
+  /* let the second broker's copy land and merge before deciding */
+  profileRestoreTimer = setTimeout(function(){ finishProfileRestore(gen); }, 600);
 }
 function finishProfileRestore(gen){
-  if(gen !== restoreGen || profileReady || !connected) return;
+  if(gen !== restoreGen || profileReady) return;
+  if(!connected){
+    /* main broker still down: keep waiting, don't give up */
+    clearTimeout(profileRestoreTimer);
+    profileRestoreTimer = setTimeout(function(){ finishProfileRestore(gen); }, 2000);
+    return;
+  }
   profileReady = true;
   clearTimeout(profileRestoreTimer);
+  restoreRetryTimers.forEach(clearTimeout); restoreRetryTimers = [];
+  paintRestore();
   var awards = pendingAwards; pendingAwards = [];
   awards.forEach(function(a){ awardPoints(a.n, a.reason); });
   ["haitham","farah"].forEach(function(id){
@@ -2057,9 +2160,12 @@ function resetProfileRestore(){
   profileReady = false;
   profileSeen = {haitham:false, farah:false};
   retainedSeededBy = {}; retainedFieldTs = {haitham:0, farah:0};
+  retainedBrokerTs = {haitham:[0,0], farah:[0,0]}; lastRetainedKey = {};
   localNewerThanRetained = {haitham:false, farah:false};
   clearTimeout(profileRestoreTimer);
+  restoreRetryTimers.forEach(clearTimeout); restoreRetryTimers = [];
   restoreGen++;
+  paintRestore();
 }
 
 /* ---------- history ---------- */
@@ -2222,6 +2328,7 @@ var GIFT_ICON = '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="
 var CAM_ICON = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
 var MOOD_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2M9 9.5h.01M15 9.5h.01"/></svg>';
 var PENCIL_ICON = '<svg viewBox="0 0 24 24"><path d="M16.5 4.5l3 3L8 19l-4 1 1-4L16.5 4.5z"/></svg>';
+var GAME_ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg>';
 function coverSrc(id){ return photoOf(id) || DEFAULT_AVATAR[id] || ""; }
 function fillProfile(id){
   profileOf = id;
@@ -2243,11 +2350,12 @@ function fillProfile(id){
       (photoOf(id) ? '<div role="button" class="prof-remove" data-prof-act="remove-photo">شيل الصورة</div>' : '');
   }else{
     below =
-      '<div class="prof-mood" aria-label="حالة '+esc(name)+'">'+MOOD_ICON+
-        '<span class="lbl">الحالة</span><span>'+esc(moodText)+'</span></div>'+
-      '<div class="prof-actions"><div role="button" class="btn" data-prof-act="gift">'+GIFT_ICON+'أرسل هدية لـ'+esc(name)+'</div></div>'+
-      '<div class="prof-note">مقعد '+esc(name)+' محجوز '+(id === "farah" ? "لها" : "له")+'، والتنقل بين باقي المقاعد حر.</div>';
+      '<div class="prof-rounds">'+
+        '<div role="button" class="prof-round" data-prof-act="gift" aria-label="أرسل هدية لـ'+esc(name)+'"><span class="orb">'+GIFT_ICON+'</span><span>هدية</span></div>'+
+        '<div role="button" class="prof-round" data-prof-act="game" aria-label="العب مع '+esc(name)+'"><span class="orb">'+GAME_ICON+'</span><span>لعبة</span></div>'+
+      '</div>';
   }
+  $("profileSheet").classList.toggle("peer", !isMe);
   $("profileBody").innerHTML =
     '<div class="prof-cover">'+
       (coverSrc(id) ? '<img class="cover" src="'+coverSrc(id)+'" alt="صورة '+esc(name)+'">' : '')+
@@ -2255,7 +2363,8 @@ function fillProfile(id){
         '<span class="prof-pill"><span class="pres'+(st.on?" on":"")+'"></span>'+(st.on ? "متصل" : "غير متصل")+'</span>'+
         '<span class="prof-pill points">✦ '+pointsOf(id)+' نقطة</span>'+
       '</div>'+
-      '<div class="prof-name-wrap"><div '+(isMe ? 'role="button" data-prof-act="name" aria-label="غيّر اسمي" ' : '')+'class="prof-name">'+esc(name)+(isMe ? PENCIL_ICON : '')+'</div></div>'+
+      '<div class="prof-name-wrap"><div '+(isMe ? 'role="button" data-prof-act="name" aria-label="غيّر اسمي" ' : '')+'class="prof-name">'+esc(name)+(isMe ? PENCIL_ICON : '')+'</div>'+
+        (isMe ? '' : '<div class="prof-mood-line" aria-label="حالة '+esc(name)+'"><span class="rule"></span><span>'+esc(moodText)+'</span><span class="rule"></span></div>')+'</div>'+
     '</div>'+
     '<div class="prof-body">'+below+'</div>';
   stripFocusable($("profileBody"));
@@ -2269,6 +2378,7 @@ function fillProfile(id){
       else if(act === "name-cancel") cancelNameEdit();
       else if(act === "mood"){ paintMoods(); openSheet("moodSheet", document.querySelector(".seat.me .avatar") || $("settingsBtn")); }
       else if(act === "gift") openGiftsFor(id);
+      else if(act === "game") openSheet("gameSheet", $("gameBtn"));
     });
   });
 }
@@ -2434,13 +2544,13 @@ function markSeen(upTo){
 }
 
 /* ---------- incoming ---------- */
-async function onWire(raw, wireTopic){
+async function onWire(raw, wireTopic, brokerI){
   var obj = await decodePayload(raw);
   if(!obj) return;
   if(wireTopic && wireTopic !== topic){
     var pid = profileTopics.haitham === wireTopic ? "haitham"
       : profileTopics.farah === wireTopic ? "farah" : "";
-    if(pid && obj.t === "profile") applyRetained(pid, obj);
+    if(pid && obj.t === "profile") applyRetained(pid, obj, brokerI);
     return;
   }
   if(obj.cid === clientId || obj.from === me) return;
@@ -3245,6 +3355,42 @@ $("modalNo").addEventListener("click", function(){ $("modal").classList.remove("
 
 /* ---------- connection ---------- */
 var mqttFallbackTried = false;
+function subscribeProfiles(c){
+  var subs = [profileTopics.haitham, profileTopics.farah]
+    .filter(function(x){ return !!x; });
+  if(c && c.connected && subs.length) c.subscribe(subs, {qos:1});
+}
+function endProfileBrokers(){
+  profileClients.forEach(function(pc){ if(pc){ try{ pc.end(true); }catch(e){} } });
+  profileClients = [null, null]; profileBrokerTopic = "";
+}
+/* one dedicated retained-profile client per broker, both
+   subscribed to both accounts and both published to — restore
+   no longer depends on which single broker a phone lands on */
+function connectProfileBrokers(){
+  if(typeof mqtt === "undefined" || !topic) return;
+  if(profileBrokerTopic && profileBrokerTopic !== topic) endProfileBrokers();
+  profileBrokerTopic = topic;
+  BROKERS.forEach(function(url, i){
+    if(profileClients[i]){ subscribeProfiles(profileClients[i]); return; }
+    var pc = mqtt.connect(url, {
+      clientId: clientId + "-p" + i + "-" + Math.random().toString(36).slice(2,7),
+      clean: true, reconnectPeriod: 3500, connectTimeout: 12000, keepalive: 30
+    });
+    profileClients[i] = pc;
+    pc.on("connect", function(){
+      if(profileClients[i] !== pc) return;
+      subscribeProfiles(pc);
+      /* heal this broker's retained copies from what we hold;
+         fresh defaults publish nothing (flushRetained guard) */
+      if(profileReady){ queueRetained("haitham"); queueRetained("farah"); }
+    });
+    pc.on("message", function(t, payload){
+      if(profileClients[i] === pc) onWire(payload.toString(), t, i);
+    });
+    pc.on("error", function(){ /* reconnectPeriod keeps retrying */ });
+  });
+}
 function connect(){
   if(typeof mqtt === "undefined"){
     if(!mqttFallbackTried){
@@ -3259,6 +3405,7 @@ function connect(){
     setConn("off"); toast("ما تحملت مكتبة الاتصال، شيّك على النت وحدّث الصفحة"); return;
   }
   if(client){ try{ client.end(true); }catch(e){} }
+  connectProfileBrokers();
   setConn("wait");
   client = mqtt.connect(BROKERS[brokerIdx], {
     clientId: clientId + "-" + Math.random().toString(36).slice(2,7),
@@ -3277,14 +3424,27 @@ function connect(){
     var subs = [topic, profileTopics.haitham, profileTopics.farah]
       .filter(function(x){ return !!x; });
     client.subscribe(subs, {qos:1});
+    profileClients.forEach(subscribeProfiles);
+    /* a phone holding nothing (deleted icon, fresh install) waits
+       long for the retained copies on either broker and keeps
+       re-subscribing (each re-subscribe redelivers retained);
+       a phone holding real data only waits briefly, then seeds */
+    var freshPhone = !hasProfileData("haitham") && !hasProfileData("farah");
+    [3000, 6000].forEach(function(ms){
+      restoreRetryTimers.push(setTimeout(function(){
+        if(gen !== restoreGen || profileReady) return;
+        subscribeProfiles(client);
+        profileClients.forEach(subscribeProfiles);
+      }, ms));
+    });
     profileRestoreTimer = setTimeout(function(){
       finishProfileRestore(gen);
-    }, 1800);
+    }, freshPhone ? 9000 : 3000);
     var q = sendQueue; sendQueue = [];
     q.forEach(function(p){ client.publish(topic, p, {qos:1}); });
   });
   client.on("message", function(t, payload){
-    if(client === thisClient) onWire(payload.toString(), t);
+    if(client === thisClient) onWire(payload.toString(), t, brokerIdx);
   });
   client.on("offline", function(){
     if(client !== thisClient) return;
@@ -3302,8 +3462,17 @@ function connect(){
   });
 }
 setInterval(function(){ if(connected) sendPresence(); }, 9000);
+/* periodic retained heal: whichever broker dropped/expired its
+   copy gets it back while either phone is open */
+setInterval(function(){
+  if(profileReady){ queueRetained("haitham"); queueRetained("farah"); }
+}, 45000);
 document.addEventListener("visibilitychange", function(){
   if(!document.hidden && connected){ sendPresence(); publish({t:"seen", upTo:Date.now()}); }
+  if(!document.hidden && !profileReady && me){
+    subscribeProfiles(client);
+    profileClients.forEach(subscribeProfiles);
+  }
 });
 
 /* ---------- entry & boot ---------- */
@@ -3349,6 +3518,7 @@ async function startApp(){
   if(myTheme && myTheme !== theme) applyTheme(myTheme);
   $("buildStamp").textContent = "majlis-build " + MAJLIS_BUILD;
   renderSeats(); renderChat(true); renderGame();
+  paintRestore();
   connect();
 }
 function showEntry(){
@@ -3646,11 +3816,12 @@ $("setSeat").addEventListener("click", function(){
     renderSeats(); renderChat(false); sendPresence(); sendPhoto();
   });
 });
-$("setCode").addEventListener("click", function(){ closeSheets(); if(client) try{client.end(true);}catch(e){} connected=false; resetProfileRestore(); showEntry(); });
+$("setCode").addEventListener("click", function(){ closeSheets(); if(client) try{client.end(true);}catch(e){} endProfileBrokers(); connected=false; resetProfileRestore(); showEntry(); });
 $("setLeave").addEventListener("click", function(){
   closeSheets();
   showModal("الخروج من المجلس", "تطلع من المجلس وترجع لشاشة الدخول؟ محادثتك المحفوظة تبقى على جوالك.", "اطلع", "ابقى", function(){
     if(client) try{client.end(true);}catch(e){}
+    endProfileBrokers();
     connected = false; resetProfileRestore(); showEntry();
   });
 });
