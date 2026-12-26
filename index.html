@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612292100" />
+    <meta name="rased-build" content="202612292200" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -3525,20 +3525,20 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         border:1px solid var(--amber-line)}
       .rased-badge.watch{color:var(--teal);background:var(--teal-soft);
         border:1px solid #43d6c54d}
-      .rased-row-badges{display:inline-flex;gap:5px;flex:none;margin-inline-start:auto}
-      .rased-row-badges .rased-badge{margin-inline-start:0}
-      /* New company on a container card: a small amber word with a dot
-         pinned to the card's top-left corner, above the chevron /
-         «مستهدفة» — never beside the number, never on the route line.
-         It lives inside the card's original 11px top padding, so a
-         card carrying it is exactly the same size as every other
-         container card: no extra strip, no added height. */
-      .rased-new-label{position:absolute;top:1px;left:14px;z-index:1;
-        display:inline-flex;align-items:center;gap:4px;
-        color:var(--amber);font-size:9.5px;
-        font-weight:700;line-height:1.1;white-space:nowrap;pointer-events:none}
-      .rased-new-label i{flex:none;width:5px;height:5px;border-radius:50%;
-        background:var(--amber)}
+      /* Card-level alerts (first appearance, watched company — and
+         any similar flag) never print text on a container card:
+         one tiny amber dot with a soft halo beside the chevron
+         (or the «مستهدفة» stamp), aligned with the number row.
+         Absolutely positioned in the card's existing left padding,
+         so the card keeps exactly the same height and layout as
+         every other card; the full alert text lives inside the
+         container file and in the card's accessible label.
+         --amber / --amber-soft already carry both themes. */
+      .rased-alert-dot{position:absolute;top:18px;left:6px;z-index:1;
+        width:6px;height:6px;border-radius:50%;
+        background:var(--amber);pointer-events:none;
+        box-shadow:0 0 0 2.5px var(--amber-soft),
+          0 0 7px 2px var(--amber-soft)}
       .kv-val .rased-badge{margin-inline-start:6px}
       .co-top .rased-badge{margin-inline-start:0}
       .rased-watch-row{padding:2px 0 4px}
@@ -12342,38 +12342,41 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (hasXsearch && row.closest(".xsearch")) return;
           var entry = intel.containers.get(row.getAttribute("data-container"));
           var sig = entry ? entry.sig || "" : "";
-          if (row.dataset.rasedIntel === sig) return;
+          /* Every card-level alert — first appearance, watched
+             company, any similar flag — is the same single amber
+             dot beside the chevron, however many alerts the card
+             carries; no alert text is printed on the card. The
+             full wording rides in the card's accessible label
+             (and inside the container file, unchanged). */
+          var en = document.documentElement.getAttribute("data-lang") === "en";
+          var alerts = [];
+          if (entry && entry.newNames.size) {
+            alerts.push((en ? "company seen for the first time: "
+              : "أول ظهور للشركة: ") +
+              Array.from(entry.newNames.values()).join(en ? ", " : "، "));
+          }
+          if (entry && entry.watchNames.size) {
+            alerts.push((en ? "watched company: " : "شركة مراقبة: ") +
+              Array.from(entry.watchNames.values()).join(en ? ", " : "، "));
+          }
+          var suffix = alerts.length
+            ? (en ? " — alert: " : " — تنبيه: ") +
+              alerts.join(en ? "; " : "؛ ") : "";
+          var label = row.getAttribute("aria-label") || "";
+          var base = label.replace(/ — (?:تنبيه|alert):[\s\S]*$/i, "");
+          var want = base + suffix;
+          if (row.dataset.rasedIntel === sig && label === want) return;
           row.dataset.rasedIntel = sig;
-          var old = row.querySelector(".rased-row-badges");
-          if (old) old.remove();
-          var oldLabel = row.querySelector(".rased-new-label");
-          if (oldLabel) oldLabel.remove();
-          if (!entry || !sig) return;
-          if (entry.watchNames.size) {
-            var line = row.querySelector(".row-line2") || row;
-            var wrap = document.createElement("span");
-            wrap.className = "rased-row-badges";
-            var wb = makeBadge("watch");
-            wb.title = "شركة مراقبة: " +
-              Array.from(entry.watchNames.values()).join("، ");
-            wrap.appendChild(wb);
-            line.appendChild(wrap);
-          }
-          if (entry.newNames.size) {
-            /* Small amber word with a dot pinned to the card's
-               top-left corner, above the chevron or «مستهدفة» —
-               the number line and the route line stay clean. */
-            var label = document.createElement("span");
-            label.className = "rased-new-label";
-            label.setAttribute("aria-hidden", "true");
-            label.title = "أول ظهور في سجل الشركات: " +
-              Array.from(entry.newNames.values()).join("، ");
-            var dot = document.createElement("i");
-            dot.setAttribute("aria-hidden", "true");
-            label.appendChild(dot);
-            label.appendChild(document.createTextNode("أول ظهور للشركة"));
-            row.appendChild(label);
-          }
+          if (label !== want) row.setAttribute("aria-label", want);
+          row.querySelectorAll(
+            ".rased-alert-dot, .rased-new-label, .rased-row-badges")
+            .forEach(function (old) { old.remove(); });
+          if (!alerts.length) return;
+          var dot = document.createElement("span");
+          dot.className = "rased-alert-dot";
+          dot.setAttribute("aria-hidden", "true");
+          dot.title = alerts.join(en ? "; " : "؛ ");
+          row.appendChild(dot);
         });
       }
 
@@ -21340,7 +21343,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          the header wave and sky strip (drawn for a right-side brand),
          the brand lockup itself, explicit right-aligned rows, value
          columns that sat on the left in RTL, forward chevrons, and
-         the new-company label pinned over the chevron corner.
+         the amber alert dot beside the chevron.
          Everything else already uses logical properties and flex/grid
          order, so it mirrors on its own. Colours, sizes and places
          are untouched in both styles. */
@@ -21389,7 +21392,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       html[data-lang="en"] .rep-kv b{text-align:right}
       html[data-lang="en"] .chev,
       html[data-lang="en"] .notif-chev svg{transform:scaleX(-1)}
-      html[data-lang="en"] .rased-new-label{left:auto;right:14px}
+      html[data-lang="en"] .rased-alert-dot{left:auto;right:6px}
       /* Filter pills: the English labels are wider than the
          equal quarters Arabic fits, so the counts were clipped
          (188 showed as 18). In English each pill keeps at least
@@ -22892,13 +22895,21 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           function (m) {
             return "Container " + m[1] + " in " + m[2] + " — " +
               EXACT[m[3]].toLowerCase() + " — open"; }],
-        [/^حاوية (\S+)(?: — (عالية الخطورة|متوسطة الخطورة|منخفضة الخطورة|لم تُفحص))?(?: — مستهدفة)?(?: — آخر حاوية فتحتها)?$/,
+        [/^حاوية (\S+)(?: — (عالية الخطورة|متوسطة الخطورة|منخفضة الخطورة|لم تُفحص))?(?: — مستهدفة)?(?: — آخر حاوية فتحتها)?(?: — (?:تنبيه|alert): (.+))?$/,
           function (m) {
             var out = "Container " + m[1];
             if (m[2]) out += " — " + EXACT[m[2]].toLowerCase();
             if (/مستهدفة/.test(m[0])) out += " — targeted";
             if (/آخر حاوية/.test(m[0])) {
               out += " — last container you opened";
+            }
+            if (m[3]) {
+              /* The amber-dot alert suffix, names untouched. */
+              out += " — alert: " + m[3]
+                .replace(/أول ظهور للشركة:/g,
+                  "company seen for the first time:")
+                .replace(/شركة مراقبة:/g, "watched company:")
+                .replace(/؛/g, ";").replace(/،/g, ",");
             }
             return out; }],
         [/^حاوية (\S+) — مستهدفة — فتحها$/,
