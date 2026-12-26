@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612300400" />
+    <meta name="rased-build" content="202612300500" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -3514,15 +3514,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       @media (prefers-reduced-motion:reduce){
         section[aria-label="الإعدادات"] .card.set-sheet-open{animation:none}
         .card.set-sheet-open.set-sheet-closing{transition:none}}
-      /* Company intelligence: new/watch badges, registry stats, alerts.
-         Same glass palette as the app — amber for a first appearance,
-         teal for a watched company. */
+      /* Company intelligence: watch badge, registry stats, alerts.
+         Same glass palette as the app — amber for a first appearance
+         (dot + tiny note, design C below), teal for a watched company. */
       .rased-badge{display:inline-flex;align-items:center;gap:4px;flex:none;
         border-radius:99px;padding:1px 8px;font-size:10.5px;font-weight:700;
         line-height:1.7;vertical-align:middle;margin-inline-start:6px}
       .rased-badge svg{width:12px;height:12px;stroke:currentColor}
-      .rased-badge.new{color:var(--amber);background:var(--amber-soft);
-        border:1px solid var(--amber-line)}
       .rased-badge.watch{color:var(--teal);background:var(--teal-soft);
         border:1px solid #43d6c54d}
       /* Card-level alerts (first appearance, watched company — and
@@ -3540,6 +3538,20 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         box-shadow:0 0 0 2.5px var(--amber-soft),
           0 0 7px 2px var(--amber-soft)}
       .kv-val .rased-badge{margin-inline-start:6px}
+      /* First appearance inside the container file (Haitham's
+         pick, design C): no capsule — the same tiny amber dot
+         with a soft halo sitting right at the end of the company
+         name, and the wording as one small muted amber line
+         under the name. --amber / --amber-soft carry both the
+         light and dark themes. */
+      .rased-first-dot{display:inline-block;width:6px;height:6px;
+        border-radius:50%;background:var(--amber);
+        margin-inline-start:7px;vertical-align:middle;
+        box-shadow:0 0 0 2.5px var(--amber-soft),
+          0 0 7px 2px var(--amber-soft)}
+      .rased-first-note{display:block;margin-top:2px;
+        color:var(--amber);opacity:.88;font-size:11px;
+        font-weight:600;line-height:1.5}
       .co-top .rased-badge{margin-inline-start:0}
       .rased-watch-row{padding:2px 0 4px}
       .rased-watch-toggle{display:inline-flex;align-items:center;gap:7px;
@@ -12391,24 +12403,51 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               k.textContent.trim() !== "المستورد")) return;
           kv.querySelectorAll(".kv-val").forEach(function (val) {
             if (!val.dataset.rasedName) {
-              var orig = val.querySelector(".orig");
-              var text = val.textContent || "";
-              if (orig) text = text.replace(orig.textContent || "", "");
-              val.dataset.rasedName = text.trim();
+              var nameClone = val.cloneNode(true);
+              nameClone.querySelectorAll(
+                ".orig,.rased-badge,.rased-first-dot,.rased-first-note")
+                .forEach(function (n) { n.remove(); });
+              val.dataset.rasedName =
+                (nameClone.textContent || "").trim();
             }
             var key = normalizeCompany(val.dataset.rasedName);
             if (!key) return;
             var wantWatch = intel.watch.has(key);
             var wantNew = intel.newKeys.has(key);
             var sig = (wantWatch ? "w" : "") + (wantNew ? "n" : "");
-            if (val.dataset.rasedIntel === sig) return;
+            if (val.dataset.rasedIntel === sig) {
+              /* The company-activity pass may wrap the name in
+                 .ca-name after the dot was placed; keep the dot
+                 at the very end of the name text itself. */
+              var placedDot = val.querySelector(".rased-first-dot");
+              var nameEl = val.querySelector(".ca-name");
+              if (placedDot && nameEl &&
+                  placedDot.parentNode !== nameEl) {
+                nameEl.appendChild(placedDot);
+              }
+              return;
+            }
             val.dataset.rasedIntel = sig;
-            val.querySelectorAll(".rased-badge").forEach(function (b) { b.remove(); });
+            val.querySelectorAll(
+              ".rased-badge,.rased-first-dot,.rased-first-note")
+              .forEach(function (b) { b.remove(); });
             if (wantWatch) val.appendChild(makeBadge("watch"));
             if (wantNew) {
-              val.appendChild(makeBadge("new",
-                k.textContent.trim() === "المصدر"
-                  ? "أول ظهور للمصدّر" : "أول ظهور للمستورد"));
+              /* Design C: a small amber dot with a halo right
+                 beside the end of the company name, and the
+                 wording as tiny muted amber text under the
+                 name — no capsule. Exporter and importer alike. */
+              var dot = document.createElement("span");
+              dot.className = "rased-first-dot";
+              dot.setAttribute("aria-hidden", "true");
+              var host = val.querySelector(".ca-name") || val;
+              host.appendChild(dot);
+              var note = document.createElement("span");
+              note.className = "rased-first-note";
+              note.textContent = k.textContent.trim() === "المصدر"
+                ? "أول ظهور للمصدّر" : "أول ظهور للمستورد";
+              note.title = "أول ظهور في سجل الشركات";
+              val.appendChild(note);
             }
           });
         });
@@ -25265,7 +25304,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         if (!v) return { val: "", orig: "" };
         var origEl = v.querySelector(".orig");
         var clone = v.cloneNode(true);
-        clone.querySelectorAll(".orig,.gi-ico,.rased-badge")
+        clone.querySelectorAll(
+          ".orig,.gi-ico,.rased-badge,.rased-first-dot,.rased-first-note")
           .forEach(function (n) { n.remove(); });
         return {
           val: clean(clone.textContent),
@@ -25388,7 +25428,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               if (n === ico) return;
               if (n.nodeType === 1 &&
                   (n.classList.contains("orig") ||
-                   n.classList.contains("rased-badge"))) return;
+                   n.classList.contains("rased-badge") ||
+                   n.classList.contains("rased-first-dot") ||
+                   n.classList.contains("rased-first-note"))) return;
               nameSpan.appendChild(n);
             });
           link.appendChild(ico);
@@ -32354,7 +32396,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       }
       function valueName(val) {
         var clone = val.cloneNode(true);
-        clone.querySelectorAll(".orig,.rased-badge,.ca-ico")
+        clone.querySelectorAll(
+          ".orig,.rased-badge,.rased-first-dot,.rased-first-note,.ca-ico")
           .forEach(function (n) { n.remove(); });
         return clean(clone.textContent, 300);
       }
@@ -32380,7 +32423,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             .forEach(function (n) {
               if (n.nodeType === 1 &&
                   (n.classList.contains("orig") ||
-                   n.classList.contains("rased-badge"))) return;
+                   n.classList.contains("rased-badge") ||
+                   n.classList.contains("rased-first-dot") ||
+                   n.classList.contains("rased-first-note"))) return;
               nameSpan.appendChild(n);
             });
           link.appendChild(ico);
