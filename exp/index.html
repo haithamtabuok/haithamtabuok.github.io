@@ -44,8 +44,8 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612291300" />
-    <meta name="rased-exp" content="test-copy-sync-291200-traqo-route-v1" />
+    <meta name="rased-build" content="202612291400" />
+    <meta name="rased-exp" content="test-copy-sync-291400-tracktainer-route-v2" />
     <script>
       /* الراصد التجريبي — isolation guard, first script after the
          build stamp. This copy must never spend the real Groq
@@ -83,10 +83,11 @@
         window.fetch = function (input, init) {
           var url = typeof input === "string" ? input
             : (input && input.url) || "";
-          /* The one external host this copy may reach: Traqo
-             route tracking, only on «جلب المسار» with the key
-             entered here. Groq/GitHub stay blocked below. */
-          if (url.indexOf("traqocontainer.com") !== -1)
+          /* The one external host this copy may reach:
+             Tracktainer route tracking, only on «جلب المسار»
+             with the key entered here. Groq/GitHub stay
+             blocked below. */
+          if (url.indexOf("api.tracktainer.com") !== -1)
             return origFetch.apply(this, arguments);
           if (url.indexOf("api.groq.com") !== -1 ||
               url.indexOf("api.github.com") !== -1) {
@@ -34281,7 +34282,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       })();
     </script>
     <style>
-      /* ===== مسار الحاوية (Traqo) — test copy layer =====
+      /* ===== مسار الحاوية (Tracktainer) — test copy layer =====
          Route card inside container detail + مفتاح تتبع المسار row
          in settings. Colours ride the theme variables, so both
          styles (and the sky settings titles) apply unchanged. */
@@ -34347,18 +34348,24 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         border-color:var(--red-line,rgba(255,90,90,.4))}
     </style>
     <script>
-      /* مسار الحاوية — real route from Traqo, last 3 sea ports
-         before Salalah. The key lives on this device only
-         (rased-exp-traqo-key), never in the state/backup. On
-         «جلب المسار» only the BL/booking/shipment reference (or,
-         failing that, the container number alone) goes to
-         traqocontainer.com — the one external host this test copy
-         is allowed to reach; Groq/GitHub stay blocked by the head
-         guard. A reply is shown only when it demonstrably ends at
-         Salalah and matches this manifest's vessel/voyage/date;
-         anything else reads «لا تطابق رحلة صلالة» and no route is
-         displayed — a wrong voyage is never presented as the
-         route. Validated routes cache per manifest+container. */
+      /* مسار الحاوية — real route from Tracktainer, last 3
+         actual sea ports before Salalah. The key lives on this
+         device only (rased-exp-tracktainer-key), never in the
+         state/backup. On «جلب المسار» only the BL/booking/
+         shipment reference (or, failing that, the container
+         number alone) goes to api.tracktainer.com — the one
+         external host this test copy is allowed to reach;
+         Groq/GitHub stay blocked by the head guard. Tracking
+         is asynchronous there: an existing shipment is read
+         for free first (list lookup / cached id), a new one is
+         created once (1 credit; a duplicate answers 409 with
+         existing_id and is never charged), then the shipment
+         is polled until its movements arrive. A reply is shown
+         only when it demonstrably ends at Salalah and matches
+         this manifest's vessel/voyage/date; anything else
+         reads «لا تطابق رحلة صلالة» and no route is displayed —
+         a wrong voyage is never presented as the route.
+         Validated routes cache per manifest+container. */
       (function () {
         var gen = (window.__rasedRouteGen =
           (window.__rasedRouteGen || 0) + 1);
@@ -34366,7 +34373,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         function en() {
           return document.documentElement.getAttribute("lang") === "en";
         }
-        var KEY = "rased-exp-traqo-key";
+        var KEY = "rased-exp-tracktainer-key";
+        /* The old Traqo key is useless here; drop it so no
+           stale credential lingers on the device. */
+        try { localStorage.removeItem("rased-exp-traqo-key"); }
+        catch (e) { /* private mode */ }
         var CACHE_KEY = "rased-exp-route-cache";
         function getKey() {
           try { return (localStorage.getItem(KEY) || "").trim(); }
@@ -34536,27 +34547,31 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             if (src[nk] == null || src[nk] === "") src[nk] = item[k];
           });
           var groups = [
-            ["billoflading", "billofladingnumber", "blnumber",
-             "blno", "bl", "bol", "masterbl", "housebl",
-             "tpdoc", "tpdocnumber", "transportdocument"],
-            ["bookingnumber", "bookingno", "booking",
-             "bookingref", "bookingreference", "reservationnumber"],
-            ["shipmentnumber", "shipmentno", "shipment",
-             "shipmentref", "shipmentreference", "shipmentid"]
+            { type: "BILL_OF_LADING", keys:
+              ["billoflading", "billofladingnumber", "blnumber",
+               "blno", "bl", "bol", "masterbl", "housebl",
+               "tpdoc", "tpdocnumber", "transportdocument"] },
+            { type: "BOOKING", keys:
+              ["bookingnumber", "bookingno", "booking",
+               "bookingref", "bookingreference",
+               "reservationnumber"] },
+            { type: "BOOKING", keys:
+              ["shipmentnumber", "shipmentno", "shipment",
+               "shipmentref", "shipmentreference", "shipmentid"] }
           ];
           for (var g = 0; g < groups.length; g++) {
-            for (var i = 0; i < groups[g].length; i++) {
-              var v = src[groups[g][i]];
+            for (var i = 0; i < groups[g].keys.length; i++) {
+              var v = src[groups[g].keys[i]];
               if (v == null) continue;
               v = String(v).trim();
               if (v.length >= 5 && /^[A-Za-z0-9][A-Za-z0-9\-\/]*$/.test(v) &&
                   normRef(v) !== normRef(container))
-                return v;
+                return { ref: v, type: groups[g].type };
             }
           }
-          return "";
+          return { ref: container, type: "CONTAINER" };
         }
-        /* ---- Traqo reply parsing (shape-tolerant) ---- */
+        /* ---- Tracktainer reply parsing ---- */
         function collect(obj, keyNames, out, depth) {
           if (!obj || depth > 6) return out;
           if (Array.isArray(obj)) {
@@ -34595,15 +34610,21 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
           return "";
         }
-        function parseEvents(data) {
-          var tables = collect(data,
-            ["events_table", "voyage_plan_table", "events",
-             "voyage_plan", "movements", "milestones", "tracking_events"],
-            [], 0);
-          var rows = [];
-          tables.forEach(function (t) {
-            if (Array.isArray(t)) rows = rows.concat(t);
+        function parseEvents(data, container) {
+          /* Only this container's movements: a BL/booking
+             shipment can hold several containers travelling
+             different routes. */
+          var attrs = (data && data.data && data.data.attributes) || {};
+          var boxes = Array.isArray(attrs.containers)
+            ? attrs.containers : [];
+          var mine = null;
+          boxes.forEach(function (b) {
+            if (b && normRef(b.container_number) ===
+                normRef(container)) mine = b;
           });
+          if (!mine && boxes.length === 1) mine = boxes[0];
+          var rows = mine && Array.isArray(mine.movements)
+            ? mine.movements : [];
           var events = rows.map(function (r) {
             if (!r || typeof r !== "object") return null;
             var port = fieldOf(r, ["port_name", "port", "location_name",
@@ -34615,30 +34636,36 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               "eta", "departure_date", "departure", "etd", "time"]);
             var type = fieldOf(r, ["event_type", "event", "type",
               "status", "description", "activity", "milestone"]);
-            var actual = /actual|completed|done/i.test(
-              type + " " + fieldOf(r, ["date_type", "estimate_type"])) ||
-              !!fieldOf(r, ["actual_date"]);
+            /* DCSA classifier: ACT happened, EST is planned. */
+            var actual = fieldOf(r, ["classifier"]) === "ACT";
+            var loc = (r.location && typeof r.location === "object")
+              ? r.location : {};
             return {
               port: port,
-              country: fieldOf(r, ["country_name", "country",
-                "country_code"]),
+              code: loc.code || "",
+              country: (loc.country && loc.country.name) ||
+                fieldOf(r, ["country_name", "country",
+                  "country_code"]),
               date: date,
               vessel: fieldOf(r, ["vessel_name", "vessel",
                 "ship_name", "ship"]),
               voyage: fieldOf(r, ["voyage_number", "voyage",
                 "voyage_no", "voyage_id"]),
+              mode: fieldOf(r, ["transport_mode"]),
               type: type,
               actual: actual,
               t: date ? new Date(date).getTime() : NaN
             };
           }).filter(Boolean);
-          /* Sea ports only: drop gate/empty/inland handling. */
+          /* Sea legs only: DCSA LOAD/DEPA/ARRI/DISC on a
+             vessel; drop gate/empty/inland handling
+             (GTIN/GTOT/EMSH/EMRT, truck/rail/barge legs). */
           events = events.filter(function (e) {
-            return !/gate|empty|truck|rail|depot|warehouse|customs|deliver|returned|pickup|drop.?off|inland/i
-              .test(e.type);
+            return (!e.mode || e.mode === "VESSEL") &&
+              !/^(GTIN|GTOT|EMSH|EMRT)$/i.test(e.type) &&
+              !/gate|empty|truck|rail|depot|warehouse|customs|deliver|returned|pickup|drop.?off|inland/i
+                .test(e.type);
           });
-          var actuals = events.filter(function (e) { return e.actual; });
-          if (actuals.length >= 2) events = actuals;
           events.sort(function (a, b) {
             var ta = isNaN(a.t) ? 0 : a.t, tb = isNaN(b.t) ? 0 : b.t;
             return ta - tb;
@@ -34666,7 +34693,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           return w === g || g.indexOf(w) !== -1 || w.indexOf(g) !== -1;
         }
         function validateAndExtract(data, hit, container) {
-          var events = parseEvents(data);
+          var events = parseEvents(data, container);
           var dests = collect(data,
             ["destination", "final_destination", "port_of_discharge",
              "discharge_port", "pod", "destination_port",
@@ -34674,7 +34701,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             .map(strOf).filter(Boolean);
           var salalahEvent = null;
           events.forEach(function (e) {
-            if (isSalalah(e.port)) salalahEvent = e;
+            if (isSalalah(e.port) || isSalalah(e.code))
+              salalahEvent = e;
           });
           var destSalalah = dests.some(isSalalah);
           var destKnown = dests.length > 0;
@@ -34702,18 +34730,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
           if (/تجريبي|test/i.test(wantVessel)) wantVessel = "";
           if (/test/i.test(wantVoyage)) wantVoyage = "";
-          var vessels = collect(data, ["vessel_name", "vessel",
-            "ship_name"], [], 0).map(strOf).filter(Boolean)
-            .concat(events.map(function (e) { return e.vessel; })
-              .filter(Boolean));
+          var vessels = events.map(function (e) {
+            return e.vessel;
+          }).filter(Boolean);
           if (wantVessel && vessels.length &&
               !vessels.some(function (v) {
                 return vesselMatches(wantVessel, v);
               })) return { mismatch: true };
-          var voyages = collect(data, ["voyage_number", "voyage",
-            "voyage_no"], [], 0).map(strOf).filter(Boolean)
-            .concat(events.map(function (e) { return e.voyage; })
-              .filter(Boolean));
+          var voyages = events.map(function (e) {
+            return e.voyage;
+          }).filter(Boolean);
           if (wantVoyage && voyages.length &&
               !voyages.some(function (v) {
                 return voyageMatches(wantVoyage, v);
@@ -34726,13 +34752,16 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (!isNaN(imported) && !isNaN(arrival) &&
               Math.abs(arrival - imported) > 180 * 86400000)
             return { mismatch: true };
-          /* Last 3 distinct sea ports before Salalah. */
+          /* Last 3 distinct ACTUAL sea ports before Salalah:
+             estimated future calls are never presented as the
+             route the container really took. */
           var upto = events.length;
           if (salalahEvent) upto = events.indexOf(salalahEvent);
           var seen = {}, ports = [];
           for (var i = upto - 1; i >= 0 && ports.length < 3; i--) {
             var e = events[i];
-            if (isSalalah(e.port)) continue;
+            if (!e.actual) continue;
+            if (isSalalah(e.port) || isSalalah(e.code)) continue;
             var k = normWord(e.port);
             if (seen[k]) continue;
             seen[k] = true;
@@ -34820,8 +34849,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             (en() ? "Fetch route" : "جلب المسار") + "</button>" +
             '<p class="route-path-note">' +
             (en()
-              ? "Sends only the bill/booking/shipment reference if present, otherwise the container number alone, to Traqo."
-              : "يُرسل مرجع البوليصة/الحجز/الشحنة إن وُجد، وإلا رقم الحاوية فقط، إلى Traqo.") +
+              ? "Sends only the bill/booking/shipment reference if present, otherwise the container number alone, to Tracktainer."
+              : "يُرسل مرجع البوليصة/الحجز/الشحنة إن وُجد، وإلا رقم الحاوية فقط، إلى Tracktainer.") +
             "</p>";
         }
         function fetchRoute(card, container) {
@@ -34830,92 +34859,260 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (!key) {
             body.innerHTML = '<p class="route-path-err">' +
               (en()
-                ? "Add the route-tracking key (Traqo) in Settings first."
-                : "أدخل مفتاح تتبع المسار (Traqo) من الإعدادات أولًا.") +
+                ? "Add the route-tracking key (Tracktainer) in Settings first."
+                : "أدخل مفتاح تتبع المسار (Tracktainer) من الإعدادات أولًا.") +
               "</p>";
             return;
           }
           body.innerHTML = "<p>" +
             (en() ? "Fetching the route…" : "جارٍ جلب المسار…") + "</p>";
-          readState().then(function (state) {
-            if (!current() || !card.isConnected) return;
-            var hit = findItem(state, container);
-            var ref = hit ? pickRef(hit.item, container) : "";
-            var url = "https://traqocontainer.com/api/v1/" +
-              (ref ? "bl/" + encodeURIComponent(ref)
-                   : "container/" + encodeURIComponent(container));
+          var API = "https://api.tracktainer.com/v1/ocean/shipments";
+          function apiFetch(url, init) {
+            init = init || {};
+            init.headers = {
+              "Authorization": "Bearer " + key,
+              "Accept": "application/vnd.api+json"
+            };
+            if (init.body)
+              init.headers["Content-Type"] = "application/json";
             var ctrl = window.AbortController
               ? new AbortController() : null;
             var timer = ctrl ? setTimeout(function () {
               ctrl.abort();
             }, 25000) : 0;
-            return fetch(url, {
-              method: "GET",
-              headers: {
-                "Authorization": "Bearer " + key,
-                "Accept": "application/json"
-              },
-              signal: ctrl ? ctrl.signal : undefined
-            }).then(function (res) {
+            if (ctrl) init.signal = ctrl.signal;
+            return fetch(url, init).then(function (res) {
               if (timer) clearTimeout(timer);
               return res.text().then(function (text) {
                 var data = null;
-                try { data = JSON.parse(text); } catch (e) { data = null; }
-                if (!res.ok) {
-                  var msg;
-                  if (res.status === 401 || res.status === 403)
-                    msg = en() ? "The Traqo key was rejected — check it in Settings."
-                      : "رفض Traqo المفتاح — تأكد منه في الإعدادات.";
-                  else if (res.status === 404)
-                    msg = en() ? "Traqo found no shipment for this reference."
-                      : "لم يعثر Traqo على شحنة بهذا المرجع.";
-                  else if (res.status === 429)
-                    msg = en() ? "Traqo request limit reached — try again later."
-                      : "بلغت حد طلبات Traqo — حاول لاحقًا.";
-                  else
-                    msg = (en() ? "Traqo replied with an error ("
-                      : "ردّ Traqo بخطأ (") + res.status + ").";
-                  renderIdle(body, msg, true);
-                  return;
-                }
-                if (!data) {
-                  renderIdle(body, en()
-                    ? "Traqo's reply could not be read."
-                    : "تعذّرت قراءة رد Traqo.", true);
-                  return;
-                }
-                var out = validateAndExtract(data, hit, container);
-                if (out.mismatch) {
-                  renderIdle(body, en()
-                    ? "Does not match the Salalah voyage — the result does not end in Salalah or does not match this vessel/voyage, so no route is shown."
-                    : "لا تطابق رحلة صلالة — النتيجة لا تنتهي بصلالة أو لا تطابق سفينة/رحلة هذا المانيفست، فلم يُعرض أي مسار.", true);
-                  return;
-                }
-                if (out.empty) {
-                  renderIdle(body, en()
-                    ? "The route is not available from the shipping line yet."
-                    : "المسار غير متاح من شركة الشحن بعد.", true);
-                  return;
-                }
-                var cached = {
-                  at: new Date().toISOString(),
-                  ports: out.ports,
-                  salalahDate: out.salalahDate || ""
-                };
-                var cache = readCache();
-                cache[(hit ? hit.manifest.id : "?") + "|" +
-                  normRef(container)] = cached;
-                writeCache(cache);
-                renderRoute(body, cached);
-                bindFetch(card, container);
+                try { data = JSON.parse(text); } catch (e) {}
+                return { status: res.status, ok: res.ok, data: data };
               });
-            }).catch(function () {
+            }, function (err) {
               if (timer) clearTimeout(timer);
+              throw err;
+            });
+          }
+          function fail(msg, isErr) {
+            if (!card.isConnected) return;
+            renderIdle(body, msg, isErr !== false);
+            bindFetch(card, container);
+          }
+          function errMsg(status) {
+            if (status === 401 || status === 403)
+              return en()
+                ? "The Tracktainer key was rejected — check it in Settings."
+                : "رفض Tracktainer المفتاح — تأكد منه في الإعدادات.";
+            if (status === 402)
+              return en()
+                ? "Tracktainer credit is exhausted — tracking a new shipment needs credit."
+                : "نفد رصيد Tracktainer — تتبع شحنة جديدة يحتاج رصيدًا.";
+            if (status === 404)
+              return en()
+                ? "Tracktainer found no shipment for this reference."
+                : "لم يعثر Tracktainer على شحنة بهذا المرجع.";
+            if (status === 422)
+              return en()
+                ? "Tracktainer rejected this reference — check the bill/booking/container number."
+                : "رفض Tracktainer هذا المرجع — تحقق من رقم البوليصة/الحجز/الحاوية.";
+            if (status === 429)
+              return en()
+                ? "Tracktainer request limit reached — try again later."
+                : "بلغت حد طلبات Tracktainer — حاول لاحقًا.";
+            return (en() ? "Tracktainer replied with an error ("
+              : "ردّ Tracktainer بخطأ (") + status + ").";
+          }
+          readState().then(function (state) {
+            if (!current() || !card.isConnected) return;
+            var hit = findItem(state, container);
+            var pick = hit ? pickRef(hit.item, container)
+              : { ref: container, type: "CONTAINER" };
+            var cacheKey = (hit ? hit.manifest.id : "?") + "|" +
+              normRef(container);
+            function rememberId(id) {
+              if (!id) return;
+              var cache = readCache();
+              var entry = cache[cacheKey] || {};
+              entry.shipmentId = id;
+              cache[cacheKey] = entry;
+              writeCache(cache);
+            }
+            function waiting() {
               if (!card.isConnected) return;
-              renderIdle(body, en()
-                ? "Could not reach Traqo — check the connection and try again."
-                : "تعذّر الاتصال بـ Traqo — تأكد من الشبكة وحاول مجددًا.", true);
+              body.innerHTML = "<p>" +
+                (en()
+                  ? "Fetching the route from Tracktainer… the carrier data is being collected and may take about a minute."
+                  : "جارٍ جلب المسار من Tracktainer… تُجمع البيانات من شركة الشحن وقد يستغرق ذلك نحو دقيقة.") +
+                "</p>";
+            }
+            function stillCollecting() {
+              fail(en()
+                ? "Tracking has started at Tracktainer and the carrier data is still being collected — tap “Fetch route” again in a little while; re-checking is free."
+                : "بدأ التتبع عند Tracktainer والبيانات ما زالت تُجمع من شركة الشحن — اضغط «جلب المسار» بعد قليل، وإعادة التحقق مجانية.",
+                false);
+            }
+            function handleShipment(data, id, tries) {
+              if (!current() || !card.isConnected) return;
+              var attrs = (data && data.data &&
+                data.data.attributes) || {};
+              if (attrs.failure_reason) {
+                var fm = {
+                  "NOT_FOUND": en()
+                    ? "Tracktainer found no shipment for this reference."
+                    : "لم يعثر Tracktainer على شحنة بهذا المرجع.",
+                  "CARRIER_NOT_DETECTED": en()
+                    ? "Tracktainer could not identify the shipping line from this reference."
+                    : "تعذّر على Tracktainer تحديد شركة الشحن من هذا المرجع.",
+                  "CARRIER_NOT_SUPPORTED": en()
+                    ? "This shipping line is not supported by Tracktainer."
+                    : "شركة الشحن هذه غير مدعومة عند Tracktainer.",
+                  "CANCELLED": en()
+                    ? "Tracking for this shipment was cancelled at Tracktainer."
+                    : "أُلغي تتبع هذه الشحنة عند Tracktainer."
+                };
+                fail(fm[attrs.failure_reason] || errMsg(404));
+                return;
+              }
+              var events = parseEvents(data, container);
+              var destKnown = !!(attrs.port_of_discharge ||
+                attrs.destination);
+              var salalahMove = events.some(function (e) {
+                return isSalalah(e.port) || isSalalah(e.code);
+              });
+              /* Asynchronous collection: no movements yet, or
+                 the destination is not known yet while tracking
+                 is still active — poll, never guess. */
+              if (!events.length ||
+                  (!destKnown && !salalahMove &&
+                   attrs.tracking_active !== false)) {
+                if (tries < 18) {
+                  waiting();
+                  setTimeout(function () {
+                    if (current() && card.isConnected)
+                      getShipment(id, tries + 1, false);
+                  }, 4000);
+                } else stillCollecting();
+                return;
+              }
+              var out = validateAndExtract(data, hit, container);
+              if (out.mismatch) {
+                fail(en()
+                  ? "Does not match the Salalah voyage — the result does not end in Salalah or does not match this vessel/voyage, so no route is shown."
+                  : "لا تطابق رحلة صلالة — النتيجة لا تنتهي بصلالة أو لا تطابق سفينة/رحلة هذا المانيفست، فلم يُعرض أي مسار.");
+                return;
+              }
+              if (out.empty) {
+                if (attrs.tracking_active !== false &&
+                    attrs.shipment_status !== "ARRIVED" &&
+                    attrs.shipment_status !== "COMPLETED")
+                  stillCollecting();
+                else
+                  fail(en()
+                    ? "The route is not available from the shipping line yet."
+                    : "المسار غير متاح من شركة الشحن بعد.");
+                return;
+              }
+              var cached = {
+                at: new Date().toISOString(),
+                ports: out.ports,
+                salalahDate: out.salalahDate || "",
+                shipmentId: id || ""
+              };
+              var cache = readCache();
+              cache[cacheKey] = cached;
+              writeCache(cache);
+              renderRoute(body, cached);
               bindFetch(card, container);
+            }
+            function getShipment(id, tries, fromCache) {
+              return apiFetch(API + "/" + encodeURIComponent(id))
+                .then(function (r) {
+                  if (r.status === 404 && fromCache) {
+                    listLookup();
+                    return;
+                  }
+                  if (!r.ok || !r.data) {
+                    fail(errMsg(r.status));
+                    return;
+                  }
+                  rememberId(id);
+                  handleShipment(r.data, id, tries);
+                });
+            }
+            function create() {
+              return apiFetch(API, {
+                method: "POST",
+                body: JSON.stringify({ data: {
+                  type: "ocean-shipments",
+                  attributes: {
+                    shipment_number: pick.ref,
+                    shipment_number_type: pick.type
+                  }
+                } })
+              }).then(function (r) {
+                /* Already tracked: 409 carries existing_id and
+                   no credit is charged — just read it. */
+                if (r.status === 409 && r.data &&
+                    r.data.existing_id) {
+                  rememberId(r.data.existing_id);
+                  return getShipment(r.data.existing_id, 0, false);
+                }
+                if (!r.ok || !r.data || !r.data.data ||
+                    !r.data.data.id) {
+                  fail(errMsg(r.status));
+                  return;
+                }
+                rememberId(r.data.data.id);
+                waiting();
+                return getShipment(r.data.data.id, 0, false);
+              });
+            }
+            function listLookup() {
+              /* Free read first: if this reference is already
+                 tracked, never spend a credit creating it. */
+              var listType = pick.type === "CONTAINER"
+                ? "CONTAINER" : "BOOKING";
+              var url = API + "?" +
+                encodeURIComponent("filter[shipment_number]") +
+                "=" + encodeURIComponent(pick.ref) + "&" +
+                encodeURIComponent("filter[shipment_number_type]") +
+                "=" + listType;
+              return apiFetch(url).then(function (r) {
+                if (r.ok && r.data && Array.isArray(r.data.data)) {
+                  var hits = r.data.data.filter(function (it) {
+                    return it && it.id && it.attributes &&
+                      normRef(it.attributes.shipment_number) ===
+                        normRef(pick.ref);
+                  });
+                  hits.sort(function (a, b) {
+                    return String(b.attributes.updated_at || "")
+                      .localeCompare(
+                        String(a.attributes.updated_at || ""));
+                  });
+                  if (hits.length) {
+                    rememberId(hits[0].id);
+                    return getShipment(hits[0].id, 0, false);
+                  }
+                  return create();
+                }
+                if (r.status === 401 || r.status === 402 ||
+                    r.status === 429) {
+                  fail(errMsg(r.status));
+                  return;
+                }
+                return create();
+              });
+            }
+            var cache = readCache();
+            var knownId = cache[cacheKey] &&
+              cache[cacheKey].shipmentId;
+            var flow = knownId
+              ? getShipment(knownId, 0, true)
+              : listLookup();
+            return flow.catch(function () {
+              fail(en()
+                ? "Could not reach Tracktainer — check the connection and try again."
+                : "تعذّر الاتصال بـ Tracktainer — تأكد من الشبكة وحاول مجددًا.");
             });
           });
         }
@@ -34956,8 +35153,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (!getKey()) {
             inner.innerHTML = "<p>" +
               (en()
-                ? "Add the route-tracking key (Traqo) in Settings to fetch the last 3 ports before Salalah."
-                : "أدخل مفتاح تتبع المسار (Traqo) من الإعدادات لجلب آخر 3 موانئ قبل صلالة.") +
+                ? "Add the route-tracking key (Tracktainer) in Settings to fetch the last 3 ports before Salalah."
+                : "أدخل مفتاح تتبع المسار (Tracktainer) من الإعدادات لجلب آخر 3 موانئ قبل صلالة.") +
               "</p>";
             return;
           }
@@ -34981,8 +35178,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           var k = getKey();
           if (k) return (en() ? "Saved ✓ ends in " : "محفوظ ✓ ينتهي بـ ") +
             k.slice(-4);
-          return en() ? "Not saved yet — Traqo"
-            : "غير محفوظ بعد — Traqo";
+          return en() ? "Not saved yet — Tracktainer"
+            : "غير محفوظ بعد — Tracktainer";
         }
         function openKeySheet() {
           if (document.querySelector(".route-key-sheet")) return;
@@ -34998,13 +35195,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             "<h3>" + (en() ? "Route-tracking key" : "مفتاح تتبع المسار") +
             "</h3><p>" +
             (en()
-              ? "Traqo key. Kept on this device only and never included in backups. Fetching a route sends only the bill/booking/shipment reference, or the container number alone."
-              : "مفتاح Traqo. يُحفظ على هذا الجهاز فقط ولا يدخل النسخ الاحتياطي أبدًا. عند جلب المسار يُرسل مرجع البوليصة/الحجز/الشحنة فقط، أو رقم الحاوية وحده.") +
+              ? "Tracktainer key. Kept on this device only and never included in backups. Fetching a route sends only the bill/booking/shipment reference, or the container number alone."
+              : "مفتاح Tracktainer. يُحفظ على هذا الجهاز فقط ولا يدخل النسخ الاحتياطي أبدًا. عند جلب المسار يُرسل مرجع البوليصة/الحجز/الشحنة فقط، أو رقم الحاوية وحده.") +
             '</p><input type="password" autocomplete="off" ' +
             'autocapitalize="off" spellcheck="false" dir="ltr" ' +
             'placeholder="' +
             (k ? "••••••••" + esc(k.slice(-4))
-               : (en() ? "Paste the Traqo key" : "الصق مفتاح Traqo")) +
+               : (en() ? "Paste the Tracktainer key" : "الصق مفتاح Tracktainer")) +
             '">' +
             '<div class="route-key-actions">' +
             '<button type="button" class="route-key-save">' +
@@ -35036,12 +35233,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         function ensureSettingsRow() {
           var nav = document.querySelector(".set-nav");
           if (!nav) return;
-          var row = nav.querySelector('[data-set-kind="traqo"]');
+          var row = nav.querySelector('[data-set-kind="tracktainer"]');
           if (!row) {
             row = document.createElement("button");
             row.type = "button";
             row.className = "tool-row set-row";
-            row.setAttribute("data-set-kind", "traqo");
+            row.setAttribute("data-set-kind", "tracktainer");
             row.setAttribute("aria-label", "مفتاح تتبع المسار");
             row.innerHTML =
               '<span class="tool-ico" aria-hidden="true">' +
@@ -35053,7 +35250,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               'stroke-dasharray="3 3"/></svg></span>' +
               '<span class="tool-txt"><span class="tool-label">' +
               (en() ? "Route-tracking key" : "مفتاح تتبع المسار") +
-              '</span><span class="tool-hint" id="set-hint-traqo">' +
+              '</span><span class="tool-hint" id="set-hint-tracktainer">' +
               esc(hintText()) + "</span></span>" +
               '<span class="notif-chev" aria-hidden="true">' +
               '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" ' +
@@ -35065,7 +35262,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             else nav.appendChild(row);
             row.addEventListener("click", openKeySheet);
           }
-          var hint = row.querySelector("#set-hint-traqo");
+          var hint = row.querySelector("#set-hint-tracktainer");
           if (hint && hint.textContent !== hintText())
             hint.textContent = hintText();
           var label = row.querySelector(".tool-label");
