@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612271100">
+<meta name="majlis-build" content="202612271200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -308,6 +308,34 @@ html[data-theme="rased-light"] header .title,html[data-theme="rased-light"] #spl
 .choice:active,.choice.picked{background:var(--choice-picked)}
 #gameCard .gwait{font-size:13px;color:var(--muted)}
 #gameCard .game-answer{flex:1;min-width:160px;min-height:44px;background:var(--input-bg);border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;outline:none;word-break:break-word}
+/* game invite (waiting): slim card centred across the screen,
+   raised just above its middle — game name in gold Ruqaa above the box, its icon below
+   the name inside the box, then waiting + cancel. Same for all
+   three games; the playing card stays in the dock as before. */
+#gameCard.show.invite{position:fixed;left:50%;top:42%;z-index:65;width:min(264px,calc(100vw - 72px));
+  margin:0;padding:0;background:transparent;border:0;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;text-align:center;
+  transform:translate(-50%,-50%);animation:inviteIn .38s cubic-bezier(.2,1.25,.32,1) both}
+@keyframes inviteIn{from{opacity:0;transform:translate(-50%,-45%) scale(.92)}
+  to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.invite-name{font-family:"Aref Ruqaa","IBM Plex Sans Arabic",serif;font-weight:700;
+  font-size:34px;line-height:1.6;white-space:nowrap;margin:0 0 4px;
+  background:linear-gradient(160deg,#fff9e6 0%,#f7e5b6 42%,#ecc97f 74%,#d3a856 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 8px rgba(3,10,24,.72)) drop-shadow(0 0 16px rgba(232,201,127,.34))}
+html[data-theme="rased-light"] .invite-name{
+  background:linear-gradient(160deg,#a97c2e 0%,#8a6420 55%,#6d4c12 100%);
+  -webkit-background-clip:text;background-clip:text;
+  filter:drop-shadow(0 1px 6px rgba(255,255,255,.75))}
+.invite-box{display:flex;flex-direction:column;align-items:center;gap:9px;
+  padding:16px 18px 14px;border-radius:26px;background:var(--pop-bg);
+  border:1px solid var(--pop-border);box-shadow:var(--pop-shadow);
+  backdrop-filter:blur(28px) saturate(1.45);-webkit-backdrop-filter:blur(28px) saturate(1.45);
+  text-shadow:var(--text-shadow)}
+.invite-orb{width:64px;height:64px;
+  box-shadow:0 10px 24px rgba(2,10,24,.42),0 0 18px rgba(220,178,96,.40),inset 0 1px 0 rgba(255,255,255,.55)}
+.invite-wait{font-size:15px;font-weight:600;line-height:1.6;color:var(--ink)}
+.invite-cancel{padding:8px 24px;border-radius:999px;font-size:14px;min-height:38px}
 .btn{padding:10px 20px;border-radius:13px;background:var(--btn-bg);color:var(--btn-ink);font-weight:700;font-size:15px}
 .btn.ghost{background:var(--glass2);color:var(--ink);border:1px solid var(--border-soft)}
 html.kb-open #chat,html.game-typing #chat{scroll-behavior:auto}
@@ -799,7 +827,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612271100";
+var MAJLIS_BUILD = "202612271200";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -2284,7 +2312,6 @@ function inviteGame(type){
   activeGame = {id:gameId, type:type, idx:idx, state:"waiting", answers:{}, startedBy:me};
   saveGame(); renderGame();
   publish({t:"game", ev:"invite", gameId:gameId, type:type, idx:idx});
-  toast("أرسلت دعوة " + GAMES[type].title + " لـ" + seatName(peerId()));
 }
 function onGameEvent(obj){
   peerLastSeen = Date.now();
@@ -2367,8 +2394,12 @@ function renderGame(){
   var type = activeGame.type, prompt = GAMES[type].prompts[activeGame.idx];
   var h = '<div class="gt">' + GAMES[type].title + '</div>';
   if(activeGame.state === "waiting"){
-    h += '<div class="gq">بانتظار موافقة ' + esc(seatName(peerId())) + '…</div>' +
-      '<div class="grow"><div role="button" class="btn ghost" id="gameCancel">إلغاء الدعوة</div></div>';
+    card.className = "show invite";
+    h = '<div class="invite-name">' + GAMES[type].title + '</div>' +
+      '<div class="invite-box">' +
+      '<span class="game-orb invite-orb"><img src="' + ICONS["game-" + type] + '" alt=""></span>' +
+      '<div class="invite-wait">بانتظار موافقة ' + esc(seatName(peerId())) + '…</div>' +
+      '<div role="button" class="btn ghost invite-cancel" id="gameCancel">إلغاء الدعوة</div></div>';
     card.innerHTML = h;
     gameAnswerEl = null;
     clearGameTyping();
