@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612300000" />
+    <meta name="rased-build" content="202612300300" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -33680,30 +33680,82 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
     })();
     </script>
     <style>
-      /* ===== ذكاء الراصد — tab bar morph =====
-         Haitham loved the particle ignition («الحركة هذي رهيبه
-         وعجباتني كثير»), asked for the tab bar to react with
-         it, then chose the bolder cut from the video: as
-         ذكاء الراصد ignites, the capsule morphs down into the
-         small centred icons-only pill — the exact geometry of
-         the approved scroll-compact morph, same scale vars,
-         label fade and stagger — while it glows and a band of
-         light sweeps across it from the AI icon's side, each
-         icon lighting as the wave passes. When the core
-         settles (~1.3s) the pill expands back to its exact
-         size and place, labels returning centre-first. If the
-         bar was already compact from scrolling, the morph is
-         already its shape: it only glows, sweeps, and stays
-         compact afterwards. Transform/opacity/shadow only, no
-         layout moves, tappable throughout, reduced motion
-         skips the whole reaction. Both styles, both
-         languages (the sweep mirrors in English). */
+      /* ===== ذكاء الراصد — sky slide =====
+         Haitham disliked the travelling colour wave across
+         the pill («حركة اللون بالشريط ماعجبتني») and chose
+         variant 2 from the videos («الثانية انزلاق»): the
+         bar itself stays its normal glass while it morphs
+         into the icons-only pill for the ذكاء الراصد
+         ignition, and the header's sky gradient — the exact
+         horizontal --top-surface stops, pale dissolving to
+         the brand blue (deep navy-sky in the dark style) —
+         rides inside the selected tab's bubble as it slides
+         from the selected icon to the centre of the pill and
+         back, in step with the shrink, the ignition and the
+         expansion. The icon under the bubble turns white as
+         it passes so it always reads on the blue; the
+         selected bubble crossfades back to its normal glass
+         as the pill expands. No spread, no wave, no pulse.
+         Transform/opacity only, tappable throughout, reduced
+         motion skips the whole reaction. Both styles, both
+         languages (the sky mirrors in English). */
       /* Glow eases with the morph instead of snapping. */
       nav.bottom{
         transition:opacity var(--rased-win) ease,
           transform .46s cubic-bezier(.32,.72,0,1),
           box-shadow .55s ease,border-color .55s ease}
-      html.rased-db-wave nav.bottom{overflow:hidden}
+      html.rased-db-slide nav.bottom{overflow:hidden}
+      /* The sliding sky bubble: sized and driven by the
+         script below (WAAPI), parked invisible otherwise. */
+      nav.bottom .rased-slide-bubble{position:absolute;
+        left:50%;top:50%;z-index:0;pointer-events:none;
+        width:var(--rased-bub-w,76px);
+        height:var(--rased-bub-h,50px);border-radius:99px;
+        opacity:0;transform:translate(-50%,-50%);
+        background:linear-gradient(180deg,
+            rgba(255,255,255,.22),rgba(255,255,255,0) 46%,
+            rgba(4,20,38,.14)),
+          linear-gradient(90deg,#0b2742 0,#0e3355 22%,
+            #124a78 45%,#17639f 68%,#1a6cab 85%,#1d74b8 100%);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.42),
+          inset 0 0 0 1px rgba(186,230,253,.55),
+          0 6px 18px rgba(20,115,179,.35)}
+      html[data-theme="light"] nav.bottom .rased-slide-bubble{
+        background:linear-gradient(180deg,
+            rgba(255,255,255,.34),rgba(255,255,255,0) 46%,
+            rgba(13,58,95,.08)),
+          linear-gradient(90deg,#eaf7fd 0,#a8d8f2 14%,
+            #5db1e2 34%,#2f93d4 58%,#1d74b8 82%,
+            #17639f 100%);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.85),
+          inset 0 0 0 1px rgba(255,255,255,.65),
+          0 6px 18px rgba(21,74,117,.28)}
+      /* English mirrors the header: blue behind the brand. */
+      html[data-lang="en"] nav.bottom .rased-slide-bubble{
+        background:linear-gradient(180deg,
+            rgba(255,255,255,.22),rgba(255,255,255,0) 46%,
+            rgba(4,20,38,.14)),
+          linear-gradient(270deg,#0b2742 0,#0e3355 22%,
+            #124a78 45%,#17639f 68%,#1a6cab 85%,#1d74b8 100%)}
+      html[data-theme="light"][data-lang="en"]
+        nav.bottom .rased-slide-bubble{
+        background:linear-gradient(180deg,
+            rgba(255,255,255,.34),rgba(255,255,255,0) 46%,
+            rgba(13,58,95,.08)),
+          linear-gradient(270deg,#eaf7fd 0,#a8d8f2 14%,
+            #5db1e2 34%,#2f93d4 58%,#1d74b8 82%,
+            #17639f 100%)}
+      /* Buttons ride above the sliding bubble. */
+      nav.bottom .nav-in{position:relative;z-index:1}
+      /* The selected tab's own bubble hands over to the
+         sliding sky one, then crossfades back on return. */
+      html.rased-db-slide nav.bottom .nav-btn.active::before{
+        opacity:0;transition:opacity .3s ease,
+          transform .46s cubic-bezier(.32,.72,0,1)}
+      html.rased-db-slide.rased-db-return nav.bottom
+        .nav-btn.active::before{opacity:1;
+        transition:opacity .4s ease,
+          transform .46s cubic-bezier(.32,.72,0,1)}
       /* The shrunk pill: scroll-compact geometry verbatim,
          plus the ignition glow. */
       html.rased-db-morph nav.bottom{
@@ -33763,98 +33815,40 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          ever shows in it — same guard as scroll-compact. */
       html:not(.rased-nav-wrapped).rased-db-morph
         nav.bottom .nav-btn{font-size:0;color:transparent}
-      /* The light wave across the glowing pill. */
-      html.rased-db-wave nav.bottom::after{
-        content:"";position:absolute;inset:-45% -12%;
-        pointer-events:none;border-radius:99px;
-        background:linear-gradient(105deg,
-          transparent 36%,rgba(125,211,252,0) 43%,
-          rgba(125,211,252,.38) 48%,
-          rgba(255,255,255,.72) 51%,
-          rgba(125,211,252,.30) 55%,transparent 63%);
-        transform:translateX(-125%);
-        animation:rased-nav-sweep 1.9s cubic-bezier(.32,.72,.24,1) both}
-      html[data-theme="light"].rased-db-wave nav.bottom::after{
-        background:linear-gradient(105deg,
-          transparent 34%,rgba(56,150,214,0) 42%,
-          rgba(56,150,214,.40) 48%,
-          rgba(255,255,255,.92) 51%,
-          rgba(56,150,214,.30) 55%,transparent 64%)}
-      @keyframes rased-nav-sweep{
-        0%,16%{transform:translateX(-125%);opacity:0}
-        24%{opacity:1}
-        58%{transform:translateX(125%);opacity:1}
-        68%,100%{transform:translateX(125%);opacity:0}}
-      /* English mirrors the header, so the wave enters from
-         the other side. */
-      html[data-lang="en"].rased-db-wave nav.bottom::after{
-        animation-name:rased-nav-sweep-en}
-      @keyframes rased-nav-sweep-en{
-        0%,16%{transform:translateX(125%);opacity:0}
-        24%{opacity:1}
-        58%{transform:translateX(-125%);opacity:1}
-        68%,100%{transform:translateX(-125%);opacity:0}}
-      /* Each icon lights as the wave reaches it — glow only,
-         so the morph's centring transform is never fought.
-         In Arabic the wave travels left→right (from the AI
-         circle), so the last tab in the DOM — leftmost on
-         screen — lights first; English reverses the stagger. */
-      html.rased-db-wave nav.bottom .nav-btn svg{
-        animation:rased-nav-ico 1.9s cubic-bezier(.32,.72,.24,1) both}
-      html.rased-db-wave nav.bottom .nav-btn:nth-child(5) svg{animation-delay:.02s}
-      html.rased-db-wave nav.bottom .nav-btn:nth-child(4) svg{animation-delay:.14s}
-      html.rased-db-wave nav.bottom .nav-btn:nth-child(3) svg{animation-delay:.26s}
-      html.rased-db-wave nav.bottom .nav-btn:nth-child(2) svg{animation-delay:.38s}
-      html.rased-db-wave nav.bottom .nav-btn:nth-child(1) svg{animation-delay:.50s}
-      html[data-lang="en"].rased-db-wave nav.bottom .nav-btn:nth-child(1) svg{animation-delay:.02s}
-      html[data-lang="en"].rased-db-wave nav.bottom .nav-btn:nth-child(2) svg{animation-delay:.14s}
-      html[data-lang="en"].rased-db-wave nav.bottom .nav-btn:nth-child(3) svg{animation-delay:.26s}
-      html[data-lang="en"].rased-db-wave nav.bottom .nav-btn:nth-child(4) svg{animation-delay:.38s}
-      html[data-lang="en"].rased-db-wave nav.bottom .nav-btn:nth-child(5) svg{animation-delay:.50s}
-      @keyframes rased-nav-ico{
-        0%,18%{filter:drop-shadow(0 0 0 rgba(56,150,214,0))}
-        36%{filter:drop-shadow(0 2px 8px rgba(56,150,214,.85))}
-        58%{filter:drop-shadow(0 1px 4px rgba(56,150,214,.38))}
-        100%{filter:drop-shadow(0 0 0 rgba(56,150,214,0))}}
-      /* The selected tab's bubble breathes with the wave. */
-      html.rased-db-wave nav.bottom .nav-btn.active::before{
-        animation:rased-nav-bubble 1.9s cubic-bezier(.32,.72,.24,1) both}
-      @keyframes rased-nav-bubble{
-        0%,20%{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),
-          inset 0 0 0 1px rgba(125,211,252,.20)}
-        45%{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),
-          inset 0 0 0 1px rgba(125,211,252,.55),
-          0 0 18px rgba(56,150,214,.55)}
-        100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),
-          inset 0 0 0 1px rgba(125,211,252,.20)}}
-      @media (prefers-reduced-motion:reduce){
-        html.rased-db-wave nav.bottom::after,
-        html.rased-db-wave nav.bottom .nav-btn svg,
-        html.rased-db-wave nav.bottom .nav-btn.active::before{
-          animation:none}}
       @media print{
-        html.rased-db-wave nav.bottom::after{display:none}}
+        nav.bottom .rased-slide-bubble{display:none}}
     </style>
     <script>
-      /* ذكاء الراصد — tab bar morph driver. Watches for
+      /* ذكاء الراصد — sky slide driver. Watches for
          the ذكاء الراصد page arriving with its ignition
          overlay: the bar morphs into the glowing icons-only
-         pill as the particles gather, the light wave crosses
-         it, and at ~1.3s — as the core settles — the pill
-         expands back to the bar's exact size and place (or
-         stays compact if scrolling had already shrunk it).
-         Leaving mid-flight (tab tap, swipe, Escape) ends the
-         reaction and lets the bar settle back smoothly; it
-         is never blocked, resized in layout, or left shrunk.
-         Generation-guarded like every layered script here, so
-         an in-place update stands the previous copy down. */
+         pill as the particles gather while the sky bubble
+         slides from the selected icon to the centre and
+         back, synced to the shrink and the expansion; at
+         ~1.3s — as the core settles — the pill expands back
+         to the bar's exact size and place (or stays compact
+         if scrolling had already shrunk it) and the bubble
+         crossfades to the normal glass. Leaving mid-flight
+         (tab tap, swipe, Escape) ends the reaction and lets
+         the bar settle back smoothly; it is never blocked,
+         resized in layout, or left shrunk. Generation-
+         guarded like every layered script here, so an
+         in-place update stands the previous copy down. */
       (function () {
-        var gen = (window.__rasedDbWaveGen =
-          (window.__rasedDbWaveGen || 0) + 1);
+        var gen = (window.__rasedDbSlideGen =
+          (window.__rasedDbSlideGen || 0) + 1);
+        if (window.__rasedDbSlideObs)
+          window.__rasedDbSlideObs.disconnect();
+        var html = document.documentElement;
+        /* Stand the previous wave driver down on an
+           in-place update, so only the slide reacts. */
+        window.__rasedDbWaveGen =
+          (window.__rasedDbWaveGen || 0) + 1;
         if (window.__rasedDbWaveObs)
           window.__rasedDbWaveObs.disconnect();
-        var html = document.documentElement;
-        var timer = 0, expandTimer = 0;
+        html.classList.remove("rased-db-wave");
+        var timer = 0, expandTimer = 0, returnTimer = 0;
+        var anims = [];
         function reduced() {
           try {
             return window.matchMedia &&
@@ -33867,30 +33861,143 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           if (expandTimer) {
             clearTimeout(expandTimer); expandTimer = 0;
           }
+          if (returnTimer) {
+            clearTimeout(returnTimer); returnTimer = 0;
+          }
+          anims.forEach(function (a) {
+            try { a.cancel(); } catch (e) {}
+          });
+          anims = [];
           html.classList.remove("rased-db-wave");
+          html.classList.remove("rased-db-slide");
+          html.classList.remove("rased-db-return");
           html.classList.remove("rased-db-morph");
+          var old = document.querySelector(
+            "nav.bottom .rased-slide-bubble");
+          if (old) old.remove();
+        }
+        function ease(t) { return t * t * (3 - 2 * t); }
+        function clamp01(v) {
+          return v < 0 ? 0 : v > 1 ? 1 : v;
         }
         function start() {
-          if (window.__rasedDbWaveGen !== gen || reduced())
+          if (window.__rasedDbSlideGen !== gen || reduced())
             return;
           stop();
-          /* Restart cleanly even on a fast close/reopen. */
           var nav = document.querySelector("nav.bottom");
-          if (nav) void nav.offsetWidth;
-          html.classList.add("rased-db-wave");
+          if (!nav) return;
+          var btns = nav.querySelectorAll(".nav-btn");
+          var active = nav.querySelector(".nav-btn.active") ||
+            btns[Math.floor(btns.length / 2)];
+          if (!active) return;
+          /* Measure before the morph class lands; divide the
+             current scale back out so every offset is in the
+             bar's own layout coordinates and the bubble
+             tracks the icons as the pill shrinks. */
+          var navR = nav.getBoundingClientRect();
+          var sx = nav.offsetWidth ?
+            navR.width / nav.offsetWidth : 1;
+          var sy = nav.offsetHeight ?
+            navR.height / nav.offsetHeight : 1;
+          var navCx = navR.left + navR.width / 2;
+          function centreX(el) {
+            var r = el.getBoundingClientRect();
+            return (r.left + r.width / 2 - navCx) / sx;
+          }
+          var fromX = centreX(active);
+          var actR = active.getBoundingClientRect();
+          var bubW = Math.max(44, actR.width / sx - 12);
+          var bubH = Math.max(36, actR.height / sy - 4);
+          var bub = document.createElement("span");
+          bub.className = "rased-slide-bubble";
+          bub.setAttribute("aria-hidden", "true");
+          bub.style.setProperty("--rased-bub-w", bubW + "px");
+          bub.style.setProperty("--rased-bub-h", bubH + "px");
+          nav.insertBefore(bub, nav.firstChild);
+          /* One shared clock for bubble and icons: slide to
+             the centre as the pill shrinks and the core
+             gathers, back to the selected icon as it
+             expands; sky fades in over the selected bubble
+             and out into the normal glass. */
+          var DUR = 1950, STEPS = 40;
+          function xAt(t) {
+            var move = Math.sin(Math.PI *
+              clamp01((t - 0.10) / 0.80));
+            return fromX * (1 - ease(move));
+          }
+          function oAt(t) {
+            return ease(clamp01((t - 0.03) / 0.18)) *
+              (1 - ease(clamp01((t - 0.82) / 0.18)));
+          }
+          var frames = [];
+          for (var i = 0; i <= STEPS; i++) {
+            var t = i / STEPS;
+            frames.push({
+              transform: "translate(-50%,-50%) translateX(" +
+                xAt(t).toFixed(1) + "px)",
+              opacity: oAt(t).toFixed(3),
+              offset: t
+            });
+          }
+          if (bub.animate)
+            anims.push(bub.animate(frames,
+              { duration: DUR, fill: "both" }));
+          /* Each icon whitens in proportion to the bubble
+             covering it, so the glyph under the sky always
+             reads white on blue and returns to its own
+             colour as the bubble slides away. */
+          btns.forEach(function (btn) {
+            var svg = btn.querySelector("svg");
+            if (!svg || !svg.animate) return;
+            var cx = centreX(btn);
+            var base = [13, 58, 95];
+            try {
+              var m = getComputedStyle(svg).stroke
+                .match(/[\d.]+/g);
+              if (m && m.length >= 3)
+                base = [+m[0], +m[1], +m[2]];
+            } catch (e) {}
+            var kf = [];
+            for (var j = 0; j <= STEPS; j++) {
+              var tt = j / STEPS;
+              var w = oAt(tt) * clamp01(1 -
+                Math.abs(xAt(tt) - cx) / (bubW * 0.62));
+              w = ease(w);
+              kf.push({
+                stroke: "rgb(" +
+                  Math.round(base[0] + (255 - base[0]) * w) +
+                  "," +
+                  Math.round(base[1] + (255 - base[1]) * w) +
+                  "," +
+                  Math.round(base[2] + (255 - base[2]) * w) +
+                  ")",
+                offset: tt
+              });
+            }
+            anims.push(svg.animate(kf,
+              { duration: DUR, fill: "both" }));
+          });
+          /* Restart cleanly even on a fast close/reopen. */
+          void nav.offsetWidth;
+          html.classList.add("rased-db-slide");
           html.classList.add("rased-db-morph");
           /* Core settles ~1.3s in: expand back, glow easing
-             out with the morph; the wave layer lifts once
-             the bar has landed. */
+             out with the morph; the selected bubble returns
+             as the sky one fades into it. */
           expandTimer = setTimeout(function () {
             expandTimer = 0;
-            if (window.__rasedDbWaveGen === gen)
+            if (window.__rasedDbSlideGen === gen)
               html.classList.remove("rased-db-morph");
           }, 1300);
-          timer = setTimeout(stop, 2000);
+          returnTimer = setTimeout(function () {
+            returnTimer = 0;
+            if (window.__rasedDbSlideGen === gen)
+              html.classList.add("rased-db-return");
+          }, 1580);
+          timer = setTimeout(stop, 2050);
         }
         var obs = new MutationObserver(function (muts) {
-          if (window.__rasedDbWaveGen !== gen) return;
+          if (window.__rasedDbSlideGen !== gen) return;
           for (var i = 0; i < muts.length; i++) {
             var added = muts[i].addedNodes;
             for (var j = 0; j < added.length; j++) {
@@ -33914,7 +34021,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             }
           }
         });
-        window.__rasedDbWaveObs = obs;
+        window.__rasedDbSlideObs = obs;
         obs.observe(document.body, { childList: true });
       })();
     </script>
