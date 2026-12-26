@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612292000" />
+    <meta name="rased-build" content="202612292100" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -35891,6 +35891,60 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         queueScan();
       })();
     </script>
+    <style>
+      /* ===== Clean container cards, no ghost band (Haitham:
+         «اذا بحرك الحاويات فيه شي بالخلفية يكون شفاف ومره
+         غامق كذا بين خطوط مستطيلات الحاويات بالخلفية لو
+         اختفو بيكون نظيف واحلى» — and scrolling down it
+         «يختفي ويكون نظيف»). That dark transparent band
+         between the card rectangles was the cards' own
+         box-shadow (var(--shadow): a 28-40px soft drop over
+         an 8px gap): the scroll switch already dropped it
+         while scrolling, so the list looked clean in motion
+         and the band faded back in (box-shadow was in the
+         .row transition) 140ms after the finger stopped —
+         the trailing ghost outlines in his video. Fix for
+         the whole class, every list that shares .row
+         (الرئيسية, البحث incl. مانيفستات أخرى, الاستهدافات)
+         plus the registry .co-item rows: no drop shadow at
+         rest or in motion, no backdrop-filter on any row
+         (not only inside .rows), and no box-shadow in the
+         transition, so nothing repaints or fades behind the
+         cards while scrolling. The pale sky fill, border,
+         side risk bar and sky number are exactly as
+         approved; light was already opaque, dark now uses
+         the same sky composited solid over the navy page
+         instead of translucent rgba, so no background shows
+         through the card body. Last-opened keeps its sky
+         outline ring and inner tint, minus the outer glow. */
+      html[data-theme] .row,
+      html[data-theme] .row.red,
+      html[data-theme] .row.amber,
+      html[data-theme] .row.green,
+      html[data-theme] .co-item{
+        box-shadow:none;
+        backdrop-filter:none!important;
+        -webkit-backdrop-filter:none!important;
+        transition:border-color .15s ease,transform .1s ease}
+      html[data-theme] .row,
+      html[data-theme] .row.red,
+      html[data-theme] .row.amber,
+      html[data-theme] .row.green{
+        background:linear-gradient(155deg,#103a5c 0%,
+          #0c2f4d 52%,#0a2944 100%)}
+      html[data-theme="light"] .row,
+      html[data-theme="light"] .row.red,
+      html[data-theme="light"] .row.amber,
+      html[data-theme="light"] .row.green{
+        background:linear-gradient(155deg,#dff0fb 0%,#eef7fd 46%,
+          #ffffff 100%)}
+      html[data-theme] .row.last-opened{
+        box-shadow:0 0 0 1px rgba(125,205,248,.40),
+          inset 0 0 0 999px rgba(93,185,236,.08)}
+      html[data-theme="light"] .row.last-opened{
+        box-shadow:0 0 0 1px rgba(46,163,221,.45),
+          inset 0 0 0 999px rgba(23,121,184,.05)}
+    </style>
 </body>
 
 
