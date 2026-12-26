@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612262103">
+<meta name="majlis-build" content="202612262107">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -181,17 +181,25 @@ html.kb-open #chat,html.game-typing #chat{scroll-behavior:auto}
    Send, أدخل نص هنا, game, gift, image — the same single transparent
    glass bar in every state; there is no second typing bar/pill. It
    floats over the full-screen background (the sea shows through),
-   messages scroll underneath it, and --kb (set from visualViewport in
-   JS) lifts the whole bar to sit exactly above the keyboard, zero gap,
-   when the field is tapped once. The field is a contenteditable div,
-   never an input/textarea: iOS puts its form accessory bar (checkmark +
-   prev/next arrows) above the keyboard for form fields, and
-   contenteditable gets the keyboard only. Same for the room-code and
-   game-answer fields. Enter sends; blur drops the bar back down. */
+   messages scroll underneath it, and --kb (the visualViewport inset,
+   set in JS) lifts the whole bar so its bottom is exactly the keyboard
+   top, zero gap, when the field is tapped once. That inset includes
+   iOS's form accessory bar (checkmark + prev/next arrows) whenever iOS
+   adds one — and iOS adds it when the page holds other focusable
+   elements to step between. So: the field is a contenteditable div,
+   never an input/textarea; it is the ONLY contenteditable in the DOM
+   while in the room (room-code and game-answer fields are removed from
+   the DOM, recreated on demand); and no element anywhere carries
+   tabindex (tabindex="-1" is still focusable and iOS counts it).
+   With nothing to step between, iOS shows the keyboard only and the
+   adopted bar takes the accessory bar's place. Enter sends; blur
+   drops the bar back down. */
 #dock{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:60;max-width:580px;margin:0 auto;
   background:transparent;pointer-events:none;
   padding-bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 html.kb-open #dock{padding-bottom:0}
+html.kb-open #composer{padding-bottom:0} /* bar sits exactly on the keyboard top, zero gap */
+html.game-typing #gameCard{margin-bottom:0}
 html:not(.kb-open) #dock{bottom:calc(-1 * var(--standalone-gap,0px))}
 #dock>*{pointer-events:auto}
 #quoteBar{display:none;margin:0 14px 6px;padding:8px 12px;border-radius:12px;background:var(--composer-bg);border-inline-start:3px solid var(--gold);font-size:13px;color:var(--quote-ink);align-items:center;gap:8px;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
@@ -203,7 +211,7 @@ html.game-typing #dock{padding-bottom:0}
 #composer .round{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--composer-btn);border:1px solid var(--border-soft);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #composer .round svg{width:20px;height:20px;stroke:var(--gold2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #input{flex:1;min-width:0;min-height:44px;background:var(--composer-bg);border:1px solid var(--border-soft);border-radius:999px;padding:11px 18px;font-size:16px;outline:none;max-height:110px;overflow-y:auto;line-height:1.5;text-align:start;word-break:break-word;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
-[contenteditable="true"].is-empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
+.is-empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
 #input:focus{border-color:var(--line)}
 #sendBtn{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--btn-bg);box-shadow:0 6px 16px rgba(0,0,0,.35)}
 #sendBtn svg{width:21px;height:21px;fill:var(--btn-ink);transform:scaleX(-1)}
@@ -310,11 +318,11 @@ html.game-typing #dock{padding-bottom:0}
   <h1>مجلسنا</h1>
   <p>اختر مقعدك، وادخل رمز المجلس الخاص.<br>نفس الرمز عند الطرفين يفتح نفس المجلس.</p>
   <div class="seat-pick">
-    <div role="button" tabindex="-1" id="pickHaitham"><span class="avatar">هـ</span><span class="nm">هيثم</span></div>
-    <div role="button" tabindex="-1" id="pickFarah"><span class="avatar">ف</span><span class="nm">فرح</span></div>
+    <div role="button" id="pickHaitham"><span class="avatar">هـ</span><span class="nm">هيثم</span></div>
+    <div role="button" id="pickFarah"><span class="avatar">ف</span><span class="nm">فرح</span></div>
   </div>
-  <div id="codeInput" class="is-empty" contenteditable="true" tabindex="-1" role="textbox" aria-label="رمز المجلس الخاص" data-placeholder="رمز المجلس الخاص" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-  <div role="button" tabindex="-1" id="enterBtn" class="btn">ادخل المجلس</div>
+  <div id="codeInput" class="is-empty" contenteditable="true" role="textbox" aria-label="رمز المجلس الخاص" data-placeholder="رمز المجلس الخاص" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+  <div role="button" id="enterBtn" class="btn">ادخل المجلس</div>
   <p class="note">الرسائل مشفّرة برمز المجلس قبل ما تطلع من جوالك،<br>وما أحد يقدر يدخل أو يقرأ بدون الرمز.<br>اختر رمز طويل ما ينخمن، وشاركه مع الطرف الثاني بس.</p>
 </div></div>
 
@@ -327,8 +335,8 @@ html.game-typing #dock{padding-bottom:0}
     </div>
     <div class="sp"></div>
     <div class="points-chip" title="نقاطي">✦ <b id="myPoints">0</b></div>
-    <div role="button" tabindex="-1" class="icon-btn" id="moodBtn" aria-label="الحالة"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></div>
-    <div role="button" tabindex="-1" class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></div>
+    <div role="button" class="icon-btn" id="moodBtn" aria-label="الحالة"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></div>
+    <div role="button" class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></div>
   </header>
 
   <div id="seats"></div>
@@ -338,19 +346,25 @@ html.game-typing #dock{padding-bottom:0}
   <div id="dock">
   <div id="gameCard"></div>
 
-  <div id="quoteBar"><span id="quoteText"></span><div role="button" tabindex="-1" class="x" id="quoteCancel" aria-label="إلغاء الرد">✕</div></div>
+  <div id="quoteBar"><span id="quoteText"></span><div role="button" class="x" id="quoteCancel" aria-label="إلغاء الرد">✕</div></div>
 
 
   <div id="composer">
-    <div role="button" tabindex="-1" class="round" id="imgBtn" aria-label="صورة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></div>
-    <div role="button" tabindex="-1" class="round" id="giftBtn" aria-label="هدية"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></div>
-    <div role="button" tabindex="-1" class="round" id="gameBtn" aria-label="ألعاب"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></div>
-    <div id="input" class="is-empty" contenteditable="true" tabindex="-1" inputmode="text" role="textbox" aria-multiline="true" aria-label="أدخل نص هنا" data-placeholder="أدخل نص هنا" enterkeyhint="send"></div>
-    <div role="button" tabindex="-1" id="sendBtn" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></div>
-    <!-- no form/input/textarea anywhere in the composer: iOS shows its
-         accessory bar (checkmark + prev/next arrows) above the keyboard
-         for form fields. The image picker is created on demand in JS,
-         outside the composer, and removed when it returns. -->
+    <div role="button" class="round" id="imgBtn" aria-label="صورة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></div>
+    <div role="button" class="round" id="giftBtn" aria-label="هدية"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></div>
+    <div role="button" class="round" id="gameBtn" aria-label="ألعاب"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></div>
+    <!-- the composer field is created in JS and inserted here only while
+         in the room: exactly ONE contenteditable exists in the DOM at any
+         time (room-code on entry, this field in the room, game answer
+         while answering), and no element anywhere carries tabindex.
+         tabindex="-1" is still focusable, and iOS counts focusable
+         elements when deciding to show its form accessory bar
+         (checkmark + prev/next arrows) above the keyboard. -->
+    <div role="button" id="sendBtn" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></div>
+    <!-- no form/input/textarea anywhere in the composer either: iOS shows
+         its accessory bar above the keyboard for form fields. The image
+         picker is created on demand in JS, outside the composer, and
+         removed when it returns. -->
   </div>
   </div>
 </div>
@@ -365,9 +379,9 @@ html.game-typing #dock{padding-bottom:0}
 <div class="sheet-wrap" id="gameSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div class="grab"></div><h2>ألعاب سريعة</h2><p class="hint">تبدأ اللعبة إذا وافق الطرف الثاني، والنقاط تنحسب لكم الاثنين.</p>
   <div class="game-list">
-    <div role="button" tabindex="-1" data-game="wyr"><b>لو خيّروك</b><span>خيارين، وإذا اتفقتوا تكسبون نقاط</span></div>
-    <div role="button" tabindex="-1" data-game="qa"><b>أسئلة عن بعض</b><span>سؤال واحد وإجابتين تنكشف مع بعض</span></div>
-    <div role="button" tabindex="-1" data-game="challenge"><b>تحدي سريع</b><span>مهمة خفيفة، والأسرع يكسب أكثر</span></div>
+    <div role="button" data-game="wyr"><b>لو خيّروك</b><span>خيارين، وإذا اتفقتوا تكسبون نقاط</span></div>
+    <div role="button" data-game="qa"><b>أسئلة عن بعض</b><span>سؤال واحد وإجابتين تنكشف مع بعض</span></div>
+    <div role="button" data-game="challenge"><b>تحدي سريع</b><span>مهمة خفيفة، والأسرع يكسب أكثر</span></div>
   </div>
 </div></div>
 
@@ -381,28 +395,28 @@ html.game-typing #dock{padding-bottom:0}
 <div class="sheet-wrap" id="themeSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div class="grab"></div><h2>الخلفية والثيم</h2><p class="hint">اختيارك ينحفظ على جوالك، وكل واحد يختار اللي يريح عينه.</p>
   <div class="theme-list" id="themeList">
-    <div role="button" tabindex="-1" data-theme="sea"><span class="sw sea"></span><span><b>بحر صلالة</b><span class="d">صورة البحر والنخل وقت الغروب</span></span><span class="check">✓</span></div>
-    <div role="button" tabindex="-1" data-theme="rased-light"><span class="sw light"></span><span><b>راصد فاتح</b><span class="d">سماوي فاتح مريح للعين</span></span><span class="check">✓</span></div>
-    <div role="button" tabindex="-1" data-theme="rased-dark"><span class="sw dark"></span><span><b>راصد داكن</b><span class="d">كحلي سماوي هادي لليل</span></span><span class="check">✓</span></div>
+    <div role="button" data-theme="sea"><span class="sw sea"></span><span><b>بحر صلالة</b><span class="d">صورة البحر والنخل وقت الغروب</span></span><span class="check">✓</span></div>
+    <div role="button" data-theme="rased-light"><span class="sw light"></span><span><b>راصد فاتح</b><span class="d">سماوي فاتح مريح للعين</span></span><span class="check">✓</span></div>
+    <div role="button" data-theme="rased-dark"><span class="sw dark"></span><span><b>راصد داكن</b><span class="d">كحلي سماوي هادي لليل</span></span><span class="check">✓</span></div>
   </div>
 </div></div>
 
 <!-- settings sheet -->
 <div class="sheet-wrap" id="settingsSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div class="grab"></div><h2>الإعدادات</h2><p class="hint">مجلسنا المستقل — يشتغل من المتصفح وكتطبيق من الشاشة الرئيسية.</p>
-  <div role="button" tabindex="-1" class="set-row" id="setTheme"><span class="t"><b>الخلفية والثيم</b><span>بحر صلالة أو ألوان الراصد</span></span><span class="val" id="setThemeVal">بحر صلالة</span></div>
-  <div role="button" tabindex="-1" class="set-row" id="setSeat"><span class="t"><b>مقعدي</b><span>الاسم اللي تظهر فيه رسائلك</span></span><span class="val" id="setSeatVal"></span></div>
-  <div role="button" tabindex="-1" class="set-row" id="setCode"><span class="t"><b>رمز المجلس</b><span>تغييره ينقلك لمجلس ثاني فاضي</span></span><span class="val">تغيير</span></div>
-  <div role="button" tabindex="-1" class="set-row" id="setUpdate"><span class="t"><b>تحديث التطبيق</b><span id="updateHint">يشيك إذا فيه نسخة أحدث</span></span><span class="val" id="updateVal">شيّك</span></div>
-  <div role="button" tabindex="-1" class="set-row" id="setInstall"><span class="t"><b>تثبيت كتطبيق</b><span>أيقونة بالشاشة الرئيسية وفتح ملء الشاشة</span></span><span class="val">الطريقة</span></div>
-  <div role="button" tabindex="-1" class="set-row danger" id="setClear"><span class="t"><b>مسح المحادثة من جوالي</b><span>يمسح النسخة المحفوظة هنا بس</span></span></div>
-  <div role="button" tabindex="-1" class="set-row danger" id="setLeave"><span class="t"><b>الخروج من المجلس</b><span>يرجعك لشاشة الدخول</span></span></div>
+  <div role="button" class="set-row" id="setTheme"><span class="t"><b>الخلفية والثيم</b><span>بحر صلالة أو ألوان الراصد</span></span><span class="val" id="setThemeVal">بحر صلالة</span></div>
+  <div role="button" class="set-row" id="setSeat"><span class="t"><b>مقعدي</b><span>الاسم اللي تظهر فيه رسائلك</span></span><span class="val" id="setSeatVal"></span></div>
+  <div role="button" class="set-row" id="setCode"><span class="t"><b>رمز المجلس</b><span>تغييره ينقلك لمجلس ثاني فاضي</span></span><span class="val">تغيير</span></div>
+  <div role="button" class="set-row" id="setUpdate"><span class="t"><b>تحديث التطبيق</b><span id="updateHint">يشيك إذا فيه نسخة أحدث</span></span><span class="val" id="updateVal">شيّك</span></div>
+  <div role="button" class="set-row" id="setInstall"><span class="t"><b>تثبيت كتطبيق</b><span>أيقونة بالشاشة الرئيسية وفتح ملء الشاشة</span></span><span class="val">الطريقة</span></div>
+  <div role="button" class="set-row danger" id="setClear"><span class="t"><b>مسح المحادثة من جوالي</b><span>يمسح النسخة المحفوظة هنا بس</span></span></div>
+  <div role="button" class="set-row danger" id="setLeave"><span class="t"><b>الخروج من المجلس</b><span>يرجعك لشاشة الدخول</span></span></div>
   <div class="build-stamp" id="buildStamp"></div>
 </div></div>
 
 <div class="modal" id="modal"><div class="backdrop"></div><div class="card">
   <h3 id="modalTitle"></h3><p id="modalBody"></p>
-  <div class="row"><div role="button" tabindex="-1" class="btn ghost" id="modalNo">لا</div><div role="button" tabindex="-1" class="btn" id="modalYes">نعم</div></div>
+  <div class="row"><div role="button" class="btn ghost" id="modalNo">لا</div><div role="button" class="btn" id="modalYes">نعم</div></div>
 </div></div>
 
 <div id="reactPop"></div>
@@ -412,21 +426,25 @@ html.game-typing #dock{padding-bottom:0}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262103";
+var MAJLIS_BUILD = "202612262107";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
 /* iOS shows its form accessory bar (checkmark + prev/next arrows) above the
-   keyboard when the page holds other focusable/form controls to step
-   between. So there are NO button/input/textarea/select/form elements in
-   this page at all: every control is a div role=button tabindex=-1, and
-   the single contenteditable being typed in is the only focusable thing
-   in the room. This sweep re-asserts that on anything rendered later. */
-function nonFocusable(root){
+   keyboard when the page holds other focusable elements to step between.
+   tabindex="-1" does NOT help: the element is still focusable and iOS
+   counts it. So there are NO button/input/textarea/select/form/a[href]
+   elements in this page, NO tabindex attribute anywhere, and exactly ONE
+   contenteditable in the DOM at any time (see ensureComposerInput /
+   ensureCodeInput / activateGameAnswer below). The field being typed in
+   is then the only focusable thing in the page, iOS has nothing to step
+   between, and the keyboard opens with no accessory bar. This sweep
+   re-asserts that on anything rendered later. */
+function stripFocusable(root){
   var scope = root && root.querySelectorAll ? root : document;
-  scope.querySelectorAll('button,a[href],select,textarea,[role="button"],[tabindex]').forEach(function(el){
-    if(el.getAttribute("tabindex") !== "-1") el.setAttribute("tabindex","-1");
-  });
+  if(root && root.nodeType === 1 && root.removeAttribute) root.removeAttribute("tabindex");
+  scope.querySelectorAll("[tabindex]").forEach(function(el){ el.removeAttribute("tabindex"); });
+  scope.querySelectorAll("svg").forEach(function(el){ el.setAttribute("focusable","false"); });
 }
 function sweepFormControls(){
   /* a leftover file-picker input (cancelled pick) must never survive into
@@ -555,6 +573,66 @@ function bindEditable(el, opts){
     else if(opts.singleLine && e.key === "Enter"){ e.preventDefault(); }
     else if(e.key === "Escape"){ el.blur(); }
   });
+}
+
+/* ---------- exactly one editable in the DOM ----------
+   Three fields exist over the app's life — room code (entry), composer
+   (room), game answer (while answering a question) — but only ONE of
+   them is in the DOM at any moment. The others are detached nodes held
+   in JS (or not yet created), so iOS never sees a second editable or
+   focusable element to step to, and never adds its accessory bar. */
+var codeInputEl = $("codeInput");
+var input = document.createElement("div");
+input.id = "input"; input.className = "is-empty";
+input.setAttribute("contenteditable", "true");
+input.setAttribute("inputmode", "text");
+input.setAttribute("role", "textbox");
+input.setAttribute("aria-multiline", "true");
+input.setAttribute("aria-label", "أدخل نص هنا");
+input.setAttribute("data-placeholder", "أدخل نص هنا");
+input.setAttribute("enterkeyhint", "send");
+var gameAnswerEl = null, gameDraft = "";
+function detachEl(el){ if(el && el.parentNode) el.parentNode.removeChild(el); }
+function removeGameAnswer(){ if(gameAnswerEl){ detachEl(gameAnswerEl); gameAnswerEl = null; } }
+function ensureComposerInput(){
+  detachEl(codeInputEl); removeGameAnswer();
+  if(!input.parentNode) $("composer").insertBefore(input, $("sendBtn"));
+}
+function ensureCodeInput(){
+  detachEl(input); removeGameAnswer();
+  if(!codeInputEl.parentNode) $("enterBtn").parentNode.insertBefore(codeInputEl, $("enterBtn"));
+}
+function activateGameAnswer(slot){
+  if(!slot || !slot.parentNode || gameAnswerEl) return;
+  sweepFormControls();
+  detachEl(input); detachEl(codeInputEl);
+  var ga = document.createElement("div");
+  ga.id = "gameAnswer"; ga.className = "game-answer is-empty";
+  ga.setAttribute("contenteditable", "true");
+  ga.setAttribute("role", "textbox");
+  ga.setAttribute("aria-label", "إجابتك");
+  ga.setAttribute("data-placeholder", "إجابتك…");
+  ga.setAttribute("enterkeyhint", "send");
+  slot.parentNode.replaceChild(ga, slot);
+  gameAnswerEl = ga;
+  if(gameDraft) setEditableText(ga, gameDraft);
+  bindEditable(ga, {singleLine:true, max:300,
+    onEnter:function(){ var v = editableText(ga).trim(); if(v){ gameDraft = ""; submitAnswer(v); } },
+    onInput:function(){ gameDraft = editableText(ga); }});
+  ga.addEventListener("focus", function(){
+    sweepFormControls();
+    document.documentElement.classList.add("game-typing");
+    lockScrollBurst(); setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 320);
+  });
+  ga.addEventListener("blur", function(){
+    if(gameAnswerEl !== ga) return; /* already submitted/removed */
+    gameDraft = editableText(ga);
+    document.documentElement.classList.remove("game-typing");
+    removeGameAnswer(); ensureComposerInput(); renderGame();
+    setTimeout(syncKeyboard, 60);
+  });
+  ga.focus({preventScroll:true});
+  placeCaretEnd(ga);
 }
 
 /* ---------- crypto ----------
@@ -792,9 +870,9 @@ function playGift(key, caption){
 }
 function buildGiftGrid(){
   $("giftGrid").innerHTML = Object.keys(GIFTS).map(function(k){
-    return '<div role="button" tabindex="-1" data-gift="'+k+'">'+GIFTS[k].svg+'<span>'+GIFTS[k].name+'</span></div>';
+    return '<div role="button" data-gift="'+k+'">'+GIFTS[k].svg+'<span>'+GIFTS[k].name+'</span></div>';
   }).join("");
-  nonFocusable($("giftGrid"));
+  stripFocusable($("giftGrid"));
   $("giftGrid").querySelectorAll('[role="button"]').forEach(function(b){
     b.addEventListener("click", function(){
       closeSheets();
@@ -897,13 +975,19 @@ function maybeFinishGame(){
 }
 function renderGame(){
   var card = $("gameCard");
-  if(!activeGame){ card.className = ""; card.innerHTML = ""; clearGameTyping(); return; }
+  if(gameAnswerEl){
+    /* the answer field is about to be rebuilt away: keep the draft,
+       unless the answer already went out */
+    gameDraft = (activeGame && activeGame.answers[me] === undefined) ? editableText(gameAnswerEl) : "";
+    gameAnswerEl = null;
+  }
+  if(!activeGame){ gameDraft = ""; card.className = ""; card.innerHTML = ""; clearGameTyping(); return; }
   card.className = "show";
   var type = activeGame.type, prompt = GAMES[type].prompts[activeGame.idx];
   var h = '<div class="gt">' + GAMES[type].title + '</div>';
   if(activeGame.state === "waiting"){
     h += '<div class="gq">بانتظار موافقة ' + esc(seatName(peerId())) + '…</div>' +
-      '<div class="grow"><div role="button" tabindex="-1" class="btn ghost" id="gameCancel">إلغاء الدعوة</div></div>';
+      '<div class="grow"><div role="button" class="btn ghost" id="gameCancel">إلغاء الدعوة</div></div>';
     card.innerHTML = h;
     clearGameTyping();
     $("gameCancel").addEventListener("click", function(){
@@ -915,14 +999,14 @@ function renderGame(){
   var mine = activeGame.answers[me], theirs = activeGame.answers[peerId()];
   if(type === "wyr"){
     h += '<div class="gq">لو خيّروك…</div><div class="grow">' +
-      '<div role="button" tabindex="-1" class="choice'+(mine===0?" picked":"")+'" data-c="0">'+esc(prompt[0])+'</div>' +
-      '<div role="button" tabindex="-1" class="choice'+(mine===1?" picked":"")+'" data-c="1">'+esc(prompt[1])+'</div></div>';
+      '<div role="button" class="choice'+(mine===0?" picked":"")+'" data-c="0">'+esc(prompt[0])+'</div>' +
+      '<div role="button" class="choice'+(mine===1?" picked":"")+'" data-c="1">'+esc(prompt[1])+'</div></div>';
   }else if(type === "qa"){
     h += '<div class="gq">'+esc(prompt)+'</div>';
-    if(mine === undefined) h += '<div class="grow"><div id="gameAnswer" class="game-answer is-empty" contenteditable="true" tabindex="-1" role="textbox" aria-label="إجابتك" data-placeholder="إجابتك…" enterkeyhint="send"></div><div role="button" tabindex="-1" class="btn" id="gameSend">ارسل</div></div>';
+    if(mine === undefined) h += '<div class="grow"><div id="gameAnswerSlot" class="game-answer' + (gameDraft.trim() ? "" : " is-empty") + '" data-placeholder="إجابتك…" aria-label="إجابتك">' + esc(gameDraft) + '</div><div role="button" class="btn" id="gameSend">ارسل</div></div>';
   }else{
     h += '<div class="gq">'+esc(prompt)+'</div>';
-    if(mine === undefined) h += '<div class="grow"><div role="button" tabindex="-1" class="btn" id="gameDone">خلصت ✓</div></div>';
+    if(mine === undefined) h += '<div class="grow"><div role="button" class="btn" id="gameDone">خلصت ✓</div></div>';
   }
   if(mine !== undefined && theirs === undefined)
     h += '<div class="gwait" style="margin-top:8px">وصلت إجابتك، بانتظار ' + esc(seatName(peerId())) + '…</div>';
@@ -931,31 +1015,23 @@ function renderGame(){
   card.querySelectorAll(".choice").forEach(function(b){
     b.addEventListener("click", function(){ if(activeGame.answers[me]===undefined) submitAnswer(parseInt(b.getAttribute("data-c"),10)); });
   });
-  var send = $("gameSend"), ga = $("gameAnswer");
-  nonFocusable(card);
-  if(ga){
-    bindEditable(ga, {singleLine:true, max:300, onEnter:function(){
-      var v = editableText(ga).trim(); if(v) submitAnswer(v);
-    }});
-    ga.addEventListener("pointerdown", function(){ sweepFormControls(); setOtherEditables(false, ga); });
-    ga.addEventListener("focus", function(){
-      sweepFormControls(); setOtherEditables(false, ga);
-      document.documentElement.classList.add("game-typing");
-      lockScrollBurst(); setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 320);
-    });
-    ga.addEventListener("blur", function(){
-      document.documentElement.classList.remove("game-typing");
-      setOtherEditables(true, ga);
-      setTimeout(syncKeyboard, 60);
-    });
+  var send = $("gameSend"), slot = $("gameAnswerSlot");
+  stripFocusable(card);
+  if(slot){
+    /* not editable yet: tapping it swaps the composer field out of the
+       DOM and this answer field in, so there is still exactly one
+       editable in the page while typing the answer */
+    slot.addEventListener("pointerdown", function(){ activateGameAnswer(slot); });
+    slot.addEventListener("click", function(){ activateGameAnswer(slot); });
   }
   if(send) send.addEventListener("pointerdown", function(e){ e.preventDefault(); });
   if(send) send.addEventListener("click", function(){
-    var v = editableText($("gameAnswer")).trim(); if(v) submitAnswer(v);
+    var v = (gameAnswerEl ? editableText(gameAnswerEl) : gameDraft).trim();
+    if(v){ gameDraft = ""; submitAnswer(v); }
   });
   var done = $("gameDone");
   if(done) done.addEventListener("click", function(){ submitAnswer("done"); });
-  if(!$("gameAnswer")) clearGameTyping();
+  if(!gameAnswerEl) clearGameTyping();
 }
 
 /* ---------- reactions & quote ---------- */
@@ -963,14 +1039,14 @@ var reactTarget = null;
 function openReact(el){
   reactTarget = el.getAttribute("data-id");
   var pop = $("reactPop");
-  pop.innerHTML = ["♥","😍","😂","👏","✨"].map(function(r){ return '<div role="button" tabindex="-1" data-r="'+r+'">'+r+'</div>'; }).join("") +
-    '<div role="button" tabindex="-1" data-r="quote" title="رد" style="font-size:16px;color:var(--gold2)">رد</div>';
+  pop.innerHTML = ["♥","😍","😂","👏","✨"].map(function(r){ return '<div role="button" data-r="'+r+'">'+r+'</div>'; }).join("") +
+    '<div role="button" data-r="quote" title="رد" style="font-size:16px;color:var(--gold2)">رد</div>';
   var rect = el.getBoundingClientRect();
   pop.classList.add("show");
   pop.style.top = Math.max(8, rect.top - 58) + "px";
   pop.style.insetInlineStart = Math.max(8, Math.min(rect.left, window.innerWidth - 300)) + "px";
   pop.onpointerdown = function(e){ e.preventDefault(); };
-  nonFocusable(pop);
+  stripFocusable(pop);
   pop.querySelectorAll('[role="button"]').forEach(function(b){
     b.addEventListener("click", function(){
       var r = b.getAttribute("data-r");
@@ -980,7 +1056,9 @@ function openReact(el){
       if(r === "quote"){
         quoteOf = {from:m.from, text:(m.kind==="image" ? "صورة" : (m.text || "")).slice(0,90)};
         $("quoteText").textContent = "رد على " + seatName(m.from) + ": " + quoteOf.text;
-        $("quoteBar").classList.add("show"); $("input").focus({preventScroll:true});
+        $("quoteBar").classList.add("show");
+        if(gameAnswerEl) exitTypingNow();
+        ensureComposerInput(); input.focus({preventScroll:true});
       }else{
         m.reactions = m.reactions || {};
         var next = m.reactions[me] === r ? "" : r;
@@ -996,7 +1074,7 @@ document.addEventListener("click", function(e){
 });
 function clearQuote(){ quoteOf = null; $("quoteBar").classList.remove("show"); }
 $("quoteCancel").addEventListener("pointerdown", function(e){
-  if(document.activeElement === $("input")) e.preventDefault();
+  if(document.activeElement === input) e.preventDefault();
 });
 $("quoteCancel").addEventListener("click", clearQuote);
 $("imgView").addEventListener("click", function(){ $("imgView").classList.remove("show"); });
@@ -1070,7 +1148,7 @@ function paintPick(){
 $("pickHaitham").addEventListener("click", function(){ pickedSeat = "haitham"; paintPick(); });
 $("pickFarah").addEventListener("click", function(){ pickedSeat = "farah"; paintPick(); });
 $("enterBtn").addEventListener("click", function(){
-  var code = editableText($("codeInput")).trim();
+  var code = editableText(codeInputEl).trim();
   if(!pickedSeat){ toast("اختر مقعدك أول"); return; }
   if(code.length < 4){ toast("الرمز قصير، اختر رمز أطول ما ينخمن"); return; }
   me = pickedSeat; roomCode = code;
@@ -1078,14 +1156,13 @@ $("enterBtn").addEventListener("click", function(){
   localStorage.setItem("majlis-code", roomCode);
   startApp();
 });
-bindEditable($("codeInput"), {singleLine:true, onEnter:function(){ $("enterBtn").click(); }});
+bindEditable(codeInputEl, {singleLine:true, onEnter:function(){ $("enterBtn").click(); }});
 
 async function startApp(){
   await setupCrypto(roomCode);
   loadHistory();
   $("entry").classList.remove("show");
-  $("codeInput").setAttribute("contenteditable","false");
-  $("input").setAttribute("contenteditable","true");
+  ensureComposerInput(); /* room-code field leaves the DOM entirely */
   $("app").style.display = "flex";
   $("setSeatVal").textContent = seatName(me);
   $("buildStamp").textContent = "majlis-build " + MAJLIS_BUILD;
@@ -1094,23 +1171,29 @@ async function startApp(){
 }
 function showEntry(){
   exitTypingNow();
-  var ci = $("codeInput"); ci.setAttribute("contenteditable","true"); ci.setAttribute("tabindex","-1");
-  $("input").setAttribute("contenteditable","false");
+  ensureCodeInput(); /* composer field leaves the DOM entirely */
   $("app").style.display = "none";
   $("entry").classList.add("show");
   pickedSeat = me; paintPick();
-  setEditableText($("codeInput"), roomCode || "");
+  setEditableText(codeInputEl, roomCode || "");
 }
 
 /* ---------- composer ---------- */
-var input = $("input"), lastTypingSent = 0;
+var lastTypingSent = 0;
 /* Keyboard tracking: the dock is fixed to the bottom of the layout viewport.
    When the keyboard opens, visualViewport shrinks by the keyboard height
    while the layout viewport (and the full-screen background) stays put —
    in iOS standalone and in Safari alike. --kb is that difference, so the
-   dock rises to sit directly above the keyboard and drops back when it
-   closes. If a browser instead shrinks the layout viewport itself, the
-   difference is ~0 and fixed-bottom already sits above the keyboard. */
+   dock bottom lands exactly on the keyboard top, zero gap, and drops
+   back when it closes. The inset also includes iOS's form accessory bar
+   whenever iOS adds one, which is why the page keeps exactly one
+   editable in the DOM and no tabindex anywhere: with nothing to step
+   between, iOS adds no accessory bar and the adopted composer bar sits
+   in its place, directly above the keyboard. (The accessory bar is
+   painted by the system above web content, so it cannot be covered by
+   positioning the dock over it — it has to not appear.) If a browser
+   instead shrinks the layout viewport itself, the difference is ~0 and
+   fixed-bottom already sits above the keyboard. */
 var dock = $("dock"), chatEl = $("chat"), kbInset = 0, chatNearBottom = true;
 chatEl.addEventListener("scroll", function(){
   chatNearBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 90;
@@ -1146,29 +1229,32 @@ function lockScrollBurst(){
   });
 }
 function setOtherEditables(enabled, except){
-  document.querySelectorAll("[contenteditable]").forEach(function(el){
-    if(el === except) return;
-    el.setAttribute("contenteditable", enabled ? "true" : "false");
-    el.setAttribute("tabindex", "-1");
-  });
+  /* kept name, new mechanism: the other fields are not disabled, they
+     are out of the DOM. Only `except` may exist as an editable. */
+  if(except === input) ensureComposerInput();
+  else if(except === codeInputEl) ensureCodeInput();
+  else if(except && except === gameAnswerEl){ detachEl(input); detachEl(codeInputEl); }
 }
 function restoreEditables(){
-  var ga = $("gameAnswer");
-  setOtherEditables(true, ga || input);
-  if($("entry").classList.contains("show")) input.setAttribute("contenteditable","false");
-  else $("codeInput").setAttribute("contenteditable","false");
+  if(gameAnswerEl && document.activeElement === gameAnswerEl) return;
+  if($("entry").classList.contains("show")) ensureCodeInput();
+  else ensureComposerInput();
 }
 function exitTypingNow(){
   if(kbCloseTimer){ clearTimeout(kbCloseTimer); kbCloseTimer = null; }
   kbWasOpen = false;
   document.documentElement.classList.remove("game-typing");
-  restoreEditables();
+  if(gameAnswerEl){
+    gameDraft = editableText(gameAnswerEl);
+    removeGameAnswer();
+    if(!$("entry").classList.contains("show")){ ensureComposerInput(); renderGame(); }
+  }else restoreEditables();
 }
 function clearGameTyping(){
   document.documentElement.classList.remove("game-typing");
-  if(document.activeElement !== input) input.setAttribute("contenteditable","true");
-  if($("entry").classList.contains("show")) input.setAttribute("contenteditable","false");
-  else $("codeInput").setAttribute("contenteditable","false");
+  if(gameAnswerEl && document.activeElement === gameAnswerEl) return;
+  if($("entry").classList.contains("show")) ensureCodeInput();
+  else ensureComposerInput();
 }
 function syncKeyboard(){
   lockScroll();
@@ -1248,7 +1334,7 @@ input.addEventListener("focus", function(){
   inputFocusedAt = Date.now();
   chatNearBottom = true;
   sweepFormControls();
-  setOtherEditables(false, input); /* the field being typed in is the ONLY focusable/editable in the room */
+  setOtherEditables(false, input); /* the field being typed in is the ONLY editable/focusable in the DOM */
   lockScrollBurst();
   setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 320);
 });
@@ -1305,7 +1391,7 @@ $("imgBtn").addEventListener("click", function(){
      contenteditable field gets the keyboard only. */
   var picker = document.createElement("input");
   picker.type = "file"; picker.accept = "image/*"; picker.hidden = true;
-  picker.setAttribute("tabindex","-1"); picker.setAttribute("aria-hidden","true");
+  picker.setAttribute("aria-hidden","true"); /* no tabindex: nothing focusable but the one editable */
   function dropPicker(){ if(picker.parentNode) picker.parentNode.removeChild(picker); }
   picker.addEventListener("cancel", dropPicker);
   window.addEventListener("focus", function onBack(){
@@ -1348,9 +1434,9 @@ document.querySelectorAll("[data-game]").forEach(function(b){
 });
 function paintMoods(){
   $("moodGrid").innerHTML = MOODS.map(function(m){
-    return '<div role="button" tabindex="-1" data-mood="'+esc(m)+'" class="'+(mood===m?"sel":"")+'">'+esc(m)+'</div>';
-  }).join("") + '<div role="button" tabindex="-1" data-mood="">بدون حالة</div>';
-  nonFocusable($("moodGrid"));
+    return '<div role="button" data-mood="'+esc(m)+'" class="'+(mood===m?"sel":"")+'">'+esc(m)+'</div>';
+  }).join("") + '<div role="button" data-mood="">بدون حالة</div>';
+  stripFocusable($("moodGrid"));
   $("moodGrid").querySelectorAll('[role="button"]').forEach(function(b){
     b.addEventListener("click", function(){
       mood = b.getAttribute("data-mood");
@@ -1440,13 +1526,13 @@ $("setUpdate").addEventListener("click", async function(){
 });
 
 /* ---------- init ---------- */
-nonFocusable(document);
+stripFocusable(document);
 sweepFormControls();
 if(window.MutationObserver){
   new MutationObserver(function(muts){
     muts.forEach(function(m){
       m.addedNodes.forEach(function(n){
-        if(n.nodeType === 1){ nonFocusable(n); if(n.matches && n.matches('button,a[href],select,textarea,[role="button"]')) n.setAttribute("tabindex","-1"); }
+        if(n.nodeType === 1) stripFocusable(n);
       });
     });
   }).observe(document.body, {childList:true, subtree:true});
