@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612280300">
+<meta name="majlis-build" content="202612280400">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -837,6 +837,37 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 #toast{position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:88%;z-index:88;
   background:var(--toast-bg);border:1px solid var(--line);color:var(--ink);padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease;text-align:center}
 #toast.show{opacity:1}
+/* package-start notice (approved): small pearl-glass pill in the
+   exact centre of the screen, gold sparkle orb, navy/gold majlis
+   identity — only this notice lives in the middle; every other
+   toast keeps its place above the composer */
+#pkgNotice{position:fixed;left:50%;top:50%;z-index:89;width:fit-content;max-width:min(86vw,340px);
+  display:flex;align-items:center;gap:11px;padding:10px 18px 10px 16px;border-radius:999px;
+  background:linear-gradient(150deg,rgba(255,255,255,.90),rgba(247,239,224,.74) 44%,rgba(213,227,243,.70));
+  border:1px solid rgba(201,163,92,.68);color:#10264a;text-shadow:none;text-align:start;
+  box-shadow:0 18px 44px rgba(2,10,24,.38),0 0 26px rgba(236,211,160,.30),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -8px 18px rgba(201,163,92,.14);
+  backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translate(-50%,-50%) scale(.92);
+  transition:opacity .32s ease,transform .38s cubic-bezier(.2,1.35,.32,1),visibility 0s linear .38s}
+#pkgNotice.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1);
+  transition:opacity .28s ease,transform .38s cubic-bezier(.2,1.35,.32,1)}
+#pkgNotice .pn-spark{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font-size:16px;line-height:1;color:#6d4c12;
+  background:radial-gradient(circle at 32% 26%,#fff3cf 0%,#f3d488 40%,#d9a94e 74%,#a97a2c 100%);
+  border:1px solid rgba(255,240,200,.95);
+  box-shadow:0 0 18px rgba(236,197,110,.55),0 6px 16px rgba(2,10,24,.28),inset 0 2px 5px rgba(255,255,255,.8),inset 0 -7px 13px rgba(122,82,20,.42)}
+#pkgNotice.show .pn-spark{animation:pnSpark .7s ease both}
+@keyframes pnSpark{0%{transform:scale(.6) rotate(-24deg)}55%{transform:scale(1.14) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+#pkgNotice .pn-main{min-width:0}
+#pkgNotice .pn-main b{display:block;font-size:14.5px;font-weight:700;line-height:1.45;white-space:nowrap}
+#pkgNotice .pn-pts{color:#9a742f;font-weight:700}
+#pkgNotice .pn-sub{display:block;font-size:12.5px;font-weight:600;line-height:1.55;color:#405a76;white-space:nowrap}
+#pkgNotice .pn-sub .phrase{color:#9a742f;font-weight:700}
+@media (prefers-reduced-motion:reduce){
+  #pkgNotice,#pkgNotice.show{transform:translate(-50%,-50%);transition:opacity .2s ease}
+  #pkgNotice.show .pn-spark{animation:none}
+}
 
 /* ---------- profile card ----------
    Small compact glass card centered on screen (the approved
@@ -1154,10 +1185,11 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
   <div role="button" class="btn" id="storeDoneOk">تمام</div>
 </div></div>
 <div id="toast"></div>
+<div id="pkgNotice" role="status" aria-live="polite"></div>
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612280300";
+var MAJLIS_BUILD = "202612280400";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1484,6 +1516,20 @@ function statusOf(id){
 function pointsOf(id){ return (id === "haitham" || id === "farah") ? balances[id] : null; }
 function myBalance(){ return balances[me] || 0; }
 function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
+/* package-start notice: centred pearl pill (see #pkgNotice) */
+function pkgStartNotice(pkg){
+  var el = $("pkgNotice"); if(!el){ toast("بدأت " + pkg.name); return; }
+  el.innerHTML = '<span class="pn-spark" aria-hidden="true">✦</span>' +
+    '<span class="pn-main"><b>بدأت ' + esc(pkg.name) +
+    ' <span class="pn-pts">✦ +' + pkg.pts + '</span></b>' +
+    '<span class="pn-sub">اكتب «<span class="phrase">' + esc(storePhrase()) + '</span>» ' +
+    pkg.need + ' مرات</span></span>';
+  el.setAttribute("aria-label", "بدأت " + pkg.name + "، +" + pkg.pts +
+    " نقطة — اكتب «" + storePhrase() + "» " + pkg.need + " مرات");
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove("show"); }, 3400);
+}
 function giftNotice(t){ var el=$("giftNotice"); if(!el){ toast(t); return; } el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},3400); }
 function paintBalance(){
   paintStoreProgress();
@@ -3207,9 +3253,9 @@ function buildGiftGrid(){
    other balance change. The running package is kept per seat on
    this phone, so leaving and re-entering resumes the count. */
 var STORE_PKGS = [
-  {id:"p10", pts:10, need:5,  name:"باقة البداية"},
-  {id:"p25", pts:25, need:10, name:"باقة المحبة", badge:"الأكثر طلبًا", featured:true},
-  {id:"p60", pts:60, need:20, name:"باقة الغلا", badge:"أفضل قيمة"}
+  {id:"p10", pts:10, need:5,  name:"باقة الحب"},
+  {id:"p25", pts:25, need:10, name:"باقة العشق", badge:"الأكثر طلبًا", featured:true},
+  {id:"p60", pts:60, need:20, name:"باقة الغرام", badge:"أفضل قيمة"}
 ];
 var storeState = null, storeOwner = "";
 function storePkg(id){ for(var i=0;i<STORE_PKGS.length;i++) if(STORE_PKGS[i].id===id) return STORE_PKGS[i]; return null; }
@@ -3325,7 +3371,7 @@ function startStorePkg(id){
   storeState = {pkg:id, done:0};
   saveStore(); paintStoreProgress();
   closeSheets();
-  toast("بدأت " + pkg.name + " ✦ +" + pkg.pts + " — اكتب «" + storePhrase() + "» " + pkg.need + " مرات");
+  pkgStartNotice(pkg);
 }
 function cancelStorePkg(){
   loadStore();
