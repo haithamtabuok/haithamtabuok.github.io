@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612262140">
+<meta name="majlis-build" content="202612262145">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try{var _t=localStorage.getItem("majlis-theme");if(_t==="rased-light"||_t==="rased-dark"||_t==="sea"){document.documentElement.dataset.theme=_t;var _bars={"sea":"#091529","rased-light":"#e8f2f9","rased-dark":"#081426"};document.querySelector('meta[name="theme-color"]').setAttribute("content",_bars[_t]);}}catch(e){}
-try{if((navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches))&&window.screen&&screen.height>window.innerHeight&&screen.height-window.innerHeight<=140){document.documentElement.style.setProperty("--full-h",screen.height+"px");document.documentElement.style.setProperty("--standalone-gap",(screen.height-window.innerHeight)+"px");}}catch(e){}</script>
+try{var _sa=navigator.standalone||(window.matchMedia&&(matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches));var _gap=window.screen?screen.height-window.innerHeight:0;var _fw=window.screen&&window.innerWidth>=screen.width-2;var _coarse=window.matchMedia&&matchMedia("(pointer: coarse)").matches;if(_gap>0&&_gap<=240&&_fw&&(_sa||(_coarse&&_gap<=96))){document.documentElement.style.setProperty("--full-h",screen.height+"px");document.documentElement.style.setProperty("--standalone-gap",_gap+"px");}}catch(e){}</script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
 /* ---------- themes: بحر صلالة (default) / راصد فاتح / راصد داكن ---------- */
@@ -36,7 +36,7 @@ try{if((navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: sta
   --btn-bg:linear-gradient(145deg,#d8b26e,#a9823f);--btn-ink:#1a1206;--sel-bg:rgba(201,163,92,.24);
   --grab:rgba(255,255,255,.35);--blur:blur(14px) saturate(1.25);
   --composer-bg:rgba(9,24,50,.18);--composer-btn:rgba(9,24,50,.16);
-  --kb-bg:rgba(8,22,46,.58);--kb-key:rgba(255,255,255,.15);--kb-fn:rgba(9,24,50,.45);--kb-pressed:rgba(201,163,92,.45);--full-h:100lvh;--standalone-gap:0px;
+  --kb-bg:rgba(18,32,52,.96);--kb-key:rgba(255,255,255,.09);--kb-fn:rgba(255,255,255,.09);--kb-pressed:rgba(255,255,255,.20);--kb-ink:#d7e0ec;--full-h:100lvh;--standalone-gap:0px;
   --text-shadow:0 1px 10px rgba(3,10,24,.75),0 1px 3px rgba(3,10,24,.6);
 }
 html[data-theme="rased-light"]{
@@ -55,7 +55,7 @@ html[data-theme="rased-light"]{
   --btn-bg:linear-gradient(145deg,#1d86cf,#11639f);--btn-ink:#ffffff;--sel-bg:rgba(22,115,184,.14);
   --grab:rgba(18,49,78,.25);--blur:blur(10px) saturate(1.1);--text-shadow:none;
   --composer-bg:rgba(255,255,255,.30);--composer-btn:rgba(255,255,255,.26);
-  --kb-bg:rgba(232,242,249,.85);--kb-key:#ffffff;--kb-fn:rgba(22,115,184,.14);--kb-pressed:rgba(22,115,184,.28);
+  --kb-bg:rgba(219,231,241,.97);--kb-key:rgba(255,255,255,.55);--kb-fn:rgba(255,255,255,.55);--kb-pressed:rgba(255,255,255,.9);--kb-ink:#33506b;
 }
 html[data-theme="rased-dark"]{
   --bg:#081426;--bg2:#0d2140;--gold:#4da3dd;--gold2:#9fd0f2;--ink:#eaf3fb;--muted:#93aec7;
@@ -73,7 +73,7 @@ html[data-theme="rased-dark"]{
   --btn-bg:linear-gradient(145deg,#5db1e8,#2f7fb8);--btn-ink:#06182c;--sel-bg:rgba(77,163,221,.2);
   --grab:rgba(255,255,255,.28);--blur:blur(10px) saturate(1.15);--text-shadow:none;
   --composer-bg:rgba(16,44,82,.18);--composer-btn:rgba(16,44,82,.16);
-  --kb-bg:rgba(10,28,54,.74);--kb-key:rgba(140,195,240,.16);--kb-fn:rgba(3,12,26,.45);--kb-pressed:rgba(77,163,221,.45);
+  --kb-bg:rgba(14,30,52,.96);--kb-key:rgba(160,200,240,.11);--kb-fn:rgba(160,200,240,.11);--kb-pressed:rgba(160,200,240,.24);--kb-ink:#d7e8f6;
 }
 html[data-theme="rased-light"] #toast{color:#eef6fb}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -90,7 +90,8 @@ html[data-theme="rased-light"] #toast{color:#eef6fb}
    keyboard/accessory top with zero gap. --full-h/--standalone-gap
    only size the independent background layer and the resting app
    height past the layout-viewport bottom, never the document. */
-html,body{position:fixed;inset:0;height:100lvh;min-height:100lvh;width:100%;overflow:hidden;overscroll-behavior:none}
+html{height:var(--full-h);overflow:hidden;overscroll-behavior:none}
+body{position:relative;height:var(--full-h);min-height:var(--full-h);width:100%;overflow:hidden;overscroll-behavior:none}
 html{background:var(--body-bg);background-color:var(--bg);background-size:cover;background-position:center;background-repeat:no-repeat}
 body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
   background:transparent;overflow:hidden;overscroll-behavior:none;touch-action:none}
@@ -103,7 +104,7 @@ body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe 
    past that bottom in every state — typing, sheets, entry — so no
    band can appear, and because it never moves, the sea does not
    slide when the keyboard opens. */
-body::before{content:"";position:fixed;top:-25vh;top:-25lvh;left:0;right:0;
+body::before{content:"";position:absolute;top:-25vh;top:-25lvh;left:0;right:0;
   height:calc(100dvh + 50lvh);height:calc(var(--full-h) + 50lvh);z-index:0;
   background:var(--body-bg);background-color:var(--bg);
   background-size:cover;background-position:center;background-repeat:no-repeat}
@@ -111,7 +112,7 @@ body::before{content:"";position:fixed;top:-25vh;top:-25lvh;left:0;right:0;
 ::-webkit-scrollbar{width:0;height:0}
 
 /* ---------- splash ---------- */
-#splash{position:fixed;top:-25vh;top:-25lvh;bottom:-25vh;bottom:-25lvh;left:0;right:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+#splash{position:absolute;top:-25vh;top:-25lvh;bottom:-25vh;bottom:-25lvh;left:0;right:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
   background:var(--body-bg);background-color:var(--bg);background-size:cover;background-position:center;background-repeat:no-repeat;
   transition:opacity .6s ease,visibility 0s linear .6s}
 #splash.gone{opacity:0;visibility:hidden;pointer-events:none}
@@ -128,7 +129,7 @@ body::before{content:"";position:fixed;top:-25vh;top:-25lvh;left:0;right:0;
    transform, no bottom anchor — when iOS pans/shrinks the visual
    viewport for the keyboard, the app moves with it, so on screen
    the header and seats never move and only the chat shrinks. */
-#app{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:1;max-width:580px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;
+#app{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:1;max-width:580px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;
   padding-top:env(safe-area-inset-top,0px)}
 header,#seats,#typing{flex:none}
 header{display:flex;align-items:center;gap:10px;padding:10px 16px 2px;text-shadow:var(--text-shadow)}
@@ -238,21 +239,21 @@ html.game-typing #composer{display:none}
 .game-answer{display:flex;align-items:center}
 .game-answer.active{border-color:var(--line)}
 #dock{transition:padding-bottom .28s cubic-bezier(.2,.9,.3,1)}
-#kb{overflow:hidden;background:var(--kb-bg);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);
+#kb{overflow:hidden;background:var(--kb-bg);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border-top:1px solid var(--border-soft);border-radius:22px 22px 0 0;
   padding:8px 6px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   transition:height .28s cubic-bezier(.2,.9,.3,1);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#kb.kb-fixed{position:fixed;left:0;right:0;bottom:0;max-width:580px;margin:0 auto;z-index:82}
+#kb.kb-fixed{position:absolute;left:0;right:0;bottom:0;max-width:580px;margin:0 auto;z-index:82}
 html.kb-code #entry{padding-bottom:calc(320px + env(safe-area-inset-bottom,0px))}
 .kb-row{display:flex;gap:6px;margin-bottom:6px}
 .kb-row:last-child{margin-bottom:0}
-.kb-key{flex:1 1 0;min-width:0;height:52px;display:grid;place-items:center;background:var(--kb-key);color:var(--ink);
+.kb-key{flex:1 1 0;min-width:0;height:52px;display:grid;place-items:center;background:var(--kb-key);color:var(--kb-ink);
   border-radius:10px;font-size:21px;font-weight:500;line-height:1;box-shadow:0 1px 1px rgba(0,0,0,.28);
   cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.kb-key.fn{background:var(--kb-fn);font-size:15px;color:var(--gold2)}
-.kb-key.fn.on{background:var(--kb-pressed);color:var(--ink)}
-.kb-key.space{font-size:14.5px;color:var(--muted)}
-.kb-key.enter{background:var(--btn-bg);color:var(--btn-ink);font-weight:700;font-size:16px}
+.kb-key.fn{background:var(--kb-fn);font-size:15px;color:var(--kb-ink)}
+.kb-key.fn.on{background:var(--kb-pressed);color:var(--kb-ink)}
+.kb-key.space{font-size:14.5px;color:var(--kb-ink)}
+.kb-key.enter{background:var(--kb-key);color:var(--kb-ink);font-weight:600;font-size:16px}
 .kb-key.kb-la{font-size:18px}
 .kb-key.pressed{background:var(--kb-pressed);transform:translateY(1px)}
 .kb-key svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
@@ -262,7 +263,7 @@ html.kb-code #entry{padding-bottom:calc(320px + env(safe-area-inset-bottom,0px))
 .kb-emoji-key.pressed{background:var(--kb-pressed)}
 
 /* ---------- entry ---------- */
-#entry{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:80;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+#entry{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:80;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
   display:none;padding:calc(28px + env(safe-area-inset-top,0px)) 22px calc(40px + env(safe-area-inset-bottom,0px))}
 #entry.show{display:block}
 #entry .wrap{max-width:440px;margin:0 auto;text-align:center}
@@ -280,7 +281,7 @@ html.kb-code #entry{padding-bottom:calc(320px + env(safe-area-inset-bottom,0px))
 .note{font-size:12.5px;color:var(--muted);line-height:1.9;margin-top:16px}
 
 /* ---------- sheets & modals ---------- */
-.sheet-wrap{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:70;display:none}
+.sheet-wrap{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:70;display:none}
 .sheet-wrap.show{display:block}
 .backdrop{position:absolute;top:-20vh;top:-20lvh;bottom:-20vh;bottom:-20lvh;left:0;right:0;background:var(--backdrop);backdrop-filter:blur(4px)}
 .sheet{position:absolute;inset-inline:0;bottom:0;max-width:580px;margin:0 auto;background:var(--sheet-bg);backdrop-filter:var(--blur);
@@ -307,7 +308,7 @@ html.kb-code #entry{padding-bottom:calc(320px + env(safe-area-inset-bottom,0px))
 .set-row .val{color:var(--gold2);font-size:14px}
 .set-row.danger .t b{color:var(--danger)}
 .build-stamp{text-align:center;color:var(--muted);font-size:11.5px;margin-top:16px;letter-spacing:.4px}
-.modal{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:75;display:none;place-items:center;padding:24px}
+.modal{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:75;display:none;place-items:center;padding:24px}
 .modal.show{display:grid}
 .modal .card{position:relative;width:100%;max-width:380px;background:var(--sheet-bg);backdrop-filter:var(--blur);border:1px solid var(--line);
   border-radius:24px;padding:26px 22px;text-align:center;animation:rise .35s ease both}
@@ -318,7 +319,7 @@ html.kb-code #entry{padding-bottom:calc(320px + env(safe-area-inset-bottom,0px))
 #reactPop.show{display:flex}
 #reactPop [role="button"]{font-size:21px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
 #reactPop [role="button"]:active{background:var(--sel-bg)}
-#imgView{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
+#imgView{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
 #imgView.show{display:grid}
 #imgView img{max-width:100%;max-height:92lvh;border-radius:14px}
 #toast{position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:88%;z-index:88;
@@ -326,7 +327,7 @@ html.kb-code #entry{padding-bottom:calc(320px + env(safe-area-inset-bottom,0px))
 #toast.show{opacity:1}
 
 /* ---------- gift stage ---------- */
-#giftStage{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:84;display:none;place-items:center;pointer-events:none}
+#giftStage{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:84;display:none;place-items:center;pointer-events:none}
 #giftStage.show{display:grid}
 #giftStage .inner{text-align:center;animation:giftIn 2.6s ease both}
 #giftStage svg{width:min(46vw,210px);height:min(46vw,210px);filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
@@ -466,7 +467,7 @@ html.kb-code #entry{padding-bottom:calc(320px + env(safe-area-inset-bottom,0px))
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262140";
+var MAJLIS_BUILD = "202612262145";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -568,8 +569,8 @@ function savePoints(){ localStorage.setItem("majlis-points", String(myPoints)); 
    game, inside the dock, so only the chat flex-shrinks and header,
    seats and background stay exactly put) or fixed to the screen
    bottom on the entry screen. Arabic layout mirrors the iPhone's,
-   with 123 numbers/symbols, an emoji page, space, enter/send and a
-   hide key; the room code opens on English with a ع/EN toggle. */
+   with 123 numbers/symbols, an emoji page, space and enter/send;
+   tapping anywhere outside the keyboard and composer hides it; the room code opens on English with a ع/EN toggle. */
 var kbEl = document.createElement("div");
 kbEl.id = "kb";
 kbEl.setAttribute("dir", "ltr");
@@ -604,7 +605,6 @@ var KB_EMOJI = ["😀","😂","😍","🥰","😘","😊","😎","🤔","😴","
 var KB_SVG = {
   back:'<svg viewBox="0 0 24 24"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7z"/><path d="M12.5 9.5l5 5m0-5l-5 5"/></svg>',
   emoji:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2M9 9.5h.01M15 9.5h.01"/></svg>',
-  hide:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2.5"/><path d="M7 11h.01M11 11h.01M15 11h.01M7 14.5h10M9.5 3.5 12 6l2.5-2.5"/></svg>',
   shift:'<svg viewBox="0 0 24 24"><path d="M12 4l6 6h-3.5v7h-5v-7H6l6-6z"/></svg>'
 };
 
@@ -894,7 +894,6 @@ function kbBottom(){
     keys.push(kbKey(spaceLabel, "space", null, "space", 3.6));
   }
   keys.push(kbKey(enterLabel, "enter", null, "enter", 1.7));
-  keys.push(kbKey(KB_SVG.hide, "hide", null, "fn", 1.05, "إخفاء الكيبورد"));
   return kbRow(keys);
 }
 function renderKb(){
@@ -932,7 +931,6 @@ kbEl.addEventListener("pointerdown", function(e){
   if(act === "back"){ kbBackspace(); startBackRepeat(); }
   else if(act === "space") kbInsert(" ");
   else if(act === "enter") kbEnter();
-  else if(act === "hide") kbHide();
   else if(act === "shift"){ kbShift = !kbShift; renderKb(); }
   else if(act.indexOf("page-") === 0){
     kbPage = act.slice(5);
@@ -955,6 +953,12 @@ document.addEventListener("pointerup", function(){
   kbEl.querySelectorAll(".kb-key.pressed").forEach(function(k){ k.classList.remove("pressed"); });
 });
 document.addEventListener("pointercancel", stopBackRepeat);
+document.addEventListener("pointerdown", function(e){
+  if(!kbOpen) return;
+  var t = e.target;
+  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,.seat-pick,.field")) return;
+  kbHide();
+}, true);
 kbEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 
 /* a real hardware keyboard (desktop) types into the same field */
@@ -1544,6 +1548,37 @@ var lastTypingSent = 0;
    flex-shrinks the chat — header, seats and background stay put,
    the composer bar sits flush on the panel, and nothing pans. */
 var dock = $("dock"), chatEl = $("chat"), kbInset = 0;
+/* Physical-height shortfall: in iOS standalone the layout viewport can
+   stop short of the screen bottom (the navy band under the sea image
+   and under the keyboard). Measure it live — at head-script time
+   innerHeight may still equal screen.height, which is why the old
+   one-shot measure missed it — and size the document, background,
+   app and keyboard panel to screen.height so everything paints to
+   the physical bottom edge, safe-area inside the panel padding. */
+function physicalGap(){
+  try{
+    var standalone = navigator.standalone ||
+      (window.matchMedia && (matchMedia("(display-mode: standalone)").matches ||
+                             matchMedia("(display-mode: fullscreen)").matches));
+    var coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+    var gap = window.screen ? screen.height - window.innerHeight : 0;
+    var fullWidth = window.screen && window.innerWidth >= screen.width - 2;
+    if(gap > 0 && gap <= 240 && fullWidth && (standalone || (coarse && gap <= 96))) return gap;
+  }catch(e){}
+  return 0;
+}
+function measureFullHeight(){
+  var gap = physicalGap();
+  var root = document.documentElement.style;
+  if(gap > 0){
+    root.setProperty("--full-h", screen.height + "px");
+    root.setProperty("--standalone-gap", gap + "px");
+  }else{
+    root.setProperty("--full-h", "100lvh");
+    root.setProperty("--standalone-gap", "0px");
+  }
+  return gap;
+}
 var dockBottomPad = 0, standaloneGap = 0, chatNearBottom = true;
 var appTop = -1, appH = -1, dockPadNow = -1;
 var vvBoxEls = [$("app"), $("entry"), $("giftStage"), $("imgView"), $("modal")]
@@ -1558,7 +1593,7 @@ function dockPad(){
      cleared for the measurement, then restored by the sync below.
      Called on entry to the room and rotation/resize — never
      per frame. */
-  standaloneGap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--standalone-gap")) || 0;
+  standaloneGap = measureFullHeight();
   dock.style.transition = "none";
   dock.style.paddingBottom = "";
   dockBottomPad = parseFloat(getComputedStyle(dock).paddingBottom) || 0;
@@ -1604,6 +1639,8 @@ function clearGameTyping(){
   }
 }
 function syncKeyboard(){
+  var gapNow = physicalGap();
+  if(Math.abs(gapNow - standaloneGap) > 0.5){ standaloneGap = measureFullHeight(); dockPadNow = -1; }
   var vv = window.visualViewport;
   var top = vv ? Math.max(0, vv.offsetTop || 0) : 0;
   var vvH = vv ? vv.height : window.innerHeight;
@@ -1639,15 +1676,7 @@ if(window.visualViewport){
 }
 window.addEventListener("resize", function(){ dockPad(); startKbTracking(900); });
 window.addEventListener("orientationchange", function(){ setTimeout(function(){
-  try{
-    if((navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)) && window.screen && screen.height > window.innerHeight && screen.height - window.innerHeight <= 140){
-      document.documentElement.style.setProperty("--full-h", screen.height + "px");
-      document.documentElement.style.setProperty("--standalone-gap", (screen.height - window.innerHeight) + "px");
-    }else{
-      document.documentElement.style.setProperty("--full-h", "100lvh");
-      document.documentElement.style.setProperty("--standalone-gap", "0px");
-    }
-  }catch(e){}
+  measureFullHeight();
   dockPad(); /* re-cache gap/padding for the new orientation */
   startKbTracking(900);
 }, 350); });
@@ -1657,10 +1686,12 @@ if(window.ResizeObserver) new ResizeObserver(function(){
   if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
 }).observe(dock);
 /* One tap on the field opens مجلسنا's keyboard (bindFieldTap in the
-   keyboard module); the hide key, a sheet, or sending from the game
-   closes it. Nothing here ever focuses a native field. */
+   keyboard module); tapping anywhere outside it and the composer,
+   a sheet, or sending from the game closes it. Nothing here ever focuses a native field. */
 dockPad();
 syncKeyboard();
+setTimeout(function(){ dockPad(); startKbTracking(600); }, 450);
+setTimeout(function(){ dockPad(); startKbTracking(600); }, 1400);
 /* Block page-level touch scrolling (the jump that hid the seats); the
    chat, sheets, entry and the field itself keep their own scrolling. */
 document.addEventListener("touchmove", function(e){
