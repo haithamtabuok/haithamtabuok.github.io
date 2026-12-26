@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612300300" />
+    <meta name="rased-build" content="202612300400" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -34048,7 +34048,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          count-up. Both styles; standby hides the strip. The
          data is the real cached/searched vessel route (see the
          script below): a fixed success never changes, loading
-         and unavailable are one quiet line in the same place. */
+         unavailable is the ghost timeline (design A: dashed
+         line, three ghost dots, green Salalah, tiny caption)
+         in the same place and footprint. */
       html[data-theme] .kpis{
         background:transparent;border:0;border-radius:0;
         box-shadow:none;overflow:visible;
@@ -34088,6 +34090,29 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       .vr-date{font-size:10px;line-height:1.3;color:var(--muted);
         white-space:nowrap;font-variant-numeric:tabular-nums}
       .vr-port.vr-final .vr-date{color:#0d8a5f;font-weight:700}
+      /* Unavailable (design A, adopted): the same timeline
+         footprint and dot positions as an available route —
+         a pale dashed line, three ghost dots where the ports
+         would be, Salalah's green dot and label at the correct
+         end, and one tiny muted line under the line's centre.
+         No box, no sentence across the row; tap retries. */
+      .vr-line.vr-ghost-line::before{height:0;border-radius:0;
+        background:none;
+        border-top:2px dashed rgba(122,168,198,.45)}
+      html[dir="ltr"] .vr-line.vr-ghost-line::before{
+        background:none}
+      .vr-port.vr-ghost .vr-dot{background:rgba(147,183,205,.5);
+        border-color:rgba(255,255,255,.65);box-shadow:none}
+      .vr-ghost-date{height:13px}
+      .vr-unavailable-text{position:absolute;top:43px;left:50%;
+        transform:translateX(-50%);white-space:nowrap;
+        font-size:10.5px;font-weight:600;line-height:1.3;
+        color:var(--muted);pointer-events:none}
+      html[data-theme="dark"] .vr-line.vr-ghost-line::before{
+        border-top-color:rgba(148,197,230,.32)}
+      html[data-theme="dark"] .vr-port.vr-ghost .vr-dot{
+        background:rgba(148,197,230,.34);
+        border-color:rgba(190,226,248,.35)}
       /* Dark style: same bare timeline on the navy gradient. */
       html[data-theme="dark"] .vr-port.vr-final .vr-name,
       html[data-theme="dark"] .vr-port.vr-final .vr-date{color:#3ddc97}
@@ -34230,8 +34255,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          Trigger: the selected vessel on home — a cached success
          shows instantly and never changes; with no cache the
          search below runs once automatically (quiet loading
-         line); unavailable/error is one quiet line, tap to
-         retry; tapping the timeline opens the details sheet
+         line); unavailable is the ghost timeline (design A),
+         error one quiet line, both tap to retry; tapping the
+         timeline opens the details sheet
          (ports, dates, sources, «ثابتة», disclaimer). Vessel
          switch updates it, standby hides it.
          Uses the existing Groq key/model with Groq's built-in
@@ -34244,11 +34270,17 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          voyage), 1–3 distinct earlier ports, their dates before
          Salalah and a direct authoritative source for every stop;
          anything less is «unavailable», never an inferred
-         rotation. An unavailable first search is retried once
-         with broader queries. Results are cached in IndexedDB
-         per vessel+voyage+date and shared by every container on
-         that voyage; v1 «unavailable» entries are discarded so
-         they auto-retry under these rules. A successful cached
+         rotation. The search is staged: first resolve the
+         vessel's IMO and operating carrier from her name,
+         then search that carrier's schedule and port-call
+         history by IMO and carrier, over a broad Salalah
+         window (75 days before to 30 after the date, nearest
+         call wins); an unavailable first search is retried
+         once with broader queries. Results are cached in
+         IndexedDB per vessel+voyage+date and shared by every
+         container on that voyage; older «unavailable» entries
+         are discarded so they auto-retry under these rules,
+         while an older available route is kept as stored. A successful cached
          route is immutable: it is shown as «ثابتة» with no
          refresh and is never re-searched or overwritten, and an
          already-cached success is kept exactly as stored even
@@ -34269,8 +34301,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         }
 
         var DB_NAME = "rased-home", STORE = "kv";
-        var CACHE_KEY = "vessel-route-v2",
-            LEGACY_CACHE_KEY = "vessel-route-v1", CACHE_MAX = 80;
+        var CACHE_KEY = "vessel-route-v3",
+            LEGACY_CACHE_KEYS = ["vessel-route-v2",
+              "vessel-route-v1"], CACHE_MAX = 80;
         var GROQ_URL =
           "https://api.groq.com/openai/v1/chat/completions";
         var MODEL = "openai/gpt-oss-120b";
@@ -34311,6 +34344,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               "مسارًا مستنتجًا.",
             stateUnavailable: "مسار السفينة قبل صلالة غير متاح · " +
               "اضغط للمحاولة مجددًا",
+            stateUnavailableShort: "مسار السفينة غير متاح",
+            salalah: "صلالة",
             viewDetails: "مسار السفينة قبل صلالة — عرض التفاصيل",
             close: "إغلاق",
             note: "هذا مسار السفينة، وليس بالضرورة مسار الحاوية؛ " +
@@ -34357,6 +34392,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               "date, so RASED does not show an inferred route.",
             stateUnavailable: "Vessel route before Salalah " +
               "unavailable · tap to retry",
+            stateUnavailableShort: "Vessel route unavailable",
+            salalah: "Salalah",
             viewDetails: "Vessel route before Salalah — view details",
             close: "Close",
             note: "This is the vessel's route, not necessarily the " +
@@ -34439,12 +34476,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         /* The manifest date can fall after the Salalah call, and
            schedules are sometimes published a little ahead of it:
            accept the nearest Salalah call on/before the manifest
-           date within 45 days, or after it within 14 days. */
+           date within 75 days, or after it within 30 days
+           (widened: schedules and port-call histories are
+           often published/recorded well off the manifest
+           date; the nearest evidenced call still wins). */
         function salalahInWindow(salalahDate, identity) {
           if (!validIsoDate(salalahDate) ||
               !validIsoDate(identity.date)) return false;
           var diff = diffDaysIso(salalahDate, identity.date);
-          return diff >= -45 && diff <= 14;
+          return diff >= -75 && diff <= 30;
         }
         function isoFromParts(y, mo, d) {
           y = +y; mo = +mo; d = +d;
@@ -34751,22 +34791,31 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               memoryCache[key] = valid;
               return valid;
             }
-            /* On update, v1 «unavailable» results are cleared so
-               the route auto-retries under the wider rules; a v1
-               available route that still validates is kept. */
-            return idbGet(LEGACY_CACHE_KEY).then(function (old) {
-              var oldEntry = old && old.entries &&
-                old.entries[key];
-              if (!oldEntry || oldEntry.status !== "available") {
-                return null;
-              }
-              var migrated = validateEntry(oldEntry, identity);
-              if (migrated) {
-                memoryCache[key] = migrated;
-                cacheWrite(migrated);
-              }
-              return migrated;
+            /* On update, older «unavailable» results are
+               cleared so the route auto-retries under the
+               improved search; an older available route is
+               kept exactly as stored (stable cache). */
+            var chain = Promise.resolve(null);
+            LEGACY_CACHE_KEYS.forEach(function (legacyKey) {
+              chain = chain.then(function (found) {
+                if (found) return found;
+                return idbGet(legacyKey).then(function (old) {
+                  var oldEntry = old && old.entries &&
+                    old.entries[key];
+                  if (!oldEntry ||
+                      oldEntry.status !== "available") {
+                    return null;
+                  }
+                  var migrated = validateEntry(oldEntry, identity);
+                  if (migrated) {
+                    memoryCache[key] = migrated;
+                    cacheWrite(migrated);
+                  }
+                  return migrated;
+                }).catch(function () { return null; });
+              });
             });
+            return chain;
           }).catch(function () { return null; });
         }
         function isAvailable(entry) {
@@ -34929,7 +34978,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         }
         function unavailableEntry(identity, reason) {
           return {
-            v: 2,
+            v: 3,
             key: cacheKey(identity),
             identity: {
               vessel: identity.vessel, voyage: identity.voyage,
@@ -35001,8 +35050,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             var portTime = isoTime(port.date);
             /* Chronology is validated, never repaired: ports
                must already be in strictly increasing date
-               order, each before Salalah, within 90 days of
-               it, with no leg longer than 60 days. An
+               order, each before Salalah, within 120 days of
+               it, with no leg longer than 75 days. An
                out-of-order or implausible sequence is
                unavailable, not re-sorted into a route. */
             if (portTime >= salalahTime) {
@@ -35013,24 +35062,24 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               return unavailableEntry(identity,
                 "chronology_invalid");
             }
-            if (salalahTime - portTime > 90 * 86400000) {
+            if (salalahTime - portTime > 120 * 86400000) {
               return unavailableEntry(identity,
                 "port_too_far_before_salalah");
             }
             if (prevTime !== null &&
-                portTime - prevTime > 60 * 86400000) {
+                portTime - prevTime > 75 * 86400000) {
               return unavailableEntry(identity,
                 "chronology_gap_implausible");
             }
             prevTime = portTime;
             ports.push(port);
           }
-          if (salalahTime - prevTime > 60 * 86400000) {
+          if (salalahTime - prevTime > 75 * 86400000) {
             return unavailableEntry(identity,
               "chronology_gap_implausible");
           }
           return {
-            v: 2,
+            v: 3,
             key: cacheKey(identity),
             identity: {
               vessel: identity.vessel, voyage: identity.voyage,
@@ -35055,7 +35104,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
                 normVoyage(identity.voyage) ||
               entry.identity.date !== identity.date) return null;
           if (entry.status === "unavailable") {
-            return entry.v === 2 ? entry : null;
+            return entry.v === 3 ? entry : null;
           }
           if (entry.status !== "available") return null;
           /* An already-cached success is kept exactly as
@@ -35095,7 +35144,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           var keptImo = clean(entry.imo || "", 20)
             .replace(/\D/g, "");
           return {
-            v: 2,
+            v: 3,
             key: entry.key,
             identity: {
               vessel: identity.vessel, voyage: identity.voyage,
@@ -35113,27 +35162,39 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
 
         /* ---- Groq browser_search request ---- */
         function buildRequest(identity, broad) {
-          var windowStart = addDaysIso(identity.date, -45);
-          var windowEnd = addDaysIso(identity.date, 14);
+          var windowStart = addDaysIso(identity.date, -75);
+          var windowEnd = addDaysIso(identity.date, 30);
           var vessel = identity.vessel;
+          var voyage = identity.voyage || "";
+          /* Staged search. Stage 1 resolves the vessel's IMO
+             number and operating carrier/service from her name
+             alone; stage 2 then searches that carrier's
+             schedule and port-call/AIS history by IMO and by
+             carrier+vessel, which finds Salalah calls a plain
+             name search misses. The payload still carries only
+             vessel, voyage, date and Salalah. */
           var queries = broad ? [
-            '"' + vessel + '" Salalah schedule',
-            '"' + vessel + '" "Salalah" port calls',
-            '"' + vessel + '" IMO vessel schedule',
-            '"' + vessel + '" port call history Salalah',
-            '"' + vessel + '" carrier service schedule Salalah ' +
+            '"' + vessel + '" IMO number operator carrier',
+            '"' + vessel + '" vessel details IMO manager',
+            '"' + vessel + '" Salalah schedule ' +
               identity.date.slice(0, 7),
-            'Salalah port schedule "' + vessel + '"'
+            '"' + vessel + '" "Salalah" port calls history',
+            '"' + vessel + '" port call history AIS Salalah',
+            'Salalah port vessel schedule "' + vessel + '"',
+            '"' + vessel + '" service rotation Salalah schedule',
+            voyage ? '"' + vessel + '" "' + voyage +
+              '" schedule Salalah' : '"' + vessel +
+              '" carrier schedule Salalah'
           ] : [
+            '"' + vessel + '" IMO number operator carrier',
             '"' + vessel + '" Salalah schedule',
             '"' + vessel + '" "Salalah" port calls',
-            '"' + vessel + '" vessel schedule IMO'
+            '"' + vessel + '" vessel schedule port call history'
           ];
           var system = [
             "You verify a container vessel's port calls for a customs inspector at Salalah, Oman.",
-            "Use browser_search. Start with queries like: " +
-              queries.join(" ; ") + ". Also search the vessel's IMO number, carrier schedule, vessel schedule and port-call history when you find them.",
-            "Find this vessel's Salalah call nearest to the supplied manifest/arrival date: prefer the nearest Salalah call on or before that date within 45 days; only if there is none, use a Salalah call after that date within 14 days. The Salalah date must be between " + windowStart + " and " + windowEnd + " inclusive.",
+            "Use browser_search in stages. STAGE 1 — identify the vessel: search queries like: " + queries.join(" ; ") + " to resolve her IMO number and her operating carrier / service / manager from the vessel name. STAGE 2 — with the IMO and carrier known, search again by IMO number and by carrier: e.g. \"<IMO>\" Salalah schedule, \"<IMO>\" port calls, <carrier> \"" + vessel + "\" schedule Salalah, <carrier> service schedule Salalah, and the Salalah port schedule / port-call history for that IMO. Do not return unavailable after name-only searches: the IMO and carrier-schedule searches are mandatory before giving up.",
+            "Find this vessel's Salalah call nearest to the supplied manifest/arrival date within the broad window " + windowStart + " to " + windowEnd + " inclusive: prefer the nearest Salalah call on or before that date (up to 75 days before); only if there is none, use the nearest Salalah call after it (up to 30 days after). If several Salalah calls fall in the window, the one nearest the supplied date is the call — never pick a farther rotation when a nearer evidenced call exists.",
             "The manifest voyage may differ from the carrier schedule voyage, and the manifest date may be after the Salalah call. Do NOT reject a route for a different schedule voyage or for the manifest date being after Salalah. Report manifest_voyage as supplied and schedule_voyage exactly as the schedule shows it (empty string if unknown), plus the vessel IMO if evidenced (empty string if unknown).",
             "Acceptable evidence only: a carrier schedule, vessel schedule, port schedule, or port-call/AIS history page that directly supports the vessel, port and date around that Salalah call.",
             "Return the last evidenced port calls immediately before that Salalah call: prefer 3, but 1 or 2 evidenced ports are acceptable — never return unavailable merely because fewer than 3 are evidenced, and never pad the list. Exclude any earlier Salalah call itself from the ports list. List ports in chronological order.",
@@ -35155,8 +35216,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               not_before: windowStart,
               not_after: windowEnd,
               prefer: "nearest Salalah call on or before " +
-                identity.date + " within 45 days; otherwise " +
-                "after it within 14 days"
+                identity.date + " within 75 days; otherwise " +
+                "nearest after it within 30 days"
             },
             destination: "Salalah, Oman",
             search_attempt: broad ? "broader_retry" : "first"
@@ -35165,7 +35226,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             model: MODEL,
             temperature: 0,
             reasoning_effort: "low",
-            max_completion_tokens: 1600,
+            max_completion_tokens: 2000,
             tools: [{ type: "browser_search" }],
             messages: [
               { role: "system", content: system },
@@ -35365,6 +35426,26 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           return '<span class="vr-line" style="--vr-inset:' +
             (50 / stops.length) + '%">' + ports + "</span>";
         }
+        /* Design A unavailable: same 4-slot timeline as a
+           full route (3 ghost ports + Salalah), pale dashed
+           line, Salalah green at the correct end, tiny muted
+           caption under the line; the strip stays the retry. */
+        function unavailableHtml() {
+          var strings = t();
+          var ghost = '<span class="vr-port vr-ghost">' +
+            '<span class="vr-name"></span>' +
+            '<span class="vr-dot"></span>' +
+            '<span class="vr-date vr-ghost-date"></span></span>';
+          return '<span class="vr-line vr-ghost-line" ' +
+            'style="--vr-inset:12.5%">' + ghost + ghost + ghost +
+            '<span class="vr-port vr-final">' +
+            '<span class="vr-name" dir="auto">' +
+              esc(strings.salalah) + "</span>" +
+            '<span class="vr-dot"></span>' +
+            '<span class="vr-date vr-ghost-date"></span></span>' +
+            '<span class="vr-unavailable-text">' +
+              esc(strings.stateUnavailableShort) + "</span></span>";
+        }
         function renderStrip() {
           if (!current() || !strip) return;
           var strings = t();
@@ -35377,7 +35458,11 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             view.error].join("|");
           if (sig === view.sig) return;
           view.sig = sig;
-          strip.classList.toggle("vr-state", state !== "route");
+          strip.classList.toggle("vr-state",
+            state === "loading" ||
+            (state === "unavailable" && !!view.error));
+          strip.classList.toggle("vr-unavailable",
+            state === "unavailable" && !view.error);
           if (state === "route") {
             strip.innerHTML = stripHtml(entry);
             strip.setAttribute("aria-label", strings.viewDetails);
@@ -35389,8 +35474,13 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             strip.setAttribute("aria-label", strings.loading);
             strip.setAttribute("aria-busy", "true");
           } else if (state === "unavailable") {
-            strip.innerHTML = '<span class="vr-state-text">' +
-              esc(view.error || strings.stateUnavailable) + "</span>";
+            /* A real error (no key, busy, network) keeps its
+               quiet explanatory line; plain unavailable wears
+               the ghost timeline. Both tap to retry. */
+            strip.innerHTML = view.error
+              ? '<span class="vr-state-text">' +
+                esc(view.error) + "</span>"
+              : unavailableHtml();
             strip.setAttribute("aria-label",
               view.error || strings.stateUnavailable);
             strip.removeAttribute("aria-busy");
