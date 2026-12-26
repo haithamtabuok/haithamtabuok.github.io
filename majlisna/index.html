@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612271900">
+<meta name="majlis-build" content="202612272000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -512,6 +512,25 @@ html.game-typing #composer{display:none}
   background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(16,40,80,.20));border-color:rgba(255,255,255,.38);
   box-shadow:0 18px 48px rgba(2,10,24,.40),inset 0 1px 0 rgba(255,255,255,.45)}
 html[data-theme="rased-light"] #giftSheet .sheet{background:linear-gradient(160deg,rgba(255,255,255,.74),rgba(214,233,246,.58));border-color:rgba(22,115,184,.30)}
+/* insufficient-balance notice: transparent glass pill raised above
+   the gift box with a clear gap — never inside it covering gifts */
+#giftNotice{position:absolute;left:50%;bottom:calc(100% + 22px);z-index:5;width:max-content;
+  max-width:min(calc(100vw - 28px),520px);padding:10px 18px;border-radius:999px;
+  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(16,40,80,.16));
+  border:1px solid rgba(236,211,160,.55);
+  box-shadow:0 14px 36px rgba(2,10,24,.34),inset 0 1px 0 rgba(255,255,255,.50),inset 0 0 0 1px rgba(255,255,255,.06);
+  backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);
+  color:#fff;font-size:13.5px;font-weight:600;line-height:1.6;text-align:center;
+  text-shadow:0 1px 3px rgba(2,10,24,.85),0 0 14px rgba(2,10,24,.55);
+  opacity:0;pointer-events:none;transform:translate(-50%,8px);
+  transition:opacity .28s ease,transform .28s ease}
+#giftNotice.show{opacity:1;transform:translate(-50%,0)}
+html[data-theme="rased-light"] #giftNotice{
+  background:linear-gradient(150deg,rgba(255,255,255,.58),rgba(214,233,246,.34));
+  border-color:rgba(22,115,184,.42);color:#12314e;
+  box-shadow:0 14px 34px rgba(22,80,130,.20),inset 0 1px 0 rgba(255,255,255,.85);
+  text-shadow:0 1px 3px rgba(255,255,255,.9),0 0 12px rgba(255,255,255,.7)}
+html[data-theme="rased-dark"] #giftNotice{border-color:rgba(159,208,242,.52)}
 /* mood: wheel of small circles with realistic 3D mood icons and
    labels under, around a gold centre; background blurred behind it */
 #moodSheet .backdrop{background:rgba(4,12,28,.32);
@@ -846,6 +865,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <!-- gifts sheet -->
 <div class="sheet-wrap" id="giftSheet"><div class="backdrop" data-close></div><div class="sheet">
+  <div id="giftNotice" role="status" aria-live="polite"></div>
   <div class="gift-grid" id="giftGrid"></div>
 </div></div>
 
@@ -906,7 +926,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612271900";
+var MAJLIS_BUILD = "202612272000";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1119,6 +1139,7 @@ function statusOf(id){
 function pointsOf(id){ return (id === "haitham" || id === "farah") ? balances[id] : null; }
 function myBalance(){ return balances[me] || 0; }
 function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
+function giftNotice(t){ var el=$("giftNotice"); if(!el){ toast(t); return; } el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},3400); }
 function paintBalance(){
   var el = $("balancePill");
   if(el){ el.textContent = "✦ " + myBalance(); el.setAttribute("aria-label", "نقاطي ✦ " + myBalance()); }
@@ -2466,7 +2487,7 @@ function buildGiftGrid(){
   $("giftGrid").innerHTML = Object.keys(GIFTS).map(function(k){
     var g = GIFTS[k], locked = bal < g.price;
     return '<div role="button" data-gift="'+k+'" class="'+(locked ? "locked" : "")+'" aria-disabled="'+locked+'" '+
-      'aria-label="'+g.name+' — ✦ '+g.price+(locked ? "، نقاطك ما تكفي" : "")+'">'+
+      'aria-label="'+g.name+' — ✦ '+g.price+(locked ? "، رصيدك لا يكفي" : "")+'">'+
       '<span class="gorb"><img src="'+g.img+'" alt="'+g.name+'">'+(locked ? LOCK_ICON : "")+'</span>'+
       '<span>'+g.name+'</span><span class="gprice">✦ '+g.price+'</span></div>';
   }).join("");
@@ -2475,7 +2496,7 @@ function buildGiftGrid(){
     b.addEventListener("click", function(){
       var k = b.getAttribute("data-gift"), g = GIFTS[k];
       if(myBalance() < g.price){
-        toast("نقاطك ما تكفي لـ" + g.name + " — تحتاج ✦ " + g.price + " ومعك ✦ " + myBalance());
+        giftNotice("رصيدك لا يكفي لإرسال " + g.name + "، تحتاج ✦" + g.price + " ورصيدك ✦" + myBalance());
         return;
       }
       balances[me] = myBalance() - g.price;
@@ -2737,7 +2758,7 @@ function openSheet(id, anchor){
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
   startKbTracking(900);
 }
-function closeSheets(){ document.querySelectorAll(".sheet-wrap").forEach(function(s){ s.classList.remove("show"); }); }
+function closeSheets(){ document.querySelectorAll(".sheet-wrap").forEach(function(s){ s.classList.remove("show"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
 document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", function(){
   if(kbOpen && kbKind === "name") closeKb();
   $("profileSheet").classList.remove("editing");
