@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612262044">
+<meta name="majlis-build" content="202612262050">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -379,10 +379,13 @@ html.typing.emoji-open #emojiBar{display:flex}
     <button class="round" id="imgBtn" aria-label="صورة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></button>
     <button class="round" id="giftBtn" aria-label="هدية"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></button>
     <button class="round" id="gameBtn" aria-label="ألعاب"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></button>
-    <div id="input" class="is-empty" contenteditable="true" role="textbox" aria-multiline="true" aria-label="أدخل نص هنا" data-placeholder="أدخل نص هنا" enterkeyhint="send"></div>
+    <div id="input" class="is-empty" contenteditable="true" inputmode="text" role="textbox" aria-multiline="true" aria-label="أدخل نص هنا" data-placeholder="أدخل نص هنا" enterkeyhint="send"></div>
     <button class="round" id="emojiBtn" aria-label="إيموجي"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></button>
     <button id="sendBtn" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></button>
-    <input type="file" id="fileInput" accept="image/*" hidden>
+    <!-- no form/input/textarea anywhere in the composer: iOS shows its
+         accessory bar (checkmark + prev/next arrows) above the keyboard
+         for form fields. The image picker is created on demand in JS,
+         outside the composer, and removed when it returns. -->
   </div>
   </div>
 </div>
@@ -444,7 +447,7 @@ html.typing.emoji-open #emojiBar{display:flex}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262044";
+var MAJLIS_BUILD = "202612262050";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1104,26 +1107,63 @@ function dockPad(){
   chatEl.style.paddingBottom = (dock.offsetHeight + kbInset + gap + 12) + "px";
   if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
 }
-var kbWasOpen = false;
+var kbWasOpen = false, kbCloseTimer = null, maxVvH = 0;
+var typingBeforeTap = false, inputFocusedAt = 0;
 function setTyping(on){
   document.documentElement.classList.toggle("typing", !!on);
   if(!on) document.documentElement.classList.remove("emoji-open");
 }
+function enterTyping(){
+  chatNearBottom = true;
+  if(kbCloseTimer){ clearTimeout(kbCloseTimer); kbCloseTimer = null; }
+  setTyping(true); /* composer becomes the typing pill above the keyboard */
+}
 function syncKeyboard(){
-  var vv = window.visualViewport, inset = 0;
-  if(vv) inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  var vv = window.visualViewport, inset = 0, shrink = 0;
+  if(vv){
+    inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    /* shrink vs the tallest visual viewport seen with no keyboard: a
+       keyboard signal that survives Safari scrolling the visual viewport
+       to the field (offsetTop), which can zero the inset above */
+    shrink = Math.round(maxVvH - vv.height);
+    if(document.activeElement !== input) maxVvH = vv.height;
+    else if(vv.height > maxVvH) maxVvH = vv.height;
+  }
   if(inset < 60) inset = 0; /* browser-chrome wobble, not a keyboard */
   if(inset !== kbInset){
     kbInset = inset;
     document.documentElement.style.setProperty("--kb", inset + "px");
     document.documentElement.classList.toggle("kb-open", inset > 0);
   }
-  if(inset > 0) kbWasOpen = true;
-  else if(kbWasOpen){
-    /* keyboard closed (swiped down / dismissed) while the input may still
-       hold focus: restore the normal composer so it can be tapped again */
-    kbWasOpen = false;
-    setTyping(false);
+  if(inset > 0 || shrink > 140){
+    kbWasOpen = true;
+    /* fallback trigger: keyboard is up and the field holds focus, so the
+       typing pill must be showing even if a tap/focus trigger was missed
+       or a transient viewport wobble turned it off (build 2044 bug: one
+       zero-inset event during the keyboard animation killed the pill for
+       the whole typing session, leaving the normal composer up) */
+    if(document.activeElement === input) enterTyping();
+  }else if(kbWasOpen && !kbCloseTimer){
+    /* keyboard may have closed (swiped down / dismissed) while the input
+       still holds focus: restore the normal composer so it can be tapped
+       again — but only after a re-check, since viewport events during
+       the open/close animation can report a momentary zero inset while
+       the keyboard is still up */
+    kbCloseTimer = setTimeout(function(){
+      kbCloseTimer = null;
+      var v2 = window.visualViewport, i2 = 0, s2 = 0;
+      if(v2){
+        i2 = Math.max(0, Math.round(window.innerHeight - v2.height - v2.offsetTop));
+        s2 = Math.round(maxVvH - v2.height);
+      }
+      if(i2 >= 60 || s2 > 140){
+        kbWasOpen = true;
+        if(document.activeElement === input) enterTyping();
+        return;
+      }
+      kbWasOpen = false;
+      setTyping(false);
+    }, 450);
   }
   dockPad();
 }
@@ -1133,6 +1173,7 @@ if(window.visualViewport){
 }
 window.addEventListener("resize", syncKeyboard);
 window.addEventListener("orientationchange", function(){ setTimeout(function(){
+  maxVvH = 0; /* viewport baseline is meaningless across rotation */
   try{
     if((navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)) && window.screen && screen.height > window.innerHeight && screen.height - window.innerHeight <= 140){
       document.documentElement.style.setProperty("--full-h", screen.height + "px");
@@ -1145,21 +1186,47 @@ window.addEventListener("orientationchange", function(){ setTimeout(function(){
   syncKeyboard();
 }, 350); });
 if(window.ResizeObserver) new ResizeObserver(dockPad).observe(dock);
+/* Typing pill triggers, earliest first: touchstart/pointerdown on the
+   field (before focus, so the pill is already up as the keyboard rises),
+   then focusin/focus, then click as the last net — plus the
+   visualViewport shrink fallback in syncKeyboard. Any one of them puts
+   the pill up; none of them can be the single point of failure. Taps on
+   the composer buttons (image/gift/game/send) do not trigger it. */
+var composerEl = $("composer");
+function tapOnField(e){ return e.target === input || (input.contains && input.contains(e.target)); }
+["touchstart", "pointerdown"].forEach(function(ev){
+  composerEl.addEventListener(ev, function(e){
+    if(!tapOnField(e)) return;
+    typingBeforeTap = document.documentElement.classList.contains("typing");
+    enterTyping();
+  }, {passive:true});
+});
+composerEl.addEventListener("focusin", function(e){ if(tapOnField(e)) enterTyping(); });
 input.addEventListener("focus", function(){
-  chatNearBottom = true;
-  setTyping(true); /* composer becomes the typing pill above the keyboard */
+  inputFocusedAt = Date.now();
+  enterTyping();
   setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 320);
 });
-/* keyboard was dismissed but focus kept (normal composer restored):
-   tapping it brings back the typing pill and re-opens the keyboard via a
-   fresh focus in the same gesture */
 input.addEventListener("click", function(){
-  if(document.documentElement.classList.contains("typing")) return;
-  if(document.activeElement === input){ input.blur(); input.focus({preventScroll:true}); }
-  setTyping(true);
+  var wasTyping = typingBeforeTap;
+  enterTyping();
+  if(document.activeElement !== input){
+    /* restyling on pointerdown moved the field and native focus was
+       lost: focus in this same gesture so the keyboard still opens */
+    input.focus({preventScroll:true});
+  }else if(!wasTyping && kbInset === 0 && !kbWasOpen &&
+           Date.now() - inputFocusedAt > 800 && "ontouchstart" in window){
+    /* keyboard was dismissed but focus kept (normal composer restored):
+       a fresh focus in the same gesture re-opens the keyboard. The age
+       guard keeps this from firing on a fresh tap, where focus has only
+       just landed and the keyboard is still on its way up */
+    input.blur(); input.focus({preventScroll:true}); enterTyping();
+  }
+  typingBeforeTap = true;
 });
 input.addEventListener("blur", function(){
   setTyping(false); kbWasOpen = false;
+  if(kbCloseTimer){ clearTimeout(kbCloseTimer); kbCloseTimer = null; }
   setTimeout(syncKeyboard, 60);
 });
 syncKeyboard();
@@ -1179,9 +1246,22 @@ $("sendBtn").addEventListener("click", doSend);
 bindEditable(input, {onEnter:doSend, onInput:function(){
   if(Date.now() - lastTypingSent > 2500){ lastTypingSent = Date.now(); publish({t:"typing"}); }
 }});
-$("imgBtn").addEventListener("click", function(){ $("fileInput").click(); });
-$("fileInput").addEventListener("change", function(){
-  var file = this.files && this.files[0]; this.value = "";
+$("imgBtn").addEventListener("click", function(){
+  /* The file picker is created on demand, outside the composer, and
+     removed as soon as it returns: no form/input/textarea lives in the
+     composer (or the page) while typing, so iOS has no form field to
+     hang its accessory bar (checkmark + prev/next arrows) on. The
+     contenteditable field gets the keyboard only. */
+  var picker = document.createElement("input");
+  picker.type = "file"; picker.accept = "image/*"; picker.hidden = true;
+  function dropPicker(){ if(picker.parentNode) picker.parentNode.removeChild(picker); }
+  picker.addEventListener("cancel", dropPicker);
+  window.addEventListener("focus", function onBack(){
+    window.removeEventListener("focus", onBack);
+    setTimeout(dropPicker, 600); /* cancelled picker leaves no input behind */
+  });
+  picker.addEventListener("change", function(){
+  var file = picker.files && picker.files[0]; picker.value = ""; dropPicker();
   if(!file) return;
   var img = new Image(), url = URL.createObjectURL(file);
   img.onload = function(){
@@ -1197,6 +1277,9 @@ $("fileInput").addEventListener("change", function(){
   };
   img.onerror = function(){ toast("ما قدرت أقرأ الصورة"); };
   img.src = url;
+  });
+  document.body.appendChild(picker);
+  picker.click();
 });
 /* gift + emoji stay tappable in the typing pill: pointerdown must not blur
    the input first (blur restores the normal composer and moves the button
