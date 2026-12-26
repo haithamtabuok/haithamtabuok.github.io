@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612262025">
+<meta name="majlis-build" content="202612262033">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,7 +15,8 @@
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a1428'/%3E%3Ccircle cx='54' cy='104' r='20' fill='none' stroke='%23c9a35c' stroke-width='7'/%3E%3Ccircle cx='90' cy='76' r='20' fill='none' stroke='%23e8cf9a' stroke-width='7'/%3E%3Ccircle cx='126' cy='104' r='20' fill='none' stroke='%23c9a35c' stroke-width='7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{var _t=localStorage.getItem("majlis-theme");if(_t==="rased-light"||_t==="rased-dark"||_t==="sea"){document.documentElement.dataset.theme=_t;var _bars={"sea":"#091529","rased-light":"#e8f2f9","rased-dark":"#081426"};document.querySelector('meta[name="theme-color"]').setAttribute("content",_bars[_t]);}}catch(e){}</script>
+<script>try{var _t=localStorage.getItem("majlis-theme");if(_t==="rased-light"||_t==="rased-dark"||_t==="sea"){document.documentElement.dataset.theme=_t;var _bars={"sea":"#091529","rased-light":"#e8f2f9","rased-dark":"#081426"};document.querySelector('meta[name="theme-color"]').setAttribute("content",_bars[_t]);}}catch(e){}
+try{if((navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches))&&window.screen&&screen.height>window.innerHeight&&screen.height-window.innerHeight<=140){document.documentElement.style.setProperty("--full-h",screen.height+"px");document.documentElement.style.setProperty("--standalone-gap",(screen.height-window.innerHeight)+"px");}}catch(e){}</script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
 /* ---------- themes: بحر صلالة (default) / راصد فاتح / راصد داكن ---------- */
@@ -34,6 +35,7 @@
   --game-bg:linear-gradient(150deg,rgba(201,163,92,.24),rgba(10,28,58,.55));
   --btn-bg:linear-gradient(145deg,#d8b26e,#a9823f);--btn-ink:#1a1206;--sel-bg:rgba(201,163,92,.24);
   --grab:rgba(255,255,255,.35);--blur:blur(14px) saturate(1.25);
+  --composer-bg:rgba(9,24,50,.30);--composer-btn:rgba(9,24,50,.26);--kb:0px;--full-h:100lvh;--standalone-gap:0px;
   --text-shadow:0 1px 10px rgba(3,10,24,.75),0 1px 3px rgba(3,10,24,.6);
 }
 html[data-theme="rased-light"]{
@@ -51,6 +53,7 @@ html[data-theme="rased-light"]{
   --game-bg:linear-gradient(150deg,rgba(22,115,184,.14),rgba(255,255,255,.65));
   --btn-bg:linear-gradient(145deg,#1d86cf,#11639f);--btn-ink:#ffffff;--sel-bg:rgba(22,115,184,.14);
   --grab:rgba(18,49,78,.25);--blur:blur(10px) saturate(1.1);--text-shadow:none;
+  --composer-bg:rgba(255,255,255,.38);--composer-btn:rgba(255,255,255,.34);
 }
 html[data-theme="rased-dark"]{
   --bg:#081426;--bg2:#0d2140;--gold:#4da3dd;--gold2:#9fd0f2;--ink:#eaf3fb;--muted:#93aec7;
@@ -67,27 +70,29 @@ html[data-theme="rased-dark"]{
   --game-bg:linear-gradient(150deg,rgba(77,163,221,.2),rgba(140,195,240,.06));
   --btn-bg:linear-gradient(145deg,#5db1e8,#2f7fb8);--btn-ink:#06182c;--sel-bg:rgba(77,163,221,.2);
   --grab:rgba(255,255,255,.28);--blur:blur(10px) saturate(1.15);--text-shadow:none;
+  --composer-bg:rgba(16,44,82,.30);--composer-btn:rgba(16,44,82,.26);
 }
 html[data-theme="rased-light"] #toast{color:#eef6fb}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;height:100dvh}
-html{background:var(--body-bg);background-color:var(--bg);background-size:cover}
+html,body{height:100lvh;min-height:100lvh;height:var(--full-h);min-height:var(--full-h)}
+html{background:var(--body-bg);background-color:var(--bg);background-size:cover;background-position:center;background-repeat:no-repeat}
 body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
   background:transparent;overflow:hidden}
-/* one fixed background for every screen, overscanned past both ends of the
-   layout viewport: in iOS standalone the viewport stops above the
-   home-indicator strip and 100lvh == 100dvh there, so an exactly-viewport
-   layer left a solid band at the bottom. -14lvh..110lvh paints the image
-   itself edge to edge, top to bottom, in every theme. */
-body::before{content:"";position:fixed;inset:-14vh 0 auto 0;inset:-14lvh 0 auto 0;z-index:0;
-  height:128vh;height:128lvh;
-  background:var(--body-bg);background-color:var(--bg)}
+/* One fixed background for every screen, overscanned 20lvh past BOTH ends
+   of the layout viewport and living on body::before, outside the
+   height-limited #app. In iOS standalone the layout viewport can stop
+   short of the physical screen bottom (the solid navy band under the sea
+   image); an exactly-viewport layer leaves that band bare, so the image
+   itself is painted from -20lvh to 120lvh, edge to edge, every theme. */
+body::before{content:"";position:fixed;inset:-20vh 0;inset:-20lvh 0;z-index:0;
+  background:var(--body-bg);background-color:var(--bg);
+  background-size:cover;background-position:center;background-repeat:no-repeat}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px}
 input,textarea{font:inherit;color:var(--ink)}
 ::-webkit-scrollbar{width:0;height:0}
 
 /* ---------- splash ---------- */
-#splash{position:fixed;inset:0;height:100dvh;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+#splash{position:fixed;top:0;left:0;right:0;height:100lvh;height:var(--full-h);z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
   transition:opacity .6s ease,visibility 0s linear .6s}
 #splash.gone{opacity:0;visibility:hidden;pointer-events:none}
 #splash .mark{width:92px;height:92px;animation:rise 1s ease both}
@@ -97,7 +102,7 @@ input,textarea{font:inherit;color:var(--ink)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* ---------- layout ---------- */
-#app{position:relative;z-index:1;height:100vh;height:100dvh;max-width:580px;margin:0 auto;display:flex;flex-direction:column;
+#app{position:relative;z-index:1;height:100lvh;min-height:100lvh;height:var(--full-h);min-height:var(--full-h);max-width:580px;margin:0 auto;display:flex;flex-direction:column;
   padding-top:env(safe-area-inset-top,0px)}
 header{display:flex;align-items:center;gap:10px;padding:10px 16px 2px;text-shadow:var(--text-shadow)}
 header .title{font-size:19px;font-weight:700}
@@ -129,7 +134,7 @@ header .sp{flex:1}
 #typing.show{opacity:1}
 
 /* ---------- chat ---------- */
-#chat{flex:1;overflow-y:auto;padding:8px 14px 14px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+#chat{flex:1;overflow-y:auto;padding:8px 14px calc(88px + var(--standalone-gap,0px) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
 .day{align-self:center;font-size:11.5px;color:var(--muted);background:var(--glass);padding:3px 12px;border-radius:999px;margin:6px 0 2px;backdrop-filter:var(--blur)}
 .msg{max-width:80%;padding:9px 13px;border-radius:18px;font-size:15.5px;line-height:1.65;position:relative;word-break:break-word;animation:rise .35s ease both;backdrop-filter:var(--blur)}
 .msg.peer{align-self:flex-start;background:var(--peer);border:1px solid var(--border-soft);border-start-start-radius:6px}
@@ -164,21 +169,31 @@ header .sp{flex:1}
 .btn.ghost{background:var(--glass2);color:var(--ink);border:1px solid var(--border-soft)}
 .btn:disabled{opacity:.45}
 
-/* ---------- composer ---------- */
-#quoteBar{display:none;margin:0 14px 6px;padding:8px 12px;border-radius:12px;background:var(--glass);border-inline-start:3px solid var(--gold);font-size:13px;color:var(--quote-ink);align-items:center;gap:8px;backdrop-filter:var(--blur)}
+/* ---------- composer: fixed transparent glass dock, WePlay-style ----------
+   The dock floats over the full-screen background (no solid band behind it;
+   the sea image shows through), messages scroll underneath it, and --kb
+   (set from visualViewport in JS) lifts it to sit directly above the
+   keyboard when the input is tapped. */
+#dock{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:60;max-width:580px;margin:0 auto;
+  background:transparent;pointer-events:none;
+  padding-bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transition:bottom .22s ease,padding-bottom .22s ease}
+html.kb-open #dock{padding-bottom:8px}
+#dock>*{pointer-events:auto}
+#quoteBar{display:none;margin:0 14px 6px;padding:8px 12px;border-radius:12px;background:var(--composer-bg);border-inline-start:3px solid var(--gold);font-size:13px;color:var(--quote-ink);align-items:center;gap:8px;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #quoteBar.show{display:flex}
 #quoteBar .x{margin-inline-start:auto;color:var(--muted);font-size:17px;padding:2px 8px}
-#composer{display:flex;align-items:flex-end;gap:7px;padding:8px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-#composer .round{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--border-soft);backdrop-filter:var(--blur)}
+#composer{display:flex;align-items:flex-end;gap:7px;padding:6px 12px 2px;background:transparent}
+#composer .round{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--composer-btn);border:1px solid var(--border-soft);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #composer .round svg{width:20px;height:20px;stroke:var(--gold2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#input{flex:1;background:var(--input-bg);border:1px solid var(--border-soft);border-radius:22px;padding:11px 16px;font-size:15.5px;outline:none;resize:none;max-height:110px;line-height:1.5;backdrop-filter:var(--blur)}
+#input{flex:1;min-width:0;min-height:44px;background:var(--composer-bg);border:1px solid var(--border-soft);border-radius:999px;padding:11px 18px;font-size:16px;outline:none;resize:none;max-height:110px;line-height:1.5;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #input::placeholder,#codeInput::placeholder,#gameCard input::placeholder{color:var(--muted)}
 #input:focus{border-color:var(--line)}
 #sendBtn{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--btn-bg);box-shadow:0 6px 16px rgba(0,0,0,.35)}
 #sendBtn svg{width:21px;height:21px;fill:var(--btn-ink);transform:scaleX(-1)}
 
 /* ---------- entry ---------- */
-#entry{position:fixed;inset:0;height:100dvh;z-index:80;overflow-y:auto;
+#entry{position:fixed;top:0;left:0;right:0;height:100lvh;height:var(--full-h);z-index:80;overflow-y:auto;
   display:none;padding:calc(28px + env(safe-area-inset-top,0px)) 22px calc(40px + env(safe-area-inset-bottom,0px))}
 #entry.show{display:block}
 #entry .wrap{max-width:440px;margin:0 auto;text-align:center}
@@ -199,10 +214,10 @@ header .sp{flex:1}
 /* ---------- sheets & modals ---------- */
 .sheet-wrap{position:fixed;inset:0;z-index:70;display:none}
 .sheet-wrap.show{display:block}
-.backdrop{position:absolute;top:-14vh;top:-14lvh;left:0;right:0;height:128vh;height:128lvh;background:var(--backdrop);backdrop-filter:blur(4px)}
-.sheet{position:absolute;inset-inline:0;bottom:0;max-width:580px;margin:0 auto;background:var(--sheet-bg);backdrop-filter:var(--blur);
-  border-top:1px solid var(--line);border-radius:26px 26px 0 0;padding:12px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  max-height:86dvh;overflow-y:auto;animation:sheetUp .38s cubic-bezier(.2,.9,.3,1) both}
+.backdrop{position:absolute;top:-20vh;top:-20lvh;bottom:-20vh;bottom:-20lvh;left:0;right:0;background:var(--backdrop);backdrop-filter:blur(4px)}
+.sheet{position:absolute;inset-inline:0;bottom:calc(-1 * var(--standalone-gap,0px));max-width:580px;margin:0 auto;background:var(--sheet-bg);backdrop-filter:var(--blur);
+  border-top:1px solid var(--line);border-radius:26px 26px 0 0;padding:12px 20px calc(22px + var(--standalone-gap,0px) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  max-height:86lvh;overflow-y:auto;animation:sheetUp .38s cubic-bezier(.2,.9,.3,1) both}
 @keyframes sheetUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
 .grab{width:44px;height:4.5px;border-radius:99px;background:var(--grab);margin:2px auto 14px}
 .sheet h2{margin:0 0 4px;font-size:18px}
@@ -235,10 +250,10 @@ header .sp{flex:1}
 #reactPop.show{display:flex}
 #reactPop button{font-size:21px;width:42px;height:42px;border-radius:50%}
 #reactPop button:active{background:var(--sel-bg)}
-#imgView{position:fixed;inset:-14vh 0;inset:-14lvh 0;height:128vh;height:128lvh;z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
+#imgView{position:fixed;inset:-20vh 0;inset:-20lvh 0;z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
 #imgView.show{display:grid}
-#imgView img{max-width:100%;max-height:92dvh;border-radius:14px}
-#toast{position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:88%;z-index:88;
+#imgView img{max-width:100%;max-height:92lvh;border-radius:14px}
+#toast{position:fixed;bottom:calc(96px + var(--kb,0px) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:88%;z-index:88;
   background:var(--toast-bg);border:1px solid var(--line);color:var(--ink);padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.35s;text-align:center}
 #toast.show{opacity:1;transform:translateY(-6px)}
 
@@ -304,6 +319,7 @@ header .sp{flex:1}
   <div id="typing"></div>
   <div id="chat"></div>
 
+  <div id="dock">
   <div id="gameCard"></div>
 
   <div id="quoteBar"><span id="quoteText"></span><button class="x" id="quoteCancel" aria-label="إلغاء الرد">✕</button></div>
@@ -312,9 +328,10 @@ header .sp{flex:1}
     <button class="round" id="imgBtn" aria-label="صورة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></button>
     <button class="round" id="giftBtn" aria-label="هدية"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></button>
     <button class="round" id="gameBtn" aria-label="ألعاب"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></button>
-    <textarea id="input" rows="1" placeholder="اكتب رسالتك…"></textarea>
+    <textarea id="input" rows="1" placeholder="أدخل نص هنا" enterkeyhint="send"></textarea>
     <button id="sendBtn" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></button>
     <input type="file" id="fileInput" accept="image/*" hidden>
+  </div>
   </div>
 </div>
 
@@ -375,7 +392,7 @@ header .sp{flex:1}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262025";
+var MAJLIS_BUILD = "202612262033";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -869,7 +886,7 @@ $("quoteCancel").addEventListener("click", clearQuote);
 $("imgView").addEventListener("click", function(){ $("imgView").classList.remove("show"); });
 
 /* ---------- sheets & modal ---------- */
-function openSheet(id){ closeSheets(); $(id).classList.add("show"); }
+function openSheet(id){ if(document.activeElement) document.activeElement.blur(); closeSheets(); $(id).classList.add("show"); }
 function closeSheets(){ document.querySelectorAll(".sheet-wrap").forEach(function(s){ s.classList.remove("show"); }); }
 document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", closeSheets); });
 var modalCb = null, modalNoCb = null;
@@ -964,11 +981,69 @@ function showEntry(){
 
 /* ---------- composer ---------- */
 var input = $("input"), lastTypingSent = 0;
+/* Keyboard tracking: the dock is fixed to the bottom of the layout viewport.
+   When the keyboard opens, visualViewport shrinks by the keyboard height
+   while the layout viewport (and the full-screen background) stays put —
+   in iOS standalone and in Safari alike. --kb is that difference, so the
+   dock rises to sit directly above the keyboard and drops back when it
+   closes. If a browser instead shrinks the layout viewport itself, the
+   difference is ~0 and fixed-bottom already sits above the keyboard. */
+var dock = $("dock"), chatEl = $("chat"), kbInset = 0, chatNearBottom = true;
+chatEl.addEventListener("scroll", function(){
+  chatNearBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 90;
+}, {passive:true});
+function dockPad(){
+  /* keep the last message scrollable clear of the floating dock (+ keyboard) */
+  var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--standalone-gap")) || 0;
+  chatEl.style.paddingBottom = (dock.offsetHeight + kbInset + gap + 12) + "px";
+  if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
+}
+function syncKeyboard(){
+  var vv = window.visualViewport, inset = 0;
+  if(vv) inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  if(inset < 60) inset = 0; /* browser-chrome wobble, not a keyboard */
+  if(inset !== kbInset){
+    kbInset = inset;
+    document.documentElement.style.setProperty("--kb", inset + "px");
+    document.documentElement.classList.toggle("kb-open", inset > 0);
+  }
+  dockPad();
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener("resize", syncKeyboard);
+  window.visualViewport.addEventListener("scroll", syncKeyboard);
+}
+window.addEventListener("resize", syncKeyboard);
+window.addEventListener("orientationchange", function(){ setTimeout(function(){
+  try{
+    if((navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)) && window.screen && screen.height > window.innerHeight && screen.height - window.innerHeight <= 140){
+      document.documentElement.style.setProperty("--full-h", screen.height + "px");
+      document.documentElement.style.setProperty("--standalone-gap", (screen.height - window.innerHeight) + "px");
+    }else{
+      document.documentElement.style.setProperty("--full-h", "100lvh");
+      document.documentElement.style.setProperty("--standalone-gap", "0px");
+    }
+  }catch(e){}
+  syncKeyboard();
+}, 350); });
+if(window.ResizeObserver) new ResizeObserver(dockPad).observe(dock);
+input.addEventListener("focus", function(){
+  chatNearBottom = true;
+  setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 320);
+});
+input.addEventListener("blur", function(){ setTimeout(syncKeyboard, 60); });
+syncKeyboard();
 function doSend(){
   var v = input.value.trim(); if(!v) return;
   input.value = ""; input.style.height = "auto";
   sendChat({kind:"text", text:v});
+  dockPad();
+  if(kbInset > 0) input.focus({preventScroll:true}); /* keyboard stays up */
 }
+/* tapping send must not blur the input (that would drop the keyboard) */
+$("sendBtn").addEventListener("pointerdown", function(e){
+  if(document.activeElement === input) e.preventDefault();
+});
 $("sendBtn").addEventListener("click", doSend);
 input.addEventListener("keydown", function(e){
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); doSend(); }
