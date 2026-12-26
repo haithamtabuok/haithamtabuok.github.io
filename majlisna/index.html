@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0a1a33">
-<meta name="majlis-build" content="202612262018">
+<meta name="theme-color" content="#091529">
+<meta name="majlis-build" content="202612262025">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,12 +15,12 @@
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a1428'/%3E%3Ccircle cx='54' cy='104' r='20' fill='none' stroke='%23c9a35c' stroke-width='7'/%3E%3Ccircle cx='90' cy='76' r='20' fill='none' stroke='%23e8cf9a' stroke-width='7'/%3E%3Ccircle cx='126' cy='104' r='20' fill='none' stroke='%23c9a35c' stroke-width='7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{var _t=localStorage.getItem("majlis-theme");if(_t==="rased-light"||_t==="rased-dark"||_t==="sea"){document.documentElement.dataset.theme=_t;var _bars={"sea":"#0a1a33","rased-light":"#e8f2f9","rased-dark":"#081426"};document.querySelector('meta[name="theme-color"]').setAttribute("content",_bars[_t]);}}catch(e){}</script>
+<script>try{var _t=localStorage.getItem("majlis-theme");if(_t==="rased-light"||_t==="rased-dark"||_t==="sea"){document.documentElement.dataset.theme=_t;var _bars={"sea":"#091529","rased-light":"#e8f2f9","rased-dark":"#081426"};document.querySelector('meta[name="theme-color"]').setAttribute("content",_bars[_t]);}}catch(e){}</script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
 /* ---------- themes: بحر صلالة (default) / راصد فاتح / راصد داكن ---------- */
 :root{
-  --bg:#0a1a33;--bg2:#0d2447;--gold:#c9a35c;--gold2:#ecd3a0;--ink:#f2f6fb;--muted:#c3d2e4;
+  --bg:#091529;--bg2:#0d2447;--gold:#c9a35c;--gold2:#ecd3a0;--ink:#f2f6fb;--muted:#c3d2e4;
   --glass:rgba(10,28,58,.42);--glass2:rgba(12,32,64,.52);--line:rgba(201,163,92,.42);
   --own:linear-gradient(145deg,rgba(201,163,92,.42),rgba(201,163,92,.24));
   --peer:rgba(9,26,54,.55);--ok:#57d99a;--off:#7d90a9;--danger:#f09a9a;
@@ -71,13 +71,16 @@ html[data-theme="rased-dark"]{
 html[data-theme="rased-light"] #toast{color:#eef6fb}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;height:100dvh}
-html{background:var(--bg)}
+html{background:var(--body-bg);background-color:var(--bg);background-size:cover}
 body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
-  background:var(--bg);overflow:hidden}
-/* one fixed background for every screen: covers status bar to home-indicator
-   area (100lvh overshoots 100dvh), so no black band top or bottom */
-body::before{content:"";position:fixed;top:0;left:0;right:0;z-index:0;
-  height:100vh;height:100dvh;height:100lvh;
+  background:transparent;overflow:hidden}
+/* one fixed background for every screen, overscanned past both ends of the
+   layout viewport: in iOS standalone the viewport stops above the
+   home-indicator strip and 100lvh == 100dvh there, so an exactly-viewport
+   layer left a solid band at the bottom. -14lvh..110lvh paints the image
+   itself edge to edge, top to bottom, in every theme. */
+body::before{content:"";position:fixed;inset:-14vh 0 auto 0;inset:-14lvh 0 auto 0;z-index:0;
+  height:128vh;height:128lvh;
   background:var(--body-bg);background-color:var(--bg)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px}
 input,textarea{font:inherit;color:var(--ink)}
@@ -196,7 +199,7 @@ header .sp{flex:1}
 /* ---------- sheets & modals ---------- */
 .sheet-wrap{position:fixed;inset:0;z-index:70;display:none}
 .sheet-wrap.show{display:block}
-.backdrop{position:absolute;top:0;left:0;right:0;height:100vh;height:100lvh;background:var(--backdrop);backdrop-filter:blur(4px)}
+.backdrop{position:absolute;top:-14vh;top:-14lvh;left:0;right:0;height:128vh;height:128lvh;background:var(--backdrop);backdrop-filter:blur(4px)}
 .sheet{position:absolute;inset-inline:0;bottom:0;max-width:580px;margin:0 auto;background:var(--sheet-bg);backdrop-filter:var(--blur);
   border-top:1px solid var(--line);border-radius:26px 26px 0 0;padding:12px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   max-height:86dvh;overflow-y:auto;animation:sheetUp .38s cubic-bezier(.2,.9,.3,1) both}
@@ -232,7 +235,7 @@ header .sp{flex:1}
 #reactPop.show{display:flex}
 #reactPop button{font-size:21px;width:42px;height:42px;border-radius:50%}
 #reactPop button:active{background:var(--sel-bg)}
-#imgView{position:fixed;inset:0;height:100vh;height:100lvh;z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
+#imgView{position:fixed;inset:-14vh 0;inset:-14lvh 0;height:128vh;height:128lvh;z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
 #imgView.show{display:grid}
 #imgView img{max-width:100%;max-height:92dvh;border-radius:14px}
 #toast{position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:88%;z-index:88;
@@ -372,7 +375,7 @@ header .sp{flex:1}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262018";
+var MAJLIS_BUILD = "202612262025";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -381,7 +384,7 @@ var uid = function(){ return Date.now().toString(36) + Math.random().toString(36
 try{
   var iconSvg = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0a1428"/><circle cx="150" cy="300" r="58" fill="none" stroke="#c9a35c" stroke-width="20"/><circle cx="256" cy="212" r="58" fill="none" stroke="#e8cf9a" stroke-width="20"/><circle cx="362" cy="300" r="58" fill="none" stroke="#c9a35c" stroke-width="20"/></svg>');
   var manifest = {name:"مجلسنا",short_name:"مجلسنا",display:"standalone",orientation:"portrait",
-    background_color:"#0a1a33",theme_color:"#0a1a33",start_url:".",scope:".",
+    background_color:"#091529",theme_color:"#091529",start_url:".",scope:".",
     icons:[{src:iconSvg,sizes:"512x512",type:"image/svg+xml",purpose:"any"}]};
   var ml = document.createElement("link"); ml.rel = "manifest";
   ml.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:"application/json"}));
