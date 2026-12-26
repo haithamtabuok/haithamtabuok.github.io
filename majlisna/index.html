@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612272000">
+<meta name="majlis-build" content="202612272100">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -274,16 +274,17 @@ html[data-theme="rased-light"] header .title,html[data-theme="rased-light"] #spl
    mask instead of being hard-clipped at a line. The mask is
    anchored to the chat box top, which sits a fixed offset above
    the header, so its stops track the seats at any safe-area:
-   fully dissolved through the header icons and seat avatars
-   (0–108px), only a faint ghost behind the seat names (~168px),
-   then a long gradual ramp to fully clear below the seats
-   (250px, just above where the first message rests) — writing
-   behind the seats is never readable, and there is no edge. */
+   fully dissolved through the header, the seat avatars AND the
+   seat names (0–205px — no faint ghost writing behind the seats
+   at all), then a short gradual ramp to fully clear below the
+   seats (250px, just above where the first message rests), so
+   scrolled-up messages only ever appear under the seats and
+   there is still no hard edge. */
 #chat{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
   position:relative;z-index:1;background:transparent;border:0;box-shadow:none;outline:none;
   margin-top:-248px;padding:256px 14px 12px;display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 108px,rgba(0,0,0,.04) 140px,rgba(0,0,0,.14) 168px,rgba(0,0,0,.34) 192px,rgba(0,0,0,.62) 214px,rgba(0,0,0,.88) 234px,#000 250px);
-  mask-image:linear-gradient(to bottom,transparent 0,transparent 108px,rgba(0,0,0,.04) 140px,rgba(0,0,0,.14) 168px,rgba(0,0,0,.34) 192px,rgba(0,0,0,.62) 214px,rgba(0,0,0,.88) 234px,#000 250px)}
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 205px,rgba(0,0,0,.30) 222px,rgba(0,0,0,.68) 236px,#000 250px);
+  mask-image:linear-gradient(to bottom,transparent 0,transparent 205px,rgba(0,0,0,.30) 222px,rgba(0,0,0,.68) 236px,#000 250px)}
 .day{align-self:center;font-size:11.5px;color:var(--muted);background:var(--glass);padding:3px 12px;border-radius:999px;margin:6px 0 2px;backdrop-filter:var(--blur)}
 .msg{width:fit-content;max-width:100%;padding:6px 11px 5px;border-radius:16px;font-size:15px;font-weight:500;line-height:1.5;position:relative;word-break:break-word;color:var(--msg-ink);text-shadow:var(--msg-text-shadow);box-shadow:var(--msg-shadow);animation:rise .35s ease both;backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35)}
 .msg.peer{background:var(--peer);border:1px solid var(--msg-border);border-start-start-radius:6px}
@@ -512,11 +513,15 @@ html.game-typing #composer{display:none}
   background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(16,40,80,.20));border-color:rgba(255,255,255,.38);
   box-shadow:0 18px 48px rgba(2,10,24,.40),inset 0 1px 0 rgba(255,255,255,.45)}
 html[data-theme="rased-light"] #giftSheet .sheet{background:linear-gradient(160deg,rgba(255,255,255,.74),rgba(214,233,246,.58));border-color:rgba(22,115,184,.30)}
-/* insufficient-balance notice: transparent glass pill raised above
-   the gift box with a clear gap — never inside it covering gifts */
+/* insufficient-balance notice: glass pill raised above the gift
+   box with a clear gap — never inside it covering gifts. It sits
+   in the gift sheet (z 70), above the gift stage (z 69), so a
+   playing gift video can never cover it; the glass carries a
+   deeper tint so the words stay readable over a bright video
+   showing through it. */
 #giftNotice{position:absolute;left:50%;bottom:calc(100% + 22px);z-index:5;width:max-content;
   max-width:min(calc(100vw - 28px),520px);padding:10px 18px;border-radius:999px;
-  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(16,40,80,.16));
+  background:linear-gradient(150deg,rgba(255,255,255,.24),rgba(10,28,58,.58));
   border:1px solid rgba(236,211,160,.55);
   box-shadow:0 14px 36px rgba(2,10,24,.34),inset 0 1px 0 rgba(255,255,255,.50),inset 0 0 0 1px rgba(255,255,255,.06);
   backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);
@@ -526,7 +531,7 @@ html[data-theme="rased-light"] #giftSheet .sheet{background:linear-gradient(160d
   transition:opacity .28s ease,transform .28s ease}
 #giftNotice.show{opacity:1;transform:translate(-50%,0)}
 html[data-theme="rased-light"] #giftNotice{
-  background:linear-gradient(150deg,rgba(255,255,255,.58),rgba(214,233,246,.34));
+  background:linear-gradient(150deg,rgba(255,255,255,.84),rgba(214,233,246,.64));
   border-color:rgba(22,115,184,.42);color:#12314e;
   box-shadow:0 14px 34px rgba(22,80,130,.20),inset 0 1px 0 rgba(255,255,255,.85);
   text-shadow:0 1px 3px rgba(255,255,255,.9),0 0 12px rgba(255,255,255,.7)}
@@ -735,7 +740,11 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
    petals, the lips stamp kisses across the page, the bat crosses
    the moon — true motion, never still pictures, no caption. Each
    video's edges feather into the page with a radial mask. */
-#giftStage{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:84;display:none;pointer-events:none;overflow:hidden}
+/* z 69: above the app (seats/chat/composer) but below every
+   sheet (70), modal (75), keyboard (82), image viewer (85) and
+   toast (88) — the gift box and its notice always render above
+   a playing gift, never hidden behind the video */
+#giftStage{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:69;display:none;pointer-events:none;overflow:hidden}
 #giftStage.show{display:block}
 #giftCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 /* the sent gift is the thing itself: a freeform transparent cutout,
@@ -926,7 +935,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612272000";
+var MAJLIS_BUILD = "202612272100";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1703,6 +1712,12 @@ function histKey(){ return "majlis-history-" + topic; }
 function loadHistory(){
   messages = []; seenIds = {};
   try{ messages = JSON.parse(localStorage.getItem(histKey()) || "[]"); }catch(e){ messages = []; }
+  /* old builds left «غير متصل / غير متصلة هنا» system lines in
+     saved history; they are gone for good — drop them on load so
+     they can never ghost behind the chat again */
+  messages = messages.filter(function(m){
+    return !(m && m.kind === "sys" && /غير متصل/.test(String(m.html || "")));
+  });
   messages.forEach(function(m){ seenIds[m.id] = true; });
 }
 function saveHistory(){
@@ -1725,7 +1740,14 @@ function dayLabel(ts){
 }
 function safeImg(s){ return (typeof s==="string" && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s)) ? s : ""; }
 function msgHtml(m){
-  if(m.kind === "sys") return '<div class="sys" data-id="'+esc(m.id)+'">'+m.html+'</div>';
+  if(m.kind === "sys"){
+    if(/غير متصل/.test(String(m.html || ""))) return "";
+    /* system lines are built locally (game results) with only
+       <b>/<br> markup; escape everything else so a stored line
+       can never inject script into the chat */
+    var safe = esc(m.html || "").replace(/&lt;(\/?)(b|br)&gt;/gi, "<$1$2>");
+    return '<div class="sys" data-id="'+esc(m.id)+'">'+safe+'</div>';
+  }
   if(m.kind === "gift"){
     var g = GIFTS[m.gift];
     var label = g ? "أرسلت " + g.name : (m.text || "أرسلت هدية");
@@ -1780,9 +1802,10 @@ function bindMsgEvents(){
     el.addEventListener("dblclick", function(){ openReact(el); });
   });
 }
+var lastSeatsHtml = "";
 function renderSeats(){
   var occ = seatOccupants();
-  $("seats").innerHTML = occ.map(function(id, pos){
+  var html = occ.map(function(id, pos){
     if(!id){
       return '<div class="seat empty" data-pos="'+pos+'" data-account="">'+
         '<div role="button" class="avatar" aria-label="اجلس في المقعد الفاضي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div></div>';
@@ -1800,6 +1823,10 @@ function renderSeats(){
       '<div role="button" class="nm" aria-label="ملف '+esc(seatName(id))+'">'+esc(seatName(id))+'</div>'+
       (st.text ? '<div class="st">'+esc(st.text)+'</div>' : '')+'</div>';
   }).join("");
+  /* only repaint when something actually changed: rebuilding the
+     seats every few seconds left faint ghost copies of the old
+     names/labels behind the chat on iOS */
+  if(html !== lastSeatsHtml){ lastSeatsHtml = html; $("seats").innerHTML = html; }
   savePoints();
 }
 /* tap an empty circle to sit there; tap a name (or either person's
@@ -2147,10 +2174,57 @@ setInterval(function(){ showTyping(); renderSeats(); }, 5000);
    the sender plays it locally, the receiver plays it when the
    message lands. Fireworks keep their approved full-page canvas;
    every other gift plays its approved real video, feathered into
-   the page with no caption. */
+   the page with no caption.
+   Gifts never stack: each one joins a queue and plays alone, in
+   arrival order, the next starting only when the current one
+   ends. A tap anywhere on the page dismisses the playing gift
+   instantly (no fade, no leftover frame) and moves the queue on
+   to the next gift; the tap itself is not swallowed, so buttons
+   under it still work. */
 var giftAnimId = 0, giftRaf = 0, giftTimer = 0, giftWatch = 0, giftVideoTimer = 0;
+var giftQueue = [], giftPlaying = false;
 function playGift(key, fromId){
-  var g = GIFTS[key]; if(!g) return;
+  if(!GIFTS[key]) return;
+  if(giftQueue.length < 12) giftQueue.push({key:key, fromId:fromId});
+  pumpGiftQueue();
+}
+function pumpGiftQueue(){
+  if(giftPlaying) return;
+  var next = giftQueue.shift();
+  if(!next) return;
+  giftPlaying = true;
+  startGift(next.key, next.fromId);
+}
+function clearGiftStage(){
+  var stage = $("giftStage"), inner = $("giftInner"), canvas = $("giftCanvas"), video = $("giftVideo");
+  if(giftRaf) cancelAnimationFrame(giftRaf);
+  clearTimeout(giftTimer); clearTimeout(giftVideoTimer); clearInterval(giftWatch);
+  video.classList.remove("on");
+  try{ video.pause(); video.removeAttribute("src"); video.load(); }catch(e){}
+  inner.innerHTML = "";
+  stage.classList.remove("show");
+  var ctx = canvas.getContext("2d");
+  if(ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+function finishGift(token){
+  if(token !== giftAnimId) return;
+  clearGiftStage();
+  giftPlaying = false;
+  pumpGiftQueue();
+}
+function dismissGift(){
+  if(!giftPlaying) return;
+  giftAnimId++; /* invalidate the playing gift's timers/video/canvas */
+  clearGiftStage();
+  giftPlaying = false;
+  pumpGiftQueue();
+}
+document.addEventListener("pointerdown", function(){
+  if(giftPlaying) dismissGift();
+}, true);
+function startGift(key, fromId){
+  var g = GIFTS[key];
+  if(!g){ giftPlaying = false; pumpGiftQueue(); return; }
   /* no gift picture floats out of the sender's seat/name — the
      full-page video is the whole show */
   var stage = $("giftStage"), inner = $("giftInner"), canvas = $("giftCanvas"), video = $("giftVideo");
@@ -2191,14 +2265,7 @@ function playGift(key, fromId){
       if(token === giftAnimId) video.classList.remove("on");
     }, g.fade || 3720);
   } else if(!reduced) runGiftCanvas(key, canvas, token, dur);
-  giftTimer = setTimeout(function(){
-    if(token !== giftAnimId) return;
-    video.classList.remove("on");
-    try{ video.pause(); video.removeAttribute("src"); video.load(); }catch(e){}
-    stage.classList.remove("show");
-    var ctx = canvas.getContext("2d");
-    if(ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
-  }, dur + 160);
+  giftTimer = setTimeout(function(){ finishGift(token); }, dur + 160);
 }
 function giftRand(a, b){ return a + Math.random() * (b - a); }
 function giftPick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
