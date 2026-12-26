@@ -281,17 +281,8 @@ html[data-theme="rased-light"] .title-wave stop.s4{stop-color:#a97c2e}
 .seat .nm,.seat .avatar,.msg-ava{min-height:0}
 #typing{min-height:20px;text-align:center;font-size:12.5px;color:var(--gold2);padding:2px 0 0;opacity:0;transition:opacity .3s;text-shadow:var(--text-shadow)}
 #typing.show{opacity:1}
-/* restoring pill: shown while the retained profiles are being
-   fetched after a fresh install / icon re-add, so defaults on
-   screen read as "loading", never as "your name is gone" */
-#restoreBar{flex:none;position:relative;z-index:3;align-self:center;display:none;align-items:center;gap:8px;
-  margin:2px auto 0;padding:7px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--gold2);
-  background:var(--glass2);border:1px solid var(--line);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
-  text-shadow:var(--text-shadow)}
-#restoreBar.show{display:inline-flex}
-#restoreBar .spin{width:14px;height:14px;flex:none;border-radius:50%;
-  border:2px solid rgba(236,211,160,.30);border-top-color:var(--gold2);animation:restoreSpin .8s linear infinite}
-@keyframes restoreSpin{to{transform:rotate(360deg)}}
+/* retained-profile restore runs silently in the background:
+   no pill, toast or notice is ever shown for it */
 
 /* ---------- chat ---------- */
 /* The chat box itself reaches up behind the header and seats
@@ -939,7 +930,6 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
   </header>
 
   <div id="seats"></div>
-  <div id="restoreBar" role="status"><span class="spin"></span>أسترجع حسابك ونقاطك…</div>
   <div id="typing"></div>
   <div id="chat"></div>
 
@@ -1044,7 +1034,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612280100";
+var MAJLIS_BUILD = "202612280200";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1193,7 +1183,7 @@ var retainedSeededBy = {}, retainedFieldTs = {haitham:0, farah:0};
    other still restores both accounts */
 var profileClients = [null, null], profileBrokerTopic = "";
 var retainedBrokerTs = {haitham:[0,0], farah:[0,0]}, lastRetainedKey = {};
-var restoreRetryTimers = [], restoreShowTimer = null, restoreToastShown = false;
+var restoreRetryTimers = [];
 var localNewerThanRetained = {haitham:false, farah:false};
 var pendingAwards = [];
 var peerLastSeen = 0, peerMood = "", peerTypingUntil = 0, sendQueue = [];
@@ -2042,7 +2032,6 @@ function applyRetained(id, obj, brokerI){
   var key = (obj.cid || "") + ":" + (obj.ts || 0) + ":" + objMax;
   if(lastRetainedKey[id] === key){ maybeFinishRestoreSoon(); return; }
   lastRetainedKey[id] = key;
-  var wasFreshName = fieldFresh(id, "name");
   var changed = false, newer = false;
   function take(field, localTs, retTs, apply){
     if(typeof retTs !== "number" || !isFinite(retTs)) retTs = 0;
@@ -2108,10 +2097,6 @@ function applyRetained(id, obj, brokerI){
     return obj.theme !== before;
   });
   localNewerThanRetained[id] = newer || localNewerThanRetained[id] && maxProfileTs(id) > retainedFieldTs[id];
-  if(id === me && wasFreshName && !restoreToastShown && seatName(id) !== defaultName(id)){
-    restoreToastShown = true;
-    toast("رجع حسابك: " + seatName(id));
-  }
   /* sync live variables + repaint everywhere the profile shows */
   if(me){ mood = storedMood(me); peerMood = storedMood(peerId()); }
   if(me){ mySeatPos = storedPos(me); peerSeatPos = storedPos(peerId()); persistSeatPositions(); }
@@ -2127,18 +2112,6 @@ function applyRetained(id, obj, brokerI){
     }
   }
   maybeFinishRestoreSoon();
-}
-function paintRestore(){
-  var el = $("restoreBar"); if(!el) return;
-  clearTimeout(restoreShowTimer);
-  if(profileReady || !me || $("app").style.display === "none"){
-    el.classList.remove("show"); return;
-  }
-  /* brief reconnects don't flash the pill; a real restore does */
-  restoreShowTimer = setTimeout(function(){
-    if(!profileReady && me && $("app").style.display !== "none")
-      el.classList.add("show");
-  }, 700);
 }
 function maybeFinishRestoreSoon(){
   if(profileReady || !profileSeen.haitham || !profileSeen.farah) return;
@@ -2158,7 +2131,6 @@ function finishProfileRestore(gen){
   profileReady = true;
   clearTimeout(profileRestoreTimer);
   restoreRetryTimers.forEach(clearTimeout); restoreRetryTimers = [];
-  paintRestore();
   var awards = pendingAwards; pendingAwards = [];
   awards.forEach(function(a){ awardPoints(a.n, a.reason); });
   ["haitham","farah"].forEach(function(id){
@@ -2183,7 +2155,6 @@ function resetProfileRestore(){
   clearTimeout(profileRestoreTimer);
   restoreRetryTimers.forEach(clearTimeout); restoreRetryTimers = [];
   restoreGen++;
-  paintRestore();
 }
 
 /* ---------- history ---------- */
@@ -3082,10 +3053,7 @@ function buildGiftGrid(){
   $("giftGrid").querySelectorAll('[role="button"]').forEach(function(b){
     b.addEventListener("click", function(){
       var k = b.getAttribute("data-gift"), g = GIFTS[k];
-      if(!profileReady && connected){
-        giftNotice("لحظة وحدة، أسترجع حسابك ونقاطك…");
-        return;
-      }
+      if(!profileReady && connected) return; /* restore is silent: no notice */
       if(myBalance() < g.price){
         giftNotice("رصيدك لا يكفي لإرسال " + g.name + "، تحتاج ✦" + g.price + " ورصيدك ✦" + myBalance());
         return;
@@ -3536,7 +3504,6 @@ async function startApp(){
   if(myTheme && myTheme !== theme) applyTheme(myTheme);
   $("buildStamp").textContent = "majlis-build " + MAJLIS_BUILD;
   renderSeats(); renderChat(true); renderGame();
-  paintRestore();
   connect();
 }
 function showEntry(){
