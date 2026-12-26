@@ -44,8 +44,8 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612282200" />
-    <meta name="rased-exp" content="test-copy-sync-282000-db-morph-v2" />
+    <meta name="rased-build" content="202612290300" />
+    <meta name="rased-exp" content="test-copy-sync-290300-sky-cards-v1" />
     <script>
       /* الراصد التجريبي — isolation guard, first script after the
          build stamp. This copy must never spend the real Groq
@@ -28578,12 +28578,43 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          stays reachable. Long pages keep scrolling and the
          Instagram-style shrink/expand is untouched; on a page
          that fits, the bar simply stays expanded. Both styles,
-         both languages. */
+         both languages.
+         Update (Haitham: «الإعدادات صار فيه تمرير»): a tenth row
+         (سجل الأخطاء والأداء) pushed the card past one screen, so
+         the rows compact to 52px with tighter label/hint leading
+         and a 34px icon — ten rows now take less room than the
+         nine did at 59px, restoring the one-screen fit with the
+         capsule clear below. Tap targets stay over 44px; the
+         theme/language words keep their place, just shorter. */
       .rased-app{padding-bottom:calc(var(--bar-offset) + 82px)}
+      /* Update (Haitham: «فيه فراغ بالاسفل مش متناسق»): the compact
+         rows left an empty band between the card and the capsule.
+         The card now stretches to the capsule (the section already
+         flexes to fill the screen) and the ten rows share the
+         extra height evenly, so the spacing is uniform top to
+         bottom with no gap and still no scroll; on a shorter
+         screen the 52px row minimum takes over and the page
+         scrolls normally. */
+      section[aria-label="الإعدادات"].set-nav-on .set-nav{
+        flex:1 1 auto;display:flex;flex-direction:column;
+        margin-bottom:0;padding:3px 16px}
+      section[aria-label="الإعدادات"] .set-nav>.tool-row{
+        flex:1 1 0}
       section[aria-label="الإعدادات"] .set-nav .set-row,
       section[aria-label="الإعدادات"] .set-nav .theme-row,
       section[aria-label="الإعدادات"] .set-nav .lang-row{
-        min-height:59px;padding:8px 0}
+        min-height:52px;padding:5px 0}
+      section[aria-label="الإعدادات"] .set-nav .tool-label{
+        font-size:15px;line-height:1.3}
+      section[aria-label="الإعدادات"] .set-nav .tool-hint{
+        font-size:11.5px;line-height:1.35}
+      section[aria-label="الإعدادات"] .set-nav .tool-ico{
+        flex-basis:34px;width:34px;height:34px}
+      section[aria-label="الإعدادات"] .set-nav .tool-ico svg{
+        width:19px;height:19px}
+      section[aria-label="الإعدادات"] .set-nav .theme-seg button,
+      section[aria-label="الإعدادات"] .set-nav .lang-seg button{
+        min-height:30px;padding-top:4px;padding-bottom:4px}
     </style>
     <script>
     (function () {
@@ -32840,6 +32871,235 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         html[data-theme] .kpis .kpi::after{transition:none}
         html[data-theme] .kpis .kpi.active .k-num{animation:none}}
 </style>
+
+    <style>
+      /* ===== دوائر زجاجية (Haitham: «نفذي دوائر زجاجية» +
+         «وتكون تفاعلية»): KPI numbers sit in glass orbit
+         circles echoing the smart-check core — thick gradient
+         ring in the number's own colour, pale glass disc,
+         dashed inner ring with dots, a tilted orbit ellipse
+         slowly precessing behind, and a sparkle on the ring.
+         Labels stay above; the panel, order, colours and the
+         tap-to-filter behaviour are untouched, count-up still
+         writes the number text. Selected circle glows, its
+         orbit brightens and spins faster, sparkle twinkles;
+         press squeezes the circle with a soft ring flash.
+         Both styles; standby keeps the circles reading zero. */
+      html[data-theme] .kpis{
+        min-height:0;padding:15px 2px 15px}
+      /* Total circle only (the unclassed .kpi): its ring is the
+         header sky itself — the exact horizontal --top-surface
+         gradient stops, both styles (mirrored for EN below,
+         like the header), no teal. Orbit, dot and glow follow
+         the same sky blue; the glass disc keeps the number
+         readable. Salalah/high/medium keep their own colours. */
+      html[data-theme] .kpis .kpi{
+        gap:8px;overflow:visible;
+        --ring:linear-gradient(90deg,#0b2742 0,#0e3355 22%,
+          #124a78 45%,#17639f 68%,#1a6cab 85%,#1d74b8 100%);
+        --disc:radial-gradient(ellipse 62% 36% at 50% 16%,
+            rgba(255,255,255,.20),transparent 70%),
+          radial-gradient(circle at 50% 34%,
+            rgba(165,220,248,.30),rgba(23,80,130,.34) 56%,
+            rgba(8,32,56,.62) 100%);
+        --orbit:rgba(29,116,184,.45);--orbit-dot:rgba(29,116,184,.95);
+        --glow:rgba(29,116,184,.50)}
+      html[data-theme] .kpis .kpi.teal{
+        --ring:linear-gradient(150deg,#43d6c5,#1fbfae);
+        --orbit:rgba(67,214,197,.34);--orbit-dot:rgba(67,214,197,.9);
+        --glow:rgba(67,214,197,.45)}
+      html[data-theme] .kpis .kpi.red{
+        --ring:linear-gradient(150deg,#ff9a8a,#ff6b61);
+        --orbit:rgba(255,138,128,.36);--orbit-dot:rgba(255,154,138,.95);
+        --glow:rgba(255,107,97,.48)}
+      html[data-theme] .kpis .kpi.amber{
+        --ring:linear-gradient(150deg,#ffd08a,#ffb84d);
+        --orbit:rgba(255,194,102,.38);--orbit-dot:rgba(255,208,138,.95);
+        --glow:rgba(255,184,77,.48)}
+      html[data-theme="light"] .kpis .kpi{
+        --ring:linear-gradient(90deg,#f6fcff 0,#e3f4fc 16%,
+          #b9e0f5 30%,#7cc0ea 45%,#4aa6de 62%,#2f93d4 80%,
+          #2788c9 100%);
+        --disc:radial-gradient(ellipse 62% 36% at 50% 16%,
+            rgba(255,255,255,.85),transparent 70%),
+          radial-gradient(circle at 50% 34%,
+            #ffffff,#e8f4fc 56%,#d3eaf9 100%);
+        --orbit:rgba(39,136,201,.34);--orbit-dot:rgba(39,136,201,.85);
+        --glow:rgba(39,136,201,.42)}
+      html[data-theme][data-lang="en"] .kpis .kpi:first-child{
+        --ring:linear-gradient(270deg,#0b2742 0,#0e3355 22%,
+          #124a78 45%,#17639f 68%,#1a6cab 85%,#1d74b8 100%)}
+      html[data-theme="light"][data-lang="en"] .kpis .kpi:first-child{
+        --ring:linear-gradient(270deg,#f6fcff 0,#e3f4fc 16%,
+          #b9e0f5 30%,#7cc0ea 45%,#4aa6de 62%,#2f93d4 80%,
+          #2788c9 100%)}
+      html[data-theme="light"] .kpis .kpi.teal{
+        --ring:linear-gradient(150deg,#12a594,#07826f);
+        --orbit:rgba(7,130,111,.30);--orbit-dot:rgba(7,130,111,.8);
+        --glow:rgba(7,130,111,.38)}
+      html[data-theme="light"] .kpis .kpi.red{
+        --ring:linear-gradient(150deg,#f0735f,#d63a2f);
+        --orbit:rgba(214,58,47,.30);--orbit-dot:rgba(214,58,47,.8);
+        --glow:rgba(214,58,47,.40)}
+      html[data-theme="light"] .kpis .kpi.amber{
+        --ring:linear-gradient(150deg,#f2a93b,#d97c06);
+        --orbit:rgba(217,124,6,.32);--orbit-dot:rgba(217,124,6,.85);
+        --glow:rgba(217,124,6,.40)}
+
+      /* the glass circle itself */
+      html[data-theme] .kpis .kpi .k-num{
+        position:relative;z-index:1;flex:none;
+        width:min(72px,20vw);height:min(72px,20vw);
+        display:flex;align-items:center;justify-content:center;
+        border-radius:50%;border:5px solid transparent;
+        background:var(--disc) padding-box,var(--ring) border-box;
+        font-size:min(19px,4.9vw) !important;letter-spacing:-.5px;
+        box-shadow:0 10px 22px rgba(2,18,36,.35),
+          inset 0 1px 0 rgba(255,255,255,.25);
+        transition:transform .18s ease,box-shadow .3s ease,
+          filter .3s ease}
+      html[data-theme="light"] .kpis .kpi .k-num{
+        box-shadow:0 9px 20px rgba(21,74,117,.16),
+          inset 0 1px 0 rgba(255,255,255,.9)}
+      /* dashed inner ring + dots, in the number's colour */
+      html[data-theme] .kpis .kpi .k-num::before{
+        content:"";position:absolute;inset:3px;border-radius:50%;
+        border:1.5px dashed currentColor;opacity:.42;
+        pointer-events:none;
+        background:
+          radial-gradient(circle 2.5px at 86% 30%,
+            currentColor 98%,transparent),
+          radial-gradient(circle 2px at 10% 66%,
+            currentColor 98%,transparent),
+          radial-gradient(circle 1.8px at 72% 88%,
+            currentColor 98%,transparent)}
+
+      /* orbit ellipse behind the circle, slowly precessing;
+         replaces the old column divider */
+      html[data-theme] .kpis .kpi::before,
+      html[data-theme] .kpis .kpi + .kpi::before{
+        content:"";position:absolute;left:50%;top:62px;
+        inset-inline-start:auto;bottom:auto;
+        width:94px;height:46px;margin:-23px 0 0 -47px;
+        border:1px solid var(--orbit);border-radius:50%;
+        background:radial-gradient(circle 3px at 100% 50%,
+          var(--orbit-dot) 98%,transparent);
+        opacity:1;pointer-events:none;z-index:0;
+        transform:rotate(-18deg);
+        animation:rasedKpiOrbit 16s linear infinite;
+        transition:border-color .3s ease,filter .3s ease}
+      html[data-theme] .kpis .kpi:nth-child(2)::before{
+        animation-delay:-4s}
+      html[data-theme] .kpis .kpi:nth-child(3)::before{
+        animation-delay:-8s}
+      html[data-theme] .kpis .kpi:nth-child(4)::before{
+        animation-delay:-12s}
+      @keyframes rasedKpiOrbit{
+        from{transform:rotate(-18deg)}
+        to{transform:rotate(342deg)}}
+      html[data-lang="en"] .kpis .kpi::before,
+      html[data-lang="en"] .kpis .kpi + .kpi::before{top:72px}
+
+      /* sparkle on top of the ring; replaces the old
+         underline indicator */
+      html[data-theme] .kpis .kpi::after,
+      html[data-theme] .kpis .kpi.active::after,
+      html[data-theme] .kpis .kpi.teal::after,
+      html[data-theme] .kpis .kpi.red::after,
+      html[data-theme] .kpis .kpi.amber::after{
+        content:"\2726";position:absolute;left:50%;top:20px;
+        bottom:auto;width:auto;height:auto;border-radius:0;
+        background:none;opacity:.9;z-index:2;pointer-events:none;
+        font-size:12px;line-height:1;color:var(--blue);
+        text-shadow:0 0 7px currentColor;
+        transform:translateX(-50%);
+        animation:rasedKpiTwinkle 2.8s ease-in-out infinite}
+      html[data-theme] .kpis .kpi.teal::after{color:var(--teal)}
+      html[data-theme] .kpis .kpi.red::after{color:var(--red)}
+      html[data-theme] .kpis .kpi.amber::after{color:var(--amber)}
+      html[data-lang="en"][data-theme] .kpis .kpi::after{top:30px}
+      @keyframes rasedKpiTwinkle{
+        0%,100%{transform:translateX(-50%) scale(.8);opacity:.55}
+        50%{transform:translateX(-50%) scale(1.18);opacity:1}}
+
+      /* selected: glow, brighter faster orbit, lively sparkle */
+      html[data-theme] .kpis .kpi.active .k-num{
+        filter:saturate(1.15);
+        box-shadow:0 0 0 3px var(--glow),
+          0 12px 28px var(--glow),
+          inset 0 1px 0 rgba(255,255,255,.35)}
+      html[data-theme] .kpis .kpi.active::before{
+        animation-duration:5s;
+        filter:drop-shadow(0 0 5px var(--glow))}
+      html[data-theme] .kpis .kpi.active::after{
+        font-size:14px;animation-duration:1.6s}
+
+      /* touch: squeeze + ring flash; hover lifts */
+      html[data-theme] .kpis .kpi:active .k-num{
+        transform:scale(.92);
+        box-shadow:0 0 0 9px var(--glow),
+          0 6px 16px var(--glow)}
+      html[data-theme] .kpis .kpi:active::before{
+        filter:drop-shadow(0 0 6px var(--glow))}
+      @media (hover:hover){
+        html[data-theme] .kpis .kpi:hover .k-num{
+          transform:translateY(-2px)}}
+
+      /* standby: circles stay, numbers read zero, orbit rests */
+      html.rased-standby[data-theme] .kpis .kpi .k-num{
+        visibility:visible;color:transparent;animation:none;
+        filter:none}
+      html.rased-standby[data-theme] .kpis .kpi .k-num::before{
+        color:var(--ink2)}
+      html.rased-standby[data-theme] .kpis .kpi .k-num::after{
+        content:"0";position:absolute;inset:0;
+        display:flex;align-items:center;justify-content:center;
+        visibility:visible;font-size:20px;line-height:1;
+        color:var(--ink2)}
+      html.rased-standby[data-theme] .kpis .kpi::before{
+        animation-play-state:paused;opacity:.55;filter:none}
+      html.rased-standby[data-theme] .kpis .kpi::after{
+        content:none;animation:none}
+
+      @media (prefers-reduced-motion:reduce){
+        html[data-theme] .kpis .kpi::before,
+        html[data-theme] .kpis .kpi::after{animation:none}}
+    </style>
+
+    <style>
+      /* ===== بطاقات الحاويات سماوية متناسقة (Haitham: «الوان خلفية
+         مستطيل كل حاوية خليه بنفس اللون السماوي للهيدر واكتفي
+         بالخط الجانبي واللون على رقم الحاوية بلون مؤشرها», then
+         «نفذي المتناسق» on the pale dissolving version): every
+         container card wears the header's own sky, very pale and
+         dissolving into white glass (light) / into the navy sky
+         (dark), so the list reads as one surface with the header.
+         The risk tint leaves the card body and its border entirely:
+         classification shows only in the side bar (.row::before,
+         already red/amber/green) and in the container number's
+         colour. Geometry, text, route colours, the last-opened
+         sky outline and every other window are untouched. Both
+         styles, both languages; home, search and الاستهدافات cards
+         share .row, so all three follow. */
+      html[data-theme] .row,
+      html[data-theme] .row.red,
+      html[data-theme] .row.amber,
+      html[data-theme] .row.green{
+        background:linear-gradient(155deg,rgba(29,116,184,.22) 0%,
+          rgba(15,58,95,.30) 52%,rgba(255,255,255,.05) 100%);
+        border-color:rgba(93,185,236,.24)}
+      html[data-theme="light"] .row,
+      html[data-theme="light"] .row.red,
+      html[data-theme="light"] .row.amber,
+      html[data-theme="light"] .row.green{
+        background:linear-gradient(155deg,#dff0fb 0%,#eef7fd 46%,
+          #ffffff 100%);
+        border-color:rgba(23,121,184,.20)}
+      /* the number carries the indicator colour, nothing else */
+      html[data-theme] .row.red .cnum{color:var(--red)}
+      html[data-theme] .row.amber .cnum{color:var(--amber)}
+      html[data-theme] .row.green .cnum{color:var(--green)}
+    </style>
 
     <style>
       /* ===== Search, merged results (Haitham: «نفذي البحث
