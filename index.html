@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612291500" />
+    <meta name="rased-build" content="202612291900" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -33873,151 +33873,194 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       })();
     </script>
     <style>
-      /* مسار السفينة قبل صلالة: one more glass section in the
-         container detail, after المعلومات المهمة and before
-         إظهار المزيد / الاستهداف. It is the vessel's evidenced
-         port calls on this exact voyage — never presented as the
-         container's own transshipment path. Both styles use the
-         detail sheet's existing glass card; only the timeline,
-         action and state colours are defined here. */
-      .sheet[aria-label="تفاصيل الحاوية"] .gd-vessel-route{
-        --sec:var(--blue,#57b6ec)}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-head{
-        display:flex;align-items:flex-start;gap:10px}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-head h4{
-        flex:1 1 auto;min-width:0;margin-bottom:2px;
-        color:var(--blue-d,#8fd0f7)}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-meta{
-        font-size:12.5px;line-height:1.55;
-        color:var(--ink2,#b9d2e6);overflow-wrap:anywhere}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-meta-date{
-        display:block}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-body{margin-top:8px}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-text{
-        margin:0;font-size:13.5px;line-height:1.65;
-        color:var(--ink2,#b9d2e6)}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-note{
-        margin:10px 0 0;padding-top:9px;
-        border-top:1px solid rgba(125,190,235,.22);
-        font-size:12.5px;line-height:1.6;
-        color:var(--muted,#8fb0c9)}
-      html[data-theme="light"]
-        .sheet[aria-label="تفاصيل الحاوية"] .vr-note{
-        border-top-color:rgba(23,121,184,.16)}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-action,
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh,
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-fixed{
-        display:inline-flex;align-items:center;justify-content:center;
-        gap:7px;border-radius:999px;cursor:pointer;
-        font:inherit;font-weight:800;
+      /* ===== مسار السفينة قبل صلالة — merged home timeline =====
+         Haitham: «المربع مال مسار السفينة لو يندمج مع الاسم حق
+         السفينة فوق» + «ادمجي مربع الدواير بنفس خلفية الصفحة
+         تكون متناسقة كامل». So the route wears NO box, card,
+         background, border or title pill: quiet information
+         directly under the vessel name — a thin line, the ports
+         and dates, green Salalah; tapping still opens the
+         details sheet. Haitham then asked «احذفي هذي الايقونه»
+         (the bare route icon at the start side), so the icon is
+         gone entirely and the timeline spreads over the freed
+         width, ports evenly balanced across the full row. The
+         home list heading «الحاويات (العدد حاوية)» also takes
+         the vessel name's exact font treatment («استخدمي نفس
+         الخط الي استخدمتي فيه كلمة سفينة تجريبية فوق»): same
+         inherited family, 14.5px, weight 600, letter-spacing and
+         colour/glow per theme; only the count stays muted.
+         The KPI circles likewise lose their panel background,
+         border and shadow and sit directly on the page gradient,
+         same positions, sizes, order, selected glow, filter and
+         count-up. Both styles; standby hides the strip. The
+         data is the real cached/searched vessel route (see the
+         script below): a fixed success never changes, loading
+         and unavailable are one quiet line in the same place. */
+      html[data-theme] .kpis{
+        background:transparent;border:0;border-radius:0;
+        box-shadow:none;overflow:visible;
+        backdrop-filter:none;-webkit-backdrop-filter:none}
+      .vr-strip{display:flex;align-items:center;gap:6px;width:100%;
+        box-sizing:border-box;margin:2px 0 4px;padding:4px 2px 2px;
+        border:0;border-radius:0;background:none;box-shadow:none;
+        color:var(--ink);font:inherit;text-align:start;cursor:pointer;
         -webkit-tap-highlight-color:transparent}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-action{
-        min-height:42px;margin-top:10px;padding:9px 18px;
-        border:1px solid rgba(125,211,252,.55);
-        background:linear-gradient(160deg,
-          rgba(87,182,236,.28),rgba(23,121,184,.18));
-        color:#e6f5ff;font-size:14px}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh{
-        flex:none;min-height:34px;padding:6px 12px;
-        border:1px solid rgba(125,211,252,.42);
-        background:rgba(87,182,236,.14);
-        color:#cdeeff;font-size:12.5px}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-fixed{
-        flex:none;min-height:34px;padding:6px 12px;
-        border:1px solid rgba(47,208,184,.45);
-        background:rgba(47,208,184,.13);
-        color:#a7f3e8;font-size:12.5px;cursor:default}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-fixed svg{
-        width:14px;height:14px;flex:none}
+      .vr-strip:active{transform:scale(.995)}
+      .vr-strip:focus-visible{outline:2px solid var(--blue,#2788c9);
+        outline-offset:2px;border-radius:12px}
+      .vr-line{position:relative;flex:1 1 auto;min-width:0;
+        display:flex;align-items:flex-start}
+      .vr-line::before{content:"";position:absolute;top:34px;
+        inset-inline:var(--vr-inset,12.5%);height:2px;border-radius:2px;
+        background:linear-gradient(to left,rgba(93,185,236,.25),
+          rgba(93,185,236,.75) 55%,rgba(20,160,110,.65))}
+      html[dir="ltr"] .vr-line::before{
+        background:linear-gradient(to right,rgba(93,185,236,.25),
+          rgba(93,185,236,.75) 55%,rgba(20,160,110,.65))}
+      .vr-port{position:relative;flex:1 1 0;min-width:0;
+        display:flex;flex-direction:column;align-items:center;gap:3px}
+      .vr-name{height:26px;display:flex;align-items:flex-end;
+        justify-content:center;text-align:center;padding:0 1px;
+        font-size:11px;font-weight:700;line-height:1.3;
+        color:var(--ink)}
+      .vr-dot{width:9px;height:9px;border-radius:50%;flex:none;
+        background:#5db9ec;border:2px solid #fff;
+        box-shadow:0 0 0 1px rgba(93,185,236,.55),
+          0 2px 6px rgba(38,110,170,.3)}
+      .vr-port.vr-final .vr-name{color:#0d8a5f}
+      .vr-port.vr-final .vr-dot{width:11px;height:11px;margin:-1px 0;
+        background:#17b978;border-color:#eafff5;
+        box-shadow:0 0 0 2px rgba(23,185,120,.35),
+          0 0 10px rgba(23,185,120,.55)}
+      .vr-date{font-size:10px;line-height:1.3;color:var(--muted);
+        white-space:nowrap;font-variant-numeric:tabular-nums}
+      .vr-port.vr-final .vr-date{color:#0d8a5f;font-weight:700}
+      /* Dark style: same bare timeline on the navy gradient. */
+      html[data-theme="dark"] .vr-port.vr-final .vr-name,
+      html[data-theme="dark"] .vr-port.vr-final .vr-date{color:#3ddc97}
+      /* Home list heading in the vessel name's exact treatment
+         (.manifest-chip b): inherited family, 14.5px/600,
+         .02em tracking, 20px line, same colour and glow —
+         dark base here, light override below, mirroring the
+         chip. The count keeps its muted colour, same font. */
+      section[aria-label="الرئيسية"] .list-head h2,
+      section[aria-label="Home"] .list-head h2{
+        font-family:inherit;font-size:14.5px;font-weight:600;
+        letter-spacing:.02em;line-height:20px;color:#f4f9fd;
+        text-shadow:0 0 14px rgba(125,211,252,.35)}
       html[data-theme="light"]
-        .sheet[aria-label="تفاصيل الحاوية"] .vr-action{
-        border-color:rgba(23,121,184,.42);
-        background:linear-gradient(160deg,
-          rgba(219,242,254,.92),rgba(191,229,251,.72));
-        color:var(--blue-d)}
+        section[aria-label="الرئيسية"] .list-head h2,
       html[data-theme="light"]
-        .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh{
-        border-color:rgba(23,121,184,.34);
-        background:rgba(23,121,184,.09);color:var(--blue-d)}
-      html[data-theme="light"]
-        .sheet[aria-label="تفاصيل الحاوية"] .vr-fixed{
-        border-color:rgba(13,148,136,.38);
-        background:rgba(13,148,136,.09);color:#0f766e}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-action:active,
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh:active{
-        opacity:.72}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-action:disabled,
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh:disabled{
-        opacity:.58;cursor:default}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-action:focus-visible,
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh:focus-visible,
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-source:focus-visible{
-        outline:2px solid var(--blue,#57b6ec);outline-offset:2px}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh svg{
-        width:15px;height:15px;flex:none}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-error{
-        margin:8px 0 0;padding:9px 11px;border-radius:14px;
-        background:rgba(240,68,56,.13);color:#ffb4ab;
-        font-size:13px;line-height:1.55}
-      html[data-theme="light"]
-        .sheet[aria-label="تفاصيل الحاوية"] .vr-error{
-        background:var(--red-soft);color:var(--red)}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-loading{
-        display:flex;align-items:center;gap:10px;
-        color:var(--ink2,#b9d2e6);font-size:13.5px;line-height:1.55}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-spinner{
-        flex:none;width:18px;height:18px;border-radius:50%;
-        border:2px solid rgba(125,211,252,.28);
-        border-top-color:var(--blue,#57b6ec);
-        animation:vr-spin .8s linear infinite}
-      @keyframes vr-spin{to{transform:rotate(360deg)}}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-list{
-        position:relative;list-style:none;margin:4px 0 0;padding:0}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-list::before{
-        content:"";position:absolute;top:13px;bottom:13px;
-        inset-inline-start:7px;width:2px;border-radius:99px;
-        background:linear-gradient(var(--blue,#57b6ec),
-          var(--teal,#2fd0b8));opacity:.45}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-stop{
-        position:relative;padding-top:7px;padding-bottom:7px;
-        padding-inline-start:28px}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-dot{
-        position:absolute;inset-inline-start:1px;top:12px;
-        width:14px;height:14px;border-radius:50%;
-        background:var(--blue,#57b6ec);
-        border:3px solid rgba(255,255,255,.9);
-        box-shadow:0 0 0 1px rgba(87,182,236,.45)}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-stop.salalah .vr-dot{
-        inset-inline-start:0;width:16px;height:16px;
-        background:var(--teal,#2fd0b8);
-        box-shadow:0 0 0 1px rgba(47,208,184,.5)}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-port{
-        font-size:14.5px;font-weight:800;line-height:1.45;
-        color:var(--ink,#f2f8ff);overflow-wrap:anywhere}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-country{
-        font-weight:600;color:var(--ink2,#b9d2e6)}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-date-source{
-        display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:2px;
-        font-size:12.5px;line-height:1.55;
-        color:var(--muted,#8fb0c9)}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-source{
-        color:var(--blue-d,#8fd0f7);font-weight:700;
-        text-decoration:none;overflow-wrap:anywhere}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-source:hover{
-        text-decoration:underline;text-underline-offset:3px}
-      .sheet[aria-label="تفاصيل الحاوية"] .vr-fetched{
-        margin-top:8px;font-size:11.5px;line-height:1.5;
-        color:var(--muted,#8fb0c9)}
-      @media (prefers-reduced-motion:reduce){
-        .sheet[aria-label="تفاصيل الحاوية"] .vr-spinner{
-          animation:none}}
+        section[aria-label="Home"] .list-head h2{
+        color:#14507f;text-shadow:none}
+      section[aria-label="الرئيسية"] .list-head h2 .count,
+      section[aria-label="Home"] .list-head h2 .count{
+        font-family:inherit;font-size:inherit;
+        font-weight:inherit;color:var(--muted)}
       @media print{
-        .sheet[aria-label="تفاصيل الحاوية"] .vr-action,
-        .sheet[aria-label="تفاصيل الحاوية"] .vr-refresh{
-          display:none}}
+        section[aria-label="الرئيسية"] .list-head h2,
+        section[aria-label="Home"] .list-head h2{
+          color:#0c2a46;text-shadow:none}}
+      /* Details sheet */
+      .vr-scrim{position:fixed;inset:0;z-index:70;
+        background:rgba(2,8,16,.45);backdrop-filter:blur(6px);
+        -webkit-backdrop-filter:blur(6px)}
+      .vr-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;
+        max-width:560px;margin:0 auto;padding:14px 20px
+        calc(18px + max(env(safe-area-inset-bottom,0px),
+          var(--bottom-padding,0px)));
+        border-radius:26px 26px 0 0;border-top:1px solid var(--line2);
+        background:linear-gradient(170deg,#fffffffa,#eaf4fcf5);
+        backdrop-filter:blur(26px)saturate(160%);
+        -webkit-backdrop-filter:blur(26px)saturate(160%);
+        box-shadow:0 -16px 48px rgba(0,0,0,.35);color:var(--ink);
+        max-height:86vh;overflow-y:auto}
+      html[data-theme="dark"] .vr-sheet{
+        background:linear-gradient(170deg,#183652f2,#061322f7);
+        box-shadow:0 -16px 48px rgba(0,0,0,.55)}
+      .vr-grab{width:44px;height:5px;border-radius:99px;margin:0 auto 12px;
+        background:var(--line2)}
+      .vr-sheet-head{display:flex;align-items:center;gap:10px}
+      .vr-sheet-head h3{margin:0;font-size:17px;font-weight:800;
+        color:var(--blue-d,#14648f);flex:1}
+      html[data-theme="dark"] .vr-sheet-head h3{color:#a8dcf7}
+      .vr-fixed{flex:none;font-size:11.5px;font-weight:800;
+        padding:4px 12px;border-radius:99px;color:#0d8a5f;
+        border:1px solid rgba(23,185,120,.45);
+        background:rgba(23,185,120,.1)}
+      html[data-theme="dark"] .vr-fixed{color:#3ddc97}
+      .vr-close{flex:none;width:34px;height:34px;border-radius:50%;
+        display:grid;place-items:center;border:1px solid var(--line2);
+        background:transparent;color:var(--ink2);cursor:pointer}
+      .vr-close svg{width:15px;height:15px;stroke:currentColor;
+        fill:none;stroke-width:2.2;stroke-linecap:round}
+      .vr-vessel{margin:6px 0 2px;font-size:13px;color:var(--ink2)}
+      .vr-list{list-style:none;margin:10px 0 4px;padding:0}
+      .vr-list li{position:relative;padding:9px 0;
+        padding-inline-start:24px}
+      .vr-list li::before{content:"";position:absolute;
+        inset-inline-start:4px;top:16px;width:9px;height:9px;
+        border-radius:50%;background:#5db9ec;border:2px solid #fff;
+        box-shadow:0 0 0 1px rgba(93,185,236,.55);z-index:1}
+      .vr-list li::after{content:"";position:absolute;
+        inset-inline-start:8px;top:28px;bottom:-12px;width:2px;
+        background:rgba(93,185,236,.4)}
+      .vr-list li:last-child::after{display:none}
+      .vr-list li.vr-final::before{background:#17b978;
+        box-shadow:0 0 0 2px rgba(23,185,120,.35),
+          0 0 10px rgba(23,185,120,.55)}
+      .vr-pname{font-size:15px;font-weight:800;color:var(--ink)}
+      .vr-list li.vr-final .vr-pname{color:#0d8a5f}
+      html[data-theme="dark"] .vr-list li.vr-final .vr-pname{color:#3ddc97}
+      .vr-pmeta{display:block;margin-top:2px;font-size:12.5px;
+        color:var(--muted)}
+      .vr-pmeta b{color:var(--blue-d,#14648f);font-weight:700}
+      html[data-theme="dark"] .vr-pmeta b{color:#a8dcf7}
+      .vr-note{margin:14px 0 0;padding-top:12px;
+        border-top:1px solid var(--line);font-size:12.5px;
+        line-height:1.85;color:var(--ink2)}
+      /* Quiet one-line states (loading / unavailable / error):
+         same footprint as the timeline, no box, no icon. */
+      .vr-strip.vr-state{justify-content:center;min-height:58px;
+        text-align:center}
+      .vr-state-text{display:inline-flex;align-items:center;gap:8px;
+        font-size:12px;font-weight:600;line-height:1.6;
+        color:var(--muted)}
+      .vr-spinner{flex:none;width:13px;height:13px;border-radius:50%;
+        border:2px solid rgba(93,185,236,.3);
+        border-top-color:#5db9ec;animation:vr-spin .8s linear infinite}
+      @keyframes vr-spin{to{transform:rotate(360deg)}}
+      .vr-meta{margin:6px 0 2px;font-size:13px;line-height:1.6;
+        color:var(--ink2);overflow-wrap:anywhere}
+      .vr-meta-date{display:block}
+      .vr-pmeta .vr-source{color:var(--blue-d,#14648f);
+        font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+      html[data-theme="dark"] .vr-pmeta .vr-source{color:#a8dcf7}
+      .vr-pmeta .vr-source:hover{text-decoration:underline;
+        text-underline-offset:3px}
+      .vr-fetched{margin:10px 0 0;font-size:11.5px;line-height:1.5;
+        color:var(--muted)}
+      @media print{.vr-strip{display:none}}
+      @media (prefers-reduced-motion:reduce){
+        .vr-strip:active{transform:none}
+        .vr-spinner{animation:none}}
     </style>
     <script>
-      /* مسار السفينة قبل صلالة.
+      /* مسار السفينة قبل صلالة — home vessel-route timeline.
+         The route is the vessel's, one for every container on
+         her, so it lives on الرئيسية directly under the vessel
+         name and above the KPI circles (merged design adopted
+         from the test copy: no box, no icon, no title pill;
+         KPI panel merged into the page background; the
+         «الحاويات» heading in the vessel name's font), and the
+         container file no longer carries a route section.
+         Trigger: the selected vessel on home — a cached success
+         shows instantly and never changes; with no cache the
+         search below runs once automatically (quiet loading
+         line); unavailable/error is one quiet line, tap to
+         retry; tapping the timeline opens the details sheet
+         (ports, dates, sources, «ثابتة», disclaimer). Vessel
+         switch updates it, standby hides it.
          Uses the existing Groq key/model with Groq's built-in
          browser_search tool. The request carries ONLY the vessel
          name, voyage, manifest/arrival date and Salalah — never a
@@ -34037,7 +34080,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
          refresh and is never re-searched or overwritten, and an
          already-cached success is kept exactly as stored even
          if newer validation rules would reject it today.
-         Refresh exists only for an «unavailable» result. The head usage wrapper already
+         Retry exists only for an «unavailable»/error result.
+         The head usage wrapper already
          counts every Groq reply, so this search is included in
          «استخدام الفحص الذكي» with no new key or setting. */
       (function () {
@@ -34092,6 +34136,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             unavailable: "لا يوجد دليل موثوق كافٍ على موانئ السفينة " +
               "قبل صلالة قرب تاريخ المانيفست، لذلك لا يعرض الراصد " +
               "مسارًا مستنتجًا.",
+            stateUnavailable: "مسار السفينة قبل صلالة غير متاح · " +
+              "اضغط للمحاولة مجددًا",
+            viewDetails: "مسار السفينة قبل صلالة — عرض التفاصيل",
+            close: "إغلاق",
             note: "هذا مسار السفينة، وليس بالضرورة مسار الحاوية؛ " +
               "قد تكون الحاوية نُقلت من سفينة أخرى قبل صلالة.",
             source: "المصدر",
@@ -34134,6 +34182,10 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             unavailable: "There is not enough reliable evidence for " +
               "this vessel's ports before Salalah near the manifest " +
               "date, so RASED does not show an inferred route.",
+            stateUnavailable: "Vessel route before Salalah " +
+              "unavailable · tap to retry",
+            viewDetails: "Vessel route before Salalah — view details",
+            close: "Close",
             note: "This is the vessel's route, not necessarily the " +
               "container's; the container may have transshipped " +
               "from another vessel before Salalah.",
@@ -34157,24 +34209,6 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               "route was shown. Try again."
           }
         };
-        var ICON_ROUTE =
-          '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" ' +
-          'stroke-linecap="round" stroke-linejoin="round" ' +
-          'aria-hidden="true"><circle cx="5" cy="19" r="2.2"/>' +
-          '<circle cx="12" cy="12" r="2.2"/>' +
-          '<circle cx="19" cy="5" r="2.2"/>' +
-          '<path d="M6.7 17.3 10.3 13.7M13.7 10.3l3.6-3.6"/></svg>';
-        var ICON_LOCK =
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-          'stroke-width="2" stroke-linecap="round" ' +
-          'stroke-linejoin="round" aria-hidden="true">' +
-          '<rect x="5" y="11" width="14" height="9" rx="2"/>' +
-          '<path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-        var ICON_REFRESH =
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-          'stroke-width="2" stroke-linecap="round" ' +
-          'stroke-linejoin="round" aria-hidden="true">' +
-          '<path d="M20 12a8 8 0 1 1-2.34-5.66M20 3v4h-4"/></svg>';
 
         function lang() {
           return window.__rasedLang &&
@@ -34317,6 +34351,17 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               lang() === "en" ? "en-GB" : "ar-OM", {
                 timeZone: "UTC", day: "numeric", month: "long",
                 year: "numeric"
+              }).format(dt);
+          } catch (e) { return iso; }
+        }
+        function formatDateShort(iso) {
+          if (!validIsoDate(iso)) return clean(iso);
+          var p = iso.split("-");
+          var dt = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+          try {
+            return new Intl.DateTimeFormat(
+              lang() === "en" ? "en-GB" : "ar-OM", {
+                timeZone: "UTC", day: "numeric", month: "long"
               }).format(dt);
           } catch (e) { return iso; }
         }
@@ -34488,33 +34533,34 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             validIsoDate(identity.date));
         }
         var identityCache = {};
-        function identityForSheet(sheet) {
-          var manifestId = sheet.getAttribute(
-            "data-rased-manifest-id") || "";
-          var cacheId = manifestId || "__active__";
-          if (identityCache[cacheId]) return identityCache[cacheId];
+        /* The selected vessel on الرئيسية: the active manifest
+           in settings (falling back to the newest saved one,
+           exactly as the container sheet resolved it before).
+           Cached per vessel-name label; a vessel switch (the
+           chip label changes) or returning to home re-reads. */
+        function identityForActive(label, force) {
+          if (!force && identityCache[label])
+            return identityCache[label];
           var promise = readState().then(function (state) {
             var manifests = state && Array.isArray(state.manifests)
               ? state.manifests : [];
-            var manifest = manifests.filter(function (m) {
-              return m && m.id === manifestId;
-            })[0] || null;
-            if (!manifest && manifests.length) {
+            var manifest = null;
+            if (manifests.length) {
               var rows = Array.isArray(state.settings)
                 ? state.settings : [];
               var row = rows.filter(function (r) {
                 return r && r.id === 1;
               })[0] || rows[0] || {};
-              manifest = manifests.filter(function (m) {
-                return m && m.id === row.activeManifestId;
+              manifest = manifests.filter(function (mm) {
+                return mm && mm.id === row.activeManifestId;
               })[0] || manifests[manifests.length - 1];
             }
             return identityFromManifest(manifest);
           }).catch(function () {
-            return { manifestId: manifestId, vessel: "",
+            return { manifestId: "", vessel: "",
               voyage: "", date: "", dateKind: "manifest" };
           });
-          identityCache[cacheId] = promise;
+          identityCache[label] = promise;
           return promise;
         }
 
@@ -35105,98 +35151,135 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             esc(label + (host ? " (" + host + ")" : "")) +
             "</a>";
         }
-        function stopHtml(stop, isSalalah) {
+        function sheetStopHtml(stop, isSalalah) {
           var ar = lang() !== "en";
           var port = ar ? stop.port_ar : stop.port_en;
           var country = ar ? stop.country_ar : stop.country_en;
-          return '<li class="vr-stop' +
-            (isSalalah ? " salalah" : "") + '">' +
-            '<span class="vr-dot" aria-hidden="true"></span>' +
-            '<div class="vr-port"><span dir="auto">' +
-              esc(port) + '</span> <span class="vr-country">· ' +
-              '<span dir="auto">' + esc(country) +
-              "</span></span></div>" +
-            '<div class="vr-date-source"><span>' +
-              esc(formatDate(stop.date)) + "</span>" +
-              sourceHtml(stop) + "</div></li>";
+          return '<li' + (isSalalah ? ' class="vr-final"' : "") + ">" +
+            '<span class="vr-pname"><span dir="auto">' +
+              esc(port) + "</span>" +
+              (country ? ' · <span dir="auto">' + esc(country) +
+                "</span>" : "") + "</span>" +
+            '<span class="vr-pmeta">' +
+              esc(formatDate(stop.date)) + " · " +
+              sourceHtml(stop) + "</span></li>";
         }
-        function render(section) {
-          if (!current() || !section || !section.isConnected) return;
-          var view = section._vr || {};
+
+        /* ---- home strip + details sheet (adopted design) ---- */
+        var strip = null, sheetEls = null, sheetLang = "";
+        var view = { label: null, identity: null, entry: null,
+          busy: false, error: "", ready: false, sig: "" };
+        var autoTried = {};
+        function standbyOn() {
+          var sb = window.__rasedStandby;
+          return !!((sb && sb.isOn && sb.isOn()) ||
+            document.documentElement.classList
+              .contains("rased-standby"));
+        }
+        function stripHtml(entry) {
+          var ar = lang() !== "en";
+          var stops = entry.ports.concat([entry.salalah]);
+          var ports = stops.map(function (stop, i) {
+            var final = i === stops.length - 1;
+            return '<span class="vr-port' +
+              (final ? " vr-final" : "") + '">' +
+              '<span class="vr-name" dir="auto">' +
+                esc(ar ? stop.port_ar : stop.port_en) + "</span>" +
+              '<span class="vr-dot"></span>' +
+              '<span class="vr-date">' +
+                esc(formatDateShort(stop.date)) + "</span></span>";
+          }).join("");
+          return '<span class="vr-line" style="--vr-inset:' +
+            (50 / stops.length) + '%">' + ports + "</span>";
+        }
+        function renderStrip() {
+          if (!current() || !strip) return;
           var strings = t();
-          var identity = view.identity || null;
-          var entry = view.entry || null;
-          var busy = !!view.busy;
-          /* Success is fixed: no refresh control at all, only
-             the «ثابتة» marker. Refresh exists solely for an
-             unavailable result. */
-          var refresh = "";
-          if (entry && entry.status === "available") {
-            refresh = '<span class="vr-fixed" title="' +
-              esc(strings.fixedTitle) + '">' + ICON_LOCK +
-              "<span>" + esc(strings.fixed) + "</span></span>";
-          } else if (entry && entry.status === "unavailable") {
-            refresh = '<button type="button" class="vr-refresh" ' +
-              'data-vr-action="refresh"' +
-              (busy ? " disabled" : "") + ' aria-label="' +
-              esc(strings.title + " — " + strings.refresh) + '">' +
-              ICON_REFRESH + "<span>" +
-              esc(busy ? strings.refreshing : strings.refresh) +
-              "</span></button>";
+          var entry = view.entry;
+          var state = !view.ready ? "hidden"
+            : entry && entry.status === "available" ? "route"
+            : view.busy ? "loading" : "unavailable";
+          var sig = [view.label, lang(), state,
+            entry ? entry.key + entry.fetchedAt : "",
+            view.error].join("|");
+          if (sig === view.sig) return;
+          view.sig = sig;
+          strip.classList.toggle("vr-state", state !== "route");
+          if (state === "route") {
+            strip.innerHTML = stripHtml(entry);
+            strip.setAttribute("aria-label", strings.viewDetails);
+            strip.removeAttribute("aria-busy");
+          } else if (state === "loading") {
+            strip.innerHTML = '<span class="vr-state-text">' +
+              '<span class="vr-spinner" aria-hidden="true"></span>' +
+              esc(strings.loading) + "</span>";
+            strip.setAttribute("aria-label", strings.loading);
+            strip.setAttribute("aria-busy", "true");
+          } else if (state === "unavailable") {
+            strip.innerHTML = '<span class="vr-state-text">' +
+              esc(view.error || strings.stateUnavailable) + "</span>";
+            strip.setAttribute("aria-label",
+              view.error || strings.stateUnavailable);
+            strip.removeAttribute("aria-busy");
           }
-          var body = "";
-          if (view.loadingIdentity) {
-            body = '<div class="vr-loading"><span class="vr-spinner" ' +
-              'aria-hidden="true"></span><span>' +
-              esc(strings.preparing) + "</span></div>";
-          } else if (!identityComplete(identity)) {
-            body = '<p class="vr-text">' + esc(strings.missing) +
-              "</p>";
-          } else if (busy && !entry) {
-            body = '<div class="vr-loading"><span class="vr-spinner" ' +
-              'aria-hidden="true"></span><span>' +
-              esc(strings.loading) + "<br>" +
-              esc(strings.loadingSub) + "</span></div>";
-          } else if (entry && entry.status === "available") {
-            body = '<ol class="vr-list">' +
-              entry.ports.map(function (port) {
-                return stopHtml(port, false);
-              }).join("") + stopHtml(entry.salalah, true) + "</ol>";
-          } else if (entry && entry.status === "unavailable") {
-            body = '<p class="vr-text">' +
-              esc(strings.unavailable) + "</p>";
-          } else {
-            body = '<p class="vr-text">' + esc(strings.intro) +
-              '</p><button type="button" class="vr-action" ' +
-              'data-vr-action="fetch"' + (busy ? " disabled" : "") +
-              ">" + esc(strings.fetch) + "</button>";
-          }
-          if (view.error) {
-            body += '<p class="vr-error" role="alert">' +
-              esc(view.error) + "</p>";
-            if (!entry && identityComplete(identity) && !busy) {
-              body += '<button type="button" class="vr-action" ' +
-                'data-vr-action="fetch">' + esc(strings.fetch) +
-                "</button>";
-            }
-          }
-          if (entry && entry.fetchedAt) {
-            body += '<p class="vr-fetched">' +
-              esc((entry.status === "available"
-                ? strings.saved : strings.lastUpdated) + ": " +
-                formatFetched(entry.fetchedAt)) + "</p>";
-          }
-          section.innerHTML =
-            '<div class="vr-head"><h4><span class="gd-ico" ' +
-              'aria-hidden="true">' + ICON_ROUTE + "</span>" +
-              esc(strings.title) + "</h4>" + refresh + "</div>" +
-            (identityMeta(identity, entry)
-              ? '<div class="vr-meta">' +
-                identityMeta(identity, entry) + "</div>" : "") +
-            '<div class="vr-body" aria-live="polite">' + body +
-            '<p class="vr-note">' + esc(strings.note) +
-            "</p></div>";
-          section.dataset.vrLang = lang();
+        }
+        function closeSheet() {
+          if (!sheetEls) return;
+          sheetEls.forEach(function (el) { el.remove(); });
+          sheetEls = null;
+          document.removeEventListener("keydown", onSheetKey, true);
+        }
+        function onSheetKey(e) {
+          if (e.key === "Escape") closeSheet();
+        }
+        function openSheet() {
+          var entry = view.entry;
+          if (!entry || entry.status !== "available") return;
+          closeSheet();
+          var strings = t();
+          var scrim = document.createElement("div");
+          scrim.className = "vr-scrim";
+          scrim.addEventListener("click", closeSheet);
+          var sheet = document.createElement("div");
+          sheet.className = "vr-sheet";
+          sheet.setAttribute("role", "dialog");
+          sheet.setAttribute("aria-modal", "true");
+          sheet.setAttribute("aria-label", strings.title);
+          var rows = entry.ports.map(function (port) {
+            return sheetStopHtml(port, false);
+          }).join("") + sheetStopHtml(entry.salalah, true);
+          var meta = identityMeta(view.identity, entry);
+          sheet.innerHTML =
+            '<div class="vr-grab"></div>' +
+            '<div class="vr-sheet-head"><h3>' +
+              esc(strings.title) + "</h3>" +
+            '<span class="vr-fixed" title="' +
+              esc(strings.fixedTitle) + '">' +
+              esc(strings.fixed) + "</span>" +
+            '<button type="button" class="vr-close" aria-label="' +
+              esc(strings.close) + '">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+            '<path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+            (meta ? '<p class="vr-meta">' + meta + "</p>" : "") +
+            '<ul class="vr-list">' + rows + "</ul>" +
+            (entry.fetchedAt
+              ? '<p class="vr-fetched">' + esc(strings.saved +
+                  ": " + formatFetched(entry.fetchedAt)) + "</p>"
+              : "") +
+            '<p class="vr-note">' + esc(strings.note) + "</p>";
+          sheet.querySelector(".vr-close")
+            .addEventListener("click", closeSheet);
+          document.body.appendChild(scrim);
+          document.body.appendChild(sheet);
+          sheetEls = [scrim, sheet];
+          sheetLang = lang();
+          document.addEventListener("keydown", onSheetKey, true);
+        }
+        function onStripClick() {
+          if (view.busy || !view.ready) return;
+          if (isAvailable(view.entry)) { openSheet(); return; }
+          /* Unavailable / error: the quiet line is the retry. */
+          fetchRoute();
         }
 
         var inFlight = {};
@@ -35254,23 +35337,23 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             return cacheWrite(entry);
           });
         }
-        function fetchRoute(section) {
-          var view = section._vr;
-          if (!view || view.busy ||
-              !identityComplete(view.identity)) return;
+        function fetchRoute() {
+          if (view.busy || !identityComplete(view.identity))
+            return;
           /* A successful route is never re-searched: no auto
              refresh, no manual refresh, nothing. */
           if (isAvailable(view.entry)) return;
           view.busy = true;
           view.error = "";
-          render(section);
-          var key = cacheKey(view.identity);
+          renderStrip();
+          var identity = view.identity;
+          var key = cacheKey(identity);
           var promise = inFlight[key];
           if (!promise) {
-            promise = cacheRead(key, view.identity)
+            promise = cacheRead(key, identity)
               .then(function (cached) {
                 if (isAvailable(cached)) return cached;
-                return performFetch(view.identity);
+                return performFetch(identity);
               });
             inFlight[key] = promise;
             promise.then(function () {
@@ -35280,8 +35363,12 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             });
           }
           promise.then(function (entry) {
-            view.entry = entry;
+            if (view.identity &&
+                cacheKey(view.identity) === key)
+              view.entry = entry;
           }).catch(function (err) {
+            if (!view.identity ||
+                cacheKey(view.identity) !== key) return;
             if (err && err.name === "AbortError") {
               view.error = errorText(codedError("timeout"));
             } else if (err && err.code) {
@@ -35291,113 +35378,100 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             }
           }).then(function () {
             view.busy = false;
-            if (current()) render(section);
+            if (current()) { renderStrip(); queueScan(); }
           });
         }
 
-        function placeSection(body, section) {
-          var info = body.querySelector(".gd-info");
-          var showMore = body.querySelector(".show-more");
-          var note = body.querySelector(".note-card");
-          if (info && info.parentNode === body) {
-            if (section.parentNode !== body ||
-                section.previousElementSibling !== info) {
-              body.insertBefore(section, info.nextSibling);
-            }
-          } else if (showMore && showMore.parentNode === body) {
-            if (section.parentNode !== body ||
-                section.nextElementSibling !== showMore) {
-              body.insertBefore(section, showMore);
-            }
-          } else if (note && note.parentNode === body) {
-            if (section.parentNode !== body ||
-                section.nextElementSibling !== note) {
-              body.insertBefore(section, note);
-            }
-          } else if (section.parentNode !== body) {
-            body.appendChild(section);
-          }
-        }
-        function loadSection(section, sheet, signature) {
-          section._vr = {
-            signature: signature,
-            identity: null,
-            entry: null,
-            error: "",
-            busy: false,
-            loadingIdentity: true
-          };
-          render(section);
-          identityForSheet(sheet).then(function (identity) {
-            if (!current() || !section.isConnected ||
-                !section._vr ||
-                section._vr.signature !== signature) return null;
-            section._vr.identity = identity;
-            section._vr.loadingIdentity = false;
+        function loadView(label, force) {
+          view = { label: label, identity: null, entry: null,
+            busy: false, error: "", ready: false, sig: view.sig };
+          identityForActive(label, force).then(function (identity) {
+            if (!current() || view.label !== label) return null;
+            view.identity = identity;
             if (!identityComplete(identity)) {
-              render(section);
+              view.ready = false;
+              queueScan();
               return null;
             }
             return cacheRead(cacheKey(identity), identity);
           }).then(function (entry) {
-            if (!current() || !section.isConnected ||
-                !section._vr ||
-                section._vr.signature !== signature) return;
+            if (!current() || view.label !== label ||
+                !identityComplete(view.identity)) return;
+            view.ready = true;
             if (entry) {
-              section._vr.entry = entry;
-              render(section);
-            } else if (identityComplete(section._vr.identity)) {
-              /* First container opened on this voyage searches
-                 once; every later container reads the cache. */
-              fetchRoute(section);
+              /* Cached success shows instantly and is fixed;
+                 cached unavailable waits for a tap. */
+              view.entry = entry;
+              renderStrip();
+              queueScan();
+            } else if (!autoTried[cacheKey(view.identity)]) {
+              /* No cache: search once, automatically. */
+              autoTried[cacheKey(view.identity)] = true;
+              fetchRoute();
+              queueScan();
             } else {
-              render(section);
+              renderStrip();
+              queueScan();
             }
           }).catch(function () {
-            if (!current() || !section.isConnected ||
-                !section._vr ||
-                section._vr.signature !== signature) return;
-            section._vr.loadingIdentity = false;
-            render(section);
+            if (!current() || view.label !== label) return;
+            view.ready = identityComplete(view.identity);
+            renderStrip();
+            queueScan();
           });
         }
+        var homeWasActive = false;
         function scan() {
           if (!current()) return;
-          var sheet = document.querySelector(
-            '.sheet[aria-label="تفاصيل الحاوية"]');
-          if (!sheet) {
-            identityCache = {};
+          /* The container file no longer carries the route:
+             drop any section a previous copy left in the DOM. */
+          document.querySelectorAll(".gd-vessel-route")
+            .forEach(function (el) { el.remove(); });
+          var home = document.querySelector(
+            'section[aria-label="الرئيسية"],' +
+            'section[aria-label="Home"]');
+          var kpis = home ? home.querySelector(".kpis") : null;
+          var homeActive = !!(home &&
+            home.classList.contains("active"));
+          var returning = homeActive && !homeWasActive;
+          homeWasActive = homeActive;
+          if (!kpis || !homeActive || standbyOn()) {
+            if (strip && strip.parentNode) strip.remove();
+            if (standbyOn()) closeSheet();
             return;
           }
-          var body = sheet.querySelector(".sheet-body");
-          if (!body) return;
-          var cnum = sheet.querySelector(".gd-main .cnum, .cnum");
-          var signature =
-            (sheet.getAttribute("data-rased-manifest-id") || "") +
-            "|" + clean(cnum ? cnum.textContent : "");
-          var section = sheet.querySelector(".gd-vessel-route");
-          if (!section) {
-            section = document.createElement("div");
-            section.className = "d-card gd-sec gd-vessel-route";
-            section.setAttribute("aria-label", T.ar.title);
-            section.addEventListener("click", function (e) {
-              var button = e.target && e.target.closest
-                ? e.target.closest("[data-vr-action]") : null;
-              if (!button || button.disabled) return;
-              e.stopPropagation();
-              fetchRoute(section);
-            });
-            section.dataset.vrSignature = signature;
-            placeSection(body, section);
-            loadSection(section, sheet, signature);
+          /* The vessel chip sits in the page wrap above the
+             home section, not inside it. */
+          var chip = document.querySelector(".manifest-chip b");
+          var label = chip ? clean(chip.textContent) : "";
+          if (!label) {
+            if (strip && strip.parentNode) strip.remove();
             return;
           }
-          placeSection(body, section);
-          if (section.dataset.vrSignature !== signature) {
-            section.dataset.vrSignature = signature;
-            loadSection(section, sheet, signature);
-          } else if (section.dataset.vrLang !== lang()) {
-            render(section);
+          if (sheetEls && sheetLang !== lang()) openSheet();
+          if (view.label !== label) {
+            closeSheet();
+            loadView(label, false);
+          } else if (returning && !view.busy) {
+            /* Back on home: re-read the selected vessel (a
+               re-import under the same name may carry a new
+               date); a fixed success is served from cache. */
+            loadView(label, true);
+          }
+          if (!view.ready || view.label !== label) {
+            if (strip && strip.parentNode) strip.remove();
+            return;
+          }
+          if (!strip) {
+            strip = document.createElement("button");
+            strip.type = "button";
+            strip.className = "vr-strip";
+            strip.addEventListener("click", onStripClick);
+          }
+          renderStrip();
+          if (strip.parentNode !== kpis.parentNode ||
+              strip.nextSibling !== kpis) {
+            kpis.parentNode.insertBefore(strip, kpis);
           }
         }
         var scanQueued = false;
@@ -35409,8 +35483,23 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             scan();
           });
         }
-        var observer = new MutationObserver(queueScan);
+        var observer = new MutationObserver(function (muts) {
+          for (var i = 0; i < muts.length; i++) {
+            var tg = muts[i].target;
+            if (strip && (tg === strip ||
+                (tg.nodeType === 1 && strip.contains(tg))))
+              continue;
+            if (sheetEls && sheetEls.indexOf(tg) !== -1)
+              continue;
+            queueScan();
+            return;
+          }
+        });
         window.__rasedVesselRouteObs = observer;
+        document.addEventListener("click", function () {
+          queueScan();
+          setTimeout(queueScan, 150);
+        }, true);
         if (document.body) {
           observer.observe(document.body,
             { childList: true, subtree: true });
