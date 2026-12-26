@@ -2,10 +2,10 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612262115">
+<meta name="majlis-build" content="202612262125">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -74,13 +74,20 @@ html[data-theme="rased-dark"]{
 }
 html[data-theme="rased-light"] #toast{color:#eef6fb}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-/* NOT position:fixed: a fixed html/body clips the overscanned
-   body::before background at the layout-viewport bottom, which brought
-   back the solid navy band under the sea image in standalone (the
-   layout viewport can stop short of the physical screen bottom).
-   Static html/body + overflow hidden + the fixed #app/dock keep the
-   page locked while the background paints past both ends. */
-html,body{height:100lvh;min-height:100lvh;height:var(--full-h);min-height:var(--full-h);width:100%;overflow:hidden;overscroll-behavior:none}
+/* html/body are FIXED at exactly 100lvh: the document can never
+   scroll, so tapping the composer cannot pan the page down (and
+   nothing fights iOS with scrollTo, which was the down/up jump).
+   They must NOT be taller than the viewport — the old
+   height:var(--full-h) (= screen.height in standalone, taller than
+   innerHeight) made the document itself scrollable by that gap, and
+   iOS scrolled it to reveal the field, then the scroll lock hauled
+   it back. --full-h/--standalone-gap now only extend #app, the dock
+   and sheets past the layout-viewport bottom, never the document.
+   The background still paints past both ends: body::before is its
+   own fixed layer overscanned -25lvh..125lvh (a fixed body creates
+   no containing block for it — only a transform would), and html
+   carries the same background underneath. */
+html,body{position:fixed;inset:0;height:100lvh;min-height:100lvh;width:100%;overflow:hidden;overscroll-behavior:none}
 html{background:var(--body-bg);background-color:var(--bg);background-size:cover;background-position:center;background-repeat:no-repeat}
 body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
   background:transparent;overflow:hidden;overscroll-behavior:none;touch-action:none}
@@ -195,12 +202,14 @@ html.kb-open #chat,html.game-typing #chat{scroll-behavior:auto}
    text field exists in the DOM at any time (room code on entry, this
    field in the room, game answer while answering; the others are
    detached), and no element anywhere carries tabindex, so there is
-   nothing for iOS to step between. The keyboard never resizes the
-   layout: the dock keeps its size and padding and is lifted by
-   transform only (--kb-lift, set in JS from visualViewport), so the
-   bar's bottom lands exactly on the keyboard top, zero gap, while
-   header, seats, chat and background stay put. #app is fixed with
-   overflow hidden and counter-translated by --vv-top (see body::before).
+   nothing for iOS to step between. html/body are fixed at 100lvh
+   (document cannot scroll) and interactive-widget=resizes-content;
+   the dock keeps its size and padding and is lifted by transform
+   only (--kb-lift, recomputed every animation frame from
+   visualViewport while typing), so the bar's bottom lands exactly
+   on the keyboard top, zero gap, while header, seats, chat and
+   background stay put. #app is fixed with overflow hidden and
+   counter-translated by --vv-top (see body::before).
    The dock sits inside #app, whose bottom already extends past the
    layout viewport by --standalone-gap, so bottom:0 here is the same
    physical place the old bottom:-gap gave it. Enter sends; blur
@@ -433,7 +442,7 @@ html.game-typing #composer{display:none}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612262115";
+var MAJLIS_BUILD = "202612262125";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -601,14 +610,14 @@ function activateGameAnswer(slot){
   ga.addEventListener("focus", function(){
     sweepFormControls();
     document.documentElement.classList.add("game-typing");
-    lockScrollBurst(); setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 320);
+    startKbTracking(1200);
   });
   ga.addEventListener("blur", function(){
     if(gameAnswerEl !== ga) return; /* already submitted/removed */
     gameDraft = fieldText(ga);
     document.documentElement.classList.remove("game-typing");
     removeGameAnswer(); ensureComposerInput(); renderGame();
-    setTimeout(syncKeyboard, 60);
+    startKbTracking(900); /* ride the close animation back down */
   });
   ga.focus({preventScroll:true});
   placeCaretEnd(ga);
@@ -1162,36 +1171,47 @@ function showEntry(){
 
 /* ---------- composer ---------- */
 var lastTypingSent = 0;
-/* Keyboard tracking, transform only. The layout viewport never resizes
-   (interactive-widget=resizes-visual; #app is fixed, overflow hidden),
-   the chat padding never changes with the keyboard, and the dock keeps
-   its size and padding in every state. When the keyboard opens,
-   visualViewport shrinks by the keyboard height; --kb-lift is that
-   height (plus the standalone gap, minus the dock's constant bottom
-   padding), and the dock is translateY(-lift) so the bar's bottom
-   lands exactly on the keyboard top, zero gap, then drops back when
-   it closes. If iOS also scrolls the visual viewport to reveal the
-   field (offsetTop > 0 — the jump that moved the top of the page),
-   --vv-top counter-translates #app and the background by the same
-   amount, so header, seats and sea stay put; the lift formula uses
-   the full shrink (innerHeight - vv.height), which already includes
-   that offset, so the bar still lands on the keyboard top. A scrollTo
-   lock during focus (lockScrollBurst) keeps the document itself at
-   0,0 through the keyboard animation. If a browser instead shrinks
-   the layout viewport itself, the difference is ~0 and fixed-bottom
-   already sits above the keyboard. */
+/* Keyboard tracking, transform only, every animation frame.
+   interactive-widget=resizes-content asks the browser to shrink the
+   layout viewport for the keyboard (Android Chrome: innerHeight then
+   tracks vv.height, the shrink below is ~0, and the fixed dock simply
+   sits above the keyboard). iOS ignores that hint and instead pans
+   the VISUAL viewport (vv.offsetTop > 0) and shrinks vv.height while
+   the layout viewport stays put — so here:
+   - html/body are fixed at 100lvh: the document cannot scroll at
+     all, and NOTHING calls scrollTo (fighting iOS's pan with
+     scrollTo was the page-down-then-up jump).
+   - --vv-top counter-translates #app and the background by
+     vv.offsetTop, so header, seats and sea stay exactly in place.
+   - The dock is positioned from the keyboard top in layout
+     coordinates, vv.offsetTop + vv.height: --kb-lift is how far the
+     bar's bottom must rise from its resting place (app bottom,
+     including the counter-translate and the dock's constant bottom
+     padding) to land on that line, zero gap.
+   - Both values are recomputed on every visualViewport scroll/resize
+     AND on a requestAnimationFrame loop while a field is focused or
+     the keyboard is animating, because iOS does not fire vv events
+     for every frame of the keyboard animation — event-only tracking
+     left the page shifted, then snapped it back. Values are applied
+     unrounded and with no dead-zone threshold, so the bar rides the
+     keyboard continuously from the first frame instead of jumping
+     once a threshold is crossed. */
 var dock = $("dock"), chatEl = $("chat"), kbInset = 0, kbLift = 0, vvTop = 0;
-var dockBottomPad = 0, chatNearBottom = true;
+var dockBottomPad = 0, standaloneGap = 0, chatNearBottom = true;
 chatEl.addEventListener("scroll", function(){
   chatNearBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 90;
 }, {passive:true});
 function dockPad(){
-  /* keep the last message scrollable clear of the floating dock. This
-     padding is constant across keyboard states — the keyboard moves
-     the dock by transform only, never by resizing the layout. */
-  var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--standalone-gap")) || 0;
+  /* Keep the last message scrollable clear of the floating dock, and
+     cache the two measurements syncKeyboard needs (standalone gap,
+     dock bottom padding) so the per-frame tracker never forces a
+     style/layout read. Called on entry to the room, dock resize
+     (ResizeObserver: quote bar, game card), rotation and send —
+     never per frame, and the padding is constant across keyboard
+     states: the keyboard moves the dock by transform only. */
+  standaloneGap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--standalone-gap")) || 0;
   dockBottomPad = parseFloat(getComputedStyle(dock).paddingBottom) || 0;
-  chatEl.style.paddingBottom = (dock.offsetHeight + gap + 12) + "px";
+  chatEl.style.paddingBottom = (dock.offsetHeight + standaloneGap + 12) + "px";
   if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
 }
 function resetKeyboardVars(){
@@ -1203,29 +1223,31 @@ function resetKeyboardVars(){
   root.classList.remove("kb-open");
 }
 var kbWasOpen = false, kbCloseTimer = null, maxVvH = 0;
-/* The page itself never scrolls: overflow is hidden, #app and the dock
-   are fixed, the document is scroll-locked to 0,0 through the keyboard
-   animation, and any visualViewport offset iOS still applies is
-   compensated by --vv-top, so the header and seats stay put and only
-   the one composer bar moves (transform) to sit above the keyboard. */
-function lockScroll(){
-  if($("entry").classList.contains("show")) return;
-  /* lock the document at 0,0; a visualViewport offset is NOT fought
-     with scrollTo (that fight is the down/up jump) — syncKeyboard
-     compensates it with --vv-top instead */
-  if(window.scrollX || window.scrollY){
-    try{ window.scrollTo(0, 0); }catch(e){}
-  }
-  if(document.documentElement.scrollTop) document.documentElement.scrollTop = 0;
-  if(document.body && document.body.scrollTop) document.body.scrollTop = 0;
+/* Per-frame keyboard tracking. The loop runs while a text field is
+   focused, while the keyboard is open, and for a settle window after
+   blur / a vv event, so the counter-translate and the dock lift track
+   vv.offsetTop / vv.height through the whole open/close animation —
+   not just when iOS happens to fire a vv scroll/resize event. The
+   document itself never scrolls (fixed html/body) and is never
+   scrollTo'd back; the visual-viewport pan is cancelled purely by
+   transform, so there is nothing to bounce. */
+var kbRaf = 0, kbTrackUntil = 0;
+function kbFieldFocused(){
+  return document.activeElement === input || (!!gameAnswerEl && document.activeElement === gameAnswerEl);
 }
-var lockTimers = [];
-function lockScrollBurst(){
-  lockScroll();
-  lockTimers.forEach(clearTimeout); lockTimers = [];
-  [40, 110, 220, 380, 600].forEach(function(ms){
-    lockTimers.push(setTimeout(syncKeyboard, ms)); /* re-lock + re-compensate */
-  });
+function kbTrackFrame(){
+  kbRaf = 0;
+  syncKeyboard();
+  if(kbFieldFocused() || kbWasOpen || kbInset > 0 || vvTop > 0 || Date.now() < kbTrackUntil){
+    kbRaf = requestAnimationFrame(kbTrackFrame);
+  }else{
+    syncKeyboard(); /* final settle at rest values */
+  }
+}
+function startKbTracking(settleMs){
+  kbTrackUntil = Math.max(kbTrackUntil, Date.now() + (settleMs || 900));
+  syncKeyboard();
+  if(!kbRaf) kbRaf = requestAnimationFrame(kbTrackFrame);
 }
 function restoreField(){
   if(gameAnswerEl && document.activeElement === gameAnswerEl) return;
@@ -1234,13 +1256,17 @@ function restoreField(){
 }
 function exitTypingNow(){
   if(kbCloseTimer){ clearTimeout(kbCloseTimer); kbCloseTimer = null; }
-  kbWasOpen = false;
+  /* kbWasOpen stays as-is: if the keyboard is still up/closing, the
+     lift must keep riding it down instead of snapping to 0; the close
+     check in syncKeyboard clears it once the keyboard is really gone
+     (showEntry resets it outright via resetKeyboardVars). */
   document.documentElement.classList.remove("game-typing");
   if(gameAnswerEl){
     gameDraft = fieldText(gameAnswerEl);
     removeGameAnswer();
     if(!$("entry").classList.contains("show")){ ensureComposerInput(); renderGame(); }
   }else restoreField();
+  startKbTracking(900);
 }
 function clearGameTyping(){
   document.documentElement.classList.remove("game-typing");
@@ -1256,28 +1282,42 @@ function syncKeyboard(){
     if(kbInset || kbLift || vvTop) resetKeyboardVars();
     return;
   }
-  lockScroll();
   var vv = window.visualViewport, total = 0, top = 0, shrink = 0;
+  var vvH = window.innerHeight;
   if(vv){
-    top = Math.max(0, Math.round(vv.offsetTop || 0));
-    /* full shrink of the visual viewport = keyboard height, including
-       any offsetTop iOS scrolled by to reveal the field */
-    total = Math.max(0, Math.round(window.innerHeight - vv.height));
-    shrink = Math.round(maxVvH - vv.height);
-    if(document.activeElement !== input && document.activeElement !== gameAnswerEl) maxVvH = vv.height;
+    /* unrounded: the counter-translate and lift must move smoothly
+       with the keyboard animation, frame by frame */
+    top = Math.max(0, vv.offsetTop || 0);
+    vvH = vv.height;
+    /* full shrink of the visual viewport = keyboard height */
+    total = Math.max(0, window.innerHeight - vv.height);
+    shrink = maxVvH - vv.height;
+    if(!kbFieldFocused()) maxVvH = vv.height;
     else if(vv.height > maxVvH) maxVvH = vv.height;
   }
-  if(total < 60) total = 0; /* browser-chrome wobble, not a keyboard */
-  var gap = parseFloat(getComputedStyle(root).getPropertyValue("--standalone-gap")) || 0;
-  var lift = total > 0 ? Math.max(0, Math.round(total + gap - dockBottomPad)) : 0;
-  if(total !== kbInset){
-    kbInset = total;
-    root.style.setProperty("--kb", total + "px");
-    root.classList.toggle("kb-open", total > 0);
+  /* Position the dock from the keyboard top (vv.offsetTop + vv.height,
+     layout coordinates). The bar's resting bottom, including the
+     --vv-top counter-translate on #app, is innerHeight + standalone
+     gap + top - dock bottom padding; lift is the distance from there
+     up to the keyboard top. No threshold/dead zone: the lift applies
+     from the first pixel of the animation while a field is focused
+     (or the keyboard is open/closing), so the bar never jumps. At
+     rest with no keyboard this is 0; with resizes-content the layout
+     viewport itself shrank, total is ~0 and the fixed dock already
+     sits on the keyboard top. */
+  var keyboardTop = top + vvH;
+  var barRestBottom = window.innerHeight + standaloneGap + top - dockBottomPad;
+  var lift = (total > 0 && (kbFieldFocused() || kbWasOpen || total >= 60))
+    ? Math.max(0, barRestBottom - keyboardTop) : 0;
+  var inset = Math.round(total);
+  if(inset !== kbInset){
+    kbInset = inset;
+    root.style.setProperty("--kb", inset + "px");
+    root.classList.toggle("kb-open", inset >= 60);
   }
-  if(lift !== kbLift){ kbLift = lift; root.style.setProperty("--kb-lift", lift + "px"); }
-  if(top !== vvTop){ vvTop = top; root.style.setProperty("--vv-top", top + "px"); }
-  if(total > 0 || shrink > 140){
+  if(Math.abs(lift - kbLift) > 0.01){ kbLift = lift; root.style.setProperty("--kb-lift", lift + "px"); }
+  if(Math.abs(top - vvTop) > 0.01){ vvTop = top; root.style.setProperty("--vv-top", top + "px"); }
+  if(total >= 60 || shrink > 140){
     kbWasOpen = true;
     if(kbCloseTimer){ clearTimeout(kbCloseTimer); kbCloseTimer = null; }
   }else if(kbWasOpen && !kbCloseTimer){
@@ -1295,15 +1335,20 @@ function syncKeyboard(){
       if(t2 >= 60 || s2 > 140){ kbWasOpen = true; return; }
       kbWasOpen = false;
       if(document.activeElement === input) restoreField();
+      syncKeyboard();
     }, 450);
   }
-  dockPad();
+  /* no dockPad() here: it reads layout and rewrites chat padding, and
+     this runs every animation frame while typing. Dock size changes
+     reach dockPad through the ResizeObserver instead. */
 }
 if(window.visualViewport){
-  window.visualViewport.addEventListener("resize", syncKeyboard);
-  window.visualViewport.addEventListener("scroll", syncKeyboard);
+  /* every vv scroll/resize re-syncs immediately and (re)arms the
+     per-frame loop for the rest of the keyboard animation */
+  window.visualViewport.addEventListener("resize", function(){ startKbTracking(900); });
+  window.visualViewport.addEventListener("scroll", function(){ startKbTracking(900); });
 }
-window.addEventListener("resize", syncKeyboard);
+window.addEventListener("resize", function(){ dockPad(); startKbTracking(900); });
 window.addEventListener("orientationchange", function(){ setTimeout(function(){
   maxVvH = 0; /* viewport baseline is meaningless across rotation */
   try{
@@ -1315,24 +1360,27 @@ window.addEventListener("orientationchange", function(){ setTimeout(function(){
       document.documentElement.style.setProperty("--standalone-gap", "0px");
     }
   }catch(e){}
-  syncKeyboard();
+  dockPad(); /* re-cache gap/padding for the new orientation */
+  startKbTracking(900);
 }, 350); });
 if(window.ResizeObserver) new ResizeObserver(dockPad).observe(dock);
 /* One tap, one bar. A real input focuses natively on the first tap —
    no pointerdown focus juggling, no blur/refocus, nothing moves the
-   field under the finger. Focus only locks the page scroll and starts
-   tracking visualViewport; the dock then rides the keyboard by
+   field under the finger. Focus only starts the per-frame
+   visualViewport tracking; the page itself cannot scroll (fixed
+   html/body) and is counter-translated against any iOS pan, so the
+   top of the page stays put and only the dock rides the keyboard by
    transform. Tapping the field again after dismissing the keyboard
-   re-opens it natively. */
+   re-opens it natively. Programmatic focus always uses
+   focus({preventScroll:true}). */
 input.addEventListener("focus", function(){
   sweepFormControls();
   ensureComposerInput(); /* the field being typed in is the ONLY text field in the DOM */
-  lockScrollBurst();
-  setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 320);
+  startKbTracking(1200);
 });
 input.addEventListener("blur", function(){
   restoreField();
-  setTimeout(syncKeyboard, 60); setTimeout(syncKeyboard, 380);
+  startKbTracking(900); /* ride the close animation back down */
 });
 syncKeyboard();
 /* Block page-level touch scrolling (the jump that hid the seats); the
@@ -1342,13 +1390,12 @@ document.addEventListener("touchmove", function(e){
   if(t && t.closest && t.closest("#chat,.sheet,#entry,#input,.game-answer")) return;
   if(e.cancelable) e.preventDefault();
 }, {passive:false});
-window.addEventListener("scroll", lockScroll, {passive:true});
 function doSend(){
   var v = fieldText(input).trim(); if(!v) return;
   input.value = "";
   sendChat({kind:"text", text:v});
   dockPad();
-  if(kbInset > 0 || document.activeElement === input){ input.focus({preventScroll:true}); lockScroll(); } /* keyboard stays up */
+  if(kbInset > 0 || document.activeElement === input){ input.focus({preventScroll:true}); startKbTracking(900); } /* keyboard stays up */
 }
 /* tapping send must not blur the input (that would drop the keyboard) */
 $("sendBtn").addEventListener("pointerdown", function(e){
