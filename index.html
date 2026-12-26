@@ -44,7 +44,7 @@
     <!-- Build stamp: bump this number on every publish (YYYYMMDDHHMM).
          The in-app updater compares it against the live copy so the
          home-screen app can update itself without Safari. -->
-    <meta name="rased-build" content="202612291900" />
+    <meta name="rased-build" content="202612292000" />
     <!-- Seamless top, both styles: the page extends under the
          status bar (viewport-fit=cover) and the strip behind the
          clock/battery is the themed sky surface itself — light
@@ -19437,7 +19437,9 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
     <style>
       /* Scroll lock while any window/sheet is open (notifications,
          container detail, settings sheets, modals, backup dialog,
-         manifest picker dropdown from any page):
+         manifest picker dropdown from any page, the vessel-route
+         details sheet, and the goods-explanation / company-
+         activity sheets):
          the page behind must not move at all, and closing must
          land exactly where the user was — no jump. The script
          below pins the body in place at the saved scroll offset
@@ -19449,7 +19451,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       html.rased-scroll-locked body{overscroll-behavior:none}
       .overlay,.bk-overlay{overscroll-behavior:contain}
       .sheet.show,.sheet.show .sheet-body,
-      .card.set-sheet-open,.modal.show,.bk-modal{
+      .card.set-sheet-open,.modal.show,.bk-modal,
+      .gi-scrim,.gi-body,.vr-scrim,.vr-sheet{
         overscroll-behavior:contain}
       @media print{
         html.rased-scroll-locked body{position:static!important;
@@ -19460,7 +19463,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         var gen = (window.__rasedLockGen =
           (window.__rasedLockGen || 0) + 1);
         var OPEN = ".sheet.show,.modal.show,.card.set-sheet-open," +
-          ".bk-overlay,.overlay.show,.overlay.fading,.mf-pick-veil";
+          ".bk-overlay,.overlay.show,.overlay.fading,.mf-pick-veil," +
+          ".gi-scrim,.vr-sheet";
         var locked = false, savedX = 0, savedY = 0, queued = false;
         function lock() {
           if (locked || !document.body) return;
@@ -33961,10 +33965,21 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         section[aria-label="الرئيسية"] .list-head h2,
         section[aria-label="Home"] .list-head h2{
           color:#0c2a46;text-shadow:none}}
-      /* Details sheet */
+      /* Details sheet. The page behind is pinned by the shared
+         scroll lock (.vr-sheet is in its OPEN list) and restored
+         on close; overscroll is contained here too so a drag
+         inside never chains to the background. The sheet itself
+         dismisses by finger: swipe left→right anywhere on it
+         (touch-action:pan-y hands horizontal moves to the drag
+         handler while vertical scrolling stays native), or
+         swipe down from the grab/head — and from anywhere when
+         the content fits without scrolling (.vr-nos-scroll).
+         Backdrop tap, the ✕ and Escape close it as before. */
       .vr-scrim{position:fixed;inset:0;z-index:70;
         background:rgba(2,8,16,.45);backdrop-filter:blur(6px);
-        -webkit-backdrop-filter:blur(6px)}
+        -webkit-backdrop-filter:blur(6px);
+        touch-action:none;overscroll-behavior:contain;
+        transition:opacity .24s ease}
       .vr-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;
         max-width:560px;margin:0 auto;padding:14px 20px
         calc(18px + max(env(safe-area-inset-bottom,0px),
@@ -33974,7 +33989,15 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
         backdrop-filter:blur(26px)saturate(160%);
         -webkit-backdrop-filter:blur(26px)saturate(160%);
         box-shadow:0 -16px 48px rgba(0,0,0,.35);color:var(--ink);
-        max-height:86vh;overflow-y:auto}
+        max-height:86vh;overflow-y:auto;
+        -webkit-overflow-scrolling:touch;
+        overscroll-behavior:contain;touch-action:pan-y}
+      .vr-sheet.vr-nos-scroll{touch-action:none}
+      .vr-sheet .vr-grab,.vr-sheet .vr-sheet-head{touch-action:none}
+      .vr-sheet.vr-anim{
+        transition:transform .26s cubic-bezier(.32,.72,.24,1)}
+      .vr-sheet.vr-dragging{user-select:none;
+        -webkit-user-select:none}
       html[data-theme="dark"] .vr-sheet{
         background:linear-gradient(170deg,#183652f2,#061322f7);
         box-shadow:0 -16px 48px rgba(0,0,0,.55)}
@@ -34043,7 +34066,8 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
       @media print{.vr-strip{display:none}}
       @media (prefers-reduced-motion:reduce){
         .vr-strip:active{transform:none}
-        .vr-spinner{animation:none}}
+        .vr-spinner{animation:none}
+        .vr-scrim,.vr-sheet.vr-anim{transition:none}}
     </style>
     <script>
       /* مسار السفينة قبل صلالة — home vessel-route timeline.
@@ -35223,23 +35247,168 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
             strip.removeAttribute("aria-busy");
           }
         }
-        function closeSheet() {
+        /* Closing: a finger swipe, the backdrop, the ✕ or Escape
+           slide/fade the sheet out (dir "x" = off to the right,
+           the left→right swipe; "y" = down); programmatic closes
+           (vessel switch, standby, language reopen) are instant.
+           The elements stay in the DOM until the exit ends, so
+           the shared scroll lock keeps the page pinned through
+           the animation and restores the exact scroll offset
+           only once the sheet is gone. */
+        function closeSheet(instant, dir) {
           if (!sheetEls) return;
-          sheetEls.forEach(function (el) { el.remove(); });
+          var els = sheetEls;
           sheetEls = null;
           document.removeEventListener("keydown", onSheetKey, true);
+          var reduced = false;
+          try {
+            reduced = window.matchMedia &&
+              window.matchMedia(
+                "(prefers-reduced-motion: reduce)").matches;
+          } catch (e) {}
+          if (instant || reduced) {
+            els.forEach(function (el) { el.remove(); });
+            return;
+          }
+          var scrim = els[0], sheet = els[1];
+          sheet.classList.remove("vr-dragging");
+          sheet.classList.add("vr-anim");
+          sheet.style.transform = dir === "x"
+            ? "translateX(105%)" : "translateY(105%)";
+          scrim.style.opacity = "0";
+          setTimeout(function () {
+            els.forEach(function (el) { el.remove(); });
+          }, 270);
         }
         function onSheetKey(e) {
-          if (e.key === "Escape") closeSheet();
+          if (e.key === "Escape") closeSheet(false, "y");
+        }
+        /* Finger dismissal, following the finger: swipe
+           left→right anywhere on the sheet, or swipe down from
+           the grab/head (anywhere when the content fits without
+           scrolling). Axis locks after ~10px so a tap on a
+           source link or the ✕ is untouched, and vertical
+           scrolling of long content stays native (touch-action:
+           pan-y + pointercancel when the browser takes the
+           scroll). Past the distance/velocity threshold the
+           sheet closes; short of it, it snaps back. */
+        function wireSheetDrag(scrim, sheet) {
+          var drag = null, suppressClickUntil = 0;
+          sheet.addEventListener("click", function (e) {
+            if (Date.now() < suppressClickUntil) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }, true);
+          function reset(snap) {
+            if (!drag) return;
+            var wasAxis = drag.axis;
+            drag = null;
+            sheet.classList.remove("vr-dragging");
+            if (!wasAxis) return;
+            if (snap) {
+              sheet.classList.add("vr-anim");
+              sheet.style.transform = "";
+              scrim.style.opacity = "";
+              setTimeout(function () {
+                sheet.classList.remove("vr-anim");
+              }, 280);
+            }
+          }
+          sheet.addEventListener("pointerdown", function (e) {
+            if (drag || !sheetEls) return;
+            if (e.pointerType === "mouse" && e.button !== 0)
+              return;
+            drag = {
+              id: e.pointerId, x0: e.clientX, y0: e.clientY,
+              x: e.clientX, y: e.clientY, t: e.timeStamp,
+              vx: 0, vy: 0, axis: "",
+              head: !!(e.target.closest &&
+                e.target.closest(".vr-grab,.vr-sheet-head")),
+              noScroll: sheet.classList.contains("vr-nos-scroll")
+            };
+          });
+          sheet.addEventListener("pointermove", function (e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            var dx = e.clientX - drag.x0;
+            var dy = e.clientY - drag.y0;
+            var dt = Math.max(1, e.timeStamp - drag.t);
+            drag.vx = (e.clientX - drag.x) / dt;
+            drag.vy = (e.clientY - drag.y) / dt;
+            drag.x = e.clientX; drag.y = e.clientY;
+            drag.t = e.timeStamp;
+            if (!drag.axis) {
+              if (Math.abs(dx) > 10 &&
+                  Math.abs(dx) > Math.abs(dy) * 1.2) {
+                drag.axis = "x";
+              } else if (dy > 10 &&
+                  dy > Math.abs(dx) * 1.2 &&
+                  (drag.head || drag.noScroll ||
+                    sheet.scrollTop <= 0)) {
+                drag.axis = "y";
+              } else if (Math.abs(dy) > 10 &&
+                  Math.abs(dy) >= Math.abs(dx)) {
+                /* A vertical scroll of the content: hand the
+                   gesture back to native scrolling. */
+                drag = null;
+                return;
+              } else {
+                return;
+              }
+              sheet.classList.remove("vr-anim");
+              sheet.classList.add("vr-dragging");
+              try { sheet.setPointerCapture(drag.id); }
+              catch (err) {}
+            }
+            if (drag.axis === "x") {
+              var tx = dx > 0 ? dx : dx * 0.25;
+              sheet.style.transform =
+                "translateX(" + tx + "px)";
+              scrim.style.opacity = String(
+                1 - Math.min(Math.max(dx, 0) / 320, 0.65));
+            } else {
+              var ty = dy > 0 ? dy : dy * 0.25;
+              sheet.style.transform =
+                "translateY(" + ty + "px)";
+              scrim.style.opacity = String(
+                1 - Math.min(Math.max(dy, 0) / 320, 0.65));
+            }
+            if (e.cancelable) e.preventDefault();
+          });
+          function finish(e, cancelled) {
+            if (!drag || e.pointerId !== drag.id) return;
+            var axis = drag.axis;
+            var dx = e.clientX - drag.x0;
+            var dy = e.clientY - drag.y0;
+            var dist = axis === "x" ? dx : dy;
+            var vel = axis === "x" ? drag.vx : drag.vy;
+            if (axis) suppressClickUntil = Date.now() + 350;
+            if (!cancelled && axis &&
+                (dist > 90 || (dist > 36 && vel > 0.45))) {
+              drag = null;
+              sheet.classList.remove("vr-dragging");
+              closeSheet(false, axis);
+              return;
+            }
+            reset(true);
+          }
+          sheet.addEventListener("pointerup", function (e) {
+            finish(e, false);
+          });
+          sheet.addEventListener("pointercancel", function (e) {
+            finish(e, true);
+          });
         }
         function openSheet() {
           var entry = view.entry;
           if (!entry || entry.status !== "available") return;
-          closeSheet();
+          closeSheet(true);
           var strings = t();
           var scrim = document.createElement("div");
           scrim.className = "vr-scrim";
-          scrim.addEventListener("click", closeSheet);
+          scrim.addEventListener("click", function () {
+            closeSheet(false, "y");
+          });
           var sheet = document.createElement("div");
           sheet.className = "vr-sheet";
           sheet.setAttribute("role", "dialog");
@@ -35268,10 +35437,20 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
               : "") +
             '<p class="vr-note">' + esc(strings.note) + "</p>";
           sheet.querySelector(".vr-close")
-            .addEventListener("click", closeSheet);
+            .addEventListener("click", function () {
+              closeSheet(false, "y");
+            });
           document.body.appendChild(scrim);
           document.body.appendChild(sheet);
           sheetEls = [scrim, sheet];
+          /* Content that fits needs no inner scroll, so the
+             whole sheet can take the swipe-down gesture too;
+             long content keeps native vertical scrolling and
+             swipe-down from the grab/head. */
+          if (sheet.scrollHeight <= sheet.clientHeight + 1) {
+            sheet.classList.add("vr-nos-scroll");
+          }
+          wireSheetDrag(scrim, sheet);
           sheetLang = lang();
           document.addEventListener("keydown", onSheetKey, true);
         }
@@ -35437,7 +35616,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           homeWasActive = homeActive;
           if (!kpis || !homeActive || standbyOn()) {
             if (strip && strip.parentNode) strip.remove();
-            if (standbyOn()) closeSheet();
+            if (standbyOn()) closeSheet(true);
             return;
           }
           /* The vessel chip sits in the page wrap above the
@@ -35450,7 +35629,7 @@ window.__rasedInferGoodsAr=suGoodsAr;function _l(e){let t=xa(e),r=ls(t);return{c
           }
           if (sheetEls && sheetLang !== lang()) openSheet();
           if (view.label !== label) {
-            closeSheet();
+            closeSheet(true);
             loadView(label, false);
           } else if (returning && !view.busy) {
             /* Back on home: re-read the selected vessel (a
