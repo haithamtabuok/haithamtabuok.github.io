@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612281900">
+<meta name="majlis-build" content="202612282000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -442,8 +442,11 @@ html.game-typing #composer{display:none}
 .fwrap{position:relative;display:block;width:100%;white-space:nowrap;will-change:transform}
 .ftext{white-space:pre}
 .ftext.ph{color:var(--muted)}
+.fsel{background:color-mix(in srgb,var(--gold) 42%,transparent);border-radius:5px;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 55%,transparent)}
 .caret{position:absolute;top:50%;width:2px;height:1.3em;margin-top:-.65em;border-radius:2px;background:var(--gold2);display:none;pointer-events:none}
 .field.active .caret{display:block;animation:caretBlink 1.06s steps(1) infinite}
+.field.has-sel .caret{display:none}
 @keyframes caretBlink{0%,55%{opacity:1}56%,100%{opacity:0}}
 #input{display:flex;align-items:center}
 #input.active{border-color:var(--composer-border)}
@@ -462,7 +465,7 @@ html.game-typing #composer{display:none}
    panel padding when the element was removed. */
 #kbSpacer{height:0;flex:none}
 #composer,#quoteBar,#gameCard{position:relative;z-index:2}
-#kb{position:absolute;left:0;right:0;bottom:0;z-index:1;visibility:hidden;will-change:transform;
+#kb{position:absolute;left:0;right:0;bottom:0;z-index:3;visibility:hidden;will-change:transform;touch-action:none;
   font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
   background:var(--kb-bg);border-top:1px solid var(--kb-top);border-radius:18px 18px 0 0;
   backdrop-filter:blur(24px) saturate(1.45);-webkit-backdrop-filter:blur(24px) saturate(1.45);
@@ -474,7 +477,7 @@ html.game-typing #composer{display:none}
 .kb-key{flex:1 1 0;min-width:0;height:50px;display:grid;place-items:center;background:var(--kb-key);color:var(--kb-ink);
   border:1px solid var(--kb-border);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);text-shadow:var(--kb-shadow);
   border-radius:11px;font-size:23px;font-weight:400;line-height:1;
-  cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .kb-key.fn{background:var(--kb-fn);font-size:19px;color:var(--kb-ink)}
 .kb-key.fn.on{background:var(--kb-pressed);color:var(--kb-ink)}
 .kb-key.space{position:relative}
@@ -490,8 +493,17 @@ html.game-typing #composer{display:none}
 .kb-key svg.kb-dia-icon{width:27px;height:27px}
 .kb-emoji-scroll{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;height:162px;overflow-y:auto;
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin-bottom:6px;padding:2px}
-.kb-emoji-key{height:42px;font-size:26px;background:transparent;border:0;box-shadow:none;text-shadow:none}
+.kb-emoji-key{height:42px;font-size:26px;background:transparent;border:0;box-shadow:none;text-shadow:none;touch-action:pan-y}
 .kb-emoji-key.pressed{background:var(--kb-pressed)}
+/* iPhone-style key preview: the letter under the finger, enlarged
+   above the key, following a corrective slide until release */
+.kb-preview{position:absolute;z-index:5;min-width:46px;height:56px;padding:0 9px;display:grid;place-items:center;
+  border-radius:13px;background:var(--kb-face);color:var(--kb-face-ink);font-size:30px;line-height:1;
+  pointer-events:none;box-shadow:0 10px 26px rgba(2,8,20,.42);
+  transform:translate(-50%,calc(-100% - 7px));animation:kbPreviewPop .09s ease-out}
+@keyframes kbPreviewPop{from{transform:translate(-50%,calc(-100% - 2px)) scale(.82);opacity:.4}
+  to{transform:translate(-50%,calc(-100% - 7px)) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.kb-preview{animation:none}}
 
 /* ---------- entry ---------- */
 #entry{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:80;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
@@ -1248,7 +1260,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612281900";
+var MAJLIS_BUILD = "202612282000";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1702,6 +1714,12 @@ $("dock").appendChild(kbEl);
 var kbOpen = false, kbTarget = null, kbKind = "", kbPage = "ar", kbShift = false, kbDiaOpen = false;
 var kbLettersPage = {chat:"ar", game:"ar", code:"en"};
 var kbBackDelay = null, kbBackRepeat = null;
+/* touch engine state: every finger on the panel is tracked by
+   pointerId; kbHitCache holds the key rects measured at press time
+   so a press anywhere on the panel — gaps and padding included —
+   resolves to the nearest key, and sliding corrects it */
+var kbPointers = {}, kbHitCache = null, kbSegmenter = null;
+try{ if(window.Intl && Intl.Segmenter) kbSegmenter = new Intl.Segmenter("ar", {granularity:"grapheme"}); }catch(e){}
 /* slide state: kbVisualH is how much of the panel is on screen;
    the spacer under the composer is kbVisualH minus the resting
    dock padding, so the composer rides the panel top flush and
@@ -1745,39 +1763,90 @@ function makeField(el, opts){
   opts = opts || {};
   el.classList.add("field");
   el.innerHTML = '<span class="fwrap"><span class="ftext"></span><span class="caret"></span></span>';
-  el._f = {value:opts.value || "", caret:(opts.value || "").length,
+  el._els = {wrap:el.querySelector(".fwrap"), txt:el.querySelector(".ftext"),
+    caret:el.querySelector(".caret")};
+  el._f = {value:opts.value || "", caret:(opts.value || "").length, selS:-1, selE:-1,
     placeholder:opts.placeholder || "", max:opts.max || 0,
     onInput:opts.onInput || null, onEnter:opts.onEnter || null, kind:opts.kind || ""};
-  el._shift = 0;
+  el._shift = 0; el._caretRaf = 0;
   el.setAttribute("role", "textbox");
   el.setAttribute("aria-label", opts.placeholder || "نص");
   renderField(el);
   return el;
 }
 function fieldText(el){ return el && el._f ? el._f.value : ""; }
+function fieldSel(f){
+  return (f && f.selS >= 0 && f.selE > f.selS)
+    ? [Math.min(f.selS, f.value.length), Math.min(f.selE, f.value.length)] : null;
+}
+function clearSel(f){ if(f){ f.selS = -1; f.selE = -1; } }
+function selectAllField(el){
+  if(!el || !el._f || !el._f.value) return;
+  el._f.selS = 0; el._f.selE = el._f.value.length; el._f.caret = el._f.selE;
+  renderField(el);
+}
 function setFieldText(el, v){
   if(!el || !el._f) return;
   el._f.value = v || "";
   el._f.caret = el._f.value.length;
+  clearSel(el._f);
   renderField(el);
 }
 function renderField(el){
   if(!el || !el._f) return;
-  var f = el._f, txt = el.querySelector(".ftext");
+  var f = el._f, txt = el._els ? el._els.txt : el.querySelector(".ftext");
   if(!txt) return;
-  if(f.value){ txt.textContent = f.value; txt.classList.remove("ph"); }
+  var sel = fieldSel(f), active = kbOpen && kbTarget === el;
+  if(f.value){
+    txt.classList.remove("ph");
+    if(sel && active){
+      txt.textContent = "";
+      txt.appendChild(document.createTextNode(f.value.slice(0, sel[0])));
+      var s = document.createElement("span");
+      s.className = "fsel"; s.textContent = f.value.slice(sel[0], sel[1]);
+      txt.appendChild(s);
+      txt.appendChild(document.createTextNode(f.value.slice(sel[1])));
+    }else txt.textContent = f.value;
+  }
   else { txt.textContent = f.placeholder; txt.classList.add("ph"); }
-  el.classList.toggle("active", kbOpen && kbTarget === el);
+  el.classList.toggle("active", active);
+  el.classList.toggle("has-sel", !!(sel && active));
   positionCaret(el);
 }
+/* text nodes of a field, in order (the selection highlight splits
+   the text into before / selected / after nodes) */
+function fieldTextNodes(txt){
+  var nodes = [];
+  (function walk(n){
+    for(var i = 0; i < n.childNodes.length; i++){
+      var c = n.childNodes[i];
+      if(c.nodeType === 3) nodes.push(c); else walk(c);
+    }
+  })(txt);
+  return nodes;
+}
+function fieldLocate(txt, pos){
+  var nodes = fieldTextNodes(txt), acc = 0;
+  for(var i = 0; i < nodes.length; i++){
+    var len = nodes[i].nodeValue.length;
+    if(pos <= acc + len) return {node:nodes[i], off:pos - acc};
+    acc += len;
+  }
+  var last = nodes[nodes.length - 1];
+  return last ? {node:last, off:last.nodeValue.length} : null;
+}
 function positionCaret(el){
-  var f = el._f, wrap = el.querySelector(".fwrap"),
-      txt = el.querySelector(".ftext"), caret = el.querySelector(".caret");
+  var els = el._els || {}, wrap = els.wrap, txt = els.txt, caret = els.caret;
   if(!wrap || !txt || !caret) return;
   if(!(kbOpen && kbTarget === el)){ wrap.style.transform = ""; el._shift = 0; return; }
-  requestAnimationFrame(function(){
+  /* coalesce: fast typing queues one caret pass per frame, reading
+     the latest value — and no forced reflow to restart the blink,
+     which used to stall every keystroke */
+  if(el._caretRaf) return;
+  el._caretRaf = requestAnimationFrame(function(){
+    el._caretRaf = 0;
     if(!(kbOpen && kbTarget === el)) return;
-    var er = el.getBoundingClientRect();
+    var f = el._f, er = el.getBoundingClientRect();
     if(!er.width) return;
     var cs = getComputedStyle(el);
     var padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
@@ -1787,16 +1856,17 @@ function positionCaret(el){
         ? txt.getBoundingClientRect().right - er.left - shift + 3
         : er.width - padR;
     }else{
-      var node = txt.firstChild;
-      if(!node) return;
       var c = Math.max(0, Math.min(f.caret, f.value.length));
-      var range = document.createRange(), r = null;
-      try{
-        if(c === 0){ range.setStart(node, 0); range.setEnd(node, Math.min(1, f.value.length)); }
-        else { range.setStart(node, 0); range.setEnd(node, c); }
-        var rects = range.getClientRects();
-        r = rects[rects.length - 1];
-      }catch(e){}
+      var a = fieldLocate(txt, 0), b = fieldLocate(txt, c === 0 ? Math.min(1, f.value.length) : c);
+      var r = null;
+      if(a && b){
+        try{
+          var range = document.createRange();
+          range.setStart(a.node, a.off); range.setEnd(b.node, b.off);
+          var rects = range.getClientRects();
+          r = rects[rects.length - 1];
+        }catch(e){}
+      }
       if(!r){ x0 = er.width - padR; }
       else{
         var ch = f.value.charAt(c === 0 ? 0 : c - 1);
@@ -1814,32 +1884,67 @@ function positionCaret(el){
     el._shift = shift;
     wrap.style.transform = shift ? "translateX(" + shift + "px)" : "";
     caret.style.left = (x0 - padL) + "px";
-    caret.style.animation = "none"; void caret.offsetWidth; caret.style.animation = "";
   });
 }
 function caretFromPoint(el, x, y){
   var f = el._f;
   if(!f.value) return 0;
-  var txt = el.querySelector(".ftext"), node = txt && txt.firstChild;
-  if(!node) return f.value.length;
+  var txt = el._els ? el._els.txt : el.querySelector(".ftext");
+  if(!txt) return f.value.length;
+  function offsetIn(node, off){
+    if(!node || !txt.contains(node)) return null;
+    var nodes = fieldTextNodes(txt), acc = 0;
+    for(var i = 0; i < nodes.length; i++){
+      if(nodes[i] === node) return Math.max(0, Math.min(acc + off, f.value.length));
+      acc += nodes[i].nodeValue.length;
+    }
+    return null;
+  }
   try{
     if(document.caretRangeFromPoint){
       var r = document.caretRangeFromPoint(x, y);
-      if(r && r.startContainer === node) return Math.max(0, Math.min(r.startOffset, f.value.length));
+      if(r){ var o = offsetIn(r.startContainer, r.startOffset); if(o != null) return o; }
     }else if(document.caretPositionFromPoint){
       var p = document.caretPositionFromPoint(x, y);
-      if(p && p.offsetNode === node) return Math.max(0, Math.min(p.offset, f.value.length));
+      if(p){ var o2 = offsetIn(p.offsetNode, p.offset); if(o2 != null) return o2; }
     }
   }catch(e){}
   return f.value.length;
 }
+/* one tap opens the keyboard / places the caret; a double tap or a
+   long press selects the whole text so one backspace clears it */
+var kbFieldTap = {el:null, t:0, x:0, y:0}, kbLongTimer = null, kbLongAt = null;
+function kbStopLongPress(){ clearTimeout(kbLongTimer); kbLongTimer = null; kbLongAt = null; }
+function handleFieldTap(el, kind, e){
+  var now = Date.now();
+  var dbl = kbFieldTap.el === el && now - kbFieldTap.t < 380 &&
+    Math.abs(e.clientX - kbFieldTap.x) < 52 && Math.abs(e.clientY - kbFieldTap.y) < 52;
+  kbFieldTap = {el:el, t:now, x:e.clientX, y:e.clientY};
+  var wasOpen = kbOpen && kbTarget === el;
+  if(!wasOpen) openKb(el, kind);
+  if(dbl && el._f.value) selectAllField(el);
+  else if(wasOpen){
+    clearSel(el._f);
+    el._f.caret = caretFromPoint(el, e.clientX, e.clientY);
+    renderField(el);
+  }
+  kbStopLongPress();
+  kbLongAt = {x:e.clientX, y:e.clientY};
+  kbLongTimer = setTimeout(function(){
+    kbLongTimer = null;
+    if(kbOpen && kbTarget === el) selectAllField(el);
+  }, 480);
+}
+document.addEventListener("pointerup", kbStopLongPress);
+document.addEventListener("pointercancel", kbStopLongPress);
+document.addEventListener("pointermove", function(e){
+  if(kbLongAt && (Math.abs(e.clientX - kbLongAt.x) > 12 || Math.abs(e.clientY - kbLongAt.y) > 12))
+    kbStopLongPress();
+});
 function bindFieldTap(el, kind){
   el.addEventListener("pointerdown", function(e){
     e.preventDefault();
-    if(kbOpen && kbTarget === el){
-      el._f.caret = caretFromPoint(el, e.clientX, e.clientY);
-      renderField(el);
-    }else openKb(el, kind);
+    handleFieldTap(el, kind, e);
   });
   el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 }
@@ -1871,10 +1976,8 @@ function activateGameAnswer(slot, ev){
       onEnter:function(){ kbEnter(); },
       onInput:function(){ gameDraft = fieldText(slot); }});
   }
-  if(kbOpen && kbTarget === slot && ev){
-    slot._f.caret = caretFromPoint(slot, ev.clientX, ev.clientY);
-    renderField(slot);
-  }else openKb(slot, "game");
+  if(ev) handleFieldTap(slot, "game", ev);
+  else openKb(slot, "game");
 }
 
 /* ---------- open / close ---------- */
@@ -1962,6 +2065,8 @@ function closeKb(){
   var prev = kbTarget;
   kbClosingKind = kbKind;
   kbOpen = false; kbTarget = null; kbKind = ""; kbDiaOpen = false;
+  kbFieldTap.el = null; kbStopLongPress();
+  kbCancelPointers();
   stopBackRepeat();
   if(prev) renderField(prev);
   kbPanelH = kbEl.offsetHeight || kbPanelH;
@@ -1981,17 +2086,32 @@ function kbHide(){
 function kbInsert(str){
   var el = kbTarget;
   if(!el || !el._f || !str) return;
-  var f = el._f;
-  if(f.max && f.value.length + str.length > f.max) str = str.slice(0, Math.max(0, f.max - f.value.length));
+  var f = el._f, sel = fieldSel(f);
+  var base = sel ? f.value.slice(0, sel[0]) + f.value.slice(sel[1]) : f.value;
+  var at = sel ? sel[0] : f.caret;
+  if(f.max && base.length + str.length > f.max) str = str.slice(0, Math.max(0, f.max - base.length));
   if(!str) return;
-  f.value = f.value.slice(0, f.caret) + str + f.value.slice(f.caret);
-  f.caret += str.length;
+  f.value = base.slice(0, at) + str + base.slice(at);
+  f.caret = at + str.length;
+  clearSel(f);
   renderField(el);
   if(f.onInput) f.onInput();
 }
+function kbDeleteSelection(el){
+  var f = el._f, sel = fieldSel(f);
+  if(!sel) return false;
+  f.value = f.value.slice(0, sel[0]) + f.value.slice(sel[1]);
+  f.caret = sel[0];
+  clearSel(f);
+  renderField(el);
+  if(f.onInput) f.onInput();
+  return true;
+}
 function kbBackspace(){
   var el = kbTarget;
-  if(!el || !el._f || el._f.caret <= 0) return;
+  if(!el || !el._f) return;
+  if(kbDeleteSelection(el)) return;
+  if(el._f.caret <= 0) return;
   var f = el._f, before = f.value.slice(0, f.caret), cut = 1;
   var lastCode = before.charCodeAt(before.length - 1);
   if((lastCode >= 0x064B && lastCode <= 0x0652) || lastCode === 0x0670){
@@ -2002,8 +2122,8 @@ function kbBackspace(){
     return;
   }
   try{
-    if(window.Intl && Intl.Segmenter){
-      var parts = Array.from(new Intl.Segmenter("ar", {granularity:"grapheme"}).segment(before));
+    if(kbSegmenter){
+      var parts = Array.from(kbSegmenter.segment(before));
       if(parts.length) cut = parts[parts.length - 1].segment.length;
     }else{
       var code = before.charCodeAt(before.length - 1);
@@ -2012,6 +2132,26 @@ function kbBackspace(){
   }catch(e){}
   f.value = before.slice(0, before.length - cut) + f.value.slice(f.caret);
   f.caret -= cut;
+  renderField(el);
+  if(f.onInput) f.onInput();
+}
+function kbDeleteForward(){
+  var el = kbTarget;
+  if(!el || !el._f) return;
+  if(kbDeleteSelection(el)) return;
+  var f = el._f;
+  if(f.caret >= f.value.length) return;
+  var after = f.value.slice(f.caret), cut = 1;
+  try{
+    if(kbSegmenter){
+      var parts = Array.from(kbSegmenter.segment(after));
+      if(parts.length) cut = parts[0].segment.length;
+    }else{
+      var code = after.charCodeAt(0);
+      if(code >= 0xD800 && code <= 0xDBFF && after.length > 1) cut = 2;
+    }
+  }catch(e){}
+  f.value = f.value.slice(0, f.caret) + after.slice(cut);
   renderField(el);
   if(f.onInput) f.onInput();
 }
@@ -2105,19 +2245,126 @@ function renderKb(){
   h += kbBottom();
   kbEl.innerHTML = h;
   stripFocusable(kbEl);
+  /* keys were rebuilt: any finger still down was aiming at the old
+     page, so its pending press is cancelled, never mistyped */
+  kbHitCache = null;
+  kbCancelPointers();
 }
 function kbRemeasure(){
   kbPanelH = kbEl.offsetHeight;
   if(kbOpen) kbAnimateTo(kbPanelH, 240);
   else kbApplyVisual();
 }
-kbEl.addEventListener("pointerdown", function(e){
-  var k = e.target && e.target.closest ? e.target.closest(".kb-key") : null;
-  if(!k) return;
-  e.preventDefault();
-  k.classList.add("pressed");
-  var act = k.getAttribute("data-act") || "";
-  if(act === "back"){ kbBackspace(); startBackRepeat(); }
+/* ---------- touch engine ----------
+   The whole panel is live: a press anywhere — on a key, in the gaps
+   between keys, on the padding — resolves to the NEAREST key, so no
+   tap is ever swallowed. The key under the finger highlights with an
+   enlarged preview above it; sliding moves both, and the key under
+   the finger at RELEASE is what types (iPhone behaviour), so a
+   slightly-off landing is corrected by sliding before lifting.
+   Sliding well off the panel cancels. Backspace deletes on press
+   and repeats while the finger stays on it. A second finger landing
+   first commits the pending key, so fast two-thumb typing keeps its
+   order. touch-action:none (emoji grid: pan-y for scrolling) stops
+   the browser stealing the gesture mid-press. */
+function kbBuildHits(){
+  var list = [];
+  kbEl.querySelectorAll(".kb-key").forEach(function(k){
+    var r = k.getBoundingClientRect();
+    list.push({el:k, act:k.getAttribute("data-act") || "", ins:k.getAttribute("data-ins"),
+      l:r.left, t:r.top, r:r.right, b:r.bottom,
+      emoji:k.classList.contains("kb-emoji-key")});
+  });
+  var pr = kbEl.getBoundingClientRect();
+  var sc = kbEl.querySelector(".kb-emoji-scroll");
+  var sr = sc ? sc.getBoundingClientRect() : null;
+  kbHitCache = {list:list, visualH:kbVisualH,
+    panel:{l:pr.left, t:pr.top, r:pr.right, b:pr.bottom},
+    emojiBox:sr ? {l:sr.left, t:sr.top, r:sr.right, b:sr.bottom} : null};
+}
+function kbHit(x, y){
+  if(!kbHitCache) kbBuildHits();
+  var c = kbHitCache, dy = kbVisualH - c.visualH, p = c.panel;
+  /* rects were measured at press time; the panel may still be
+     sliding, which shifts every rect up by the visual-height gain */
+  if(x < p.l - 24 || x > p.r + 24 || y < p.t - dy - 30 || y > p.b - dy + 24) return null;
+  var eb = c.emojiBox;
+  var inEmoji = !!(eb && x >= eb.l && x <= eb.r && y >= eb.t - dy && y <= eb.b - dy);
+  var best = null, bestD = Infinity;
+  for(var i = 0; i < c.list.length; i++){
+    var k = c.list[i];
+    if(eb && k.emoji !== inEmoji) continue;
+    if(k.emoji && eb && (k.b - dy <= eb.t - dy + 2 || k.t - dy >= eb.b - dy - 2)) continue;
+    var dx = x < k.l ? k.l - x : (x > k.r ? x - k.r : 0);
+    var dyy = y < k.t - dy ? (k.t - dy) - y : (y > k.b - dy ? y - (k.b - dy) : 0);
+    var d = dx * dx + dyy * dyy;
+    if(d < bestD){ bestD = d; best = k; }
+  }
+  return best;
+}
+function kbShowPreview(p, entry){
+  var label = null;
+  if(entry && !entry.act && entry.ins && !entry.emoji){
+    label = entry.ins;
+    if(kbPage === "en" && kbShift && /^[a-z]$/.test(label)) label = label.toUpperCase();
+    var code = label.charCodeAt(0);
+    if((code >= 0x064B && code <= 0x0652) || code === 0x0670) label = "\u25CC" + label;
+  }
+  if(!label){
+    if(p.preview){ p.preview.remove(); p.preview = null; }
+    return;
+  }
+  if(!p.preview){
+    p.preview = document.createElement("div");
+    p.preview.className = "kb-preview";
+    p.preview.setAttribute("aria-hidden", "true");
+    kbEl.appendChild(p.preview);
+  }
+  if(p.preview.textContent !== label) p.preview.textContent = label;
+  var panel = kbHitCache.panel;
+  p.preview.style.left = ((entry.l + entry.r) / 2 - panel.l) + "px";
+  p.preview.style.top = (entry.t - panel.t) + "px";
+}
+function kbClearPointerVisual(p){
+  if(p.preview){ p.preview.remove(); p.preview = null; }
+  if(p.backActive){ p.backActive = false; stopBackRepeat(); }
+  if(p.key){
+    var key = p.key; p.key = null;
+    var stillUsed = Object.keys(kbPointers).some(function(id){
+      var q = kbPointers[id];
+      return q !== p && !q.committed && q.key === key;
+    });
+    if(!stillUsed && key.el) key.el.classList.remove("pressed");
+  }
+}
+function kbCancelPointers(){
+  Object.keys(kbPointers).forEach(function(id){
+    var p = kbPointers[id];
+    delete kbPointers[id];
+    if(p) kbClearPointerVisual(p);
+  });
+}
+function kbSetPointerKey(p, entry){
+  if(p.key === entry) return;
+  var old = p.key;
+  p.key = entry;
+  if(old){
+    var stillUsed = Object.keys(kbPointers).some(function(id){
+      var q = kbPointers[id];
+      return q !== p && !q.committed && q.key === old;
+    });
+    if(!stillUsed && old.el) old.el.classList.remove("pressed");
+  }
+  if(entry && entry.el) entry.el.classList.add("pressed");
+  kbShowPreview(p, entry);
+  if(entry && entry.act === "back"){
+    if(!p.backActive){ p.backActive = true; kbBackspace(); startBackRepeat(); }
+  }else if(p.backActive){ p.backActive = false; stopBackRepeat(); }
+}
+function kbCommit(entry){
+  if(!entry || !kbOpen) return;
+  var act = entry.act;
+  if(act === "back") return; /* already deleted on press */
   else if(act === "space") kbInsert(" ");
   else if(act === "enter") kbEnter();
   else if(act === "shift"){ kbShift = !kbShift; renderKb(); }
@@ -2127,22 +2374,57 @@ kbEl.addEventListener("pointerdown", function(e){
     if(kbPage === "ar" || kbPage === "en") kbLettersPage[kbKind] = kbPage;
     kbShift = false; kbDiaOpen = false;
     renderKb(); kbRemeasure();
-  }else{
-    var ins = k.getAttribute("data-ins");
-    if(ins){
-      if(kbPage === "en" && kbShift && /^[a-z]$/.test(ins)){
-        kbShift = false;
-        kbInsert(ins.toUpperCase());
-        renderKb();
-      }else kbInsert(ins);
-    }
+  }else if(entry.ins){
+    if(kbPage === "en" && kbShift && /^[a-z]$/.test(entry.ins)){
+      kbShift = false;
+      kbInsert(entry.ins.toUpperCase());
+      renderKb();
+    }else kbInsert(entry.ins);
   }
+}
+function kbFlushPointers(){
+  Object.keys(kbPointers).forEach(function(id){
+    var p = kbPointers[id];
+    if(!p || p.committed) return;
+    p.committed = true;
+    var entry = p.key;
+    kbClearPointerVisual(p);
+    kbCommit(entry);
+  });
+}
+kbEl.addEventListener("pointerdown", function(e){
+  e.preventDefault();
+  if(!kbOpen) return;
+  kbFlushPointers();
+  if(!kbOpen) return; /* the flushed key was enter/send */
+  kbBuildHits();
+  var entry = kbHit(e.clientX, e.clientY);
+  if(!entry) return;
+  var p = {key:null, preview:null, committed:false, backActive:false};
+  kbPointers[e.pointerId] = p;
+  try{ if(!entry.emoji) kbEl.setPointerCapture(e.pointerId); }catch(err){}
+  kbSetPointerKey(p, entry);
 });
-document.addEventListener("pointerup", function(){
-  stopBackRepeat();
-  kbEl.querySelectorAll(".kb-key.pressed").forEach(function(k){ k.classList.remove("pressed"); });
+document.addEventListener("pointermove", function(e){
+  var p = kbPointers[e.pointerId];
+  if(!p || p.committed) return;
+  kbSetPointerKey(p, kbHit(e.clientX, e.clientY));
 });
-document.addEventListener("pointercancel", stopBackRepeat);
+document.addEventListener("pointerup", function(e){
+  var p = kbPointers[e.pointerId];
+  if(!p) return;
+  delete kbPointers[e.pointerId];
+  if(p.committed){ kbClearPointerVisual(p); return; }
+  var entry = kbHit(e.clientX, e.clientY);
+  kbClearPointerVisual(p);
+  kbCommit(entry);
+});
+document.addEventListener("pointercancel", function(e){
+  var p = kbPointers[e.pointerId];
+  if(!p) return;
+  delete kbPointers[e.pointerId];
+  kbClearPointerVisual(p);
+});
 document.addEventListener("pointerdown", function(e){
   if(!kbOpen) return;
   var t = e.target;
@@ -2154,16 +2436,24 @@ kbEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 /* a real hardware keyboard (desktop) types into the same field */
 document.addEventListener("keydown", function(e){
   if(typeof pkgStartHeld !== "undefined" && pkgStartHeld){ e.preventDefault(); return; }
-  if(!kbOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+  if(!kbOpen) return;
   var f = kbTarget && kbTarget._f;
   if(!f) return;
+  if((e.metaKey || e.ctrlKey) && (e.key === "a" || e.key === "A")){
+    e.preventDefault(); selectAllField(kbTarget); return;
+  }
+  if(e.metaKey || e.ctrlKey || e.altKey) return;
   if(e.key === "Backspace"){ e.preventDefault(); kbBackspace(); }
+  else if(e.key === "Delete"){ e.preventDefault(); kbDeleteForward(); }
   else if(e.key === "Enter"){ e.preventDefault(); kbEnter(); }
   else if(e.key === "Escape"){ e.preventDefault(); kbHide(); }
+  else if(e.key === "Home"){ e.preventDefault(); clearSel(f); f.caret = 0; renderField(kbTarget); }
+  else if(e.key === "End"){ e.preventDefault(); clearSel(f); f.caret = f.value.length; renderField(kbTarget); }
   else if(e.key === "ArrowLeft" || e.key === "ArrowRight"){
     e.preventDefault();
     var rtl = kbPage === "ar";
     var delta = (e.key === "ArrowLeft") === rtl ? 1 : -1;
+    clearSel(f);
     f.caret = Math.max(0, Math.min(f.value.length, f.caret + delta));
     renderField(kbTarget);
   }
