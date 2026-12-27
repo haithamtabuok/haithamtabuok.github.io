@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612282500">
+<meta name="majlis-build" content="202612282600">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -322,8 +322,21 @@ html[data-theme="rased-light"] .title-wave stop.s4{stop-color:#a97c2e}
 /* every message sits on the right (flex-start in RTL): small sender
    avatar at the right edge, aligned with the TOP of its bubble,
    bubble beside it shrink-to-fit — own and peer alike */
-.msg-row{display:flex;gap:6px;align-items:flex-start;align-self:flex-start;width:fit-content;max-width:88%;animation:rise .35s ease both}
-.msg-row .msg{flex:0 1 auto;min-width:0;max-width:min(72vw,420px);animation:none}
+.msg-row{display:flex;gap:6px;align-items:flex-start;align-self:flex-start;width:fit-content;max-width:88%;animation:rise .35s ease both;position:relative}
+.msg-row .msg{flex:0 1 auto;min-width:0;max-width:min(72vw,420px);animation:none;position:relative;z-index:1;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* swipe a message right to reply: the bubble follows the finger
+   and a glass reply circle is revealed in the space it leaves;
+   releasing past the threshold quotes it, otherwise it springs back */
+.swipe-hint{position:absolute;left:0;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;
+  display:grid;place-items:center;z-index:0;pointer-events:none;opacity:0;transform:scale(.6);
+  background:var(--pop-bg);border:1px solid var(--pop-border);box-shadow:var(--pop-shadow);
+  backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+.swipe-hint svg{width:18px;height:18px;fill:var(--gold2)}
+.swipe-hint.ready{background:var(--btn-bg)}
+.swipe-hint.ready svg{fill:var(--btn-ink)}
+.msg-row.swipe-back .msg{transition:transform .34s cubic-bezier(.2,1.35,.32,1)}
+.msg-row.swipe-back .swipe-hint{transition:opacity .25s ease,transform .25s ease}
+@media (prefers-reduced-motion:reduce){.msg-row.swipe-back .msg{transition:none}}
 .msg-ava{width:26px;height:26px;margin-top:1px;flex:none;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;cursor:pointer;
   font-size:11.5px;font-weight:700;color:var(--gold2);background:var(--glass2);border:1px solid var(--seat-ring);
   backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
@@ -855,6 +868,20 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 #reactPop.show{display:flex}
 #reactPop [role="button"]{font-size:21px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
 #reactPop [role="button"]:active{background:var(--sel-bg)}
+/* copy / paste only, as one small frosted-glass pill floating
+   above the field (long-press or double-tap the writing) */
+#clipMenu{position:fixed;z-index:86;display:none;align-items:center;gap:2px;padding:5px;
+  border-radius:999px;background:var(--pop-bg);border:1px solid var(--pop-border);
+  box-shadow:var(--pop-shadow);backdrop-filter:blur(24px) saturate(1.5);
+  -webkit-backdrop-filter:blur(24px) saturate(1.5);text-shadow:var(--text-shadow);
+  transform-origin:50% 100%}
+#clipMenu.show{display:flex;animation:clipIn .22s cubic-bezier(.2,1.3,.32,1) both}
+@keyframes clipIn{from{opacity:0;transform:translateY(7px) scale(.88)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#clipMenu.show{animation:none}}
+#clipMenu [role="button"]{min-height:38px;padding:8px 22px;border-radius:999px;
+  font-size:15px;font-weight:600;line-height:1.4;color:var(--ink)}
+#clipMenu [role="button"]:active{background:var(--sel-bg)}
+#clipMenu .clip-sep{width:1px;height:20px;background:var(--pop-border);flex:none}
 #imgView{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
 #imgView.show{display:grid}
 #imgView img{max-width:100%;max-height:92lvh;border-radius:14px}
@@ -1255,6 +1282,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 </div></div>
 
 <div id="reactPop"></div>
+<div id="clipMenu"><div role="button" data-clip="copy">نسخ</div><span class="clip-sep"></span><div role="button" data-clip="paste">لصق</div></div>
 <div id="imgView"><img id="imgViewImg" alt="صورة مكبرة"></div>
 <div id="giftStage"><canvas id="giftCanvas"></canvas><video id="giftVideo" muted playsinline preload="none" aria-label="هدية"></video><div class="inner" id="giftInner"></div></div>
 
@@ -1271,7 +1299,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612282500";
+var MAJLIS_BUILD = "202612282600";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1924,6 +1952,81 @@ function caretFromPoint(el, x, y){
 }
 /* one tap opens the keyboard / places the caret; a double tap or a
    long press selects the whole text so one backspace clears it */
+/* ---------- glass نسخ / لصق ----------
+   Long-press (or double-tap) the writing: the whole text selects
+   and one small glass pill floats above the field with نسخ and
+   لصق only. Copy goes to the system clipboard (and is remembered
+   in memory, so paste inside المجلس always works); paste reads
+   the system clipboard first, falling back to that memory when
+   the system read is refused. No native field is ever focused,
+   so the system keyboard still never appears. */
+var clipField = null, clipInternal = "", clipPreferInternal = false;
+function positionClipMenu(){
+  var menu = $("clipMenu");
+  if(!clipField || !menu.classList.contains("show")) return;
+  var r = clipField.getBoundingClientRect();
+  if(!r.width) return;
+  var w = menu.offsetWidth, h = menu.offsetHeight;
+  var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8));
+  var top = r.top - h - 10;
+  if(top < 8) top = r.bottom + 10;
+  menu.style.left = left + "px";
+  menu.style.top = top + "px";
+}
+function showClipMenu(el){
+  if(!el || !el._f) return;
+  clipField = el;
+  var menu = $("clipMenu"), hasText = !!el._f.value;
+  menu.querySelector('[data-clip="copy"]').style.display = hasText ? "" : "none";
+  menu.querySelector(".clip-sep").style.display = hasText ? "" : "none";
+  menu.classList.add("show");
+  positionClipMenu();
+  /* the composer is still riding up with the opening keyboard:
+     settle the pill above it once the panel lands */
+  setTimeout(positionClipMenu, 400);
+}
+function hideClipMenu(){
+  var menu = $("clipMenu");
+  if(menu) menu.classList.remove("show");
+  clipField = null;
+}
+async function clipCopy(){
+  var el = clipField || kbTarget;
+  if(!el || !el._f) return;
+  var sel = fieldSel(el._f);
+  var text = sel ? el._f.value.slice(sel[0], sel[1]) : el._f.value;
+  if(!text){ hideClipMenu(); return; }
+  clipInternal = text;
+  hideClipMenu();
+  var ok = false;
+  try{ await navigator.clipboard.writeText(text); ok = true; }catch(e){}
+  clipPreferInternal = !ok;
+  toast("تم النسخ");
+}
+async function clipPaste(){
+  var el = clipField || kbTarget;
+  if(!el || !el._f) return;
+  hideClipMenu();
+  if(!(kbOpen && kbTarget === el)) openKb(el, el._f.kind || "chat");
+  var text = "";
+  if(clipPreferInternal) text = clipInternal;
+  if(!text){
+    try{ text = await navigator.clipboard.readText(); }catch(e){}
+  }
+  if(!text) text = clipInternal;
+  if(!text){ toast("ما فيه شي ينلصق"); return; }
+  kbInsert(text.replace(/\s*\n\s*/g, " "));
+}
+(function(){
+  var menu = $("clipMenu");
+  stripFocusable(menu);
+  menu.addEventListener("pointerdown", function(e){ e.preventDefault(); });
+  menu.querySelectorAll("[data-clip]").forEach(function(b){
+    b.addEventListener("click", function(){
+      if(b.getAttribute("data-clip") === "copy") clipCopy(); else clipPaste();
+    });
+  });
+})();
 var kbFieldTap = {el:null, t:0, x:0, y:0}, kbLongTimer = null, kbLongAt = null;
 function kbStopLongPress(){ clearTimeout(kbLongTimer); kbLongTimer = null; kbLongAt = null; }
 function handleFieldTap(el, kind, e){
@@ -1933,17 +2036,25 @@ function handleFieldTap(el, kind, e){
   kbFieldTap = {el:el, t:now, x:e.clientX, y:e.clientY};
   var wasOpen = kbOpen && kbTarget === el;
   if(!wasOpen) openKb(el, kind);
-  if(dbl && el._f.value) selectAllField(el);
-  else if(wasOpen){
-    clearSel(el._f);
-    el._f.caret = caretFromPoint(el, e.clientX, e.clientY);
-    renderField(el);
+  if(dbl){
+    if(el._f.value) selectAllField(el);
+    showClipMenu(el);
+  }else{
+    hideClipMenu();
+    if(wasOpen){
+      clearSel(el._f);
+      el._f.caret = caretFromPoint(el, e.clientX, e.clientY);
+      renderField(el);
+    }
   }
   kbStopLongPress();
   kbLongAt = {x:e.clientX, y:e.clientY};
   kbLongTimer = setTimeout(function(){
     kbLongTimer = null;
-    if(kbOpen && kbTarget === el) selectAllField(el);
+    if(kbOpen && kbTarget === el){
+      if(el._f.value) selectAllField(el);
+      showClipMenu(el);
+    }
   }, 480);
 }
 document.addEventListener("pointerup", kbStopLongPress);
@@ -2076,6 +2187,7 @@ function openKb(el, kind){
   }
 }
 function closeKb(){
+  hideClipMenu();
   if(!kbOpen) return;
   var prev = kbTarget;
   kbClosingKind = kbKind;
@@ -2101,6 +2213,7 @@ function kbHide(){
 function kbInsert(str){
   var el = kbTarget;
   if(!el || !el._f || !str) return;
+  hideClipMenu();
   var f = el._f, sel = fieldSel(f);
   var base = sel ? f.value.slice(0, sel[0]) + f.value.slice(sel[1]) : f.value;
   var at = sel ? sel[0] : f.caret;
@@ -2125,6 +2238,7 @@ function kbDeleteSelection(el){
 function kbBackspace(){
   var el = kbTarget;
   if(!el || !el._f) return;
+  hideClipMenu();
   if(kbDeleteSelection(el)) return;
   if(el._f.caret <= 0) return;
   var f = el._f, before = f.value.slice(0, f.caret), cut = 1;
@@ -2410,6 +2524,7 @@ function kbFlushPointers(){
 }
 kbEl.addEventListener("pointerdown", function(e){
   e.preventDefault();
+  hideClipMenu();
   if(!kbOpen) return;
   kbFlushPointers();
   if(!kbOpen) return; /* the flushed key was enter/send */
@@ -2444,7 +2559,7 @@ document.addEventListener("pointercancel", function(e){
 document.addEventListener("pointerdown", function(e){
   if(!kbOpen) return;
   var t = e.target;
-  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,.seat-pick,.field")) return;
+  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,.seat-pick,.field,#clipMenu")) return;
   kbHide();
 }, true);
 kbEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
@@ -2457,6 +2572,12 @@ document.addEventListener("keydown", function(e){
   if(!f) return;
   if((e.metaKey || e.ctrlKey) && (e.key === "a" || e.key === "A")){
     e.preventDefault(); selectAllField(kbTarget); return;
+  }
+  if((e.metaKey || e.ctrlKey) && (e.key === "c" || e.key === "C")){
+    e.preventDefault(); clipField = kbTarget; clipCopy(); return;
+  }
+  if((e.metaKey || e.ctrlKey) && (e.key === "v" || e.key === "V")){
+    e.preventDefault(); clipField = kbTarget; clipPaste(); return;
   }
   if(e.metaKey || e.ctrlKey || e.altKey) return;
   if(e.key === "Backspace"){ e.preventDefault(); kbBackspace(); }
@@ -2802,6 +2923,7 @@ function msgHtml(m){
   var own = m.from === me;
   var isImg = (m.kind === "image" && safeImg(m.img));
   var h = '<div class="msg-row '+(own?"own":"peer")+'">'+
+    '<span class="swipe-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 7V3l6 6-6 6v-4c-5 0-8 1.6-10 5 .8-5.4 3.8-9 10-9z"/></svg></span>'+
     '<div role="button" class="msg-ava" data-account="'+esc(m.from)+'" aria-label="ملف '+esc(seatName(m.from))+'" title="'+esc(seatName(m.from))+'">'+avatarInner(m.from)+'</div>'+
     '<div class="msg '+(own?"own":"peer")+(isImg?" has-media":"")+'" data-id="'+esc(m.id)+'">';
   if(!own) h += '<div class="who">'+esc(seatName(m.from))+'</div>';
@@ -2835,13 +2957,78 @@ function bindMsgEvents(){
   var els = $("chat").querySelectorAll(".msg");
   els.forEach(function(el){
     var img = el.querySelector("img.ph");
-    if(img) img.addEventListener("click", function(){ $("imgViewImg").src = img.src; $("imgView").classList.add("show"); });
+    if(img) img.addEventListener("click", function(){
+      if(Date.now() - (el._swipedAt || 0) < 400) return;
+      $("imgViewImg").src = img.src; $("imgView").classList.add("show");
+    });
     var timer = null;
     el.addEventListener("touchstart", function(){ timer = setTimeout(function(){ openReact(el); }, 480); }, {passive:true});
     el.addEventListener("touchend", function(){ clearTimeout(timer); });
     el.addEventListener("touchmove", function(){ clearTimeout(timer); }, {passive:true});
     el.addEventListener("contextmenu", function(ev){ ev.preventDefault(); openReact(el); });
-    el.addEventListener("dblclick", function(){ openReact(el); });
+    el.addEventListener("dblclick", function(){
+      if(Date.now() - (el._swipedAt || 0) < 400) return;
+      openReact(el);
+    });
+    /* swipe the writing right to reply: the bubble follows the
+       finger (touch-action:pan-y keeps vertical chat scrolling),
+       a glass reply circle appears in the space it leaves, and
+       releasing past 48px quotes the message and opens the
+       keyboard — short of that it springs back untouched */
+    var row = el.closest ? el.closest(".msg-row") : null;
+    var hint = row ? row.querySelector(".swipe-hint") : null;
+    var sw = null;
+    function swipeReset(trigger){
+      if(!row) return;
+      row.classList.remove("swiping");
+      row.classList.add("swipe-back");
+      el.style.transform = "";
+      if(hint){ hint.style.opacity = "0"; hint.style.transform = "scale(.6)"; hint.classList.remove("ready"); }
+      setTimeout(function(){ row.classList.remove("swipe-back"); }, 380);
+      if(trigger){
+        var m = messages.find(function(x){ return x.id === el.getAttribute("data-id"); });
+        if(m) startQuote(m);
+      }
+    }
+    el.addEventListener("pointerdown", function(e){
+      if(e.pointerType === "mouse" && e.button !== 0) return;
+      sw = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, lock:false};
+    });
+    el.addEventListener("pointermove", function(e){
+      if(!sw || e.pointerId !== sw.id || !row) return;
+      var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+      if(!sw.lock){
+        if(dx > 10 && dx > Math.abs(dy) * 1.25){
+          sw.lock = true;
+          clearTimeout(timer);
+          row.classList.remove("swipe-back");
+          row.classList.add("swiping");
+          try{ el.setPointerCapture(e.pointerId); }catch(err){}
+        }else if(Math.abs(dy) > 12 || dx < -14){ sw = null; return; }
+        else return;
+      }
+      if(e.cancelable) e.preventDefault();
+      var d = Math.max(0, dx);
+      sw.dx = d;
+      var shown = d <= 56 ? d : 56 + (d - 56) * 0.35;
+      el.style.transform = "translateX(" + Math.min(shown, 72) + "px)";
+      var q = Math.min(1, d / 48);
+      if(hint){
+        hint.style.opacity = String(q);
+        hint.style.transform = "scale(" + (0.6 + 0.4 * q) + ")";
+        hint.classList.toggle("ready", d >= 48);
+      }
+    }, {passive:false});
+    function swipeEnd(e){
+      if(!sw || e.pointerId !== sw.id) return;
+      var wasLocked = sw.lock, dx = sw.dx;
+      sw = null;
+      if(!wasLocked) return;
+      el._swipedAt = Date.now();
+      swipeReset(e.type === "pointerup" && dx >= 48);
+    }
+    el.addEventListener("pointerup", swipeEnd);
+    el.addEventListener("pointercancel", swipeEnd);
   });
 }
 var lastSeatsHtml = "";
@@ -4012,6 +4199,14 @@ function renderGame(){
 
 /* ---------- reactions & quote ---------- */
 var reactTarget = null;
+function startQuote(m){
+  if(!m) return;
+  quoteOf = {from:m.from, text:(m.kind === "image" ? "صورة" : (m.text || "")).slice(0, 90)};
+  $("quoteText").textContent = "رد على " + seatName(m.from) + ": " + quoteOf.text;
+  $("quoteBar").classList.add("show");
+  if(kbOpen && kbKind === "game") exitTypingNow();
+  ensureComposerInput(); openKb(input, "chat");
+}
 function openReact(el){
   reactTarget = el.getAttribute("data-id");
   var pop = $("reactPop");
@@ -4030,11 +4225,7 @@ function openReact(el){
       var m = messages.find(function(x){ return x.id === reactTarget; });
       if(!m) return;
       if(r === "quote"){
-        quoteOf = {from:m.from, text:(m.kind==="image" ? "صورة" : (m.text || "")).slice(0,90)};
-        $("quoteText").textContent = "رد على " + seatName(m.from) + ": " + quoteOf.text;
-        $("quoteBar").classList.add("show");
-        if(kbOpen && kbKind === "game") exitTypingNow();
-        ensureComposerInput(); openKb(input, "chat");
+        startQuote(m);
       }else{
         m.reactions = m.reactions || {};
         var next = m.reactions[me] === r ? "" : r;
