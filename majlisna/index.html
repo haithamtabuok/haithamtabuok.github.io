@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612285800">
+<meta name="majlis-build" content="202612285900">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1443,7 +1443,7 @@ html.game-typing #composer{display:none}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612285800";
+var MAJLIS_BUILD = "202612285900";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1975,6 +1975,13 @@ try{ if(window.Intl && Intl.Segmenter) kbSegmenter = new Intl.Segmenter("ar", {g
    dock padding, so the composer rides the panel top flush and
    the panel bottom stays on the screen bottom throughout */
 var kbVisualH = 0, kbPanelH = 0, kbAnimRaf = 0, kbClosingKind = "";
+/* a popover opened above the composer while the keyboard is up
+   (gifts, games) rides down with the composer as the panel
+   slides away: kbApplyVisual moves it by exactly the spacer
+   height given back each frame, so box and bar land together
+   at rest instead of the box popping in at its final spot over
+   the still-open keyboard while the bar drops to meet it */
+var sheetRide = null;
 
 var KB_AR = [
   ["ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج"],
@@ -2393,7 +2400,10 @@ function kbApplyVisual(){
   kbEl.style.transform = "translateY(" + Math.max(0, H - vis) + "px)";
   var kind = kbOpen ? kbKind : kbClosingKind;
   var spacer = $("kbSpacer");
-  if(spacer) spacer.style.height = ((kind === "code" || kind === "name") ? 0 : Math.max(0, vis - Math.round(kbRestPad()))) + "px";
+  var spacerH = (kind === "code" || kind === "name") ? 0 : Math.max(0, vis - Math.round(kbRestPad()));
+  if(spacer) spacer.style.height = spacerH + "px";
+  if(sheetRide)
+    sheetRide.sheet.style.top = (sheetRide.baseTop + (sheetRide.startSpacer - spacerH)) + "px";
   if(kind === "code"){
     var en = $("entry");
     if(en) en.style.paddingBottom = (kbVisualH + 28) + "px";
@@ -4676,7 +4686,11 @@ $("imgView").addEventListener("click", function(){ $("imgView").classList.remove
 /* ---------- sheets & modal ---------- */
 function openSheet(id, anchor){
   /* if our keyboard is open, the composer will drop by the spacer
-     height as it closes — anchor to where the button will rest */
+     height as it closes — anchor to where the button is NOW and
+     let the box ride down with the bar (sheetRide), landing at
+     rest with it; anchoring straight to the resting spot popped
+     the box in over the still-open keyboard, then the bar fell
+     to meet it */
   var kbDrop = ($("kbSpacer") && $("kbSpacer").offsetHeight) || 0;
   exitTypingNow();
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -4690,7 +4704,6 @@ function openSheet(id, anchor){
   var vw = window.innerWidth, vh = window.innerHeight;
   var ar = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect()
     : {left:vw/2-22, right:vw/2+22, top:vh-70, bottom:vh-26, width:44, height:44};
-  if(kbDrop && ar.top > vh/2) ar = {left:ar.left, right:ar.right, top:ar.top+kbDrop, bottom:ar.bottom+kbDrop, width:ar.width, height:ar.height};
   var w = sheet.offsetWidth, h = sheet.offsetHeight;
   if(id === "profileSheet" || id === "storeSheet"){
     /* profile card and points store: centered on screen,
@@ -4701,6 +4714,7 @@ function openSheet(id, anchor){
     sheet.style.top = (Math.max(12, (vh - h)/2) - wr.top) + "px";
     sheet.style.setProperty("--pop-origin", "50% 50%");
     sheet.style.setProperty("--pop-dy", "10px");
+    sheetRide = null; /* centred boxes do not ride the composer */
     sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
     startKbTracking(900);
     return;
@@ -4712,6 +4726,10 @@ function openSheet(id, anchor){
   top = Math.max(10, Math.min(top, vh - h - 10));
   sheet.style.left = (left - wr.left) + "px";
   sheet.style.top = (top - wr.top) + "px";
+  /* only a box above a bottom button rides: top-anchored boxes
+     (settings, mood) stay put while the keyboard slides away */
+  sheetRide = (kbDrop > 0 && above)
+    ? {sheet:sheet, baseTop:(top - wr.top), startSpacer:kbDrop} : null;
   var ox = Math.max(26, Math.min(cx - left, w - 26));
   sheet.style.setProperty("--pop-origin", ox + "px " + (above ? "100%" : "0%"));
   sheet.style.setProperty("--pop-dy", above ? "14px" : "-14px");
@@ -4719,7 +4737,7 @@ function openSheet(id, anchor){
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
   startKbTracking(900);
 }
-function closeSheets(){ document.querySelectorAll(".sheet-wrap").forEach(function(s){ s.classList.remove("show"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
+function closeSheets(){ sheetRide = null; document.querySelectorAll(".sheet-wrap").forEach(function(s){ s.classList.remove("show"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
 document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", function(){
   if(kbOpen && kbKind === "name") closeKb();
   $("profileSheet").classList.remove("editing");
@@ -5093,6 +5111,10 @@ function doSend(){
 $("sendBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
 $("sendBtn").addEventListener("click", doSend);
 $("imgBtn").addEventListener("click", function(){
+  /* like gifts/games: our keyboard slides down smoothly as the
+     picker comes up, so the composer is already at rest when
+     the picker returns — no drop after the fact */
+  exitTypingNow();
   /* The file picker is created on demand and removed as soon as it
      returns; it is the only form control that ever exists here. */
   var picker = document.createElement("input");
