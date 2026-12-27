@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612280600">
+<meta name="majlis-build" content="202612280700">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -862,9 +862,9 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
   box-shadow:0 0 18px rgba(236,197,110,.55),0 6px 16px rgba(2,10,24,.28),inset 0 2px 5px rgba(255,255,255,.8),inset 0 -7px 13px rgba(122,82,20,.42)}
 #pkgNotice.show .pn-spark{animation:pnSpark .7s ease both}
 @keyframes pnSpark{0%{transform:scale(.6) rotate(-24deg)}55%{transform:scale(1.14) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
-#pkgNotice .pn-main{min-width:0}
-#pkgNotice .pn-main b{display:block;font-size:14.5px;font-weight:700;line-height:1.45;white-space:nowrap}
-#pkgNotice .pn-pts{color:#9a742f;font-weight:700}
+#pkgNotice .pn-main{min-width:0;text-align:center}
+#pkgNotice .pn-main b{display:block;font-size:14.5px;font-weight:700;line-height:1.4;white-space:nowrap}
+#pkgNotice .pn-pts{display:block;text-align:center;font-size:14px;line-height:1.4;color:#9a742f;font-weight:700;white-space:nowrap}
 #pkgNotice .pn-sub{display:block;font-size:12.5px;font-weight:600;line-height:1.55;color:#405a76;white-space:nowrap}
 #pkgNotice .pn-sub .phrase{color:#9a742f;font-weight:700}
 /* package-cancel notice (approved small): same centred pearl pill,
@@ -1196,7 +1196,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612280600";
+var MAJLIS_BUILD = "202612280700";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1525,14 +1525,14 @@ function myBalance(){ return balances[me] || 0; }
 function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
 /* package-start notice: centred pearl pill (see #pkgNotice) */
 function pkgStartNotice(pkg){
-  var el = $("pkgNotice"); if(!el){ toast("بدأت " + pkg.name); return; }
+  var el = $("pkgNotice"); if(!el){ toast(pkg.name); return; }
   el.innerHTML = '<span class="pn-spark" aria-hidden="true">✦</span>' +
-    '<span class="pn-main"><b>بدأت ' + esc(pkg.name) +
-    ' <span class="pn-pts">✦ +' + pkg.pts + '</span></b>' +
+    '<span class="pn-main"><b>' + esc(pkg.name) + '</b>' +
+    '<span class="pn-pts">✦ +' + pkg.pts + '</span>' +
     '<span class="pn-sub">اكتب «<span class="phrase">' + esc(storePhrase()) + '</span>» ' +
-    pkg.need + ' مرات</span></span>';
-  el.setAttribute("aria-label", "بدأت " + pkg.name + "، +" + pkg.pts +
-    " نقطة — اكتب «" + storePhrase() + "» " + pkg.need + " مرات");
+    pkg.need + ' مرة</span></span>';
+  el.setAttribute("aria-label", pkg.name + "، +" + pkg.pts +
+    " نقطة — اكتب «" + storePhrase() + "» " + pkg.need + " مرة");
   el.classList.remove("show","cancel"); void el.offsetWidth; el.classList.add("show");
   clearTimeout(el._t);
   el._t = setTimeout(function(){ el.classList.remove("show"); }, 3400);
@@ -3353,8 +3353,8 @@ function paintStore(){
     var isActive = storeState && storeState.pkg === pkg.id;
     var locked = storeState && !isActive;
     var cond = isActive
-      ? 'كتبت «<span class="phrase">' + esc(storePhrase()) + '</span>» ' + storeState.done + ' من ' + pkg.need + ' مرات'
-      : 'الشرط: اكتب «<span class="phrase">' + esc(storePhrase()) + '</span>» ' + pkg.need + ' مرات بالمحادثة';
+      ? 'كتبت «<span class="phrase">' + esc(storePhrase()) + '</span>» ' + storeState.done + ' من ' + pkg.need + ' مرة'
+      : 'الشرط: اكتب «<span class="phrase">' + esc(storePhrase()) + '</span>» ' + pkg.need + ' مرة بالمحادثة';
     return '<div class="pkg' + (pkg.featured ? " featured" : "") + (isActive ? " active" : "") +
       (locked ? " locked" : "") + '">' +
       (pkg.badge && !isActive ? '<span class="pkg-badge">' + pkg.badge + '</span>' : "") +
