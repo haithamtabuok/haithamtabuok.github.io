@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612282000">
+<meta name="majlis-build" content="202612282100">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -473,7 +473,11 @@ html.game-typing #composer{display:none}
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #kb.kb-fixed{max-width:580px;margin:0 auto;z-index:82}
 .kb-row{display:flex;gap:6px;margin-bottom:6px}
-.kb-row:last-child{margin-bottom:0}
+/* the bottom row is marked explicitly, never :last-child — the key
+   preview bubble is appended inside #kb while a finger is down, and
+   as :last-child it used to hand the bottom row its 6px margin back,
+   growing the panel and jumping every key up 6px on each press */
+.kb-row.kb-last{margin-bottom:0}
 .kb-key{flex:1 1 0;min-width:0;height:50px;display:grid;place-items:center;background:var(--kb-key);color:var(--kb-ink);
   border:1px solid var(--kb-border);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);text-shadow:var(--kb-shadow);
   border-radius:11px;font-size:23px;font-weight:400;line-height:1;
@@ -1260,7 +1264,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612282000";
+var MAJLIS_BUILD = "202612282100";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1986,10 +1990,14 @@ function kbRestPad(){
 }
 function kbApplyVisual(){
   var H = kbPanelH || kbEl.offsetHeight || 0;
-  kbEl.style.transform = "translateY(" + Math.max(0, H - kbVisualH) + "px)";
+  /* whole pixels only: fractional transform/spacer heights left the
+     settled panel on a sub-pixel boundary that repainted a hair up
+     or down between keystrokes */
+  var vis = Math.round(kbVisualH);
+  kbEl.style.transform = "translateY(" + Math.max(0, H - vis) + "px)";
   var kind = kbOpen ? kbKind : kbClosingKind;
   var spacer = $("kbSpacer");
-  if(spacer) spacer.style.height = ((kind === "code" || kind === "name") ? 0 : Math.max(0, kbVisualH - kbRestPad())) + "px";
+  if(spacer) spacer.style.height = ((kind === "code" || kind === "name") ? 0 : Math.max(0, vis - Math.round(kbRestPad()))) + "px";
   if(kind === "code"){
     var en = $("entry");
     if(en) en.style.paddingBottom = (kbVisualH + 28) + "px";
@@ -2185,8 +2193,9 @@ function kbKey(label, act, ins, cls, grow, aria){
     (ins != null ? ' data-ins="' + esc(ins) + '"' : "") +
     (grow ? ' style="flex-grow:' + grow + '"' : "") + '>' + label + '</div>';
 }
-function kbRow(keys, pad){
-  return '<div class="kb-row"' + (pad ? ' style="padding:0 ' + pad + '"' : "") + '>' + keys.join("") + '</div>';
+function kbRow(keys, pad, last){
+  return '<div class="kb-row' + (last ? " kb-last" : "") + '"' +
+    (pad ? ' style="padding:0 ' + pad + '"' : "") + '>' + keys.join("") + '</div>';
 }
 function kbSpaceKey(lang, grow){
   return kbKey('<span class="kb-space-lang">' + lang + '</span>', "space", null, "space", grow, "مسافة");
@@ -2213,7 +2222,7 @@ function kbBottom(){
     keys.push(kbSpaceKey(lang, 4.2));
   }
   keys.push(kbKey(KB_SVG.enter, "enter", null, "enter", 2.7, kbKind === "code" ? "دخول" : kbKind === "name" ? "حفظ" : "إرسال"));
-  return kbRow(keys);
+  return kbRow(keys, "", true);
 }
 function renderKb(){
   var h = "";
@@ -4385,15 +4394,18 @@ function syncKeyboard(){
   var gapNow = physicalGap();
   if(Math.abs(gapNow - standaloneGap) > 0.5){ standaloneGap = measureFullHeight(); dockPadNow = -1; }
   var vv = window.visualViewport;
-  var top = vv ? Math.max(0, vv.offsetTop || 0) : 0;
-  var vvH = vv ? vv.height : window.innerHeight;
+  /* whole pixels: fractional visualViewport values jitter by
+     fractions between frames, and the dock/keyboard riding the app
+     bottom must not follow that jitter while typing */
+  var top = vv ? Math.round(Math.max(0, vv.offsetTop || 0)) : 0;
+  var vvH = vv ? Math.round(vv.height) : window.innerHeight;
   /* keyboard overlap of the layout viewport (0 at rest and under
      resizes-content, where the layout viewport itself shrank) */
   var insetPx = Math.max(0, window.innerHeight - vvH);
   /* resting extension to the physical bottom, fading out as the
      keyboard rises so the app bottom is exactly the keyboard top */
   var h = vvH + Math.max(0, standaloneGap - insetPx);
-  var pad = Math.max(0, dockBottomPad - insetPx);
+  var pad = Math.round(Math.max(0, dockBottomPad - insetPx));
   if(Math.abs(top - appTop) > 0.01 || Math.abs(h - appH) > 0.01){
     appTop = top; appH = h;
     for(var i = 0; i < vvBoxEls.length; i++){
