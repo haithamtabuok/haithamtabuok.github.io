@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612281300">
+<meta name="majlis-build" content="202612281400">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -858,12 +858,13 @@ html[data-theme="rased-light"] #toast.count .tc-spark{color:#0f5f99}
 html[data-theme="rased-light"] #toast.count .tc-count{background:rgba(255,255,255,.65);
   border-color:rgba(22,115,184,.4);color:#0f5f99}
 html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
-/* package-start notice (approved): small, wide, balanced
-   transparent-glass pill in the exact centre of the screen, the
-   package name in its own small gold pill sitting ABOVE it,
-   outside it and overlapping its top edge; inside only the
-   centred +points line (large clear sparkle beside the number,
-   no gold orb) then the condition («10 مرات», otherwise «مرة»).
+/* package-start notice (approved): frosted foggy pill in the
+   exact centre of the screen, the package name in its own small
+   gold pill sitting ABOVE it, outside it and overlapping its top
+   edge; inside only «ابدأ» in clear deep navy, then it gives way
+   to the count 1, 2, 3 and the whole notice fades away. While it
+   runs, #pkgBlock covers the screen so nothing can be tapped,
+   and the progress pill stays hidden until the notice is gone.
    Only this notice lives in the middle; every other toast keeps
    its place above the composer */
 #pkgNotice{position:fixed;left:50%;top:50%;z-index:89;width:fit-content;max-width:min(86vw,340px);
@@ -895,20 +896,32 @@ html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
 #pkgNotice .pn-pts{display:block;text-align:center;font-size:14px;line-height:1.4;color:#9a742f;font-weight:700;white-space:nowrap}
 #pkgNotice .pn-sub{display:block;font-size:12.5px;font-weight:600;line-height:1.55;color:#405a76;white-space:nowrap}
 #pkgNotice .pn-sub .phrase{color:#9a742f;font-weight:700}
-/* start notice only: transparent glass, compact and wide rather
-   than tall; the cancel notice keeps the pearl pill above */
-#pkgNotice.start{padding:13px 30px 9px;border-radius:999px;
-  background:linear-gradient(150deg,rgba(255,255,255,.34),rgba(247,239,224,.20) 46%,rgba(190,214,240,.18));
-  border:1px solid rgba(255,240,200,.72);
-  box-shadow:0 16px 38px rgba(2,10,24,.34),0 0 22px rgba(236,211,160,.22),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -8px 18px rgba(201,163,92,.10);
-  backdrop-filter:blur(20px) saturate(1.55);-webkit-backdrop-filter:blur(20px) saturate(1.55);
-  text-shadow:0 1px 8px rgba(255,255,255,.65)}
-#pkgNotice.start .pn-pts{font-size:15px;line-height:1.35;color:#8a6414}
-#pkgNotice.start .pn-pts .pn-pts-spark{display:inline-block;font-size:20px;line-height:1;
-  color:#b8860b;vertical-align:-3px;margin-inline-end:5px;
-  text-shadow:0 0 10px rgba(236,197,110,.95),0 1px 4px rgba(255,255,255,.8)}
-#pkgNotice.start .pn-sub{font-size:12px;line-height:1.5;color:#24405f}
-#pkgNotice.start .pn-sub .phrase{color:#8a6414}
+/* start notice only: frosted foggy (milky, heavily blurred) so
+   the writing stays clear over any background; the cancel notice
+   keeps the pearl pill above */
+#pkgNotice.start{justify-content:center;min-width:min(240px,72vw);
+  padding:20px 34px 15px;border-radius:999px;
+  background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(244,247,250,.84) 46%,rgba(216,230,244,.86));
+  border:1px solid rgba(201,163,92,.72);
+  box-shadow:0 18px 44px rgba(2,10,24,.38),0 0 26px rgba(236,211,160,.30),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -10px 22px rgba(150,180,214,.28);
+  backdrop-filter:blur(30px) saturate(1.35);-webkit-backdrop-filter:blur(30px) saturate(1.35);
+  text-shadow:none}
+#pkgNotice .pn-stage{display:grid;place-items:center;height:56px;min-width:150px}
+#pkgNotice .pn-step{display:block;text-align:center;font-weight:700;line-height:1.25;
+  animation:pnStep .45s cubic-bezier(.2,1.45,.32,1) both}
+#pkgNotice .pn-step.word{font-size:31px;color:#10264a;letter-spacing:.2px}
+#pkgNotice .pn-step.num{font-size:42px;color:#8a6414}
+@keyframes pnStep{0%{opacity:0;transform:scale(.55)}60%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+#pkgNotice .pn-dots{display:flex;justify-content:center;gap:7px;margin-top:3px}
+#pkgNotice .pn-dots i{width:7px;height:7px;border-radius:50%;display:block;
+  background:rgba(16,38,74,.18);transition:background .25s ease,transform .25s ease}
+#pkgNotice .pn-dots i.on{background:#c9a35c;transform:scale(1.3);
+  box-shadow:0 0 9px rgba(201,163,92,.75)}
+/* full-screen tap blocker while the start count runs: invisible,
+   but every tap, scroll and long-press lands on it, not the app */
+#pkgBlock{position:fixed;inset:0;z-index:88;display:none;
+  touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#pkgBlock.show{display:block}
 /* package-cancel notice (approved small): same centred pearl pill,
    one short line only, then the points store closes behind it */
 #pkgNotice.cancel{gap:8px;padding:8px 16px 8px 14px}
@@ -917,6 +930,7 @@ html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
 @media (prefers-reduced-motion:reduce){
   #pkgNotice,#pkgNotice.show{transform:translate(-50%,-50%);transition:opacity .2s ease}
   #pkgNotice.show .pn-spark{animation:none}
+  #pkgNotice .pn-step{animation:none}
 }
 
 /* ---------- profile card ----------
@@ -1234,11 +1248,12 @@ html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
   <div role="button" class="btn" id="storeDoneOk">تمام</div>
 </div></div>
 <div id="toast"></div>
+<div id="pkgBlock" aria-hidden="true"></div>
 <div id="pkgNotice" role="status" aria-live="polite"></div>
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612281300";
+var MAJLIS_BUILD = "202612281400";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1577,22 +1592,60 @@ function countNotice(done, need){
 /* approved count wording: «10 مرات», «25 مرة», «60 مرة»;
    every other count keeps «مرة» */
 function timesWord(n){ return n === 10 ? "مرات" : "مرة"; }
-/* package-start notice: centred pearl pill (see #pkgNotice) */
+/* package-start notice (approved): frosted foggy pill, package
+   name in the gold pill above it, «ابدأ» clear inside, then the
+   count 1, 2, 3, then the notice fades. The whole screen is
+   blocked (#pkgBlock) and the progress pill is held hidden until
+   the notice has fully gone; only then does the counter appear. */
+var pkgStartHeld = false, pkgStartTimers = [];
+function pkgStartClearTimers(){
+  pkgStartTimers.forEach(function(t){ clearTimeout(t); });
+  pkgStartTimers = [];
+}
+function pkgStartRelease(){
+  pkgStartClearTimers();
+  pkgStartHeld = false;
+  var block = $("pkgBlock"); if(block) block.classList.remove("show");
+  if(typeof paintStoreProgress === "function") paintStoreProgress();
+}
 function pkgStartNotice(pkg){
   var el = $("pkgNotice"); if(!el){ toast(pkg.name); return; }
+  pkgStartClearTimers();
+  pkgStartHeld = true;
+  if(typeof kbHide === "function") kbHide();
+  var pill = $("storeProgress"); if(pill) pill.classList.remove("show");
+  var block = $("pkgBlock"); if(block) block.classList.add("show");
   el.innerHTML = '<span class="pn-name">' + esc(pkg.name) + '</span>' +
-    '<span class="pn-main">' +
-    '<span class="pn-pts"><span class="pn-pts-spark" aria-hidden="true">✦</span>+' + pkg.pts + '</span>' +
-    '<span class="pn-sub">اكتب «<span class="phrase">' + esc(storePhrase()) + '</span>» ' +
-    pkg.need + ' ' + timesWord(pkg.need) + '</span></span>';
-  el.setAttribute("aria-label", pkg.name + "، +" + pkg.pts +
-    " نقطة — اكتب «" + storePhrase() + "» " + pkg.need + " " + timesWord(pkg.need));
+    '<span class="pn-main"><span class="pn-stage" id="pnStage"></span>' +
+    '<span class="pn-dots" id="pnDots"><i></i><i></i><i></i></span></span>';
+  el.setAttribute("aria-label", pkg.name + "، ابدأ");
   el.classList.remove("show","cancel"); void el.offsetWidth; el.classList.add("show","start");
   clearTimeout(el._t);
-  el._t = setTimeout(function(){ el.classList.remove("show"); }, 3400);
+  function step(html, dots){
+    var stage = $("pnStage"); if(!stage) return;
+    stage.innerHTML = html;
+    var d = $("pnDots");
+    if(d) d.querySelectorAll("i").forEach(function(dot, i){
+      dot.classList.toggle("on", i < dots);
+    });
+  }
+  step('<span class="pn-step word">ابدأ</span>', 0);
+  [1, 2, 3].forEach(function(n, i){
+    pkgStartTimers.push(setTimeout(function(){
+      step('<span class="pn-step num">' + n + '</span>', n);
+      el.setAttribute("aria-label", pkg.name + "، " + n);
+    }, 950 + i * 650));
+  });
+  /* after 3: fade the notice out, and only once it is gone lift
+     the tap block and let the progress counter appear */
+  pkgStartTimers.push(setTimeout(function(){
+    el.classList.remove("show");
+  }, 950 + 3 * 650));
+  pkgStartTimers.push(setTimeout(pkgStartRelease, 950 + 3 * 650 + 360));
 }
 /* package-cancel notice: small centred pearl pill, one line */
 function pkgCancelNotice(){
+  if(pkgStartHeld) pkgStartRelease();
   var el = $("pkgNotice"); if(!el){ toast("تم إلغاء شراء الباقة"); return; }
   el.innerHTML = '<span class="pn-spark" aria-hidden="true">✕</span>' +
     '<span class="pn-main"><b>تم إلغاء شراء الباقة</b></span>';
@@ -1601,6 +1654,10 @@ function pkgCancelNotice(){
   clearTimeout(el._t);
   el._t = setTimeout(function(){ el.classList.remove("show"); }, 1500);
 }
+["pointerdown","pointerup","click","touchstart","touchmove","wheel","contextmenu"].forEach(function(ev){
+  var block = $("pkgBlock"); if(!block) return;
+  block.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); }, {passive:false});
+});
 function giftNotice(t){ var el=$("giftNotice"); if(!el){ toast(t); return; } el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},3400); }
 function paintBalance(){
   paintStoreProgress();
@@ -2110,6 +2167,7 @@ kbEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 
 /* a real hardware keyboard (desktop) types into the same field */
 document.addEventListener("keydown", function(e){
+  if(typeof pkgStartHeld !== "undefined" && pkgStartHeld){ e.preventDefault(); return; }
   if(!kbOpen || e.metaKey || e.ctrlKey || e.altKey) return;
   var f = kbTarget && kbTarget._f;
   if(!f) return;
@@ -2126,6 +2184,7 @@ document.addEventListener("keydown", function(e){
   else if(e.key && e.key.length === 1){ e.preventDefault(); kbInsert(e.key); }
 });
 document.addEventListener("paste", function(e){
+  if(typeof pkgStartHeld !== "undefined" && pkgStartHeld){ e.preventDefault(); return; }
   if(!kbOpen) return;
   var t = e.clipboardData && e.clipboardData.getData("text");
   if(t){ e.preventDefault(); kbInsert(t.replace(/\s*\n\s*/g, " ")); }
@@ -3393,7 +3452,10 @@ function paintStoreProgress(){
   if(html !== storePillHtml){ storePillHtml = html; el.innerHTML = html; stripFocusable(el); }
   el.setAttribute("aria-label", "باقة +" + pkg.pts + " نقطة: كتبت «" + storePhrase() + "» " +
     storeState.done + " من " + pkg.need);
-  el.classList.add("show");
+  /* held hidden while the start notice counts; it appears the
+     moment the notice is gone (pkgStartRelease repaints) */
+  if(typeof pkgStartHeld !== "undefined" && pkgStartHeld) el.classList.remove("show");
+  else el.classList.add("show");
 }
 function paintStore(){
   loadStore();
@@ -3443,9 +3505,10 @@ function startStorePkg(id){
     return;
   }
   storeState = {pkg:id, done:0};
-  saveStore(); paintStoreProgress();
+  saveStore();
   closeSheets();
   pkgStartNotice(pkg);
+  paintStoreProgress();
 }
 var storeCancelTimer = null;
 function cancelStorePkg(){
