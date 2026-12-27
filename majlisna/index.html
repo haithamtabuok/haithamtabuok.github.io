@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612280500">
+<meta name="majlis-build" content="202612280600">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -867,6 +867,11 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 #pkgNotice .pn-pts{color:#9a742f;font-weight:700}
 #pkgNotice .pn-sub{display:block;font-size:12.5px;font-weight:600;line-height:1.55;color:#405a76;white-space:nowrap}
 #pkgNotice .pn-sub .phrase{color:#9a742f;font-weight:700}
+/* package-cancel notice (approved small): same centred pearl pill,
+   one short line only, then the points store closes behind it */
+#pkgNotice.cancel{gap:8px;padding:8px 16px 8px 14px}
+#pkgNotice.cancel .pn-spark{width:24px;height:24px;font-size:11px;font-weight:700}
+#pkgNotice.cancel .pn-main b{font-size:13px;line-height:1.5}
 @media (prefers-reduced-motion:reduce){
   #pkgNotice,#pkgNotice.show{transform:translate(-50%,-50%);transition:opacity .2s ease}
   #pkgNotice.show .pn-spark{animation:none}
@@ -1191,7 +1196,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612280500";
+var MAJLIS_BUILD = "202612280600";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1528,9 +1533,19 @@ function pkgStartNotice(pkg){
     pkg.need + ' مرات</span></span>';
   el.setAttribute("aria-label", "بدأت " + pkg.name + "، +" + pkg.pts +
     " نقطة — اكتب «" + storePhrase() + "» " + pkg.need + " مرات");
-  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  el.classList.remove("show","cancel"); void el.offsetWidth; el.classList.add("show");
   clearTimeout(el._t);
   el._t = setTimeout(function(){ el.classList.remove("show"); }, 3400);
+}
+/* package-cancel notice: small centred pearl pill, one line */
+function pkgCancelNotice(){
+  var el = $("pkgNotice"); if(!el){ toast("تم إلغاء شراء الباقة"); return; }
+  el.innerHTML = '<span class="pn-spark" aria-hidden="true">✕</span>' +
+    '<span class="pn-main"><b>تم إلغاء شراء الباقة</b></span>';
+  el.setAttribute("aria-label", "تم إلغاء شراء الباقة");
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show","cancel");
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove("show"); }, 1500);
 }
 function giftNotice(t){ var el=$("giftNotice"); if(!el){ toast(t); return; } el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},3400); }
 function paintBalance(){
@@ -3362,6 +3377,8 @@ function paintStore(){
 }
 function openStore(){
   if(!me) return;
+  clearTimeout(storeCancelTimer);
+  $("pkgNotice").classList.remove("show","cancel");
   paintStore();
   openSheet("storeSheet", $("balancePill"));
 }
@@ -3378,12 +3395,19 @@ function startStorePkg(id){
   closeSheets();
   pkgStartNotice(pkg);
 }
+var storeCancelTimer = null;
 function cancelStorePkg(){
   loadStore();
   if(!storeState) return;
   storeState = null; saveStore();
-  paintStoreProgress(); paintStore();
-  toast("انلغت الباقة");
+  paintStoreProgress();
+  /* small centred pearl pill first, then the store page closes */
+  pkgCancelNotice();
+  clearTimeout(storeCancelTimer);
+  storeCancelTimer = setTimeout(function(){
+    if($("storeSheet").classList.contains("show")) closeSheets();
+    paintStore();
+  }, 1500);
 }
 var storeDoneTimer = null;
 function showStoreDone(pkg, balanceAfter){
