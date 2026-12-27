@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612285900">
+<meta name="majlis-build" content="202612286000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1443,7 +1443,7 @@ html.game-typing #composer{display:none}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612285900";
+var MAJLIS_BUILD = "202612286000";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -2850,7 +2850,9 @@ document.addEventListener("pointercancel", function(e){
 document.addEventListener("pointerdown", function(e){
   if(!kbOpen) return;
   var t = e.target;
-  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,.seat-pick,.field,#clipMenu")) return;
+  /* the gift/games box sits above the open keyboard: taps on it or
+     its backdrop close the box only, the keyboard stays up */
+  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,.seat-pick,.field,#clipMenu,#giftSheet,#gameSheet")) return;
   kbHide();
 }, true);
 kbEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
@@ -4685,14 +4687,18 @@ $("imgView").addEventListener("click", function(){ $("imgView").classList.remove
 
 /* ---------- sheets & modal ---------- */
 function openSheet(id, anchor){
-  /* if our keyboard is open, the composer will drop by the spacer
-     height as it closes — anchor to where the button is NOW and
-     let the box ride down with the bar (sheetRide), landing at
-     rest with it; anchoring straight to the resting spot popped
-     the box in over the still-open keyboard, then the bar fell
-     to meet it */
+  /* The gift and games boxes open exactly above the keyboard when
+     it is open: the composer already sits flush on the panel, so
+     anchoring above its button puts the box right over the keys
+     and the keyboard stays up — nothing drops. Without the
+     keyboard the same anchor is the box's current resting place.
+     Every other sheet still closes the keyboard as before, and
+     its box rides down with the composer (sheetRide below). */
+  var keepKb = (id === "giftSheet" || id === "gameSheet") &&
+    kbOpen && kbKind === "chat";
   var kbDrop = ($("kbSpacer") && $("kbSpacer").offsetHeight) || 0;
-  exitTypingNow();
+  if(keepKb) hideClipMenu(); /* no لصق pill floating over the box */
+  else exitTypingNow();
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   sweepFormControls(); closeSheets();
   var wrap = $(id), sheet = wrap.querySelector(".sheet");
@@ -4726,8 +4732,11 @@ function openSheet(id, anchor){
   top = Math.max(10, Math.min(top, vh - h - 10));
   sheet.style.left = (left - wr.left) + "px";
   sheet.style.top = (top - wr.top) + "px";
-  /* only a box above a bottom button rides: top-anchored boxes
-     (settings, mood) stay put while the keyboard slides away */
+  /* only a box above a bottom button rides the spacer: while the
+     keyboard stays open the spacer never moves, so the gift/games
+     box holds exactly above it; if the panel is still opening or
+     closing, the box follows the composer frame by frame.
+     Top-anchored boxes (settings, mood) stay put. */
   sheetRide = (kbDrop > 0 && above)
     ? {sheet:sheet, baseTop:(top - wr.top), startSpacer:kbDrop} : null;
   var ox = Math.max(26, Math.min(cx - left, w - 26));
@@ -5111,10 +5120,9 @@ function doSend(){
 $("sendBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
 $("sendBtn").addEventListener("click", doSend);
 $("imgBtn").addEventListener("click", function(){
-  /* like gifts/games: our keyboard slides down smoothly as the
-     picker comes up, so the composer is already at rest when
-     the picker returns — no drop after the fact */
-  exitTypingNow();
+  /* like gifts/games: the keyboard stays up under the picker, so
+     nothing drops when the picker returns */
+  hideClipMenu();
   /* The file picker is created on demand and removed as soon as it
      returns; it is the only form control that ever exists here. */
   var picker = document.createElement("input");
@@ -5147,7 +5155,8 @@ $("imgBtn").addEventListener("click", function(){
   document.body.appendChild(picker);
   picker.click();
 });
-/* gift stays tappable while our keyboard is open; the sheet closes it */
+/* gift/games stay tappable while our keyboard is open; their box
+   opens exactly above it and the keyboard stays up */
 $("giftBtn").addEventListener("click", function(){ openGiftsFor(peerId()); });
 $("gameBtn").addEventListener("click", function(){ openSheet("gameSheet", $("gameBtn")); });
 /* tapping the balance pill opens the points store */
