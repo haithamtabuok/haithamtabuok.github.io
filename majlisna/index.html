@@ -324,9 +324,11 @@ html[data-theme="rased-light"] .title-wave stop.s4{stop-color:#a97c2e}
    bubble beside it shrink-to-fit — own and peer alike */
 .msg-row{display:flex;gap:6px;align-items:flex-start;align-self:flex-start;width:fit-content;max-width:88%;animation:rise .35s ease both;position:relative}
 .msg-row .msg{flex:0 1 auto;min-width:0;max-width:min(72vw,420px);animation:none;position:relative;z-index:1;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-/* swipe a message right to reply: the bubble follows the finger
-   and a glass reply circle is revealed in the space it leaves;
-   releasing past the threshold quotes it, otherwise it springs back */
+/* swipe a message right OR left to reply: the bubble follows the
+   finger either way and a glass reply circle is revealed in the
+   space it leaves (left edge swiping right, beside the avatar
+   swiping left); releasing past the threshold quotes it,
+   otherwise it springs back */
 .swipe-hint{position:absolute;left:0;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;
   display:grid;place-items:center;z-index:0;pointer-events:none;opacity:0;transform:scale(.6);
   background:var(--pop-bg);border:1px solid var(--pop-border);box-shadow:var(--pop-shadow);
@@ -334,6 +336,8 @@ html[data-theme="rased-light"] .title-wave stop.s4{stop-color:#a97c2e}
 .swipe-hint svg{width:18px;height:18px;fill:var(--gold2)}
 .swipe-hint.ready{background:var(--btn-bg)}
 .swipe-hint.ready svg{fill:var(--btn-ink)}
+.msg-row.swipe-left .swipe-hint{left:auto;right:28px}
+.msg-row.swipe-left .swipe-hint svg{transform:scaleX(-1)}
 .msg-row.swipe-back .msg{transition:transform .34s cubic-bezier(.2,1.35,.32,1)}
 .msg-row.swipe-back .swipe-hint{transition:opacity .25s ease,transform .25s ease}
 @media (prefers-reduced-motion:reduce){.msg-row.swipe-back .msg{transition:none}}
@@ -864,10 +868,29 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 .modal h3{margin:0 0 8px;font-size:19px}
 .modal p{color:var(--muted);line-height:1.9;margin:0 0 18px;font-size:14.5px}
 .modal .row{display:flex;gap:10px}.modal .row .btn{flex:1;padding:13px}
-#reactPop{position:fixed;z-index:76;display:none;gap:4px;background:var(--sheet-solid);border:1px solid var(--line);border-radius:999px;padding:6px 8px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
-#reactPop.show{display:flex}
-#reactPop [role="button"]{font-size:21px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
-#reactPop [role="button"]:active{background:var(--sel-bg)}
+/* long-press الفيسات: one frosted-glass pill floating over the
+   message, each face in its own glass circle, popping in one
+   after another — same glass as نسخ/لصق, never a solid bar */
+#reactPop{position:fixed;z-index:76;display:none;gap:5px;padding:6px;border-radius:999px;
+  background:var(--pop-bg);border:1px solid var(--pop-border);box-shadow:var(--pop-shadow);
+  backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);
+  text-shadow:var(--text-shadow);transform-origin:50% 100%}
+#reactPop.show{display:flex;animation:clipIn .24s cubic-bezier(.2,1.3,.32,1) both}
+#reactPop [role="button"]{font-size:21px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+  background:var(--pop-item);border:1px solid var(--border-soft);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
+  backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35);
+  animation:reactFaceIn .34s cubic-bezier(.2,1.5,.32,1) both;transition:transform .14s ease,background .14s ease}
+#reactPop [role="button"]:nth-child(2){animation-delay:.03s}
+#reactPop [role="button"]:nth-child(3){animation-delay:.06s}
+#reactPop [role="button"]:nth-child(4){animation-delay:.09s}
+#reactPop [role="button"]:nth-child(5){animation-delay:.12s}
+#reactPop [role="button"]:nth-child(6){animation-delay:.15s}
+#reactPop [role="button"]:active{background:var(--sel-bg);transform:scale(1.18)}
+#reactPop [role="button"].sel{border-color:var(--gold);background:var(--sel-bg);
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--gold) 65%,transparent),0 0 16px color-mix(in srgb,var(--gold) 45%,transparent)}
+@keyframes reactFaceIn{from{opacity:0;transform:translateY(9px) scale(.55)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#reactPop.show,#reactPop [role="button"]{animation:none}}
 /* copy / paste only, as one small frosted-glass pill floating
    above the field (long-press or double-tap the writing) */
 #clipMenu{position:fixed;z-index:86;display:none;align-items:center;gap:2px;padding:5px;
@@ -1299,7 +1322,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612282600";
+var MAJLIS_BUILD = "202612282700";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1953,14 +1976,16 @@ function caretFromPoint(el, x, y){
 /* one tap opens the keyboard / places the caret; a double tap or a
    long press selects the whole text so one backspace clears it */
 /* ---------- glass نسخ / لصق ----------
+   One tap on the composer: a small glass لصق pill floats above
+   the writing place (it fades on its own, and typing hides it).
    Long-press (or double-tap) the writing: the whole text selects
-   and one small glass pill floats above the field with نسخ and
-   لصق only. Copy goes to the system clipboard (and is remembered
+   and the same pill carries نسخ and لصق. Copy goes to the system
+   clipboard (and is remembered
    in memory, so paste inside المجلس always works); paste reads
    the system clipboard first, falling back to that memory when
    the system read is refused. No native field is ever focused,
    so the system keyboard still never appears. */
-var clipField = null, clipInternal = "", clipPreferInternal = false;
+var clipField = null, clipInternal = "", clipPreferInternal = false, clipHideTimer = null;
 function positionClipMenu(){
   var menu = $("clipMenu");
   if(!clipField || !menu.classList.contains("show")) return;
@@ -1973,19 +1998,25 @@ function positionClipMenu(){
   menu.style.left = left + "px";
   menu.style.top = top + "px";
 }
-function showClipMenu(el){
+function showClipMenu(el, pasteOnly){
   if(!el || !el._f) return;
   clipField = el;
-  var menu = $("clipMenu"), hasText = !!el._f.value;
+  clearTimeout(clipHideTimer); clipHideTimer = null;
+  var menu = $("clipMenu"), hasText = !!el._f.value && !pasteOnly;
   menu.querySelector('[data-clip="copy"]').style.display = hasText ? "" : "none";
   menu.querySelector(".clip-sep").style.display = hasText ? "" : "none";
+  menu.classList.remove("show"); void menu.offsetWidth;
   menu.classList.add("show");
   positionClipMenu();
   /* the composer is still riding up with the opening keyboard:
      settle the pill above it once the panel lands */
   setTimeout(positionClipMenu, 400);
+  /* the single-tap لصق pill fades by itself if it is not used;
+     نسخ/لصق from a long press stays until a choice or typing */
+  if(pasteOnly) clipHideTimer = setTimeout(hideClipMenu, 3000);
 }
 function hideClipMenu(){
+  clearTimeout(clipHideTimer); clipHideTimer = null;
   var menu = $("clipMenu");
   if(menu) menu.classList.remove("show");
   clipField = null;
@@ -2040,7 +2071,9 @@ function handleFieldTap(el, kind, e){
     if(el._f.value) selectAllField(el);
     showClipMenu(el);
   }else{
-    hideClipMenu();
+    /* ضغطة وحدة عند مكان الكتابة يطلع لصق (زجاجي، فوق الحقل) */
+    if(kind === "chat") showClipMenu(el, true);
+    else hideClipMenu();
     if(wasOpen){
       clearSel(el._f);
       el._f.caret = caretFromPoint(el, e.clientX, e.clientY);
@@ -2120,6 +2153,9 @@ function kbApplyVisual(){
     var en = $("entry");
     if(en) en.style.paddingBottom = (kbVisualH + 28) + "px";
   }
+  /* the glass لصق / نسخ pill rides up with the composer, frame by
+     frame, so it never sits over the keys while the panel opens */
+  if(typeof positionClipMenu === "function") positionClipMenu();
 }
 function kbAnimDone(to){
   if(to === 0){
@@ -2954,6 +2990,13 @@ function bindMsgEvents(){
   $("chat").querySelectorAll(".msg-ava").forEach(function(el){
     el.addEventListener("click", function(){ openProfile(el.getAttribute("data-account"), el); });
   });
+  $("chat").querySelectorAll(".gift-note").forEach(function(el){
+    var gt = null;
+    el.addEventListener("touchstart", function(){ gt = setTimeout(function(){ openReact(el); }, 480); }, {passive:true});
+    el.addEventListener("touchend", function(){ clearTimeout(gt); });
+    el.addEventListener("touchmove", function(){ clearTimeout(gt); }, {passive:true});
+    el.addEventListener("contextmenu", function(ev){ ev.preventDefault(); openReact(el); });
+  });
   var els = $("chat").querySelectorAll(".msg");
   els.forEach(function(el){
     var img = el.querySelector("img.ph");
@@ -2970,17 +3013,18 @@ function bindMsgEvents(){
       if(Date.now() - (el._swipedAt || 0) < 400) return;
       openReact(el);
     });
-    /* swipe the writing right to reply: the bubble follows the
-       finger (touch-action:pan-y keeps vertical chat scrolling),
-       a glass reply circle appears in the space it leaves, and
-       releasing past 48px quotes the message and opens the
-       keyboard — short of that it springs back untouched */
+    /* swipe the writing right OR left to reply: the bubble follows
+       the finger either way (touch-action:pan-y keeps vertical chat
+       scrolling), a glass reply circle appears in the space it
+       leaves on that side, and releasing past 48px either way
+       quotes the message and opens the keyboard — short of that
+       it springs back untouched */
     var row = el.closest ? el.closest(".msg-row") : null;
     var hint = row ? row.querySelector(".swipe-hint") : null;
     var sw = null;
     function swipeReset(trigger){
       if(!row) return;
-      row.classList.remove("swiping");
+      row.classList.remove("swiping","swipe-left");
       row.classList.add("swipe-back");
       el.style.transform = "";
       if(hint){ hint.style.opacity = "0"; hint.style.transform = "scale(.6)"; hint.classList.remove("ready"); }
@@ -2998,25 +3042,26 @@ function bindMsgEvents(){
       if(!sw || e.pointerId !== sw.id || !row) return;
       var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
       if(!sw.lock){
-        if(dx > 10 && dx > Math.abs(dy) * 1.25){
+        if(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.25){
           sw.lock = true;
           clearTimeout(timer);
           row.classList.remove("swipe-back");
           row.classList.add("swiping");
           try{ el.setPointerCapture(e.pointerId); }catch(err){}
-        }else if(Math.abs(dy) > 12 || dx < -14){ sw = null; return; }
+        }else if(Math.abs(dy) > 12){ sw = null; return; }
         else return;
       }
       if(e.cancelable) e.preventDefault();
-      var d = Math.max(0, dx);
+      var d = dx, ad = Math.abs(d);
       sw.dx = d;
-      var shown = d <= 56 ? d : 56 + (d - 56) * 0.35;
-      el.style.transform = "translateX(" + Math.min(shown, 72) + "px)";
-      var q = Math.min(1, d / 48);
+      row.classList.toggle("swipe-left", d < 0);
+      var shown = ad <= 56 ? ad : 56 + (ad - 56) * 0.35;
+      el.style.transform = "translateX(" + ((d < 0 ? -1 : 1) * Math.min(shown, 72)) + "px)";
+      var q = Math.min(1, ad / 48);
       if(hint){
         hint.style.opacity = String(q);
         hint.style.transform = "scale(" + (0.6 + 0.4 * q) + ")";
-        hint.classList.toggle("ready", d >= 48);
+        hint.classList.toggle("ready", ad >= 48);
       }
     }, {passive:false});
     function swipeEnd(e){
@@ -3025,7 +3070,7 @@ function bindMsgEvents(){
       sw = null;
       if(!wasLocked) return;
       el._swipedAt = Date.now();
-      swipeReset(e.type === "pointerup" && dx >= 48);
+      swipeReset(e.type === "pointerup" && Math.abs(dx) >= 48);
     }
     el.addEventListener("pointerup", swipeEnd);
     el.addEventListener("pointercancel", swipeEnd);
@@ -4201,7 +4246,7 @@ function renderGame(){
 var reactTarget = null;
 function startQuote(m){
   if(!m) return;
-  quoteOf = {from:m.from, text:(m.kind === "image" ? "صورة" : (m.text || "")).slice(0, 90)};
+  quoteOf = {from:m.from, text:(m.kind === "image" ? "صورة" : m.kind === "gift" ? ("أرسلت " + ((GIFTS[m.gift] && GIFTS[m.gift].name) || "هدية")) : (m.text || "")).slice(0, 90)};
   $("quoteText").textContent = "رد على " + seatName(m.from) + ": " + quoteOf.text;
   $("quoteBar").classList.add("show");
   if(kbOpen && kbKind === "game") exitTypingNow();
@@ -4210,12 +4255,16 @@ function startQuote(m){
 function openReact(el){
   reactTarget = el.getAttribute("data-id");
   var pop = $("reactPop");
-  pop.innerHTML = ["♥","😍","😂","👏","✨"].map(function(r){ return '<div role="button" data-r="'+r+'">'+r+'</div>'; }).join("") +
-    '<div role="button" data-r="quote" title="رد" style="font-size:16px;color:var(--gold2)">رد</div>';
+  var cur = messages.find(function(x){ return x.id === reactTarget; });
+  var myReact = (cur && cur.reactions && cur.reactions[me]) || "";
+  pop.innerHTML = ["♥","😍","😂","👏","✨"].map(function(r){
+      return '<div role="button" data-r="'+r+'"'+(r === myReact ? ' class="sel"' : '')+'>'+r+'</div>';
+    }).join("") +
+    '<div role="button" data-r="quote" title="رد" style="font-size:16px;font-weight:700;color:var(--gold2)">رد</div>';
   var rect = el.getBoundingClientRect();
   pop.classList.add("show");
   pop.style.top = Math.max(8, rect.top + Math.max(0, appTop) - 58) + "px";
-  pop.style.insetInlineStart = Math.max(8, Math.min(rect.left, window.innerWidth - 300)) + "px";
+  pop.style.insetInlineStart = Math.max(8, Math.min(rect.left, window.innerWidth - 322)) + "px";
   pop.onpointerdown = function(e){ e.preventDefault(); };
   stripFocusable(pop);
   pop.querySelectorAll('[role="button"]').forEach(function(b){
