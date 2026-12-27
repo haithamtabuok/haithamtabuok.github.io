@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612290100">
+<meta name="majlis-build" content="202612291200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -246,8 +246,8 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
 .seat.me .avatar{border-color:var(--seat-ring);box-shadow:var(--me-shadow)}
 .seat .pres{position:absolute;bottom:1px;inset-inline-start:1px;width:14px;height:14px;border-radius:50%;background:var(--off);border:2.5px solid var(--pres-ring)}
 .seat .pres.on{background:var(--ok)}
-.seat .nm{font-size:13.5px;font-weight:600;line-height:1.2}
-.seat .st{font-size:11px;color:var(--muted);line-height:1.35;min-height:15px;max-width:78px}
+.seat .nm{font-size:13.5px;font-weight:600;line-height:17px;height:17px}
+.seat .st{font-size:11px;color:var(--muted);line-height:15px;height:19px;max-width:78px;white-space:nowrap;overflow:hidden}
 .seat{cursor:pointer}
 .seat .avatar{transition:transform .18s ease}
 .seat:active .avatar{transform:scale(.95)}
@@ -267,6 +267,7 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
   pointer-events:none;animation:ripple .65s ease-out both}
 @keyframes ripple{from{transform:scale(1);opacity:.85}to{transform:scale(1.55);opacity:0}}
 .seat.has-mood .st{background:var(--glass);border:1px solid var(--border-soft);border-radius:999px;padding:1px 9px;backdrop-filter:var(--blur)}
+.seat .st:empty{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .seat.mood-pop .st{animation:moodPop .65s cubic-bezier(.2,1.5,.32,1) both}
 @keyframes moodPop{0%{transform:scale(.6);opacity:0}55%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
 .seat .nm,.seat .avatar,.msg-ava{min-height:0}
@@ -308,11 +309,20 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
    sender row: continuation bubbles keep the same inset, sit a
    touch closer, and lose the little tail corner. */
 .msg-row{align-self:flex-start;width:fit-content;max-width:88%;position:relative}
-.msg-row.msg-new,.gift-row.msg-new,.sys.msg-new{animation:rise .35s ease both}
+@keyframes msgIn{from{opacity:0}to{opacity:1}}
+/* a new row fades in only — no transform, so the chat never jumps or slides on send */
+.msg-row.msg-new,.gift-row.msg-new,.sys.msg-new{animation:msgIn .25s ease both}
+/* avatar/frame/gift pictures stay invisible until decoded (img-ok) and a
+   failed one is hidden (img-bad): the iOS broken-image «؟» can never show */
+.avatar img,.msg-ava img,.gift-notice-ava img,.prof-ava img,.set-avatar img,.gorb img,.game-orb img,.gift-cut,.gift-notice-icon,#giftStage img.hero{opacity:0;color:transparent;font-size:0;transition:opacity .18s ease}
+.avatar img.img-ok,.msg-ava img.img-ok,.gift-notice-ava img.img-ok,.prof-ava img.img-ok,.set-avatar img.img-ok,.gorb img.img-ok,.game-orb img.img-ok,.gift-cut.img-ok,.gift-notice-icon.img-ok,#giftStage img.hero.img-ok{opacity:1}
+img.img-bad{opacity:0!important;visibility:hidden!important}
+#giftStage .inner{transition:opacity .35s ease}
+#giftStage.video-on .inner{opacity:0}
 .msg-row.group-first{margin-top:5px}
 .msg-row.group-cont{margin-top:-3px}
 .msg-row.group-cont .msg{border-start-start-radius:16px}
-.msg-sender{display:flex;align-items:center;gap:7px;margin-bottom:3px;max-width:100%}
+.msg-sender{display:flex;align-items:center;gap:7px;margin-bottom:3px;max-width:100%;min-height:26px}
 /* the sender's name in black on its own frosted shaded pill,
    beside the picture and outside the transparent bubble */
 .msg-name{font-size:12.5px;font-weight:700;line-height:1.35;color:#000;
@@ -358,7 +368,7 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
    it opens the full picture in #imgView, tapping there closes */
 .msg.has-media{padding:4px}
 .msg.has-media .meta{padding:0 6px 1px}
-.msg img.ph{width:auto;height:auto;max-width:min(176px,46vw);max-height:216px;background:var(--glass2);color:transparent;
+.msg img.ph{width:auto;height:auto;max-width:min(176px,46vw);max-height:216px;object-fit:cover;background:var(--glass2);color:transparent;
   border-radius:13px;display:block;cursor:pointer;
   border:1px solid rgba(255,255,255,.28);box-shadow:0 6px 18px rgba(2,10,24,.30)}
 .quote{border-inline-start:3px solid var(--msg-who);background:var(--msg-quote-bg);border-radius:8px;padding:4px 8px;margin-bottom:4px;font-size:13px;color:var(--msg-quote-ink)}
@@ -1403,17 +1413,98 @@ html.game-typing #composer{display:none}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 <script>
-(function(){var cache={};window.__asset=function(u){return cache[u]||(cache[u]=(async()=>{let t='',i=0;while(true){let r=await fetch(u+'.b64'+(i?'.'+i:''));if(!r.ok){if(i===0){r=await fetch(u+'.b64.0');if(!r.ok)break}else break}t+=await r.text();i++;if(i>100)break}return t})().then(t=>{var b=atob(t),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([a]))}))};
-var origFetch=window.fetch;
-// intercept asset loads via MutationObserver for img/video src
-function fix(el){var src=el.getAttribute('src');if(src&&src.indexOf('assets/')===0&&!el.dataset.fixed){el.dataset.fixed=1;var clean=src.split('?')[0];window.__asset(clean).then(u=>{el.src=u})}}
-new MutationObserver(ms=>{ms.forEach(m=>{if(m.type==='attributes')fix(m.target);m.addedNodes.forEach(n=>{if(n.querySelectorAll)n.querySelectorAll('img,video').forEach(fix);if(n.tagName==='IMG'||n.tagName==='VIDEO')fix(n)})})}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+(function(){
+var BUILD="202612291200";
+var MANIFEST={"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":28,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":17,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":43,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":3,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":2,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":4,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":2,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":3,"assets/gift-palace-icon.webp":2,"assets/gift-palace.mp4":52,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":2,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26};
+var cache={};
+var TYPES={mp4:"video/mp4",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",json:"application/json",webmanifest:"application/manifest+json"};
+function typeOf(u){var e=(u.split(".").pop()||"").toLowerCase();return TYPES[e]||"application/octet-stream";}
+function fetchText(url,tries){
+ return fetch(url).then(function(r){
+  if(!r.ok) throw new Error("chunk "+r.status+" "+url);
+  return r.text();
+ }).catch(function(e){
+  if(tries<=1) throw e;
+  return new Promise(function(res){setTimeout(res,400*(4-tries));}).then(function(){return fetchText(url,tries-1);});
+ });
+}
+function pool(items,limit,fn){
+ var out=new Array(items.length),i=0,active=0;
+ return new Promise(function(resolve,reject){
+  function next(){
+   if(i>=items.length&&active===0){resolve(out);return;}
+   while(active<limit&&i<items.length){
+    (function(idx){
+     active++;
+     fn(items[idx],idx).then(function(v){out[idx]=v;active--;next();},reject);
+    })(i++);
+   }
+  }
+  next();
+ });
+}
+window.__asset=function(u){
+ var clean=String(u).split("?")[0];
+ if(cache[clean]) return cache[clean];
+ var count=MANIFEST[clean];
+ var p;
+ if(count===undefined){
+  /* unknown asset: single file, then numbered chunks, sequential fallback */
+  p=fetchText(clean+".b64?v="+BUILD,2).catch(function(){
+   var parts=[],i=0;
+   function step(){
+    return fetchText(clean+".b64."+i+"?v="+BUILD,2).then(function(t){parts.push(t);i++;return step();})
+     .catch(function(){if(!parts.length)throw new Error("asset missing "+clean);return parts;});
+   }
+   return step();
+  }).then(function(t){return Array.isArray(t)?t.join(""):t;});
+ }else if(count<0){
+  p=fetchText(clean+".b64?v="+BUILD,3);
+ }else{
+  var idx=[];for(var i=0;i<count;i++)idx.push(i);
+  p=pool(idx,8,function(i){return fetchText(clean+".b64."+i+"?v="+BUILD,3);})
+   .then(function(parts){return parts.join("");});
+ }
+ var result=p.then(function(t){
+  t=t.replace(/\s+/g,"");
+  var bin=atob(t),a=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([a],{type:typeOf(clean)}));
+ });
+ cache[clean]=result;
+ result.catch(function(){if(cache[clean]===result)delete cache[clean];});
+ return result;
+};
+function fix(el){
+ var src=el.getAttribute&&el.getAttribute("src");
+ if(!src||src.indexOf("assets/")!==0) return;
+ if(el.dataset.fixedSrc===src) return;
+ el.dataset.fixedSrc=src;
+ var clean=src.split("?")[0];
+ window.__asset(clean).then(function(u){
+  if(el.getAttribute("src")===src) el.src=u;
+ }).catch(function(){
+  if(el.dataset.fixedSrc===src) delete el.dataset.fixedSrc;
+ });
+}
+new MutationObserver(function(ms){
+ ms.forEach(function(m){
+  if(m.type==="attributes") fix(m.target);
+  m.addedNodes&&m.addedNodes.forEach(function(n){
+   if(n.querySelectorAll)n.querySelectorAll("img,video").forEach(fix);
+   if(n.tagName==="IMG"||n.tagName==="VIDEO")fix(n);
+  });
+ });
+}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});
+/* largest gifts first, immediately — before app boot contention */
+try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4");}catch(e){}
 })();
-</script></head>
+</script>
+</head>
 <body>
 
 <div id="splash">
-  <div class="splash-moon"><span class="moon-disc"></span><img class="a1" src="assets/avatar-batman.webp?v=202612290100" alt="باتمان"><img class="a2" src="assets/avatar-batwoman.webp?v=202612290100" alt="باتمانه"></div>
+  <div class="splash-moon"><span class="moon-disc"></span><img class="a1" src="assets/avatar-batman.webp?v=202612291200" alt="باتمان"><img class="a2" src="assets/avatar-batwoman.webp?v=202612291200" alt="باتمانه"></div>
   <h1><span class="title-lockup"><span class="title-text">لمتنا الحلوة</span><svg class="title-wave" viewBox="0 0 170 26" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pwSplash" x1="0" y1="0" x2="1" y2="0"><stop class="s1" offset="0"/><stop class="s2" offset=".38"/><stop class="s3" offset=".68"/><stop class="s4" offset="1"/></linearGradient></defs><path d="M2 8C40 26 105 24 168 2C108 13 45 14 2 8Z" fill="url(#pwSplash)"/><path d="M66 25C110 21 148 12 165 6c4-1.4 6 1.2 4 3.6-1.6 1.9-5 1.1-5.4-1" fill="none" stroke="url(#pwSplash)" stroke-width="1.7" stroke-linecap="round"/></svg></span></h1>
 </div>
 
@@ -1591,7 +1682,7 @@ new MutationObserver(ms=>{ms.forEach(m=>{if(m.type==='attributes')fix(m.target);
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612290100";
+var MAJLIS_BUILD = "202612291200";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1632,29 +1723,29 @@ var MOODS = ["رايق","مشتاق","مبسوط","هادي","نعسان","مش�
 /* mood + game icons: external HQ asset files (never inlined,
    so the page stays light and the icons stay sharp) */
 var ICONS = {
-  "mood-rayeq":"assets/mood-rayeq.webp?v=202612290100",
-  "mood-mushtaq":"assets/mood-mushtaq.webp?v=202612290100",
-  "mood-mabsout":"assets/mood-mabsout.webp?v=202612290100",
-  "mood-hadi":"assets/mood-hadi.webp?v=202612290100",
-  "mood-none":"assets/mood-none.webp?v=202612290100",
-  "mood-hug":"assets/mood-hug.webp?v=202612290100",
-  "mood-thinking":"assets/mood-thinking.webp?v=202612290100",
-  "mood-busy":"assets/mood-busy.webp?v=202612290100",
-  "mood-sleepy":"assets/mood-sleepy.webp?v=202612290100",
-  "game-wyr":"assets/game-wyr.webp?v=202612290100",
-  "game-qa":"assets/game-qa.webp?v=202612290100",
-  "game-challenge":"assets/game-challenge.webp?v=202612290100"
+  "mood-rayeq":"assets/mood-rayeq.webp?v=202612291200",
+  "mood-mushtaq":"assets/mood-mushtaq.webp?v=202612291200",
+  "mood-mabsout":"assets/mood-mabsout.webp?v=202612291200",
+  "mood-hadi":"assets/mood-hadi.webp?v=202612291200",
+  "mood-none":"assets/mood-none.webp?v=202612291200",
+  "mood-hug":"assets/mood-hug.webp?v=202612291200",
+  "mood-thinking":"assets/mood-thinking.webp?v=202612291200",
+  "mood-busy":"assets/mood-busy.webp?v=202612291200",
+  "mood-sleepy":"assets/mood-sleepy.webp?v=202612291200",
+  "game-wyr":"assets/game-wyr.webp?v=202612291200",
+  "game-qa":"assets/game-qa.webp?v=202612291200",
+  "game-challenge":"assets/game-challenge.webp?v=202612291200"
 };
 var GIFTS = {
-  heart:{price:5, name:"قلب", phrase:"قلب ينبض لك", img:"assets/gift-heart.webp?v=202612290100", hero:"assets/gift-heart-icon.webp?v=202612290100", cut:"assets/gift-heart-icon.webp?v=202612290100", video:"assets/gift-heart-alpha.mp4?v=202612290100", alpha:1, softAlpha:1, dur:4300, fade:3650},
-  kiss:{price:10, name:"قبلة", phrase:"قبلة تليق بحلاوتك", img:"assets/gift-kiss.webp?v=202612290100", hero:"assets/gift-kiss-icon.webp?v=202612290100", cut:"assets/gift-kiss-icon.webp?v=202612290100", video:"assets/gift-kiss-alpha.mp4?v=202612290100", alpha:1, softAlpha:1, dur:4300, fade:3650},
-  rose:{price:10, name:"وردة", phrase:"وردة لأجمل وردة", img:"assets/gift-rose.webp?v=202612290100", hero:"assets/gift-rose-icon.webp?v=202612290100", cut:"assets/gift-rose-icon.webp?v=202612290100", video:"assets/gift-rose.mp4?v=202612290100"},
-  cat:{price:15, name:"قطوة", phrase:"قطوة لطيفة مثلك", img:"assets/gift-cat.webp?v=202612290100", hero:"assets/gift-cat-icon.webp?v=202612290100", cut:"assets/gift-cat-icon.webp?v=202612290100", video:"assets/gift-cat.mp4?v=202612290100"},
-  batman:{price:30, name:"باتمان", phrase:"بطلك دايمًا جنبك", img:"assets/gift-batman.webp?v=202612290100", cut:"assets/gift-batman-icon.webp?v=202612290100", video:"assets/gift-batman.mp4?v=202612290100"},
-  fireworks:{price:50, name:"ألعاب نارية", phrase:"سماء تلمع لعيونك", img:"assets/gift-fireworks.webp?v=202612290100", cut:"assets/gift-fireworks-icon.webp?v=202612290100"},
-  poop:{price:10, name:"زق", phrase:"مزحة تضحّكك غصب", cat:1, img:"assets/gift-poop.webp?v=202612290100", cut:"assets/gift-poop-icon.webp?v=202612290100", video:"assets/gift-poop-alpha.mp4?v=202612290100", alpha:1, dur:5300, fade:4550},
-  palace:{price:500, name:"قصر", phrase:"قصر يليق بملكتي", cat:2, img:"assets/gift-palace.webp?v=202612290100", hero:"assets/gift-palace-hero.webp?v=202612290100", cut:"assets/gift-palace-icon.webp?v=202612290100", video:"assets/gift-palace.mp4?v=202612290100", dur:5300, fade:4600},
-  bra:{price:100, name:"ستيان", phrase:"هدية خاصة لك", cat:2, img:"assets/gift-bra.webp?v=202612290100", cut:"assets/gift-bra-icon.webp?v=202612290100", video:"assets/gift-bra.mp4?v=202612290100", dur:4700, fade:3980}
+  heart:{price:5, name:"قلب", phrase:"قلب ينبض لك", img:"assets/gift-heart.webp?v=202612291200", hero:"assets/gift-heart-icon.webp?v=202612291200", cut:"assets/gift-heart-icon.webp?v=202612291200", video:"assets/gift-heart-alpha.mp4?v=202612291200", alpha:1, softAlpha:1, dur:4300, fade:3650},
+  kiss:{price:10, name:"قبلة", phrase:"قبلة تليق بحلاوتك", img:"assets/gift-kiss.webp?v=202612291200", hero:"assets/gift-kiss-icon.webp?v=202612291200", cut:"assets/gift-kiss-icon.webp?v=202612291200", video:"assets/gift-kiss-alpha.mp4?v=202612291200", alpha:1, softAlpha:1, dur:4300, fade:3650},
+  rose:{price:10, name:"وردة", phrase:"وردة لأجمل وردة", img:"assets/gift-rose.webp?v=202612291200", hero:"assets/gift-rose-icon.webp?v=202612291200", cut:"assets/gift-rose-icon.webp?v=202612291200", video:"assets/gift-rose.mp4?v=202612291200"},
+  cat:{price:15, name:"قطوة", phrase:"قطوة لطيفة مثلك", img:"assets/gift-cat.webp?v=202612291200", hero:"assets/gift-cat-icon.webp?v=202612291200", cut:"assets/gift-cat-icon.webp?v=202612291200", video:"assets/gift-cat.mp4?v=202612291200"},
+  batman:{price:30, name:"باتمان", phrase:"بطلك دايمًا جنبك", img:"assets/gift-batman.webp?v=202612291200", cut:"assets/gift-batman-icon.webp?v=202612291200", video:"assets/gift-batman.mp4?v=202612291200"},
+  fireworks:{price:50, name:"ألعاب نارية", phrase:"سماء تلمع لعيونك", img:"assets/gift-fireworks.webp?v=202612291200", cut:"assets/gift-fireworks-icon.webp?v=202612291200"},
+  poop:{price:10, name:"زق", phrase:"مزحة تضحّكك غصب", cat:1, img:"assets/gift-poop.webp?v=202612291200", cut:"assets/gift-poop-icon.webp?v=202612291200", video:"assets/gift-poop-alpha.mp4?v=202612291200", alpha:1, dur:5300, fade:4550},
+  palace:{price:500, name:"قصر", phrase:"قصر يليق بملكتي", cat:2, img:"assets/gift-palace.webp?v=202612291200", hero:"assets/gift-palace-hero.webp?v=202612291200", cut:"assets/gift-palace-icon.webp?v=202612291200", video:"assets/gift-palace.mp4?v=202612291200", dur:5300, fade:4600},
+  bra:{price:100, name:"ستيان", phrase:"هدية خاصة لك", cat:2, img:"assets/gift-bra.webp?v=202612291200", hero:"assets/gift-bra-cut.webp?v=202612291200", cut:"assets/gift-bra-icon.webp?v=202612291200", video:"assets/gift-bra.mp4?v=202612291200", dur:4700, fade:3980}
 };
 /* deleted gifts (رقصة، مطرقة): gone from the box and never played
    again; the names stay only so old chat cards still read right */
@@ -1911,7 +2002,7 @@ function photoTsOf(id){
 /* default avatars: Batman for Haitham, Batwoman for Farah — a photo
    either of them uploads still overrides, everywhere this is used
    (seats, profile card, message avatars, entry seat pick) */
-var DEFAULT_AVATAR = {haitham:"assets/avatar-batman.webp?v=202612290100", farah:"assets/avatar-batwoman.webp?v=202612290100"};
+var DEFAULT_AVATAR = {haitham:"assets/avatar-batman.webp?v=202612291200", farah:"assets/avatar-batwoman.webp?v=202612291200"};
 /* animated circular avatar frames: the six approved transparent
    loops, separate from the picture — each person picks their own
    in account settings (الحساب ← إطار الصورة); the choice persists
@@ -1931,12 +2022,12 @@ var DEFAULT_AVATAR = {haitham:"assets/avatar-batman.webp?v=202612290100", farah:
    alpha composites reliably there, so every notice/chat avatar
    resting on its poster is مفرغ with the picture visible inside */
 var FRAMES = {
-  pink:{name:"الوردي", anim:"assets/frame-pink-anim.webp?v=202612290100", poster:"assets/frame-pink.webp?v=202612290100", fs:1.16},
-  snow:{name:"الثلجي", anim:"assets/frame-snow-anim.webp?v=202612290100", poster:"assets/frame-snow.webp?v=202612290100", fs:1.40},
-  ice:{name:"الجليدي", anim:"assets/frame-ice-anim.webp?v=202612290100", poster:"assets/frame-ice.webp?v=202612290100", fs:1.44},
-  fire:{name:"النار", anim:"assets/frame-fire-real-anim.webp?v=202612290100", poster:"assets/frame-fire-real.webp?v=202612290100", fs:1.88, fm:1.04},
-  batman:{name:"باتمان", anim:"assets/frame-batman-anim.webp?v=202612290100", poster:"assets/frame-batman.webp?v=202612290100", fs:1.33},
-  batwoman:{name:"باتمانه", anim:"assets/frame-batwoman-anim.webp?v=202612290100", poster:"assets/frame-batwoman.webp?v=202612290100", fs:1.35}
+  pink:{name:"الوردي", anim:"assets/frame-pink-anim.webp?v=202612291200", poster:"assets/frame-pink.webp?v=202612291200", fs:1.16},
+  snow:{name:"الثلجي", anim:"assets/frame-snow-anim.webp?v=202612291200", poster:"assets/frame-snow.webp?v=202612291200", fs:1.40},
+  ice:{name:"الجليدي", anim:"assets/frame-ice-anim.webp?v=202612291200", poster:"assets/frame-ice.webp?v=202612291200", fs:1.44},
+  fire:{name:"النار", anim:"assets/frame-fire-real-anim.webp?v=202612291200", poster:"assets/frame-fire-real.webp?v=202612291200", fs:1.88, fm:1.04},
+  batman:{name:"باتمان", anim:"assets/frame-batman-anim.webp?v=202612291200", poster:"assets/frame-batman.webp?v=202612291200", fs:1.33},
+  batwoman:{name:"باتمانه", anim:"assets/frame-batwoman-anim.webp?v=202612291200", poster:"assets/frame-batwoman.webp?v=202612291200", fs:1.35}
 };
 var FRAME_ORDER = ["pink","snow","ice","fire","batman","batwoman"];
 function frameOf(id){
@@ -1974,15 +2065,77 @@ document.addEventListener("error", function(e){
   if(!t || !t.classList) return;
   if(t.tagName === "IMG" && t.classList.contains("frame-anim")){
     var p = t.getAttribute("data-poster");
-    if(p && t.getAttribute("src") !== p) t.src = p;
-    else t.style.display = "none";
+    if(p && t.getAttribute("src") !== p && !t.dataset.framePosterTried){
+      t.dataset.framePosterTried = "1";
+      resolveAssetUrl(p).then(function(u){ t.src = u; })
+        .catch(function(){ t.src = p; });
+    }else{
+      t.classList.remove("img-ok"); t.classList.add("img-bad");
+      t.style.display = "none";
+    }
   }
 }, true);
 function avatarBase(id){
   var ph = photoOf(id);
-  if(ph) return '<img src="'+ph+'" alt="" decoding="sync">';
-  if(DEFAULT_AVATAR[id]) return '<img src="'+DEFAULT_AVATAR[id]+'" alt="" decoding="sync">';
+  if(ph) return '<img class="ava-photo" src="'+ph+'" alt="" decoding="sync">';
+  if(DEFAULT_AVATAR[id]) return '<img class="ava-photo" src="'+DEFAULT_AVATAR[id]+'" alt="" decoding="sync">';
   return esc(seatName(id).slice(0,1) || accountOf(id).ini);
+}
+/* every picture is invisible until it has actually decoded, and a
+   picture that fails is hidden for good: no «؟» ever flashes at a
+   sender's photo while it loads, swaps or 404s in the publish copy */
+function markImgOk(im){ if(im && im.classList){ im.classList.add("img-ok"); im.classList.remove("img-bad"); } }
+function sweepLoadedImgs(root){
+  if(!root || !root.querySelectorAll) return;
+  root.querySelectorAll("img").forEach(function(im){
+    if(im.complete && im.naturalWidth > 0) markImgOk(im);
+  });
+}
+document.addEventListener("load", function(e){
+  var t = e.target;
+  if(t && t.tagName === "IMG") markImgOk(t);
+}, true);
+document.addEventListener("error", function(e){
+  var t = e.target;
+  if(!t || t.tagName !== "IMG") return;
+  var srcAtError = t.getAttribute("src") || "";
+  setTimeout(function(){
+    if((t.getAttribute("src") || "") === srcAtError &&
+       t.complete && t.naturalWidth === 0){
+      t.classList.remove("img-ok"); t.classList.add("img-bad");
+    }
+  }, 80);
+}, true);
+/* resolve an assets/ path through the publish loader (__asset) to a
+   blob URL, cached; served with its assets/ folder the plain path
+   is returned. Used wherever a src is swapped AFTER insertion
+   (frame poster<->anim, image retries) — the publish loader only
+   rewrites a src once, so a raw assets/ swap there would 404. */
+var assetUrlCache = {};
+function resolveAssetUrl(path){
+  if(!path || typeof window.__asset !== "function") return Promise.resolve(path);
+  var clean = path.split("?")[0];
+  if(assetUrlCache[clean]) return assetUrlCache[clean];
+  var base = clean.split("/").pop();
+  var forms = [clean, path, base].filter(function(f, i, a){ return a.indexOf(f) === i; });
+  var p = forms.reduce(function(chain, arg){
+    return chain.catch(function(){
+      return Promise.resolve().then(function(){ return window.__asset(arg); }).then(function(r){
+        if(!r) throw new Error("asset empty");
+        if(typeof r === "string") return r;
+        if(typeof Blob !== "undefined" && r instanceof Blob) return URL.createObjectURL(r);
+        if(r instanceof ArrayBuffer) return URL.createObjectURL(new Blob([r]));
+        if(typeof ArrayBuffer !== "undefined" && ArrayBuffer.isView && ArrayBuffer.isView(r))
+          return URL.createObjectURL(new Blob([r]));
+        if(typeof r.url === "string" && r.url) return r.url;
+        if(typeof r.href === "string" && r.href) return r.href;
+        throw new Error("asset shape");
+      });
+    });
+  }, Promise.reject(new Error("start")));
+  assetUrlCache[clean] = p;
+  p.catch(function(){ if(assetUrlCache[clean] === p) delete assetUrlCache[clean]; });
+  return p;
 }
 function avatarInner(id, lazy){ return avatarBase(id) + frameHtml(id, null, lazy); }
 function seatOccupants(){
@@ -4144,8 +4297,15 @@ document.addEventListener("error", function(e){
   if(!t || t.tagName !== "IMG") return;
   var src = t.getAttribute("src") || "";
   if(src.indexOf("assets/") < 0) return;
+  var clean0 = src.split("?")[0];
+  if(typeof window.__asset === "function" && !t.dataset.assetTried){
+    t.dataset.assetTried = "1";
+    resolveAssetUrl(clean0).then(function(u){ t.src = u; })
+      .catch(function(){ t.src = clean0 + "?v=" + MAJLIS_BUILD + "r9"; });
+    return;
+  }
   var tries = +(t.dataset.imgRetry || 0);
-  if(tries >= 3) return;
+  if(tries >= 3){ t.classList.remove("img-ok"); t.classList.add("img-bad"); return; }
   t.dataset.imgRetry = tries + 1;
   var clean = src.split("?")[0];
   if(tries === 0 && clean !== src){ t.src = clean; return; }
@@ -4220,7 +4380,8 @@ function msgHtml(m, cont){
   if(isImg){
     var ratio = (m.w > 0 && m.h > 0) ? (m.w / m.h) : 0;
     var phStyle = ratio ? ' style="aspect-ratio:' + m.w + '/' + m.h +
-      ';width:min(176px,46vw,' + Math.round(216 * ratio) + 'px)"' : '';
+      ';width:min(176px,46vw,' + Math.round(216 * ratio) + 'px)"'
+      : ' style="aspect-ratio:4/3;width:min(176px,46vw)"';
     h += '<img class="ph" src="'+safeImg(m.img)+'"' + phStyle + ' alt="صورة — اضغط للتكبير" title="اضغط للتكبير">';
   }
   else h += esc(m.text).replace(/\n/g,"<br>");
@@ -4257,9 +4418,7 @@ function msgSig(m, cont){
   return [m.kind, m.from, m.ts, cont ? 1 : 0, m.text || "",
     m.img ? m.img.length + ":" + m.img.slice(-24) : "",
     m.gift || "", m.target || "", m.w || "", m.h || "",
-    m.quote ? m.quote.from + ":" + m.quote.text + ":" + seatName(m.quote.from) : "",
-    seatName(m.from), seatName("haitham"), seatName("farah"),
-    avatarKey(m.from), frameOf(m.from)].join("\u0001");
+    m.quote ? m.quote.from + ":" + m.quote.text : ""].join("\u0001");
 }
 function reactSig(m){
   if(!m.reactions) return "";
@@ -4268,6 +4427,46 @@ function reactSig(m){
   }).join(",");
 }
 function patchMsgNode(node, m){
+  /* name/photo/frame changes patch the sender row in place,
+     transplanting the seat's already-decoded picture+frame —
+     the row is never rebuilt, so nothing flashes «؟» or jumps */
+  var nameEl = node.querySelector(".msg-name");
+  if(nameEl && nameEl.textContent !== seatName(m.from))
+    nameEl.textContent = seatName(m.from);
+  var avaEl = node.querySelector(".msg-ava");
+  if(avaEl){
+    var wantAva = avatarKey(m.from) + "|" + frameOf(m.from);
+    if(node.dataset.avaKey !== wantAva){
+      node.dataset.avaKey = wantAva;
+      var seatAva = document.querySelector(
+        '.seat[data-account="' + m.from + '"] .avatar');
+      avaEl.innerHTML = "";
+      if(seatAva && seatAva.querySelector("img")){
+        seatAva.querySelectorAll("img").forEach(function(im){
+          avaEl.appendChild(im.cloneNode(false));
+        });
+      }else{
+        avaEl.innerHTML = avatarInner(m.from, true);
+      }
+      sweepLoadedImgs(avaEl);
+      observeFrames(node);
+    }
+  }
+  var quoteB = node.querySelector(".quote b");
+  if(quoteB && m.quote && quoteB.textContent !== seatName(m.quote.from))
+    quoteB.textContent = seatName(m.quote.from);
+  if(m.kind === "gift"){
+    var gt = node.querySelector(".gift-card-title");
+    if(gt){
+      var gg = GIFTS[m.gift];
+      var recip = (m.target === "haitham" || m.target === "farah") ? m.target
+        : (m.from === "haitham" ? "farah" : "haitham");
+      var wantTitle = (m.from === "farah" ? "أرسلت" : "أرسل") + ' إلى ' +
+        esc(seatName(recip)) + ' 1 <b>' +
+        esc(gg ? gg.name : (RETIRED_GIFTS[m.gift] || "هدية")) + '</b>';
+      if(gt.innerHTML !== wantTitle) gt.innerHTML = wantTitle;
+    }
+  }
   var ticks = node.querySelector(".ticks");
   if(ticks){
     var want = m.seen ? "✓✓" : "✓";
@@ -4294,9 +4493,12 @@ function patchMsgNode(node, m){
    successor (same class + src, frames keyed by their loop), so
    even a genuine content change never re-decodes a picture */
 function imgKey(im){
-  return im.classList && im.classList.contains("frame-anim")
-    ? "frame|" + im.getAttribute("data-anim")
-    : im.className + "|" + im.getAttribute("src");
+  if(im.classList && im.classList.contains("frame-anim"))
+    return "frame|" + im.getAttribute("data-anim");
+  if(im.classList && im.classList.contains("ava-photo")) return "ava-photo";
+  if(im.classList && im.classList.contains("gift-cut")) return "gift-cut";
+  if(im.classList && im.classList.contains("ph")) return "ph";
+  return im.className + "|" + im.getAttribute("src");
 }
 function transplantImgs(oldNode, newNode){
   var olds = {};
@@ -4313,11 +4515,14 @@ function transplantImgs(oldNode, newNode){
 /* a brand-new sender row clones the seat's already-decoded
    avatar bitmap instead of decoding the same picture again */
 function cloneSeatAvatar(node, fromId){
-  var seat = document.querySelector(
-    '.seat[data-account="' + fromId + '"] .avatar img:not(.frame-anim)');
-  var mine = node.querySelector(".msg-ava img:not(.frame-anim)");
-  if(seat && mine && seat.getAttribute("src") === mine.getAttribute("src"))
-    mine.parentNode.replaceChild(seat.cloneNode(false), mine);
+  var seatAva = document.querySelector(
+    '.seat[data-account="' + fromId + '"] .avatar');
+  var mine = node.querySelector(".msg-ava");
+  if(!seatAva || !mine || !seatAva.querySelector("img")) return;
+  mine.innerHTML = "";
+  seatAva.querySelectorAll("img").forEach(function(im){
+    mine.appendChild(im.cloneNode(false));
+  });
 }
 function buildMsgNode(m, cont){
   var tpl = document.createElement("template");
@@ -4327,7 +4532,16 @@ function buildMsgNode(m, cont){
   node.dataset.mid = m.id;
   node.dataset.sig = msgSig(m, cont);
   node.dataset.reactSig = reactSig(m);
+  node.dataset.avaKey = avatarKey(m.from) + "|" + frameOf(m.from);
   cloneSeatAvatar(node, m.from);
+  sweepLoadedImgs(node);
+  node.querySelectorAll("img.ph,img.gift-cut").forEach(function(im){
+    im.addEventListener("load", function(){
+      if(typeof chatNearBottom !== "undefined" && chatNearBottom){
+        var c = $("chat"); if(c) c.scrollTop = c.scrollHeight;
+      }
+    });
+  });
   return node;
 }
 /* chat avatars each carry the frame loop; only the ones near the
@@ -4341,10 +4555,26 @@ function ensureFrameIO(){
       var v = e.target;
       var want = e.isIntersecting ? v.getAttribute("data-anim")
                                    : v.getAttribute("data-poster");
-      if(want && v.getAttribute("src") !== want) v.src = want;
+      frameSwap(v, want);
     });
   }, {root:$("chat"), rootMargin:"140px"});
   return frameIO;
+}
+/* swap a frame poster<->anim only once the new picture is decoded
+   (resolved through __asset in the publish copy): the old frame
+   stays visible meanwhile, never a «؟» or a blank ring */
+function frameSwap(v, want){
+  if(!want || v.getAttribute("src") === want || v.dataset.frameWant === want) return;
+  v.dataset.frameWant = want;
+  resolveAssetUrl(want).then(function(url){
+    if(v.dataset.frameWant !== want) return;
+    var pre = new Image();
+    pre.onload = function(){
+      if(v.dataset.frameWant === want){ v.src = url; markImgOk(v); }
+    };
+    pre.onerror = function(){};
+    pre.src = url;
+  }).catch(function(){});
 }
 function observeFrames(node){
   var io = ensureFrameIO();
@@ -4440,10 +4670,17 @@ function renderChat(scroll){
   var last = messages[messages.length - 1];
   var pin = wasNearBottom || prevHeight <= prevClient + 2 ||
     (scroll !== false && last && last.from === me);
-  if(pin) chat.scrollTop = chat.scrollHeight;
-  else if(insertedAbove)
-    chat.scrollTop = prevTop + (chat.scrollHeight - prevHeight);
-  else chat.scrollTop = prevTop;
+  if(pin){
+    chat.scrollTop = chat.scrollHeight;
+    requestAnimationFrame(function(){
+      chat.scrollTop = chat.scrollHeight;
+      if(typeof chatNearBottom !== "undefined") chatNearBottom = true;
+    });
+  }else if(insertedAbove){
+    var anchorTop = prevTop + (chat.scrollHeight - prevHeight);
+    chat.scrollTop = anchorTop;
+    requestAnimationFrame(function(){ chat.scrollTop = anchorTop; });
+  }else chat.scrollTop = prevTop;
   if(typeof chatNearBottom !== "undefined")
     chatNearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 90;
 }
@@ -4542,7 +4779,8 @@ function renderSeats(){
   var html = occ.map(function(id, pos){
     if(!id){
       return '<div class="seat empty" data-pos="'+pos+'" data-account="">'+
-        '<div role="button" class="avatar" aria-label="اجلس في المقعد الفاضي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div></div>';
+        '<div role="button" class="avatar" aria-label="اجلس في المقعد الفاضي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>'+
+        '<div class="nm" aria-hidden="true">&nbsp;</div><div class="st" aria-hidden="true"></div></div>';
     }
     var s = accountOf(id), isMe = id === me, st = statusOf(id);
     var moodChanged = (id in lastMoodById) && lastMoodById[id] !== st.mood;
@@ -4555,7 +4793,7 @@ function renderSeats(){
       '<div role="button" class="avatar" aria-label="ملف '+esc(seatName(id))+'">'+avatarInner(id)+
       '<span class="pres'+(st.on?" on":"")+'"></span></div>'+
       '<div role="button" class="nm" aria-label="ملف '+esc(seatName(id))+'">'+esc(seatName(id))+'</div>'+
-      (st.text ? '<div class="st">'+esc(st.text)+'</div>' : '')+'</div>';
+      '<div class="st">'+esc(st.text || "")+'</div></div>';
   }).join("");
   /* only repaint when something actually changed: rebuilding the
      seats every few seconds left faint ghost copies of the old
@@ -4573,6 +4811,7 @@ function renderSeats(){
       if(oldImgs[k] && oldImgs[k].length)
         im.parentNode.replaceChild(oldImgs[k].shift(), im);
     });
+    sweepLoadedImgs(seatsEl);
   }
   savePoints();
 }
@@ -4864,8 +5103,14 @@ function resolveGiftSrc(key){
   return p;
 }
 /* Point a gift's element at its resolved blob and wait until the
-   clip can actually play. Resolves (never rejects) once ready, or
-   after the wait budget — the caller still tries play() then. */
+   clip can actually play. The DOWNLOAD itself is never capped:
+   in the publish copy قصر/ستيان arrive as dozens of sequential
+   chunks and routinely take far longer than any play-wait budget
+   — capping the resolve (the old way) fired play() on an empty
+   element, burned the retries, then deleted the in-flight blob
+   cache and restarted the download from zero, so those two
+   gifts sent and deducted but their video never opened. The cap
+   below only bounds the canplay wait AFTER the src is set. */
 function armGiftVideo(key, v, waitCap){
   return resolveGiftSrc(key).then(function(src){
     if(v.dataset.giftSrc !== src){
@@ -4873,7 +5118,7 @@ function armGiftVideo(key, v, waitCap){
       v.setAttribute("src", src);
       v.load();
     }
-    if(v.readyState >= 3) return v;
+    if(v.readyState >= 2) return v;
     return new Promise(function(done){
       var settled = false;
       var poll = 0, cap = 0;
@@ -4881,39 +5126,42 @@ function armGiftVideo(key, v, waitCap){
         if(settled) return; settled = true;
         clearInterval(poll); clearTimeout(cap); done(v);
       }
-      /* ready means the decoder can start: canplay, or a couple
-         of seconds buffered. Waiting for canplaythrough on a
-         hidden element is what left ستيان armed-but-never-played
-         on iOS — the stall watchdog in startGift covers the rest
-         once frames are moving. */
       v.addEventListener("canplay", finish, {once:true});
+      v.addEventListener("loadeddata", finish, {once:true});
       v.addEventListener("error", finish, {once:true});
       poll = setInterval(function(){
-        var buffered = 0;
-        try{
-          if(v.buffered.length) buffered = v.buffered.end(v.buffered.length - 1);
-        }catch(e){}
-        if(v.readyState >= 3 || v.error ||
-           (v.readyState >= 2 && buffered >= 1.5)) finish();
+        if(v.readyState >= 2 || v.error) finish();
       }, 150);
-      cap = setTimeout(finish, waitCap || (isFullBlobGift(key) ? 6000 : 5000));
+      cap = setTimeout(finish, waitCap || (isFullBlobGift(key) ? 30000 : 8000));
     });
   }).catch(function(){ return v; });
 }
-function preloadGiftVideos(){
-  /* قصر + ستيان download complete in the background from boot;
-     re-opening the gift box retries either one if its download
-     failed earlier (a finished or in-flight one is untouched) */
-  ensureFullGiftPreload();
-  if(giftPreloadStarted) return;
-  giftPreloadStarted = true;
+function primeGiftVideo(k, v){
+  if(!v || giftPlaying || document.hidden || giftPlayerEl === v ||
+     v.readyState < 3) return Promise.resolve();
+  v.muted = true; v.defaultMuted = true; v.playsInline = true;
+  var pr = null;
+  try{ pr = v.play(); }catch(e){}
+  function done(){
+    if(giftPlayerEl !== v){
+      try{ v.pause(); if(v.currentTime > 0.04) v.currentTime = 0; }catch(e){}
+    }
+  }
+  if(pr && pr.then) return pr.then(done).catch(done);
+  done();
+  return Promise.resolve();
+}
+/* everything else loads only after قصر+ستيان are in hand, or when
+   the gift box opens — boot contention starved the largest clips */
+var giftDeferredPreloadStarted = false;
+function startDeferredGiftPreload(){
+  if(giftDeferredPreloadStarted) return;
+  giftDeferredPreloadStarted = true;
   Object.keys(GIFTS).forEach(function(k){
     [giftCut(GIFTS[k]), GIFTS[k].img, GIFTS[k].hero].forEach(function(src){
       if(src){ var pre = new Image(); pre.src = src; }
     });
   });
-  /* frame loops/posters and default avatars decode once, up
-     front, so no avatar ever flashes «؟» waiting on them */
   Object.keys(FRAMES).forEach(function(k){
     [FRAMES[k].anim, FRAMES[k].poster].forEach(function(src){
       var pre = new Image(); pre.src = src;
@@ -4922,46 +5170,48 @@ function preloadGiftVideos(){
   Object.keys(DEFAULT_AVATAR).forEach(function(k){
     var pre = new Image(); pre.src = DEFAULT_AVATAR[k];
   });
-  /* Clips arm ONE at a time, قصر and ستيان first, and only those
-     two are primed with a hidden play+pause (decoder warm).
-     Playing every clip at boot asked iOS for a stack of
-     decoders and buffers; the largest clips were the ones that
-     then refused to start. The rest simply buffer (preload=auto
-     in a visibility:hidden stage, which iOS does load), and
-     nothing here ever plays while a gift show is running. */
-  var order = ["palace", "bra"].concat(Object.keys(GIFTS).filter(function(k){
-    return k !== "palace" && k !== "bra" && GIFTS[k].video;
-  }));
+  var order = Object.keys(GIFTS).filter(function(k){
+    return !isFullBlobGift(k) && GIFTS[k].video;
+  });
   var i = 0;
   function next(){
     if(i >= order.length) return;
     var k = order[i++];
-    if(!GIFTS[k] || !GIFTS[k].video){ next(); return; }
     if(giftPlaying){ i--; setTimeout(next, 900); return; }
     var v = giftVideoEl(k);
     if(!v){ next(); return; }
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = "auto";
-    armGiftVideo(k, v, 4000).then(function(){
-      var prime = isFullBlobGift(k) && !giftPlaying && !document.hidden &&
-        giftPlayerEl !== v && v.readyState >= 2;
-      if(!prime){ next(); return; }
-      var pr = null;
-      try{ pr = v.play(); }catch(e){}
-      function done(){
-        if(giftPlayerEl !== v){ try{ v.pause(); v.currentTime = 0; }catch(e){} }
-        next();
-      }
-      if(pr && pr.then) pr.then(done).catch(done);
-      else done();
-    });
+    armGiftVideo(k, v, 8000).then(function(){ next(); });
   }
   next();
+}
+function preloadGiftVideos(){
+  ensureFullGiftPreload();
+  if(giftPreloadStarted) return;
+  giftPreloadStarted = true;
+  var chain = Promise.resolve();
+  ["palace", "bra"].forEach(function(k){
+    chain = chain.then(function(){
+      var v = giftVideoEl(k);
+      if(!v) return null;
+      v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = "auto";
+      return armGiftVideo(k, v, 30000).then(function(){
+        return primeGiftVideo(k, v);
+      });
+    });
+  });
+  chain.then(function(){
+    if(window.requestIdleCallback)
+      requestIdleCallback(function(){ startDeferredGiftPreload(); }, {timeout:4000});
+    else setTimeout(startDeferredGiftPreload, 1200);
+  });
 }
 function openGiftsFor(id){
   giftTarget = id;
   setGiftTab(0);
   buildGiftGrid();
   preloadGiftVideos();
+  startDeferredGiftPreload();
   openSheet("giftSheet", $("giftBtn"));
 }
 
@@ -5293,6 +5543,7 @@ function clearGiftStage(){
   var notice = $("giftStageNotice");
   if(notice){ notice.classList.remove("show"); notice.innerHTML = ""; }
   stage.classList.remove("show");
+  stage.classList.remove("video-on");
   var ctx = canvas.getContext("2d");
   if(ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
@@ -5422,6 +5673,12 @@ function startGift(key, fromId, targetId){
   var reduced = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   var useVideo = (!!g.video && !reduced);
   var pureCanvas = (key === "fireworks" || useVideo);
+  /* قصر/ستيان show their still the instant the gift is tapped and
+     crossfade to the video on 'playing' — the effect visibly
+     opens at once even while the big clip is still arriving */
+  var stillSrc = (key === "palace" || key === "bra")
+    ? (g.hero || g.cut || g.img)
+    : (!useVideo && g.hero ? g.hero : "");
   try{ video.pause(); }catch(e){}
   video.classList.remove("on");
   if(giftKeyRaf) cancelAnimationFrame(giftKeyRaf);
@@ -5430,8 +5687,10 @@ function startGift(key, fromId, targetId){
   if(keyCanvas) keyCanvas.classList.remove("on");
   stage.setAttribute("data-gift", key);
   stage.classList.toggle("still", reduced);
-  inner.innerHTML = (pureCanvas || !g.hero) ? ""
-    : '<img class="hero" src="' + g.hero + '" alt="' + esc(g.name) + '">';
+  inner.innerHTML = stillSrc
+    ? '<img class="hero" src="' + stillSrc + '" alt="' + esc(g.name) + '">' : "";
+  stage.classList.remove("video-on");
+  sweepLoadedImgs(inner);
   stage.classList.remove("show"); void stage.offsetWidth; stage.classList.add("show");
   var token = ++giftAnimId;
   if(giftRaf) cancelAnimationFrame(giftRaf);
@@ -5462,6 +5721,7 @@ function startGift(key, fromId, targetId){
       if(src && im.parentNode)
         im.parentNode.replaceChild(src.cloneNode(false), im);
     });
+    sweepLoadedImgs(noticeEl);
     noticeEl.classList.remove("show"); void noticeEl.offsetWidth;
     noticeEl.classList.add("show");
   }
@@ -5578,49 +5838,75 @@ function startGift(key, fromId, targetId){
       keyLoop();
     }
     function showGiftPlayer(){
+      stage.classList.add("video-on");
       if(keyed) startKeyLoop();
       else player.classList.add("on");
     }
     function attemptGiftPlay(triesLeft){
       if(token !== giftAnimId) return;
-      showGiftPlayer();
+      if(player.readyState < 2 && !player.error){
+        if(!player._giftWait){
+          player._giftWait = true;
+          var retry = function(){
+            player._giftWait = false;
+            attemptGiftPlay(6);
+          };
+          player.addEventListener("canplay", retry, {once:true});
+          player.addEventListener("loadeddata", retry, {once:true});
+          setTimeout(function(){
+            if(token === giftAnimId && !giftStarted &&
+               player.readyState < 2 && player._giftWait){
+              player._giftWait = false;
+              attemptGiftPlay(triesLeft);
+            }
+          }, 1500);
+        }
+        return;
+      }
       try{ if(player.paused && player.currentTime > 0.04) player.currentTime = 0; }catch(e){}
       var pr = null;
       try{ pr = player.play(); }catch(e){ pr = null; }
       if(pr && pr.then){
-        pr.then(function(){ beginGiftTimers(); }).catch(function(){
+        pr.then(function(){ showGiftPlayer(); beginGiftTimers(); }).catch(function(){
           if(token !== giftAnimId || triesLeft <= 0) return;
           setTimeout(function(){
             if(token !== giftAnimId) return;
-            if(triesLeft > 1){
-              /* plain retry on the same buffered clip first —
-                 reloading a big clip (قصر/ستيان) mid-show is
-                 what used to kill it for good */
-              attemptGiftPlay(triesLeft - 1);
-            }else{
-              /* last resort: fresh blob resolve, then play */
+            if(player.error && triesLeft === 1){
+              /* only a real media error re-resolves the clip; a
+                 refused play() retries on the same element/blob —
+                 deleting the cache restarted قصر/ستيان from zero */
               delete giftSrcCache[key];
               delete giftFullBlobCache[key];
               try{ player.removeAttribute("src"); player.load(); }catch(e){}
               delete player.dataset.giftSrc;
-              armGiftVideo(key, player).then(function(){ attemptGiftPlay(1); });
+              armGiftVideo(key, player).then(function(){ attemptGiftPlay(2); });
+            }else{
+              attemptGiftPlay(triesLeft - 1);
             }
-          }, 350);
+          }, 400);
         });
       }else{
+        showGiftPlayer();
         beginGiftTimers();
       }
     }
-    player.addEventListener("playing", beginGiftTimers, {once:true});
+    player.addEventListener("playing", function(){ showGiftPlayer(); beginGiftTimers(); }, {once:true});
     player.addEventListener("ended", function(){ finishGift(token); }, {once:true});
-    armGiftVideo(key, player).then(function(){
-      if(token !== giftAnimId) return;
-      attemptGiftPlay(3);
-    });
+    (function armAndPlay(left){
+      armGiftVideo(key, player).then(function(){
+        if(token !== giftAnimId) return;
+        if(!player.dataset.giftSrc && left > 0){
+          setTimeout(function(){ armAndPlay(left - 1); }, 800);
+          return;
+        }
+        attemptGiftPlay(6);
+      });
+    })(2);
   } else if(!reduced) runGiftCanvas(key, canvas, token, dur);
-  /* video gifts: this is only a safety net while the blob loads —
-     beginGiftTimers replaces it the moment playback starts */
-  giftTimer = setTimeout(function(){ finishGift(token); }, useVideo ? dur + 20000 : dur + 160);
+  /* video gifts: a long absolute safety net only — it must never
+     finish the gift while its blob is still loading (the still
+     stays up meanwhile); beginGiftTimers replaces it on playback */
+  giftTimer = setTimeout(function(){ finishGift(token); }, useVideo ? 65000 : dur + 160);
 }
 function giftRand(a, b){ return a + Math.random() * (b - a); }
 function giftPick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
@@ -5916,7 +6202,7 @@ function buildGiftGrid(){
       var g = GIFTS[k], locked = bal < g.price;
       return '<div role="button" data-gift="'+k+'" class="'+(locked ? "locked" : "")+'" aria-disabled="'+locked+'" '+
         'aria-label="'+g.name+' — ✦ '+g.price+(locked ? "، رصيدك لا يكفي" : "")+'">'+
-        '<span class="gorb"><img src="'+g.img+'" alt="'+g.name+'" loading="eager" decoding="async">'+(locked ? LOCK_ICON : "")+'</span>'+
+        '<span class="gorb"><img src="'+g.img+'" alt="'+g.name+'" loading="lazy" decoding="async">'+(locked ? LOCK_ICON : "")+'</span>'+
         '<span>'+g.name+'</span><span class="gprice">✦ '+g.price+'</span></div>';
     }).join("");
     stripFocusable(grid);
@@ -7134,7 +7420,6 @@ if(window.MutationObserver){
   }).observe(document.body, {childList:true, subtree:true});
 }
 buildGiftGrid();
-Object.keys(GIFTS).forEach(function(k){ if(GIFTS[k].hero){ var im = new Image(); im.src = GIFTS[k].hero; } });
 preloadGiftVideos();
 /* no million grant at boot: it fires only after the retained
    profile restore on entry (finishProfileRestore), so a fresh
@@ -7161,20 +7446,19 @@ else window.addEventListener("load", bootSplash);
 </script>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
- document.querySelectorAll('style').forEach(function(st){});
- // backgrounds
  ['salalah-sea','castle','castle-night','rose-sea','kharj-palms'].forEach(function(n){
   window.__asset('assets/'+n+'.webp').then(function(u){
    document.documentElement.style.setProperty('--bg-'+n,'url('+u+')');
    var el=document.createElement('style');el.textContent='[data-bg="'+n+'"],.bg-'+n+'{background-image:url('+u+')!important}';document.head.appendChild(el);
-  });
+  }).catch(function(){});
  });
- // generic: replace any element with asset in style
  setInterval(function(){
   document.querySelectorAll('[style*="assets/"]').forEach(function(el){
-   var m=el.getAttribute('style').match(/assets\/[^)"'?]+/);if(m&&!el.dataset.fixedbg){el.dataset.fixedbg=1;window.__asset(m[0]).then(function(u){el.style.backgroundImage='url('+u+')'})}
+   var m=el.getAttribute('style').match(/assets\/[^)"'?]+/);
+   if(m&&el.dataset.fixedbg!==m[0]){el.dataset.fixedbg=m[0];window.__asset(m[0]).then(function(u){el.style.backgroundImage='url('+u+')'}).catch(function(){delete el.dataset.fixedbg;});}
   });
  },1000);
 });
-</script></body>
+</script>
+</body>
 </html>
