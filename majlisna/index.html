@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612286100">
+<meta name="majlis-build" content="202612286200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1443,7 +1443,7 @@ html.game-typing #composer{display:none}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612286100";
+var MAJLIS_BUILD = "202612286200";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1834,6 +1834,22 @@ function statusOf(id){
 }
 function pointsOf(id){ return (id === "haitham" || id === "farah") ? balances[id] : null; }
 function myBalance(){ return balances[me] || 0; }
+/* compact professional balance (approved 1.0M): exact under 10,000
+   (with thousands separator), then 10.0K / 1.0M / 1.0B — always one
+   decimal, truncated so the shown value never exceeds the real one.
+   Display only: balances, prices and sync keep the exact number. */
+function fmtPoints(n){
+  n = Math.max(0, Math.floor(Number(n) || 0));
+  if(n < 10000) return n.toLocaleString("en-US");
+  var units = [[1e12,"T"],[1e9,"B"],[1e6,"M"],[1e3,"K"]];
+  for(var i=0;i<units.length;i++){
+    if(n >= units[i][0]){
+      var v = Math.floor(n / units[i][0] * 10) / 10;
+      return v.toFixed(1) + units[i][1];
+    }
+  }
+  return String(n);
+}
 function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
 /* approved count wording: «10 مرات», «25 مرة», «60 مرة»;
    every other count keeps «مرة» */
@@ -1908,9 +1924,9 @@ function giftNotice(t){ var el=$("giftNotice"); if(!el){ toast(t); return; } el.
 function paintBalance(){
   paintStoreProgress();
   var el = $("balancePill");
-  if(el){ el.textContent = "✦ " + myBalance(); el.setAttribute("aria-label", "نقاطي ✦ " + myBalance()); }
+  if(el){ el.textContent = "✦ " + fmtPoints(myBalance()); el.setAttribute("aria-label", "نقاطي ✦ " + myBalance() + " نقطة"); }
   var pt = $("setPoints");
-  if(pt && me) pt.textContent = "✦ " + myBalance() + " نقطة";
+  if(pt && me) pt.textContent = "✦ " + fmtPoints(myBalance()) + " نقطة";
 }
 /* settings account header: own avatar (photo or default), current
    display name and points — repainted every time settings opens,
@@ -1920,7 +1936,7 @@ function paintSettings(){
   if(!me) return;
   var av = $("setAvatar"); if(av) av.innerHTML = avatarInner(me);
   var nm = $("setName"); if(nm) nm.textContent = seatName(me);
-  var pt = $("setPoints"); if(pt) pt.textContent = "✦ " + myBalance() + " نقطة";
+  var pt = $("setPoints"); if(pt) pt.textContent = "✦ " + fmtPoints(myBalance()) + " نقطة";
   var sv = $("setSeatVal"); if(sv) sv.textContent = seatName(me);
   var fv = $("setFrameVal");
   if(fv) fv.textContent = FRAMES[frameOf(me)] ? FRAMES[frameOf(me)].name : "بدون إطار";
@@ -3515,7 +3531,7 @@ function fillProfile(id){
       (coverSrc(id) ? '<img class="cover" src="'+coverSrc(id)+'" alt="صورة '+esc(name)+'">' : '')+
       '<div class="prof-top">'+
         '<span class="prof-pill"><span class="pres'+(st.on?" on":"")+'"></span>'+(st.on ? "متصل" : "غير متصل")+'</span>'+
-        '<span class="prof-pill points">✦ '+pointsOf(id)+' نقطة</span>'+
+        '<span class="prof-pill points">✦ '+fmtPoints(pointsOf(id))+' نقطة</span>'+
       '</div>'+
       '<div class="prof-name-wrap">'+
         (frameOf(id) ? '<span class="prof-ava" aria-hidden="true">'+avatarInner(id)+'</span>' : '')+
@@ -4233,7 +4249,7 @@ function buildGiftGrid(){
       var k = b.getAttribute("data-gift"), g = GIFTS[k];
       if(!profileReady && connected) return; /* restore is silent: no notice */
       if(myBalance() < g.price){
-        giftNotice("رصيدك لا يكفي لإرسال " + g.name + "، تحتاج ✦" + g.price + " ورصيدك ✦" + myBalance());
+        giftNotice("رصيدك لا يكفي لإرسال " + g.name + "، تحتاج ✦" + g.price + " ورصيدك ✦" + fmtPoints(myBalance()));
         return;
       }
       balances[me] = myBalance() - g.price;
@@ -4401,7 +4417,7 @@ function paintStoreProgress(){
 }
 function paintStore(){
   loadStore();
-  $("storeBal").textContent = "✦ " + myBalance() + " رصيدك";
+  $("storeBal").textContent = "✦ " + fmtPoints(myBalance()) + " رصيدك";
   $("storeSub").textContent = storeState
     ? "عندك باقة شغالة الحين، كمّل شرطها بالمحادثة وتنضاف نقاطها لرصيدك فورًا."
     : "اختر باقة وابدأها، وكمّل شرطها بالمحادثة عشان تنضاف نقاطها لرصيدك.";
@@ -4473,7 +4489,7 @@ function cancelStorePkg(){
 var storeDoneTimer = null;
 function showStoreDone(pkg, balanceAfter){
   $("storeDoneGain").textContent = "✦ +" + pkg.pts + " نقطة";
-  $("storeDoneText").textContent = "انضافت نقاط " + pkg.name + " لرصيدك، وصار رصيدك ✦ " + balanceAfter + " نقطة.";
+  $("storeDoneText").textContent = "انضافت نقاط " + pkg.name + " لرصيدك، وصار رصيدك ✦ " + fmtPoints(balanceAfter) + " نقطة.";
   var el = $("storeDone");
   el.classList.add("show");
   var card = el.querySelector(".store-done-card");
