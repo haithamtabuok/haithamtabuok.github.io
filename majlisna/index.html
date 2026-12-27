@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612284800">
+<meta name="majlis-build" content="202612285000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -757,6 +757,9 @@ html[data-theme="rased-light"] .pkg-tier{color:var(--ink);text-shadow:none}
 html[data-theme="rased-light"] .pkg-rank i{background:rgba(22,115,184,.22)}
 html[data-theme="rased-light"] .pkg-rank i.on{background:#b98a2e;box-shadow:0 0 6px rgba(201,163,92,.7)}
 .pkg-info .cond{display:block;font-size:12.5px;line-height:1.7;color:var(--muted)}
+/* the count always sits on the same line as مرة/مرات بالمحادثة,
+   on its own line under the phrase, for every package */
+.pkg-info .cond .cond-count{white-space:nowrap}
 /* the phrase to write (approved): white and bold, no quotes around it;
    on the light theme it stays deep blue so it never washes out */
 .pkg-info .cond .phrase{color:#fff;font-weight:800;white-space:nowrap;
@@ -1465,7 +1468,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612284800";
+var MAJLIS_BUILD = "202612285000";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -4314,7 +4317,7 @@ function paintStore(){
     var locked = storeState && !isActive;
     var cond = isActive
       ? 'كتبت <span class="phrase">' + esc(storePhrase()) + '</span> ' + storeState.done + ' من ' + pkg.need + ' ' + timesWord(pkg.need)
-      : 'الشرط: اكتب <span class="phrase">' + esc(storePhrase()) + '</span> ' + pkg.need + ' ' + timesWord(pkg.need) + ' بالمحادثة';
+      : 'الشرط: اكتب <span class="phrase">' + esc(storePhrase()) + '</span><br><span class="cond-count">' + pkg.need + ' ' + timesWord(pkg.need) + ' بالمحادثة</span>';
     var rank = '<span class="pkg-rank" aria-hidden="true">' +
       STORE_PKGS.map(function(_, i){ return '<i' + (i <= idx ? ' class="on"' : '') + '></i>'; }).join("") + '</span>';
     return '<div class="pkg' + (pkg.featured ? " featured" : "") + (isActive ? " active" : "") +
