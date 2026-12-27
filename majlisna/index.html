@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612280400">
+<meta name="majlis-build" content="202612280500">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -658,16 +658,12 @@ html[data-theme="rased-light"] .pkg-info .cond .phrase{color:#0f5f99}
   box-shadow:0 8px 20px rgba(2,10,24,.32),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .15s ease}
 .pkg-buy:active{transform:scale(.94)}
 .pkg-buy.ghost{background:var(--glass2);color:var(--ink);border:1px solid var(--top-border);box-shadow:var(--glass-hi)}
-/* cancel the running package: small red X circle on its corner */
-.pkg-cancel{position:absolute;top:-11px;inset-inline-end:-7px;z-index:2;width:26px;height:26px;
-  border-radius:50%;display:grid;place-items:center;cursor:pointer;
-  background:radial-gradient(circle at 32% 26%,#ff9d9d 0%,#e5484d 52%,#b4232a 100%);
-  border:1.5px solid rgba(255,255,255,.85);
-  box-shadow:0 6px 16px rgba(120,10,16,.45),inset 0 1px 3px rgba(255,255,255,.65);
-  transition:transform .15s ease}
-.pkg-cancel svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:2.8;
-  stroke-linecap:round;filter:drop-shadow(0 1px 1px rgba(90,5,10,.55))}
-.pkg-cancel:active{transform:scale(.88)}
+/* cancel the running package: small red إلغاء under كمّل */
+.pkg-actions{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px}
+.pkg-cancel{padding:4px 12px 0;color:#ff8f8f;font-size:12px;font-weight:700;line-height:1.5;
+  cursor:pointer;white-space:nowrap;text-shadow:0 1px 6px rgba(90,5,10,.5);transition:transform .15s ease,opacity .15s ease}
+html[data-theme="rased-light"] .pkg-cancel{color:#c62828;text-shadow:none}
+.pkg-cancel:active{transform:scale(.92);opacity:.75}
 /* live progress pill above the composer while a package is running */
 #storeProgress{display:none;margin:0 auto 8px;width:fit-content;max-width:calc(100vw - 28px);
   align-items:center;gap:9px;padding:8px 16px;border-radius:999px;cursor:pointer;
@@ -1195,7 +1191,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612280400";
+var MAJLIS_BUILD = "202612280500";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -3348,14 +3344,14 @@ function paintStore(){
       (locked ? " locked" : "") + '">' +
       (pkg.badge && !isActive ? '<span class="pkg-badge">' + pkg.badge + '</span>' : "") +
       (isActive ? '<span class="pkg-badge">جارية الآن</span>' : "") +
-      (isActive ? '<span role="button" class="pkg-cancel" id="storeCancel" aria-label="إلغاء الباقة الحالية" title="إلغاء الباقة الحالية">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></span>' : "") +
       '<div class="pkg-pts"><b>✦ +' + pkg.pts + '</b><span>نقطة</span></div>' +
       '<div class="pkg-info"><b>' + pkg.name + '</b><span class="cond">' + cond + '</span>' +
       (isActive ? '<div class="pkg-bar"><i style="width:' + Math.round(storeState.done / pkg.need * 100) + '%"></i></div>' : "") +
       '</div>' +
-      '<div role="button" class="pkg-buy' + (isActive ? " ghost" : "") + '" data-pkg="' + pkg.id + '">' +
-      (isActive ? "كمّل" : "ابدأ الشراء") + '</div></div>';
+      '<div class="pkg-actions"><div role="button" class="pkg-buy' + (isActive ? " ghost" : "") + '" data-pkg="' + pkg.id + '">' +
+      (isActive ? "كمّل" : "ابدأ الشراء") + '</div>' +
+      (isActive ? '<span role="button" class="pkg-cancel" id="storeCancel" aria-label="إلغاء الباقة الحالية">إلغاء</span>' : "") +
+      '</div></div>';
   }).join("");
   stripFocusable($("storePkgs"));
   $("storePkgs").querySelectorAll("[data-pkg]").forEach(function(b){
