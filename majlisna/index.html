@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612281200">
+<meta name="majlis-build" content="202612281300">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -664,31 +664,28 @@ html[data-theme="rased-light"] .pkg-info .cond .phrase{color:#0f5f99}
   cursor:pointer;white-space:nowrap;text-shadow:0 1px 6px rgba(90,5,10,.5);transition:transform .15s ease,opacity .15s ease}
 html[data-theme="rased-light"] .pkg-cancel{color:#c62828;text-shadow:none}
 .pkg-cancel:active{transform:scale(.92);opacity:.75}
-/* live progress pill above the composer while a package is running */
-#storeProgress{display:none;margin:0 auto 8px;width:fit-content;max-width:calc(100vw - 28px);
-  align-items:center;gap:9px;padding:8px 16px;border-radius:999px;cursor:pointer;
+/* live progress pill above the composer while a package is running:
+   approved small — only «أحبك {other}» and the counter capsule,
+   no points/sparkle and no progress track */
+#storeProgress{display:none;margin:0 auto 7px;width:fit-content;max-width:calc(100vw - 28px);
+  align-items:center;gap:8px;padding:5px 13px;border-radius:999px;cursor:pointer;
   background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(10,28,58,.44));
   border:1px solid rgba(236,211,160,.55);
   box-shadow:0 12px 30px rgba(2,10,24,.36),inset 0 1px 0 rgba(255,255,255,.42);
   backdrop-filter:blur(20px) saturate(1.45);-webkit-backdrop-filter:blur(20px) saturate(1.45);
-  color:#fff;font-size:13px;font-weight:600;line-height:1.5;white-space:nowrap;
+  color:#fff;font-size:12.5px;font-weight:600;line-height:1.5;white-space:nowrap;
   text-shadow:0 1px 3px rgba(2,10,24,.80),0 0 12px rgba(2,10,24,.5)}
 #storeProgress.show{display:flex;animation:rise .35s ease both}
-#storeProgress .sp-pts{color:var(--gold2);font-weight:700}
-#storeProgress .sp-count{padding:1px 10px;border-radius:999px;background:rgba(8,22,46,.45);
+#storeProgress .sp-count{padding:0 9px;border-radius:999px;background:rgba(8,22,46,.45);
   border:1px solid rgba(236,211,160,.5);color:#f3dfae;font-weight:700}
-#storeProgress .sp-bar{width:52px;height:6px;border-radius:999px;background:rgba(255,255,255,.24);overflow:hidden;flex:none}
-#storeProgress .sp-bar i{display:block;height:100%;border-radius:999px;background:var(--btn-bg);transition:width .45s ease}
 #storeProgress.bump{animation:storeBump .5s cubic-bezier(.2,1.6,.32,1) both}
 @keyframes storeBump{0%{transform:scale(1)}40%{transform:scale(1.09)}100%{transform:scale(1)}}
 html[data-theme="rased-light"] #storeProgress{
   background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(214,233,246,.62));
   border-color:rgba(22,115,184,.42);color:#12314e;
   text-shadow:0 1px 3px rgba(255,255,255,.9)}
-html[data-theme="rased-light"] #storeProgress .sp-pts{color:#0f5f99}
 html[data-theme="rased-light"] #storeProgress .sp-count{background:rgba(255,255,255,.65);
   border-color:rgba(22,115,184,.4);color:#0f5f99}
-html[data-theme="rased-light"] #storeProgress .sp-bar{background:rgba(22,115,184,.20)}
 html[data-theme="rased-dark"] #storeProgress{border-color:rgba(159,208,242,.5)}
 .balance-pill.bump{animation:storeBump .55s cubic-bezier(.2,1.6,.32,1) both}
 /* purchase-complete card */
@@ -1241,7 +1238,7 @@ html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612281200";
+var MAJLIS_BUILD = "202612281300";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -3391,10 +3388,8 @@ function paintStoreProgress(){
     return;
   }
   var pkg = storePkg(storeState.pkg);
-  var html = '<span class="sp-pts">✦ +' + pkg.pts + '</span>' +
-    '<span>«' + esc(storePhrase()) + '»</span>' +
-    '<span class="sp-count">' + storeState.done + ' من ' + pkg.need + '</span>' +
-    '<span class="sp-bar"><i style="width:' + Math.round(storeState.done / pkg.need * 100) + '%"></i></span>';
+  var html = '<span>«' + esc(storePhrase()) + '»</span>' +
+    '<span class="sp-count">' + storeState.done + ' من ' + pkg.need + '</span>';
   if(html !== storePillHtml){ storePillHtml = html; el.innerHTML = html; stripFocusable(el); }
   el.setAttribute("aria-label", "باقة +" + pkg.pts + " نقطة: كتبت «" + storePhrase() + "» " +
     storeState.done + " من " + pkg.need);
