@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612285600">
+<meta name="majlis-build" content="202612285700">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1439,7 +1439,7 @@ html.game-typing #composer{display:none}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612285600";
+var MAJLIS_BUILD = "202612285700";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -2160,16 +2160,21 @@ function caretFromPoint(el, x, y){
 /* one tap opens the keyboard / places the caret; a double tap or a
    long press selects the whole text so one backspace clears it */
 /* ---------- glass نسخ / لصق ----------
-   One tap on the composer: a small glass لصق pill floats above
-   the writing place (it fades on its own, and typing hides it).
-   Long-press (or double-tap) the writing: the whole text selects
-   and the same pill carries نسخ and لصق. Copy goes to the system
-   clipboard (and is remembered
-   in memory, so paste inside المجلس always works); paste reads
-   the system clipboard first, falling back to that memory when
+   One tap on the writing place only opens the keyboard / places
+   the caret — لصق never appears on a single tap. Only a double
+   tap or a long press selects the whole text and brings up the
+   glass pill, and لصق is on it only when there is really
+   something to paste: text copied inside المجلس (remembered in
+   memory), or text the system clipboard actually returns when
+   checked at that double tap / long press. An empty clipboard
+   means no لصق at all (and no pill when there is nothing to
+   copy either). Copy goes to the system clipboard; paste uses
+   the text found by that check, otherwise reads the system
+   clipboard first, falling back to the remembered copy when
    the system read is refused. No native field is ever focused,
    so the system keyboard still never appears. */
-var clipField = null, clipInternal = "", clipPreferInternal = false, clipHideTimer = null;
+var clipField = null, clipInternal = "", clipPreferInternal = false;
+var clipToken = 0, clipPendingText = "", clipPasteShown = false;
 function positionClipMenu(){
   var menu = $("clipMenu");
   if(!clipField || !menu.classList.contains("show")) return;
@@ -2182,25 +2187,74 @@ function positionClipMenu(){
   menu.style.left = left + "px";
   menu.style.top = top + "px";
 }
-function showClipMenu(el, pasteOnly){
+function renderClipMenu(){
+  var menu = $("clipMenu");
+  if(!clipField || !clipField._f){ menu.classList.remove("show"); return; }
+  var hasText = !!clipField._f.value, hasPaste = clipPasteShown;
+  menu.querySelector('[data-clip="copy"]').style.display = hasText ? "" : "none";
+  menu.querySelector('[data-clip="paste"]').style.display = hasPaste ? "" : "none";
+  menu.querySelector(".clip-sep").style.display = (hasText && hasPaste) ? "" : "none";
+  if(!hasText && !hasPaste){ menu.classList.remove("show"); return; }
+  if(!menu.classList.contains("show")){
+    menu.classList.remove("show"); void menu.offsetWidth;
+    menu.classList.add("show");
+  }
+  positionClipMenu();
+}
+/* لصق appears only once something pasteable is confirmed. A copy
+   made inside المجلس is already known, so it shows at once and
+   the system clipboard is left alone until لصق is tapped (it may
+   hold something newer copied outside). Otherwise the system
+   clipboard is read now, on this double tap / long press: text
+   found reveals لصق and is kept for the tap, an empty or refused
+   read keeps لصق hidden. A long press fires from a timer while
+   the finger is still down, which some browsers do not count as
+   a gesture for clipboard reading, so a refused read there is
+   retried once when the finger lifts. */
+async function checkClipPaste(token, longPress, retried){
+  if(clipInternal){
+    if(token !== clipToken) return;
+    clipPasteShown = true;
+    clipPendingText = clipPreferInternal ? clipInternal : "";
+    renderClipMenu();
+    return;
+  }
+  var text = "";
+  try{ text = await navigator.clipboard.readText(); }
+  catch(e){
+    if(token !== clipToken) return;
+    if(longPress && !retried){
+      document.addEventListener("pointerup", function(){
+        if(token === clipToken && clipField) checkClipPaste(token, false, true);
+      }, {once:true});
+    }
+    return;
+  }
+  if(token !== clipToken || !clipField) return;
+  if(text){
+    clipPasteShown = true;
+    clipPendingText = text;
+    renderClipMenu();
+  }
+}
+function showClipMenu(el, longPress){
   if(!el || !el._f) return;
   clipField = el;
-  clearTimeout(clipHideTimer); clipHideTimer = null;
-  var menu = $("clipMenu"), hasText = !!el._f.value && !pasteOnly;
-  menu.querySelector('[data-clip="copy"]').style.display = hasText ? "" : "none";
-  menu.querySelector(".clip-sep").style.display = hasText ? "" : "none";
-  menu.classList.remove("show"); void menu.offsetWidth;
-  menu.classList.add("show");
-  positionClipMenu();
-  /* the composer is still riding up with the opening keyboard:
-     settle the pill above it once the panel lands */
+  clipPendingText = "";
+  clipPasteShown = false;
+  var token = ++clipToken;
+  /* نسخ (when there is writing) shows straight away; لصق joins
+     only if the check finds something to paste */
+  renderClipMenu();
+  /* the composer may still be riding up with the opening
+     keyboard: settle the pill above it once the panel lands */
   setTimeout(positionClipMenu, 400);
-  /* the single-tap لصق pill fades by itself if it is not used;
-     نسخ/لصق from a long press stays until a choice or typing */
-  if(pasteOnly) clipHideTimer = setTimeout(hideClipMenu, 3000);
+  checkClipPaste(token, !!longPress, false);
 }
 function hideClipMenu(){
-  clearTimeout(clipHideTimer); clipHideTimer = null;
+  clipToken++;
+  clipPendingText = "";
+  clipPasteShown = false;
   var menu = $("clipMenu");
   if(menu) menu.classList.remove("show");
   clipField = null;
@@ -2221,8 +2275,12 @@ async function clipCopy(){
 async function clipPaste(){
   var el = clipField || kbTarget;
   if(!el || !el._f) return;
+  /* text already confirmed by the double-tap / long-press check
+     pastes straight away, with no second clipboard read */
+  var pending = clipPendingText;
   hideClipMenu();
   if(!(kbOpen && kbTarget === el)) openKb(el, el._f.kind || "chat");
+  if(pending){ kbInsert(pending.replace(/\s*\n\s*/g, " ")); return; }
   var text = "";
   if(clipPreferInternal) text = clipInternal;
   if(!text){
@@ -2255,9 +2313,8 @@ function handleFieldTap(el, kind, e){
     if(el._f.value) selectAllField(el);
     showClipMenu(el);
   }else{
-    /* ضغطة وحدة عند مكان الكتابة يطلع لصق (زجاجي، فوق الحقل) */
-    if(kind === "chat") showClipMenu(el, true);
-    else hideClipMenu();
+    /* ضغطة وحدة للكتابة بس: ما يطلع لصق ولا أي قائمة */
+    hideClipMenu();
     if(wasOpen){
       clearSel(el._f);
       el._f.caret = caretFromPoint(el, e.clientX, e.clientY);
@@ -2270,7 +2327,7 @@ function handleFieldTap(el, kind, e){
     kbLongTimer = null;
     if(kbOpen && kbTarget === el){
       if(el._f.value) selectAllField(el);
-      showClipMenu(el);
+      showClipMenu(el, true);
     }
   }, 480);
 }
