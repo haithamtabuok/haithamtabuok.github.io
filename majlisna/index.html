@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612286000">
+<meta name="majlis-build" content="202612286100">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1443,7 +1443,7 @@ html.game-typing #composer{display:none}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612286000";
+var MAJLIS_BUILD = "202612286100";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1938,6 +1938,31 @@ function savePoints(){
       localStorage.setItem("majlis-peer-points", String(balances[peerId()] || 0));
     }
   }catch(e){}
+}
+
+/* one-time grant (build 202612286100): Haitham's balance is set to
+   exactly 1,000,000 once, on his own phone only (me === "haitham") —
+   Farah's balance is untouched, and her mirror of his updates
+   through the usual presence/retained sync. The consumed marker is
+   kept locally and travels in his retained profile + presence, so
+   spends after the grant are never reset by a reload, and a
+   restored profile (icon deleted/re-added) never re-grants. */
+function millionGrantDone(){
+  try{ return !!localStorage.getItem("majlis-million-grant"); }catch(e){ return false; }
+}
+function markMillionGrant(){
+  try{ localStorage.setItem("majlis-million-grant", "1"); }catch(e){}
+}
+function applyMillionGrant(){
+  if(me !== "haitham" || millionGrantDone()) return false;
+  balances.haitham = 1000000;
+  markMillionGrant();
+  stampPoints("haitham", Date.now());
+  savePoints(); paintBalance(); paintSettings();
+  refreshProfileIfOpen("haitham");
+  if($("giftSheet").classList.contains("show")) buildGiftGrid();
+  queueRetained("haitham");
+  return true;
 }
 
 /* ---------- in-app keyboard ----------
@@ -2967,6 +2992,7 @@ function profilePayload(id){
     photo:photoOf(id), photoTs:photoTsOf(id),
     mood:storedMood(id), moodTs:moodTsOf(id),
     points:balances[id], pointsTs:pointsTsOf(id),
+    millionGrant:(id === "haitham" && millionGrantDone()) ? 1 : 0,
     seat:storedPos(id), seatTs:seatTsOf(id),
     theme:(id === me && typeof theme !== "undefined" ? theme : storedTheme(id)) || "",
     themeTs:themeTsOf(id),
@@ -3039,6 +3065,7 @@ function applyRetained(id, obj, brokerI){
   var key = (obj.cid || "") + ":" + (obj.ts || 0) + ":" + objMax;
   if(lastRetainedKey[id] === key){ maybeFinishRestoreSoon(); return; }
   lastRetainedKey[id] = key;
+  if(id === "haitham" && obj.millionGrant) markMillionGrant();
   var changed = false, newer = false;
   function take(field, localTs, retTs, apply){
     if(typeof retTs !== "number" || !isFinite(retTs)) retTs = 0;
@@ -3148,6 +3175,7 @@ function finishProfileRestore(gen){
   restoreRetryTimers.forEach(clearTimeout); restoreRetryTimers = [];
   var awards = pendingAwards; pendingAwards = [];
   awards.forEach(function(a){ awardPoints(a.n, a.reason); });
+  applyMillionGrant();
   ["haitham","farah"].forEach(function(id){
     if(pendingRetained[id]) queueRetained(id);
     else if(!profileSeen[id] && hasProfileData(id)) queueRetained(id); /* seed */
@@ -3664,6 +3692,7 @@ function sendPresence(){
   if(!profileReady) return; /* defaults must not reach the peer before restore */
   publish({t:"presence", profileV:2, mood:mood, moodTs:moodTsOf(me),
     points:myBalance(), pointsV:2, pointsTs:pointsTsOf(me),
+    millionGrant:(me === "haitham" && millionGrantDone()) ? 1 : 0,
     seat:mySeatPos, seatTs:seatTsOf(me),
     photoTs:photoTsOf(me), name:seatName(me), nameTs:nameTsOf(me),
     frame:frameOf(me), frameTs:frameTsOf(me)});
@@ -3707,6 +3736,7 @@ async function onWire(raw, wireTopic, brokerI){
       peerMood = newMood; storeMood(peer, peerMood, moodTsIn || 0);
     }
     var pointsTsIn = typeof obj.pointsTs === "number" ? obj.pointsTs : (legacy ? (obj.ts || 0) : 0);
+    if(peer === "haitham" && obj.millionGrant) markMillionGrant();
     if(!freshLegacy && obj.pointsV === 2 && typeof obj.points === "number" && isFinite(obj.points) &&
        (legacy || pointsTsIn > pointsTsOf(peer) || fieldFresh(peer, "points"))){
       var pv = Math.max(0, Math.floor(obj.points));
@@ -5334,6 +5364,7 @@ if(window.MutationObserver){
 }
 buildGiftGrid();
 Object.keys(GIFTS).forEach(function(k){ if(GIFTS[k].hero){ var im = new Image(); im.src = GIFTS[k].hero; } });
+applyMillionGrant();
 savePoints();
 function bootSplash(){
   setTimeout(function(){
