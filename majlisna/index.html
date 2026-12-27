@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612283900">
+<meta name="majlis-build" content="202612284000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1427,7 +1427,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612283900";
+var MAJLIS_BUILD = "202612284000";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -4120,9 +4120,10 @@ function buildGiftGrid(){
 /* ---------- gift categories: هدية / جديد / مميز ----------
    The tabs sit on the gift box's top edge; جديد and مميز are
    empty pages until their gifts are chosen. Tapping a tab or
-   swiping the gift row sideways (the page follows the finger,
-   then snaps) moves between them. Swipe left goes to the next
-   category (هدية ← جديد ← مميز), swipe right comes back. */
+   swiping the gift row sideways moves between them. The swipe
+   is inverted by request: the page moves against the finger,
+   so swiping right goes to the next category
+   (هدية ← جديد ← مميز) and swiping left comes back. */
 var giftTab = 0;
 function setGiftTab(i){
   giftTab = Math.max(0, Math.min(2, i));
@@ -4155,8 +4156,9 @@ document.querySelectorAll("[data-gift-tab]").forEach(function(t){
       dragging = true;
       track.classList.add("dragging");
     }
-    var shown = dx;
-    if((giftTab === 0 && dx > 0) || (giftTab === 2 && dx < 0)) shown = dx * .35;
+    /* inverted: the track moves against the finger */
+    var shown = -dx;
+    if((giftTab === 0 && dx < 0) || (giftTab === 2 && dx > 0)) shown = -dx * .35;
     track.style.transform = "translateX(calc(" + (-giftTab * 100) + "% + " + shown + "px))";
   });
   function endSwipe(){
@@ -4166,8 +4168,8 @@ document.querySelectorAll("[data-gift-tab]").forEach(function(t){
     dragging = false;
     track.classList.remove("dragging");
     suppressClick = Math.abs(dx) > 10;
-    if(dx <= -45) setGiftTab(giftTab + 1);
-    else if(dx >= 45) setGiftTab(giftTab - 1);
+    if(dx >= 45) setGiftTab(giftTab + 1);
+    else if(dx <= -45) setGiftTab(giftTab - 1);
     else setGiftTab(giftTab);
     dx = 0;
   }
