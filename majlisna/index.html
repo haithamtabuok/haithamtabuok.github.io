@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612280700">
+<meta name="majlis-build" content="202612280800">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -840,6 +840,27 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 #toast{position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:88%;z-index:88;
   background:var(--toast-bg);border:1px solid var(--line);color:var(--ink);padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease;text-align:center}
 #toast.show{opacity:1}
+/* «انحسبت لك» count notice (approved): same glass as the live
+   progress counter (#storeProgress) under it — translucent
+   gradient, gold hairline, blur, count in its own inner capsule */
+#toast.count{display:flex;align-items:center;gap:9px;padding:8px 16px;
+  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(10,28,58,.44));
+  border:1px solid rgba(236,211,160,.55);
+  box-shadow:0 12px 30px rgba(2,10,24,.36),inset 0 1px 0 rgba(255,255,255,.42);
+  backdrop-filter:blur(20px) saturate(1.45);-webkit-backdrop-filter:blur(20px) saturate(1.45);
+  color:#fff;font-size:13px;font-weight:600;line-height:1.5;white-space:nowrap;
+  text-shadow:0 1px 3px rgba(2,10,24,.80),0 0 12px rgba(2,10,24,.5)}
+#toast.count .tc-spark{color:var(--gold2);font-weight:700}
+#toast.count .tc-count{padding:1px 10px;border-radius:999px;background:rgba(8,22,46,.45);
+  border:1px solid rgba(236,211,160,.5);color:#f3dfae;font-weight:700}
+html[data-theme="rased-light"] #toast.count{
+  background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(214,233,246,.62));
+  border-color:rgba(22,115,184,.42);color:#12314e;
+  text-shadow:0 1px 3px rgba(255,255,255,.9)}
+html[data-theme="rased-light"] #toast.count .tc-spark{color:#0f5f99}
+html[data-theme="rased-light"] #toast.count .tc-count{background:rgba(255,255,255,.65);
+  border-color:rgba(22,115,184,.4);color:#0f5f99}
+html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
 /* package-start notice (approved): small pearl-glass pill in the
    exact centre of the screen, gold sparkle orb, navy/gold majlis
    identity — only this notice lives in the middle; every other
@@ -1196,7 +1217,7 @@ html[data-theme="rased-light"] .mood-grid [role="button"].sel .mood-orb{border-c
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612280700";
+var MAJLIS_BUILD = "202612280800";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1522,7 +1543,16 @@ function statusOf(id){
 }
 function pointsOf(id){ return (id === "haitham" || id === "farah") ? balances[id] : null; }
 function myBalance(){ return balances[me] || 0; }
-function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
+function toast(t){ var el=$("toast"); el.classList.remove("count"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
+/* «انحسبت لك» in the progress counter's glass (see #toast.count) */
+function countNotice(done, need){
+  var el = $("toast");
+  el.innerHTML = 'انحسبت لك <span class="tc-spark">✦</span>' +
+    '<span class="tc-count">' + done + ' من ' + need + '</span>';
+  el.classList.add("count","show");
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+}
 /* package-start notice: centred pearl pill (see #pkgNotice) */
 function pkgStartNotice(pkg){
   var el = $("pkgNotice"); if(!el){ toast(pkg.name); return; }
@@ -3440,7 +3470,7 @@ function storeOnText(text){
   saveStore(); paintStoreProgress();
   var el = $("storeProgress");
   el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
-  toast("انحسبت لك ✦ " + storeState.done + " من " + pkg.need);
+  countNotice(storeState.done, pkg.need);
 }
 
 /* ---------- games ---------- */
