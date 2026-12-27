@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612285400">
+<meta name="majlis-build" content="202612285500">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,10 +23,10 @@ try{var _sa=navigator.standalone||(window.matchMedia&&(matchMedia("(display-mode
 :root{
   --bg:#091529;--bg2:#0d2447;--gold:#c9a35c;--gold2:#ecd3a0;--ink:#f2f6fb;--muted:#c3d2e4;
   --glass:rgba(10,28,58,.42);--glass2:rgba(12,32,64,.52);--line:rgba(201,163,92,.42);
-  --own:linear-gradient(150deg,rgba(255,255,255,.15),rgba(13,32,66,.20));
-  --peer:linear-gradient(150deg,rgba(255,255,255,.11),rgba(10,28,58,.24));
-  --msg-ink:#ffffff;--msg-meta:rgba(255,255,255,.92);--msg-who:#ecd3a0;--msg-border:rgba(255,255,255,.30);
-  --msg-quote-bg:rgba(255,255,255,.15);--msg-quote-ink:#ffffff;--msg-shadow:0 6px 22px rgba(3,12,28,.18),inset 0 1px 0 rgba(255,255,255,.35);
+  --own:linear-gradient(150deg,rgba(255,255,255,.10),rgba(13,32,66,.10));
+  --peer:linear-gradient(150deg,rgba(255,255,255,.07),rgba(10,28,58,.12));
+  --msg-ink:#ffffff;--msg-meta:rgba(255,255,255,.92);--msg-who:#ecd3a0;--msg-border:rgba(255,255,255,.24);
+  --msg-quote-bg:rgba(255,255,255,.10);--msg-quote-ink:#ffffff;--msg-shadow:0 4px 16px rgba(3,12,28,.12),inset 0 1px 0 rgba(255,255,255,.28);
   --msg-text-shadow:0 1px 9px rgba(3,10,24,.70),0 1px 2px rgba(3,10,24,.60);--ticks-seen:#57d99a;
   --pop-bg:linear-gradient(160deg,rgba(52,88,142,.40),rgba(9,24,50,.48));--pop-border:rgba(236,211,160,.34);
   --pop-item:linear-gradient(150deg,rgba(255,255,255,.13),rgba(13,32,66,.18));--pop-shadow:0 18px 48px rgba(2,10,24,.42),inset 0 1px 0 rgba(255,255,255,.30);
@@ -297,20 +297,33 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 205px,rgba(0,0,0,.30) 222px,rgba(0,0,0,.68) 236px,#000 250px);
   mask-image:linear-gradient(to bottom,transparent 0,transparent 205px,rgba(0,0,0,.30) 222px,rgba(0,0,0,.68) 236px,#000 250px)}
 .day{align-self:center;font-size:11.5px;color:var(--muted);background:var(--glass);padding:3px 12px;border-radius:999px;margin:6px 0 2px;backdrop-filter:var(--blur)}
-.msg{width:fit-content;max-width:100%;padding:6px 11px 5px;border-radius:16px;font-size:15px;font-weight:500;line-height:1.5;position:relative;word-break:break-word;color:var(--msg-ink);text-shadow:var(--msg-text-shadow);box-shadow:var(--msg-shadow);animation:rise .35s ease both;backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35)}
+.msg{width:fit-content;max-width:100%;padding:6px 11px 5px;border-radius:16px;font-size:15px;font-weight:500;line-height:1.5;position:relative;word-break:break-word;color:var(--msg-ink);text-shadow:var(--msg-text-shadow);box-shadow:var(--msg-shadow);animation:rise .35s ease both;backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3)}
 .msg.peer{background:var(--peer);border:1px solid var(--msg-border);border-start-start-radius:6px}
 .msg.own{background:var(--own);border:1px solid var(--msg-border);border-start-start-radius:6px}
-.msg .who{font-size:11px;line-height:1.35;color:var(--msg-who);font-weight:700;margin-bottom:1px}
-/* every message sits on the right (flex-start in RTL): small sender
-   avatar at the right edge, aligned with the TOP of its bubble,
-   bubble beside it shrink-to-fit — own and peer alike */
-.msg-row{display:flex;gap:6px;align-items:flex-start;align-self:flex-start;width:fit-content;max-width:88%;animation:rise .35s ease both;position:relative}
-.msg-row .msg{flex:0 1 auto;min-width:0;max-width:min(72vw,420px);animation:none;position:relative;z-index:1;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* every message sits on the right (flex-start in RTL), own and peer
+   alike: the sender row — picture, then name — stands OUTSIDE and
+   above the bubble, and the transparent bubble hangs below it,
+   inset past the picture so its right edge lines up under the
+   name. Consecutive messages from the same sender group under one
+   sender row: continuation bubbles keep the same inset, sit a
+   touch closer, and lose the little tail corner. */
+.msg-row{align-self:flex-start;width:fit-content;max-width:88%;animation:rise .35s ease both;position:relative}
+.msg-row.group-first{margin-top:5px}
+.msg-row.group-cont{margin-top:-3px}
+.msg-row.group-cont .msg{border-start-start-radius:16px}
+.msg-sender{display:flex;align-items:center;gap:7px;margin-bottom:3px;max-width:100%}
+.msg-name{font-size:12.5px;font-weight:700;line-height:1.3;color:#000;
+  text-shadow:0 1px 8px rgba(255,255,255,.55),0 0 3px rgba(255,255,255,.65);
+  white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;cursor:pointer;min-width:0}
+.msg-wrap{position:relative;width:fit-content;max-width:calc(100% - 33px);margin-inline-start:33px}
+.msg-row .msg{min-width:0;max-width:min(72vw,420px);animation:none;position:relative;z-index:1;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* swipe a message right OR left to reply: the bubble follows the
    finger either way and a glass reply circle is revealed in the
-   space it leaves (left edge swiping right, beside the avatar
-   swiping left); releasing past the threshold quotes it,
-   otherwise it springs back */
+   space it leaves (the bubble's left edge swiping right, its
+   right edge swiping left — the hint lives in .msg-wrap, centred
+   on the bubble, never on the sender row above it); releasing
+   past the threshold quotes it, otherwise it springs back */
 .swipe-hint{position:absolute;left:0;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;
   display:grid;place-items:center;z-index:0;pointer-events:none;opacity:0;transform:scale(.6);
   background:var(--pop-bg);border:1px solid var(--pop-border);box-shadow:var(--pop-shadow);
@@ -318,12 +331,12 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
 .swipe-hint svg{width:18px;height:18px;fill:var(--gold2)}
 .swipe-hint.ready{background:var(--btn-bg)}
 .swipe-hint.ready svg{fill:var(--btn-ink)}
-.msg-row.swipe-left .swipe-hint{left:auto;right:28px}
+.msg-row.swipe-left .swipe-hint{left:auto;right:0}
 .msg-row.swipe-left .swipe-hint svg{transform:scaleX(-1)}
 .msg-row.swipe-back .msg{transition:transform .34s cubic-bezier(.2,1.35,.32,1)}
 .msg-row.swipe-back .swipe-hint{transition:opacity .25s ease,transform .25s ease}
 @media (prefers-reduced-motion:reduce){.msg-row.swipe-back .msg{transition:none}}
-.msg-ava{width:26px;height:26px;margin-top:1px;flex:none;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;cursor:pointer;
+.msg-ava{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;cursor:pointer;
   font-size:11.5px;font-weight:700;color:var(--gold2);background:var(--glass2);border:1px solid var(--seat-ring);
   backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
 .msg-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -337,7 +350,6 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
    both ways so a tall screenshot never fills the screen); tapping
    it opens the full picture in #imgView, tapping there closes */
 .msg.has-media{padding:4px}
-.msg.has-media .who{padding:2px 7px 3px}
 .msg.has-media .meta{padding:0 6px 1px}
 .msg img.ph{width:auto;height:auto;max-width:min(176px,46vw);max-height:216px;
   border-radius:13px;display:block;cursor:pointer;
@@ -345,12 +357,13 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
 .quote{border-inline-start:3px solid var(--msg-who);background:var(--msg-quote-bg);border-radius:8px;padding:4px 8px;margin-bottom:4px;font-size:13px;color:var(--msg-quote-ink)}
 .quote b{color:var(--msg-who);font-size:11.5px;display:block}
 /* reaction faces live OUTSIDE the writing bubble: a small glass
-   pill below the bubble (aligned with its right edge, past the
-   avatar), never inside the frame, so the bubble never grows */
+   pill below the bubble, aligned with its right edge, never
+   inside the frame, so the bubble never grows */
 .reacts{display:flex;gap:4px}
 .reacts span{background:var(--pop-bg);border:1px solid var(--pop-border);border-radius:999px;padding:1px 8px;font-size:13px;line-height:1.45;box-shadow:0 6px 16px rgba(2,10,24,.28),inset 0 1px 0 rgba(255,255,255,.30);backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35)}
 .msg-row.has-reacts,.gift-row.has-reacts{margin-bottom:24px}
-.msg-row>.reacts,.gift-row>.reacts{position:absolute;top:calc(100% + 3px);inset-inline-start:32px;z-index:2;pointer-events:none}
+.msg-wrap>.reacts{position:absolute;top:calc(100% + 3px);inset-inline-start:0;z-index:2;pointer-events:none}
+.gift-row>.reacts{position:absolute;top:calc(100% + 3px);inset-inline-start:32px;z-index:2;pointer-events:none}
 .sys{align-self:center;text-align:center;font-size:13px;color:var(--muted);background:var(--glass);border:1px solid var(--border-soft);
   padding:8px 16px;border-radius:14px;max-width:88%;line-height:1.7;animation:rise .35s ease both;backdrop-filter:var(--blur)}
 .sys b{color:var(--gold2)}
@@ -423,10 +436,10 @@ html.kb-open #chat,html.game-typing #chat{scroll-behavior:auto}
 #dock{position:relative;z-index:3;flex:none;background:transparent;
   padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 /* quote bar: a tiny slim pill (approved) — one short line sitting
-   on the right where the bubbles sit (inset past the 26px avatar +
-   gap), same glass as .msg but much smaller; long quotes ellipsize
-   instead of growing the pill */
-#quoteBar{display:none;width:fit-content;max-width:min(66vw,320px);min-height:26px;margin:0 46px 5px auto;padding:2px 11px;border-radius:999px;background:var(--own);border:1px solid var(--msg-border);box-shadow:var(--msg-shadow);font-size:12.5px;font-weight:500;line-height:1.45;color:var(--msg-ink);text-shadow:var(--msg-text-shadow);align-items:center;gap:6px;animation:rise .35s ease both;backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35)}
+   on the right where the bubbles sit (chat padding + the bubble's
+   33px inset past the sender picture), same glass as .msg but
+   much smaller; long quotes ellipsize instead of growing the pill */
+#quoteBar{display:none;width:fit-content;max-width:min(66vw,320px);min-height:26px;margin:0 47px 5px auto;padding:2px 11px;border-radius:999px;background:var(--own);border:1px solid var(--msg-border);box-shadow:var(--msg-shadow);font-size:12.5px;font-weight:500;line-height:1.45;color:var(--msg-ink);text-shadow:var(--msg-text-shadow);align-items:center;gap:6px;animation:rise .35s ease both;backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35)}
 #quoteBar.show{display:flex}
 #quoteText{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #quoteBar .x{flex:none;color:var(--msg-meta);font-size:11px;line-height:1;padding:2px;cursor:pointer}
@@ -1420,7 +1433,7 @@ html.game-typing #composer{display:none}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612285400";
+var MAJLIS_BUILD = "202612285500";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -3123,7 +3136,10 @@ function giftLabel(m){
   return seatName(m.from) + (m.from === "farah" ? " أرسلت " : " أرسل ") +
     (g ? g.name : "هدية") + " إلى " + seatName(recipient);
 }
-function msgHtml(m){
+/* cont: this message continues the previous sender's group, so
+   the sender row (picture + name, outside the bubble) is not
+   repeated — only the transparent bubble below it */
+function msgHtml(m, cont){
   if(m.kind === "sys"){
     if(/غير متصل/.test(String(m.html || ""))) return "";
     /* system lines are built locally (game results) with only
@@ -3144,11 +3160,15 @@ function msgHtml(m){
   var own = m.from === me;
   var isImg = (m.kind === "image" && safeImg(m.img));
   var hasReacts = !!(m.reactions && Object.keys(m.reactions).length);
-  var h = '<div class="msg-row '+(own?"own":"peer")+(hasReacts?" has-reacts":"")+'">'+
+  var h = '<div class="msg-row '+(own?"own":"peer")+(cont?" group-cont":" group-first")+(hasReacts?" has-reacts":"")+'">';
+  if(!cont){
+    h += '<div class="msg-sender">'+
+      '<div role="button" class="msg-ava" data-account="'+esc(m.from)+'" aria-label="ملف '+esc(seatName(m.from))+'" title="'+esc(seatName(m.from))+'">'+avatarInner(m.from, true)+'</div>'+
+      '<span class="msg-name" data-account="'+esc(m.from)+'" title="'+esc(seatName(m.from))+'">'+esc(seatName(m.from))+'</span></div>';
+  }
+  h += '<div class="msg-wrap">'+
     '<span class="swipe-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 7V3l6 6-6 6v-4c-5 0-8 1.6-10 5 .8-5.4 3.8-9 10-9z"/></svg></span>'+
-    '<div role="button" class="msg-ava" data-account="'+esc(m.from)+'" aria-label="ملف '+esc(seatName(m.from))+'" title="'+esc(seatName(m.from))+'">'+avatarInner(m.from, true)+'</div>'+
     '<div class="msg '+(own?"own":"peer")+(isImg?" has-media":"")+'" data-id="'+esc(m.id)+'">';
-  if(!own) h += '<div class="who">'+esc(seatName(m.from))+'</div>';
   if(m.quote) h += '<div class="quote"><b>'+esc(seatName(m.quote.from))+'</b>'+esc(m.quote.text)+'</div>';
   if(isImg) h += '<img class="ph" src="'+safeImg(m.img)+'" alt="صورة — اضغط للتكبير" title="اضغط للتكبير">';
   else h += esc(m.text).replace(/\n/g,"<br>");
@@ -3159,15 +3179,25 @@ function msgHtml(m){
   if(hasReacts){
     h += '<div class="reacts">' + Object.keys(m.reactions).map(function(k){return "<span>"+esc(m.reactions[k])+"</span>";}).join("") + '</div>';
   }
-  h += '</div>';
+  h += '</div></div>';
   return h;
 }
 function renderChat(scroll){
-  var chat = $("chat"), h = "", lastDay = "";
+  var chat = $("chat"), h = "", lastDay = "", prev = null;
   messages.forEach(function(m){
     var dl = dayLabel(m.ts);
-    if(dl !== lastDay){ h += '<div class="day">'+dl+'</div>'; lastDay = dl; }
-    h += msgHtml(m);
+    var newDay = dl !== lastDay;
+    if(newDay){ h += '<div class="day">'+dl+'</div>'; lastDay = dl; }
+    /* grouping: a text/image message continues the group only
+       when the one right before it is a text/image message from
+       the same sender on the same day, no more than five minutes
+       earlier — a gift, a system line, a new day or a long pause
+       starts a fresh sender row */
+    var isChat = m.kind !== "sys" && m.kind !== "gift";
+    var cont = !!(isChat && !newDay && prev && prev.kind !== "sys" && prev.kind !== "gift" &&
+      prev.from === m.from && m.ts - prev.ts >= 0 && m.ts - prev.ts <= 5 * 60 * 1000);
+    h += msgHtml(m, cont);
+    prev = m;
   });
   chat.innerHTML = h;
   if(scroll !== false) chat.scrollTop = chat.scrollHeight;
@@ -3191,7 +3221,7 @@ function watchFrameAnims(){
 }
 function bindMsgEvents(){
   watchFrameAnims();
-  $("chat").querySelectorAll(".msg-ava").forEach(function(el){
+  $("chat").querySelectorAll(".msg-ava,.msg-name").forEach(function(el){
     el.addEventListener("click", function(){ openProfile(el.getAttribute("data-account"), el); });
   });
   $("chat").querySelectorAll(".gift-note").forEach(function(el){
