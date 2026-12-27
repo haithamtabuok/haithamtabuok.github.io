@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612285700">
+<meta name="majlis-build" content="202612285800">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -597,10 +597,14 @@ html.game-typing #composer{display:none}
 .gift-tabs [role="button"].on{color:var(--gold2);font-weight:700}
 /* the three category pages slide sideways under the finger; the
    viewport's padding/negative-margin pair gives the gift shadows
-   room to breathe without changing the box's outer size */
+   room to breathe without changing the box's outer size. The
+   track is RTL like the tabs (هدية rightmost, then جديد, then
+   مميز to its left), so the next page waits off-screen on the
+   left and a rightward swipe pulls the gifts right, following
+   the finger, revealing it. */
 #giftPages{overflow:hidden;margin:-6px -4px;padding:6px 4px;touch-action:pan-y;
   user-select:none;-webkit-user-select:none}
-.gift-track{display:flex;direction:ltr;transition:transform .38s cubic-bezier(.22,.9,.28,1);will-change:transform}
+.gift-track{display:flex;direction:rtl;transition:transform .38s cubic-bezier(.22,.9,.28,1);will-change:transform}
 .gift-track.dragging{transition:none}
 .gift-page{flex:0 0 100%;min-width:0;direction:rtl}
 @media (prefers-reduced-motion:reduce){.gift-track{transition:none}}
@@ -1439,7 +1443,7 @@ html.game-typing #composer{display:none}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612285700";
+var MAJLIS_BUILD = "202612285800";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -4206,15 +4210,16 @@ function buildGiftGrid(){
 /* ---------- gift categories: هدية / جديد / مميز ----------
    The tabs sit on the gift box's top edge; جديد and مميز are
    empty pages until their gifts are chosen. Tapping a tab or
-   swiping the gift row sideways moves between them. The swipe
-   is inverted by request: the page moves against the finger,
-   so swiping right goes to the next category
-   (هدية ← جديد ← مميز) and swiping left comes back. */
+   swiping the gift row sideways moves between them. The gifts
+   follow the finger: swiping right pulls them right and goes
+   to the next category (هدية ← جديد ← مميز, laid out RTL like
+   the tabs, so each next page waits off-screen on the left);
+   swiping left pulls them left and comes back. */
 var giftTab = 0;
 function setGiftTab(i){
   giftTab = Math.max(0, Math.min(2, i));
   var track = $("giftTrack");
-  if(track) track.style.transform = "translateX(" + (-giftTab * 100) + "%)";
+  if(track) track.style.transform = "translateX(" + (giftTab * 100) + "%)";
   document.querySelectorAll("[data-gift-tab]").forEach(function(t){
     var on = +t.getAttribute("data-gift-tab") === giftTab;
     t.classList.toggle("on", on);
@@ -4242,10 +4247,11 @@ document.querySelectorAll("[data-gift-tab]").forEach(function(t){
       dragging = true;
       track.classList.add("dragging");
     }
-    /* inverted: the track moves against the finger */
-    var shown = -dx;
-    if((giftTab === 0 && dx < 0) || (giftTab === 2 && dx > 0)) shown = -dx * .35;
-    track.style.transform = "translateX(calc(" + (-giftTab * 100) + "% + " + shown + "px))";
+    /* the track follows the finger one-to-one, with rubber-band
+       resistance past the first/last category */
+    var shown = dx;
+    if((giftTab === 0 && dx < 0) || (giftTab === 2 && dx > 0)) shown = dx * .35;
+    track.style.transform = "translateX(calc(" + (giftTab * 100) + "% + " + shown + "px))";
   });
   function endSwipe(){
     if(!tracking) return;
