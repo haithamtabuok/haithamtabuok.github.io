@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612280800">
+<meta name="majlis-build" content="202612280900">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -861,12 +861,15 @@ html[data-theme="rased-light"] #toast.count .tc-spark{color:#0f5f99}
 html[data-theme="rased-light"] #toast.count .tc-count{background:rgba(255,255,255,.65);
   border-color:rgba(22,115,184,.4);color:#0f5f99}
 html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
-/* package-start notice (approved): small pearl-glass pill in the
-   exact centre of the screen, gold sparkle orb, navy/gold majlis
-   identity — only this notice lives in the middle; every other
-   toast keeps its place above the composer */
+/* package-start notice (approved picture, exact): small pearl-glass
+   pill in the exact centre of the screen, the package name in its
+   own small gold pill sitting ABOVE the pearl pill, outside it and
+   overlapping its top edge; inside only the centred +points line
+   then the condition («مرة»), gold sparkle orb on the right.
+   Only this notice lives in the middle; every other toast keeps
+   its place above the composer */
 #pkgNotice{position:fixed;left:50%;top:50%;z-index:89;width:fit-content;max-width:min(86vw,340px);
-  display:flex;align-items:center;gap:11px;padding:10px 18px 10px 16px;border-radius:999px;
+  display:flex;align-items:center;gap:11px;padding:14px 18px 11px 16px;border-radius:999px;
   background:linear-gradient(150deg,rgba(255,255,255,.90),rgba(247,239,224,.74) 44%,rgba(213,227,243,.70));
   border:1px solid rgba(201,163,92,.68);color:#10264a;text-shadow:none;text-align:start;
   box-shadow:0 18px 44px rgba(2,10,24,.38),0 0 26px rgba(236,211,160,.30),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -8px 18px rgba(201,163,92,.14);
@@ -883,6 +886,12 @@ html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
   box-shadow:0 0 18px rgba(236,197,110,.55),0 6px 16px rgba(2,10,24,.28),inset 0 2px 5px rgba(255,255,255,.8),inset 0 -7px 13px rgba(122,82,20,.42)}
 #pkgNotice.show .pn-spark{animation:pnSpark .7s ease both}
 @keyframes pnSpark{0%{transform:scale(.6) rotate(-24deg)}55%{transform:scale(1.14) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+#pkgNotice .pn-name{position:absolute;top:-11px;left:50%;transform:translateX(-50%);z-index:1;
+  padding:2px 13px;border-radius:999px;white-space:nowrap;
+  background:linear-gradient(150deg,#f3d488,#d9a94e 58%,#b98a35);
+  border:1px solid rgba(255,240,200,.95);color:#10264a;
+  font-size:11.5px;font-weight:700;line-height:1.55;
+  box-shadow:0 6px 16px rgba(2,10,24,.30),inset 0 1px 0 rgba(255,255,255,.85)}
 #pkgNotice .pn-main{min-width:0;text-align:center}
 #pkgNotice .pn-main b{display:block;font-size:14.5px;font-weight:700;line-height:1.4;white-space:nowrap}
 #pkgNotice .pn-pts{display:block;text-align:center;font-size:14px;line-height:1.4;color:#9a742f;font-weight:700;white-space:nowrap}
@@ -1217,7 +1226,7 @@ html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612280800";
+var MAJLIS_BUILD = "202612280900";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1556,8 +1565,9 @@ function countNotice(done, need){
 /* package-start notice: centred pearl pill (see #pkgNotice) */
 function pkgStartNotice(pkg){
   var el = $("pkgNotice"); if(!el){ toast(pkg.name); return; }
-  el.innerHTML = '<span class="pn-spark" aria-hidden="true">✦</span>' +
-    '<span class="pn-main"><b>' + esc(pkg.name) + '</b>' +
+  el.innerHTML = '<span class="pn-name">' + esc(pkg.name) + '</span>' +
+    '<span class="pn-spark" aria-hidden="true">✦</span>' +
+    '<span class="pn-main">' +
     '<span class="pn-pts">✦ +' + pkg.pts + '</span>' +
     '<span class="pn-sub">اكتب «<span class="phrase">' + esc(storePhrase()) + '</span>» ' +
     pkg.need + ' مرة</span></span>';
