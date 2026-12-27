@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612286300">
+<meta name="majlis-build" content="202612286400">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1230,28 +1230,23 @@ html.game-typing #composer{display:none}
    stands nearly the whole screen height from near the top, feathered
    by the base mask like the other gifts. */
 #giftStage[data-gift="dance"] #giftVideo{top:7%;width:min(112vw,640px);aspect-ratio:360/640;--my:52%}
-/* زق + مطرقة (قسم جديد): tall 9:16 clips, full-screen like رقصة */
+/* زق + مطرقة (قسم جديد): tall 9:16 clips on a pure-black
+   background. Shown raw, that black reads as a huge dark shadow
+   swallowing the gift, so these two never render as video at all:
+   each plays in its own preloaded, invisible source element and
+   its frames are keyed onto #giftKeyCanvas (near-black pixels
+   become transparent), leaving only the gift itself over the
+   page — no black oval, no shadow, in every theme. */
 #giftStage[data-gift="poop"] #giftVideo,#giftStage[data-gift="hammer"] #giftVideo{top:4%;width:min(112vw,640px);aspect-ratio:9/16;--my:52%}
-/* مطرقة تكسر الشاشة: at the hammer's impact (~2.4s into its clip)
-   jagged cracks burst from the impact point over the whole page,
-   the stage judders once, then the cracks fade with the video */
-#crackFx{position:absolute;inset:0;z-index:3;opacity:0;pointer-events:none}
-#crackFx svg{width:100%;height:100%;display:block;
-  filter:drop-shadow(0 1px 1px rgba(0,0,0,.65)) drop-shadow(0 0 6px rgba(190,225,255,.35))}
-#crackFx .flash{position:absolute;left:50%;top:52%;width:46vmin;height:46vmin;
-  transform:translate(-50%,-50%);border-radius:50%;opacity:0;
-  background:radial-gradient(circle,rgba(255,244,214,.95) 0%,rgba(255,190,90,.45) 34%,transparent 68%)}
-#giftStage.cracked #crackFx{animation:crackIn 2.3s ease-out both}
-#giftStage.cracked #crackFx .flash{animation:crackFlash .5s ease-out both}
-#giftStage.cracked{animation:screenJolt .45s ease-out both}
-@keyframes crackIn{0%{opacity:0;transform:scale(1.05)}5%{opacity:1;transform:scale(1)}
-  72%{opacity:1}100%{opacity:0}}
-@keyframes crackFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
-  18%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
-@keyframes screenJolt{0%{transform:translate(0,0)}18%{transform:translate(-7px,5px) rotate(-.35deg)}
-  38%{transform:translate(6px,-4px) rotate(.3deg)}58%{transform:translate(-4px,-3px)}
-  78%{transform:translate(3px,2px)}100%{transform:translate(0,0)}}
-@media (prefers-reduced-motion:reduce){#giftStage.cracked,#giftStage.cracked #crackFx{animation:none}}
+.gift-key-src{position:absolute;z-index:2;left:50%;top:4%;width:min(112vw,640px);aspect-ratio:9/16;
+  object-fit:cover;transform:translateX(-50%);opacity:0;visibility:hidden;pointer-events:none}
+.gift-key-src.on{opacity:1;visibility:visible;
+  -webkit-mask-image:radial-gradient(ellipse 52% 52% at 50% 50%,#000 58%,rgba(0,0,0,.55) 80%,transparent 97%);
+  mask-image:radial-gradient(ellipse 52% 52% at 50% 50%,#000 58%,rgba(0,0,0,.55) 80%,transparent 97%)}
+#giftKeyCanvas{position:absolute;z-index:2;left:50%;top:4%;width:min(112vw,640px);aspect-ratio:9/16;
+  transform:translateX(-50%);opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .18s ease,visibility 0s linear .18s}
+#giftKeyCanvas.on{opacity:1;visibility:visible;transition:opacity .18s ease,visibility 0s}
 /* theme picker: small cards in one horizontal swipe row pinned
    above the composer at the bottom (anchored to #composer in JS),
    so the chat and the live background stay visible above it while
@@ -1450,7 +1445,7 @@ html.game-typing #composer{display:none}
 <div id="reactPop"></div>
 <div id="clipMenu"><div role="button" data-clip="copy">نسخ</div><span class="clip-sep"></span><div role="button" data-clip="paste">لصق</div></div>
 <div id="imgView"><img id="imgViewImg" alt="صورة مكبرة"></div>
-<div id="giftStage"><canvas id="giftCanvas"></canvas><video id="giftVideo" muted playsinline preload="none" aria-label="هدية"></video><div class="inner" id="giftInner"></div><div id="crackFx" aria-hidden="true"><div class="flash"></div><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="rgba(235,246,255,.92)" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="2.4"><path d="M200 416 L186 352 L196 292 L172 226 L184 150 L162 74 L170 8"/><path d="M200 416 L244 362 L238 300 L272 238 L262 168 L292 96 L284 30"/><path d="M200 416 L268 398 L330 408 L392 386"/><path d="M200 416 L136 402 L76 416 L8 398"/><path d="M200 416 L248 472 L236 538 L272 606 L258 684 L282 770"/><path d="M200 416 L152 478 L166 548 L132 620 L150 700 L128 786"/><path d="M200 416 L282 448 L346 438 L398 462"/><path d="M200 416 L118 446 L54 434 L2 458"/><path d="M200 416 L224 330 L214 252 L238 176"/><path d="M200 416 L172 500 L186 584 L164 664"/></g><g stroke-width="1.5" opacity=".85"><path d="M186 352 L132 318 L84 326"/><path d="M196 292 L252 262 L306 272"/><path d="M244 362 L300 330 L352 338"/><path d="M136 402 L104 352 L58 330"/><path d="M268 398 L306 352 L358 344"/><path d="M248 472 L306 500 L360 492"/><path d="M152 478 L96 506 L40 498"/><path d="M236 538 L292 566 L344 556"/><path d="M166 548 L112 578 L60 568"/><path d="M172 226 L118 196 L70 204"/><path d="M272 238 L326 208 L374 218"/><path d="M132 620 L84 652 L36 644"/><path d="M272 606 L322 638 L370 630"/></g><g stroke-width="1.6" opacity=".75"><path d="M158 372 Q200 344 244 370"/><path d="M148 458 Q200 490 254 456"/><path d="M118 330 Q200 282 286 328"/><path d="M110 500 Q200 556 294 498"/><path d="M74 282 Q200 214 330 280"/><path d="M66 552 Q200 626 338 550"/></g><circle cx="200" cy="416" r="7" fill="rgba(255,250,235,.95)" stroke="none"/><circle cx="200" cy="416" r="15" stroke-width="1.8" opacity=".8"/></svg></div></div>
+<div id="giftStage"><canvas id="giftCanvas"></canvas><video id="giftVideo" muted playsinline preload="none" aria-label="هدية"></video><video id="giftVideoPoop" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoHammer" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><canvas id="giftKeyCanvas" width="405" height="720" aria-hidden="true"></canvas><div class="inner" id="giftInner"></div></div>
 
 <div id="storeDone"><div class="backdrop" id="storeDoneBackdrop"></div><div class="store-done-card">
   <div class="store-check"><svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg></div>
@@ -1465,7 +1460,7 @@ html.game-typing #composer{display:none}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612286300";
+var MAJLIS_BUILD = "202612286400";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -3625,19 +3620,56 @@ function refreshProfileIfOpen(id){
   if(profileOf === id && $("profileSheet").classList.contains("show") &&
      !$("profileSheet").classList.contains("editing")) fillProfile(id);
 }
-var giftVideosWarmed = false;
+/* زق + مطرقة preload FIRST and into their own permanent source
+   elements (kept buffered, decoder primed), one after the other
+   so they never compete with each other or with the other gift
+   clips: tapping either one plays in the same instant, with no
+   network wait. The remaining clips warm only once both are
+   ready. Runs at boot and again when the gift box opens. */
+var giftVideosWarmed = false, keyedPreloadStarted = false;
+function keyedGiftEl(key){ return $(key === "poop" ? "giftVideoPoop" : "giftVideoHammer"); }
+function preloadKeyedGifts(){
+  if(keyedPreloadStarted) return;
+  keyedPreloadStarted = true;
+  var queue = ["poop", "hammer"];
+  (function next(){
+    var key = queue.shift();
+    if(!key){ warmOtherGiftVideos(); return; }
+    var v = keyedGiftEl(key);
+    if(!v){ next(); return; }
+    var advanced = false;
+    function advance(){ if(!advanced){ advanced = true; next(); } }
+    v.muted = true; v.defaultMuted = true; v.playsInline = true;
+    v.addEventListener("canplaythrough", function(){
+      /* prime the decoder so the first tap shows a frame at once,
+         unless this gift is already playing for real */
+      if(giftPlayerEl !== v){
+        var pr = v.play();
+        if(pr && pr.then) pr.then(function(){
+          if(giftPlayerEl !== v){ try{ v.pause(); v.currentTime = 0; }catch(e){} }
+        }).catch(function(){});
+      }
+      advance();
+    }, {once:true});
+    setTimeout(advance, 6000); /* never let one clip block the other */
+    if(!v.getAttribute("src")){ v.setAttribute("src", GIFTS[key].video); v.load(); }
+    else if(v.readyState >= 4) advance();
+  })();
+}
+function warmOtherGiftVideos(){
+  if(giftVideosWarmed) return;
+  giftVideosWarmed = true;
+  Object.keys(GIFTS).forEach(function(k){
+    if(!GIFTS[k].video || k === "poop" || k === "hammer") return;
+    var v = document.createElement("video");
+    v.muted = true; v.preload = "auto"; v.src = GIFTS[k].video;
+  });
+}
 function openGiftsFor(id){
   giftTarget = id;
   setGiftTab(0);
   buildGiftGrid();
-  if(!giftVideosWarmed){
-    giftVideosWarmed = true;
-    Object.keys(GIFTS).forEach(function(k){
-      if(!GIFTS[k].video) return;
-      var v = document.createElement("video");
-      v.muted = true; v.preload = "auto"; v.src = GIFTS[k].video;
-    });
-  }
+  preloadKeyedGifts();
   openSheet("giftSheet", $("giftBtn"));
 }
 
@@ -3890,7 +3922,8 @@ setInterval(function(){ showTyping(); renderSeats(); }, 5000);
    instantly (no fade, no leftover frame) and moves the queue on
    to the next gift; the tap itself is not swallowed, so buttons
    under it still work. */
-var giftAnimId = 0, giftRaf = 0, giftTimer = 0, giftWatch = 0, giftVideoTimer = 0, giftCrackTimer = 0;
+var giftAnimId = 0, giftRaf = 0, giftKeyRaf = 0, giftTimer = 0, giftWatch = 0, giftVideoTimer = 0;
+var giftPlayerEl = null; /* the video element playing the current gift */
 var giftQueue = [], giftPlaying = false;
 function playGift(key, fromId){
   if(!GIFTS[key]) return;
@@ -3907,14 +3940,48 @@ function pumpGiftQueue(){
 function clearGiftStage(){
   var stage = $("giftStage"), inner = $("giftInner"), canvas = $("giftCanvas"), video = $("giftVideo");
   if(giftRaf) cancelAnimationFrame(giftRaf);
-  clearTimeout(giftTimer); clearTimeout(giftVideoTimer); clearTimeout(giftCrackTimer); clearInterval(giftWatch);
-  stage.classList.remove("cracked");
+  if(giftKeyRaf) cancelAnimationFrame(giftKeyRaf);
+  giftKeyRaf = 0;
+  clearTimeout(giftTimer); clearTimeout(giftVideoTimer); clearInterval(giftWatch);
   video.classList.remove("on");
   try{ video.pause(); video.removeAttribute("src"); video.load(); }catch(e){}
+  /* زق/مطرقة sources keep their src and buffer, rewound to 0, so
+     the next tap is instant again — never unloaded */
+  ["poop", "hammer"].forEach(function(k){
+    var v = keyedGiftEl(k);
+    if(!v) return;
+    v.classList.remove("on");
+    try{ v.pause(); if(v.currentTime) v.currentTime = 0; }catch(e){}
+  });
+  giftPlayerEl = null;
+  var keyCanvas = $("giftKeyCanvas");
+  if(keyCanvas){
+    keyCanvas.classList.remove("on");
+    var kctx = keyCanvas.getContext("2d");
+    if(kctx) kctx.clearRect(0, 0, keyCanvas.width, keyCanvas.height);
+  }
   inner.innerHTML = "";
   stage.classList.remove("show");
   var ctx = canvas.getContext("2d");
   if(ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+/* Key one frame of a black-background gift clip onto the canvas:
+   near-black pixels (the clip's background, max channel <= 26)
+   become fully transparent, ramping to opaque at 52, so only the
+   gift itself shows over the page — no black shadow around it. */
+function drawKeyedGiftFrame(video, keyCanvas){
+  var ctx = keyCanvas.getContext("2d", {willReadFrequently:true});
+  if(!ctx || video.readyState < 2 || video.seeking) return false;
+  ctx.drawImage(video, 0, 0, keyCanvas.width, keyCanvas.height);
+  var img = ctx.getImageData(0, 0, keyCanvas.width, keyCanvas.height);
+  var d = img.data;
+  for(var i = 0; i < d.length; i += 4){
+    var m = d[i] > d[i+1] ? (d[i] > d[i+2] ? d[i] : d[i+2]) : (d[i+1] > d[i+2] ? d[i+1] : d[i+2]);
+    if(m <= 26) d[i+3] = 0;
+    else if(m < 52) d[i+3] = (m - 26) * 10;
+  }
+  ctx.putImageData(img, 0, 0);
+  return true;
 }
 function finishGift(token){
   if(token !== giftAnimId) return;
@@ -3943,6 +4010,10 @@ function startGift(key, fromId){
   var pureCanvas = (key === "fireworks" || useVideo);
   try{ video.pause(); }catch(e){}
   video.classList.remove("on");
+  if(giftKeyRaf) cancelAnimationFrame(giftKeyRaf);
+  giftKeyRaf = 0;
+  var keyCanvas = $("giftKeyCanvas");
+  if(keyCanvas) keyCanvas.classList.remove("on");
   stage.setAttribute("data-gift", key);
   stage.classList.toggle("still", reduced);
   inner.innerHTML = (pureCanvas || !g.hero) ? ""
@@ -3950,37 +4021,61 @@ function startGift(key, fromId){
   stage.classList.remove("show"); void stage.offsetWidth; stage.classList.add("show");
   var token = ++giftAnimId;
   if(giftRaf) cancelAnimationFrame(giftRaf);
-  clearTimeout(giftTimer); clearTimeout(giftVideoTimer); clearTimeout(giftCrackTimer); clearInterval(giftWatch);
-  stage.classList.remove("cracked");
+  clearTimeout(giftTimer); clearTimeout(giftVideoTimer); clearInterval(giftWatch);
   var dur = reduced ? 1700 : (g.dur || (key === "fireworks" ? 3600 : useVideo ? 4450 : 3400));
   if(useVideo){
     /* the approved real video for this gift: muted + inline so it
        plays on both phones (sender tap and receiver arrival
-       alike), feathered into the page, fading out at the end */
-    if(video.getAttribute("src") !== g.video){ video.setAttribute("src", g.video); video.load(); }
-    video.setAttribute("aria-label", g.name);
-    video.muted = true; video.defaultMuted = true; video.playsInline = true;
-    try{ video.currentTime = 0; }catch(e){}
-    var pr = video.play();
+       alike), feathered into the page, fading out at the end.
+       زق/مطرقة play from their own preloaded source element and
+       are keyed onto the canvas (black background removed, see
+       drawKeyedGiftFrame); the hammer simply hits the ground in
+       its clip — no screen-crack effect. */
+    var keyed = (key === "poop" || key === "hammer");
+    var player = keyed ? (keyedGiftEl(key) || video) : video;
+    giftPlayerEl = player;
+    if(player.getAttribute("src") !== g.video){ player.setAttribute("src", g.video); player.load(); }
+    if(!keyed) player.setAttribute("aria-label", g.name);
+    player.muted = true; player.defaultMuted = true; player.playsInline = true;
+    try{ if(player.currentTime) player.currentTime = 0; }catch(e){}
+    if(keyed && keyCanvas){
+      /* instant: the canvas is shown in this same tap, the clip is
+         already buffered, and frames key in as they decode */
+      keyCanvas.classList.add("on");
+      var keyFailed = false;
+      var keyLoop = function(){
+        if(token !== giftAnimId || keyFailed) return;
+        try{ drawKeyedGiftFrame(player, keyCanvas); }
+        catch(e){
+          /* keying unavailable: fall back to the raw clip, feathered */
+          keyFailed = true;
+          keyCanvas.classList.remove("on");
+          player.classList.add("on");
+          return;
+        }
+        giftKeyRaf = requestAnimationFrame(keyLoop);
+      };
+      keyLoop();
+    }
+    var pr = player.play();
     if(pr && pr.catch) pr.catch(function(){
       if(token !== giftAnimId) return;
-      video.classList.remove("on");
+      player.classList.remove("on");
+      if(keyCanvas) keyCanvas.classList.remove("on");
       stage.classList.add("still");
       inner.innerHTML = '<img class="hero" src="' + (g.hero || g.img) + '" alt="' + esc(g.name) + '">';
     });
-    var shown = false;
-    var showVideo = function(){ if(!shown && token === giftAnimId){ shown = true; video.classList.add("on"); } };
-    video.addEventListener("playing", showVideo, {once:true});
-    setTimeout(showVideo, 650);
-    giftVideoTimer = setTimeout(function(){
-      if(token === giftAnimId) video.classList.remove("on");
-    }, g.fade || 3720);
-    if(key === "hammer"){
-      /* the hammer lands ~2.4s into its clip: crack the screen then */
-      giftCrackTimer = setTimeout(function(){
-        if(token === giftAnimId) stage.classList.add("cracked");
-      }, 2380);
+    if(!keyed){
+      var shown = false;
+      var showVideo = function(){ if(!shown && token === giftAnimId){ shown = true; player.classList.add("on"); } };
+      player.addEventListener("playing", showVideo, {once:true});
+      setTimeout(showVideo, 650);
     }
+    giftVideoTimer = setTimeout(function(){
+      if(token !== giftAnimId) return;
+      player.classList.remove("on");
+      if(keyCanvas) keyCanvas.classList.remove("on");
+    }, g.fade || 3720);
   } else if(!reduced) runGiftCanvas(key, canvas, token, dur);
   giftTimer = setTimeout(function(){ finishGift(token); }, dur + 160);
 }
@@ -5420,6 +5515,7 @@ if(window.MutationObserver){
 }
 buildGiftGrid();
 Object.keys(GIFTS).forEach(function(k){ if(GIFTS[k].hero){ var im = new Image(); im.src = GIFTS[k].hero; } });
+preloadKeyedGifts();
 applyMillionGrant();
 savePoints();
 function bootSplash(){
