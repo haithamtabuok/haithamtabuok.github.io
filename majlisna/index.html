@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612280900">
+<meta name="majlis-build" content="202612281200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -861,11 +861,12 @@ html[data-theme="rased-light"] #toast.count .tc-spark{color:#0f5f99}
 html[data-theme="rased-light"] #toast.count .tc-count{background:rgba(255,255,255,.65);
   border-color:rgba(22,115,184,.4);color:#0f5f99}
 html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
-/* package-start notice (approved picture, exact): small pearl-glass
-   pill in the exact centre of the screen, the package name in its
-   own small gold pill sitting ABOVE the pearl pill, outside it and
-   overlapping its top edge; inside only the centred +points line
-   then the condition («مرة»), gold sparkle orb on the right.
+/* package-start notice (approved): small, wide, balanced
+   transparent-glass pill in the exact centre of the screen, the
+   package name in its own small gold pill sitting ABOVE it,
+   outside it and overlapping its top edge; inside only the
+   centred +points line (large clear sparkle beside the number,
+   no gold orb) then the condition («10 مرات», otherwise «مرة»).
    Only this notice lives in the middle; every other toast keeps
    its place above the composer */
 #pkgNotice{position:fixed;left:50%;top:50%;z-index:89;width:fit-content;max-width:min(86vw,340px);
@@ -897,6 +898,20 @@ html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
 #pkgNotice .pn-pts{display:block;text-align:center;font-size:14px;line-height:1.4;color:#9a742f;font-weight:700;white-space:nowrap}
 #pkgNotice .pn-sub{display:block;font-size:12.5px;font-weight:600;line-height:1.55;color:#405a76;white-space:nowrap}
 #pkgNotice .pn-sub .phrase{color:#9a742f;font-weight:700}
+/* start notice only: transparent glass, compact and wide rather
+   than tall; the cancel notice keeps the pearl pill above */
+#pkgNotice.start{padding:13px 30px 9px;border-radius:999px;
+  background:linear-gradient(150deg,rgba(255,255,255,.34),rgba(247,239,224,.20) 46%,rgba(190,214,240,.18));
+  border:1px solid rgba(255,240,200,.72);
+  box-shadow:0 16px 38px rgba(2,10,24,.34),0 0 22px rgba(236,211,160,.22),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -8px 18px rgba(201,163,92,.10);
+  backdrop-filter:blur(20px) saturate(1.55);-webkit-backdrop-filter:blur(20px) saturate(1.55);
+  text-shadow:0 1px 8px rgba(255,255,255,.65)}
+#pkgNotice.start .pn-pts{font-size:15px;line-height:1.35;color:#8a6414}
+#pkgNotice.start .pn-pts .pn-pts-spark{display:inline-block;font-size:20px;line-height:1;
+  color:#b8860b;vertical-align:-3px;margin-inline-end:5px;
+  text-shadow:0 0 10px rgba(236,197,110,.95),0 1px 4px rgba(255,255,255,.8)}
+#pkgNotice.start .pn-sub{font-size:12px;line-height:1.5;color:#24405f}
+#pkgNotice.start .pn-sub .phrase{color:#8a6414}
 /* package-cancel notice (approved small): same centred pearl pill,
    one short line only, then the points store closes behind it */
 #pkgNotice.cancel{gap:8px;padding:8px 16px 8px 14px}
@@ -1226,7 +1241,7 @@ html[data-theme="rased-dark"] #toast.count{border-color:rgba(159,208,242,.5)}
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612280900";
+var MAJLIS_BUILD = "202612281200";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1562,18 +1577,20 @@ function countNotice(done, need){
   clearTimeout(el._t);
   el._t = setTimeout(function(){ el.classList.remove("show"); }, 2600);
 }
+/* approved count wording: «10 مرات», «25 مرة», «60 مرة»;
+   every other count keeps «مرة» */
+function timesWord(n){ return n === 10 ? "مرات" : "مرة"; }
 /* package-start notice: centred pearl pill (see #pkgNotice) */
 function pkgStartNotice(pkg){
   var el = $("pkgNotice"); if(!el){ toast(pkg.name); return; }
   el.innerHTML = '<span class="pn-name">' + esc(pkg.name) + '</span>' +
-    '<span class="pn-spark" aria-hidden="true">✦</span>' +
     '<span class="pn-main">' +
-    '<span class="pn-pts">✦ +' + pkg.pts + '</span>' +
+    '<span class="pn-pts"><span class="pn-pts-spark" aria-hidden="true">✦</span>+' + pkg.pts + '</span>' +
     '<span class="pn-sub">اكتب «<span class="phrase">' + esc(storePhrase()) + '</span>» ' +
-    pkg.need + ' مرة</span></span>';
+    pkg.need + ' ' + timesWord(pkg.need) + '</span></span>';
   el.setAttribute("aria-label", pkg.name + "، +" + pkg.pts +
-    " نقطة — اكتب «" + storePhrase() + "» " + pkg.need + " مرة");
-  el.classList.remove("show","cancel"); void el.offsetWidth; el.classList.add("show");
+    " نقطة — اكتب «" + storePhrase() + "» " + pkg.need + " " + timesWord(pkg.need));
+  el.classList.remove("show","cancel"); void el.offsetWidth; el.classList.add("show","start");
   clearTimeout(el._t);
   el._t = setTimeout(function(){ el.classList.remove("show"); }, 3400);
 }
@@ -1583,7 +1600,7 @@ function pkgCancelNotice(){
   el.innerHTML = '<span class="pn-spark" aria-hidden="true">✕</span>' +
     '<span class="pn-main"><b>تم إلغاء شراء الباقة</b></span>';
   el.setAttribute("aria-label", "تم إلغاء شراء الباقة");
-  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show","cancel");
+  el.classList.remove("show","start"); void el.offsetWidth; el.classList.add("show","cancel");
   clearTimeout(el._t);
   el._t = setTimeout(function(){ el.classList.remove("show"); }, 1500);
 }
@@ -3393,8 +3410,8 @@ function paintStore(){
     var isActive = storeState && storeState.pkg === pkg.id;
     var locked = storeState && !isActive;
     var cond = isActive
-      ? 'كتبت «<span class="phrase">' + esc(storePhrase()) + '</span>» ' + storeState.done + ' من ' + pkg.need + ' مرة'
-      : 'الشرط: اكتب «<span class="phrase">' + esc(storePhrase()) + '</span>» ' + pkg.need + ' مرة بالمحادثة';
+      ? 'كتبت «<span class="phrase">' + esc(storePhrase()) + '</span>» ' + storeState.done + ' من ' + pkg.need + ' ' + timesWord(pkg.need)
+      : 'الشرط: اكتب «<span class="phrase">' + esc(storePhrase()) + '</span>» ' + pkg.need + ' ' + timesWord(pkg.need) + ' بالمحادثة';
     return '<div class="pkg' + (pkg.featured ? " featured" : "") + (isActive ? " active" : "") +
       (locked ? " locked" : "") + '">' +
       (pkg.badge && !isActive ? '<span class="pkg-badge">' + pkg.badge + '</span>' : "") +
