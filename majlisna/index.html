@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612289000">
+<meta name="majlis-build" content="202612290100">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -575,6 +575,27 @@ html.game-typing #composer{display:none}
   backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
   border-radius:999px;padding:0 18px;outline:none}
 #enterBtn{width:100%;margin-top:10px;padding:13px;font-size:16px;border-radius:999px;box-shadow:0 12px 28px rgba(2,10,24,.32),inset 0 1px 0 rgba(255,255,255,.45)}
+#enterBtn.busy{opacity:.65;pointer-events:none}
+/* account entry: تسجيل دخول / إنشاء حساب — same glass pills as
+   the room code, seat pick only when creating (the account binds
+   to that seat), one hint line, one error line */
+.acct-tabs{display:flex;justify-content:center;gap:8px;margin:0 0 18px}
+.acct-tabs [role="button"]{padding:8px 20px;border-radius:999px;font-size:14.5px;font-weight:600;
+  color:var(--muted);border:1px solid transparent;text-shadow:var(--text-shadow);cursor:pointer;
+  transition:color .25s ease,background .25s ease,border-color .25s ease}
+.acct-tabs [role="button"].on{color:var(--gold2);font-weight:700;background:var(--composer-bg);
+  border-color:var(--composer-border);box-shadow:var(--glass-hi);
+  backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4)}
+#entryHint{margin:0 0 20px;font-size:13.5px;line-height:1.75;color:var(--muted);text-shadow:var(--text-shadow)}
+.entry-field{display:flex;align-items:center;width:100%;height:50px;text-align:center;font-size:16.5px;
+  background:var(--composer-bg);border:1px solid var(--composer-border);box-shadow:var(--glass-hi);
+  backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
+  border-radius:999px;padding:0 18px;outline:none;margin-bottom:10px}
+.entry-field.active{border-color:var(--gold)}
+#entryMsg{min-height:21px;margin:2px 0 0;font-size:13px;line-height:1.6;color:var(--danger);
+  text-shadow:var(--text-shadow)}
+#entryBypass{margin-top:16px;font-size:13px;color:var(--muted);text-shadow:var(--text-shadow);
+  cursor:pointer;padding:6px}
 
 /* ---------- button popovers & modals ----------
    Every button panel (gift, games, mood, theme, settings) opens
@@ -1392,18 +1413,30 @@ new MutationObserver(ms=>{ms.forEach(m=>{if(m.type==='attributes')fix(m.target);
 <body>
 
 <div id="splash">
-  <div class="splash-moon"><span class="moon-disc"></span><img class="a1" src="assets/avatar-batman.webp?v=202612289000" alt="باتمان"><img class="a2" src="assets/avatar-batwoman.webp?v=202612289000" alt="باتمانه"></div>
+  <div class="splash-moon"><span class="moon-disc"></span><img class="a1" src="assets/avatar-batman.webp?v=202612290100" alt="باتمان"><img class="a2" src="assets/avatar-batwoman.webp?v=202612290100" alt="باتمانه"></div>
   <h1><span class="title-lockup"><span class="title-text">لمتنا الحلوة</span><svg class="title-wave" viewBox="0 0 170 26" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pwSplash" x1="0" y1="0" x2="1" y2="0"><stop class="s1" offset="0"/><stop class="s2" offset=".38"/><stop class="s3" offset=".68"/><stop class="s4" offset="1"/></linearGradient></defs><path d="M2 8C40 26 105 24 168 2C108 13 45 14 2 8Z" fill="url(#pwSplash)"/><path d="M66 25C110 21 148 12 165 6c4-1.4 6 1.2 4 3.6-1.6 1.9-5 1.1-5.4-1" fill="none" stroke="url(#pwSplash)" stroke-width="1.7" stroke-linecap="round"/></svg></span></h1>
 </div>
 
-<!-- entry -->
+<!-- entry: account login / create. Creating binds the account
+     to the picked seat + room code and seeds it with this
+     phone's current profile and points; logging in anywhere
+     restores that same profile and balance. -->
 <div id="entry"><div class="wrap">
-  <div class="seat-pick">
+  <div class="acct-tabs" role="tablist" aria-label="الحساب">
+    <div role="button" id="tabLogin" aria-selected="false">تسجيل دخول</div>
+    <div role="button" id="tabCreate" aria-selected="false">إنشاء حساب</div>
+  </div>
+  <p id="entryHint"></p>
+  <div class="seat-pick" id="seatPick">
     <div role="button" id="pickHaitham"><span class="avatar">هـ</span><span class="nm" id="pickNameHaitham">هيثم</span></div>
     <div role="button" id="pickFarah"><span class="avatar">ف</span><span class="nm" id="pickNameFarah">فرح</span></div>
   </div>
+  <div id="userInput" class="entry-field"></div>
+  <div id="passInput" class="entry-field"></div>
   <div id="codeInput"></div>
+  <div id="entryMsg" role="status" aria-live="polite"></div>
   <div role="button" id="enterBtn" class="btn">ادخل المجلس</div>
+  <div role="button" id="entryBypass" style="display:none">أكمل بدون حساب الحين</div>
 </div></div>
 
 <!-- app -->
@@ -1520,6 +1553,7 @@ new MutationObserver(ms=>{ms.forEach(m=>{if(m.type==='attributes')fix(m.target);
   </div>
   <div class="set-group-label">الحساب</div>
   <div class="set-group">
+    <div role="button" class="set-row" id="setAccount"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></span><span class="t"><b>حسابي</b><span>اسمك وصورتك ونقاطك نفسها وين ما دخلت</span></span><span class="val" id="setAccountVal">سوّي حساب</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div role="button" class="set-row" id="setSeat"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></span><span class="t"><b>مقعدي</b><span>الاسم اللي تظهر فيه رسائلك</span></span><span class="val" id="setSeatVal"></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div role="button" class="set-row" id="setFrame"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12.5" r="7.6" stroke-dasharray="3.4 2.7"/><path d="M18.6 2.8l.65 1.75 1.75.65-1.75.65-.65 1.75-.65-1.75-1.75-.65 1.75-.65z" fill="currentColor" stroke="none"/></svg></span><span class="t"><b>إطار الصورة</b><span>إطار دائري متحرك حول صورتك</span></span><span class="val" id="setFrameVal">بدون إطار</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div role="button" class="set-row" id="setCode"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.5"/><path d="M11.2 12.3L20 3.5M16.5 7l3 3M13.8 9.7l2.4 2.4"/></svg></span><span class="t"><b>رمز المجلس</b><span>تغييره ينقلك لمجلس ثاني فاضي</span></span><span class="val">تغيير</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
@@ -1557,7 +1591,7 @@ new MutationObserver(ms=>{ms.forEach(m=>{if(m.type==='attributes')fix(m.target);
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612289000";
+var MAJLIS_BUILD = "202612290100";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1598,29 +1632,29 @@ var MOODS = ["رايق","مشتاق","مبسوط","هادي","نعسان","مش�
 /* mood + game icons: external HQ asset files (never inlined,
    so the page stays light and the icons stay sharp) */
 var ICONS = {
-  "mood-rayeq":"assets/mood-rayeq.webp?v=202612289000",
-  "mood-mushtaq":"assets/mood-mushtaq.webp?v=202612289000",
-  "mood-mabsout":"assets/mood-mabsout.webp?v=202612289000",
-  "mood-hadi":"assets/mood-hadi.webp?v=202612289000",
-  "mood-none":"assets/mood-none.webp?v=202612289000",
-  "mood-hug":"assets/mood-hug.webp?v=202612289000",
-  "mood-thinking":"assets/mood-thinking.webp?v=202612289000",
-  "mood-busy":"assets/mood-busy.webp?v=202612289000",
-  "mood-sleepy":"assets/mood-sleepy.webp?v=202612289000",
-  "game-wyr":"assets/game-wyr.webp?v=202612289000",
-  "game-qa":"assets/game-qa.webp?v=202612289000",
-  "game-challenge":"assets/game-challenge.webp?v=202612289000"
+  "mood-rayeq":"assets/mood-rayeq.webp?v=202612290100",
+  "mood-mushtaq":"assets/mood-mushtaq.webp?v=202612290100",
+  "mood-mabsout":"assets/mood-mabsout.webp?v=202612290100",
+  "mood-hadi":"assets/mood-hadi.webp?v=202612290100",
+  "mood-none":"assets/mood-none.webp?v=202612290100",
+  "mood-hug":"assets/mood-hug.webp?v=202612290100",
+  "mood-thinking":"assets/mood-thinking.webp?v=202612290100",
+  "mood-busy":"assets/mood-busy.webp?v=202612290100",
+  "mood-sleepy":"assets/mood-sleepy.webp?v=202612290100",
+  "game-wyr":"assets/game-wyr.webp?v=202612290100",
+  "game-qa":"assets/game-qa.webp?v=202612290100",
+  "game-challenge":"assets/game-challenge.webp?v=202612290100"
 };
 var GIFTS = {
-  heart:{price:5, name:"قلب", phrase:"قلب ينبض لك", img:"assets/gift-heart.webp?v=202612289000", hero:"assets/gift-heart-icon.webp?v=202612289000", cut:"assets/gift-heart-icon.webp?v=202612289000", video:"assets/gift-heart-alpha.mp4?v=202612289000", alpha:1, softAlpha:1, dur:4300, fade:3650},
-  kiss:{price:10, name:"قبلة", phrase:"قبلة تليق بحلاوتك", img:"assets/gift-kiss.webp?v=202612289000", hero:"assets/gift-kiss-icon.webp?v=202612289000", cut:"assets/gift-kiss-icon.webp?v=202612289000", video:"assets/gift-kiss-alpha.mp4?v=202612289000", alpha:1, softAlpha:1, dur:4300, fade:3650},
-  rose:{price:10, name:"وردة", phrase:"وردة لأجمل وردة", img:"assets/gift-rose.webp?v=202612289000", hero:"assets/gift-rose-icon.webp?v=202612289000", cut:"assets/gift-rose-icon.webp?v=202612289000", video:"assets/gift-rose.mp4?v=202612289000"},
-  cat:{price:15, name:"قطوة", phrase:"قطوة لطيفة مثلك", img:"assets/gift-cat.webp?v=202612289000", hero:"assets/gift-cat-icon.webp?v=202612289000", cut:"assets/gift-cat-icon.webp?v=202612289000", video:"assets/gift-cat.mp4?v=202612289000"},
-  batman:{price:30, name:"باتمان", phrase:"بطلك دايمًا جنبك", img:"assets/gift-batman.webp?v=202612289000", cut:"assets/gift-batman-icon.webp?v=202612289000", video:"assets/gift-batman.mp4?v=202612289000"},
-  fireworks:{price:50, name:"ألعاب نارية", phrase:"سماء تلمع لعيونك", img:"assets/gift-fireworks.webp?v=202612289000", cut:"assets/gift-fireworks-icon.webp?v=202612289000"},
-  poop:{price:10, name:"زق", phrase:"مزحة تضحّكك غصب", cat:1, img:"assets/gift-poop.webp?v=202612289000", cut:"assets/gift-poop-icon.webp?v=202612289000", video:"assets/gift-poop-alpha.mp4?v=202612289000", alpha:1, dur:5300, fade:4550},
-  palace:{price:500, name:"قصر", phrase:"قصر يليق بملكتي", cat:2, img:"assets/gift-palace.webp?v=202612289000", hero:"assets/gift-palace-hero.webp?v=202612289000", cut:"assets/gift-palace-icon.webp?v=202612289000", video:"assets/gift-palace.mp4?v=202612289000", dur:5300, fade:4600},
-  bra:{price:100, name:"ستيان", phrase:"هدية خاصة لك", cat:2, img:"assets/gift-bra.webp?v=202612289000", cut:"assets/gift-bra-icon.webp?v=202612289000", video:"assets/gift-bra.mp4?v=202612289000", dur:4700, fade:3980}
+  heart:{price:5, name:"قلب", phrase:"قلب ينبض لك", img:"assets/gift-heart.webp?v=202612290100", hero:"assets/gift-heart-icon.webp?v=202612290100", cut:"assets/gift-heart-icon.webp?v=202612290100", video:"assets/gift-heart-alpha.mp4?v=202612290100", alpha:1, softAlpha:1, dur:4300, fade:3650},
+  kiss:{price:10, name:"قبلة", phrase:"قبلة تليق بحلاوتك", img:"assets/gift-kiss.webp?v=202612290100", hero:"assets/gift-kiss-icon.webp?v=202612290100", cut:"assets/gift-kiss-icon.webp?v=202612290100", video:"assets/gift-kiss-alpha.mp4?v=202612290100", alpha:1, softAlpha:1, dur:4300, fade:3650},
+  rose:{price:10, name:"وردة", phrase:"وردة لأجمل وردة", img:"assets/gift-rose.webp?v=202612290100", hero:"assets/gift-rose-icon.webp?v=202612290100", cut:"assets/gift-rose-icon.webp?v=202612290100", video:"assets/gift-rose.mp4?v=202612290100"},
+  cat:{price:15, name:"قطوة", phrase:"قطوة لطيفة مثلك", img:"assets/gift-cat.webp?v=202612290100", hero:"assets/gift-cat-icon.webp?v=202612290100", cut:"assets/gift-cat-icon.webp?v=202612290100", video:"assets/gift-cat.mp4?v=202612290100"},
+  batman:{price:30, name:"باتمان", phrase:"بطلك دايمًا جنبك", img:"assets/gift-batman.webp?v=202612290100", cut:"assets/gift-batman-icon.webp?v=202612290100", video:"assets/gift-batman.mp4?v=202612290100"},
+  fireworks:{price:50, name:"ألعاب نارية", phrase:"سماء تلمع لعيونك", img:"assets/gift-fireworks.webp?v=202612290100", cut:"assets/gift-fireworks-icon.webp?v=202612290100"},
+  poop:{price:10, name:"زق", phrase:"مزحة تضحّكك غصب", cat:1, img:"assets/gift-poop.webp?v=202612290100", cut:"assets/gift-poop-icon.webp?v=202612290100", video:"assets/gift-poop-alpha.mp4?v=202612290100", alpha:1, dur:5300, fade:4550},
+  palace:{price:500, name:"قصر", phrase:"قصر يليق بملكتي", cat:2, img:"assets/gift-palace.webp?v=202612290100", hero:"assets/gift-palace-hero.webp?v=202612290100", cut:"assets/gift-palace-icon.webp?v=202612290100", video:"assets/gift-palace.mp4?v=202612290100", dur:5300, fade:4600},
+  bra:{price:100, name:"ستيان", phrase:"هدية خاصة لك", cat:2, img:"assets/gift-bra.webp?v=202612290100", cut:"assets/gift-bra-icon.webp?v=202612290100", video:"assets/gift-bra.mp4?v=202612290100", dur:4700, fade:3980}
 };
 /* deleted gifts (رقصة، مطرقة): gone from the box and never played
    again; the names stay only so old chat cards still read right */
@@ -1877,7 +1911,7 @@ function photoTsOf(id){
 /* default avatars: Batman for Haitham, Batwoman for Farah — a photo
    either of them uploads still overrides, everywhere this is used
    (seats, profile card, message avatars, entry seat pick) */
-var DEFAULT_AVATAR = {haitham:"assets/avatar-batman.webp?v=202612289000", farah:"assets/avatar-batwoman.webp?v=202612289000"};
+var DEFAULT_AVATAR = {haitham:"assets/avatar-batman.webp?v=202612290100", farah:"assets/avatar-batwoman.webp?v=202612290100"};
 /* animated circular avatar frames: the six approved transparent
    loops, separate from the picture — each person picks their own
    in account settings (الحساب ← إطار الصورة); the choice persists
@@ -1897,12 +1931,12 @@ var DEFAULT_AVATAR = {haitham:"assets/avatar-batman.webp?v=202612289000", farah:
    alpha composites reliably there, so every notice/chat avatar
    resting on its poster is مفرغ with the picture visible inside */
 var FRAMES = {
-  pink:{name:"الوردي", anim:"assets/frame-pink-anim.webp?v=202612289000", poster:"assets/frame-pink.webp?v=202612289000", fs:1.16},
-  snow:{name:"الثلجي", anim:"assets/frame-snow-anim.webp?v=202612289000", poster:"assets/frame-snow.webp?v=202612289000", fs:1.40},
-  ice:{name:"الجليدي", anim:"assets/frame-ice-anim.webp?v=202612289000", poster:"assets/frame-ice.webp?v=202612289000", fs:1.44},
-  fire:{name:"النار", anim:"assets/frame-fire-real-anim.webp?v=202612289000", poster:"assets/frame-fire-real.webp?v=202612289000", fs:1.88, fm:1.04},
-  batman:{name:"باتمان", anim:"assets/frame-batman-anim.webp?v=202612289000", poster:"assets/frame-batman.webp?v=202612289000", fs:1.33},
-  batwoman:{name:"باتمانه", anim:"assets/frame-batwoman-anim.webp?v=202612289000", poster:"assets/frame-batwoman.webp?v=202612289000", fs:1.35}
+  pink:{name:"الوردي", anim:"assets/frame-pink-anim.webp?v=202612290100", poster:"assets/frame-pink.webp?v=202612290100", fs:1.16},
+  snow:{name:"الثلجي", anim:"assets/frame-snow-anim.webp?v=202612290100", poster:"assets/frame-snow.webp?v=202612290100", fs:1.40},
+  ice:{name:"الجليدي", anim:"assets/frame-ice-anim.webp?v=202612290100", poster:"assets/frame-ice.webp?v=202612290100", fs:1.44},
+  fire:{name:"النار", anim:"assets/frame-fire-real-anim.webp?v=202612290100", poster:"assets/frame-fire-real.webp?v=202612290100", fs:1.88, fm:1.04},
+  batman:{name:"باتمان", anim:"assets/frame-batman-anim.webp?v=202612290100", poster:"assets/frame-batman.webp?v=202612290100", fs:1.33},
+  batwoman:{name:"باتمانه", anim:"assets/frame-batwoman-anim.webp?v=202612290100", poster:"assets/frame-batwoman.webp?v=202612290100", fs:1.35}
 };
 var FRAME_ORDER = ["pink","snow","ice","fire","batman","batwoman"];
 function frameOf(id){
@@ -2075,6 +2109,9 @@ function paintSettings(){
   var nm = $("setName"); if(nm) nm.textContent = seatName(me);
   var pt = $("setPoints"); if(pt) pt.textContent = "✦ " + fmtPoints(myBalance()) + " نقطة";
   var sv = $("setSeatVal"); if(sv) sv.textContent = seatName(me);
+  var av2 = $("setAccountVal");
+  if(av2) av2.textContent = (typeof accountUser !== "undefined" && accountUser)
+    ? "@" + accountUser : "سوّي حساب";
   var fv = $("setFrameVal");
   if(fv) fv.textContent = FRAMES[frameOf(me)] ? FRAMES[frameOf(me)].name : "بدون إطار";
   var bs = $("buildStamp");
@@ -2144,7 +2181,8 @@ kbEl.setAttribute("aria-label", "لوحة مفاتيح مجلسنا");
 kbEl.style.transform = "translateY(110%)";
 $("dock").appendChild(kbEl);
 var kbOpen = false, kbTarget = null, kbKind = "", kbPage = "ar", kbShift = false, kbDiaOpen = false;
-var kbLettersPage = {chat:"ar", game:"ar", code:"en"};
+var kbLettersPage = {chat:"ar", game:"ar", code:"en", user:"en", pass:"en"};
+function isEntryKind(k){ return k === "code" || k === "user" || k === "pass"; }
 var kbBackDelay = null, kbBackRepeat = null;
 /* touch engine state: every finger on the panel is tracked by
    pointerId; kbHitCache holds the key rects measured at press time
@@ -2205,7 +2243,7 @@ function makeField(el, opts){
   el._els = {wrap:el.querySelector(".fwrap"), txt:el.querySelector(".ftext"),
     caret:el.querySelector(".caret")};
   el._f = {value:opts.value || "", caret:(opts.value || "").length, selS:-1, selE:-1,
-    placeholder:opts.placeholder || "", max:opts.max || 0,
+    placeholder:opts.placeholder || "", max:opts.max || 0, mask:!!opts.mask,
     onInput:opts.onInput || null, onEnter:opts.onEnter || null, kind:opts.kind || ""};
   el._shift = 0; el._caretRaf = 0;
   el.setAttribute("role", "textbox");
@@ -2238,14 +2276,17 @@ function renderField(el){
   var sel = fieldSel(f), active = kbOpen && kbTarget === el;
   if(f.value){
     txt.classList.remove("ph");
+    /* password field: same length, painted as bullets — caret and
+       selection offsets stay exact, the secret never shows */
+    var shown = f.mask ? new Array(f.value.length + 1).join("•") : f.value;
     if(sel && active){
       txt.textContent = "";
-      txt.appendChild(document.createTextNode(f.value.slice(0, sel[0])));
+      txt.appendChild(document.createTextNode(shown.slice(0, sel[0])));
       var s = document.createElement("span");
-      s.className = "fsel"; s.textContent = f.value.slice(sel[0], sel[1]);
+      s.className = "fsel"; s.textContent = shown.slice(sel[0], sel[1]);
       txt.appendChild(s);
-      txt.appendChild(document.createTextNode(f.value.slice(sel[1])));
-    }else txt.textContent = f.value;
+      txt.appendChild(document.createTextNode(shown.slice(sel[1])));
+    }else txt.textContent = shown;
   }
   else { txt.textContent = f.placeholder; txt.classList.add("ph"); }
   el.classList.toggle("active", active);
@@ -2431,7 +2472,7 @@ async function checkClipPaste(token, longPress, retried){
   }
 }
 function showClipMenu(el, longPress){
-  if(!el || !el._f) return;
+  if(!el || !el._f || el._f.mask) return; /* password never copies out */
   clipField = el;
   clipPendingText = "";
   clipPasteShown = false;
@@ -2454,7 +2495,7 @@ function hideClipMenu(){
 }
 async function clipCopy(){
   var el = clipField || kbTarget;
-  if(!el || !el._f) return;
+  if(!el || !el._f || el._f.mask) return;
   var sel = fieldSel(el._f);
   var text = sel ? el._f.value.slice(sel[0], sel[1]) : el._f.value;
   if(!text){ hideClipMenu(); return; }
@@ -2538,7 +2579,18 @@ function bindFieldTap(el, kind){
   el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 }
 
-/* ---------- the three fields (composer / room code / game answer) ---------- */
+/* ---------- the fields (composer / account / room code / game) ---------- */
+var userInputEl = $("userInput"), passInputEl = $("passInput");
+makeField(userInputEl, {kind:"user", placeholder:"اسم المستخدم", max:24,
+  onEnter:function(){ openKb(passInputEl, "pass"); }});
+bindFieldTap(userInputEl, "user");
+makeField(passInputEl, {kind:"pass", placeholder:"كلمة السر", max:64, mask:true,
+  onEnter:function(){
+    if(entryMode === "create" && !fieldText(codeInputEl).trim())
+      openKb(codeInputEl, "code");
+    else $("enterBtn").click();
+  }});
+bindFieldTap(passInputEl, "pass");
 var codeInputEl = $("codeInput");
 makeField(codeInputEl, {kind:"code", placeholder:"رمز المجلس", max:80,
   onEnter:function(){ $("enterBtn").click(); }});
@@ -2582,11 +2634,11 @@ function kbApplyVisual(){
   kbEl.style.transform = "translateY(" + Math.max(0, H - vis) + "px)";
   var kind = kbOpen ? kbKind : kbClosingKind;
   var spacer = $("kbSpacer");
-  var spacerH = (kind === "code" || kind === "name") ? 0 : Math.max(0, vis - Math.round(kbRestPad()));
+  var spacerH = (isEntryKind(kind) || kind === "name") ? 0 : Math.max(0, vis - Math.round(kbRestPad()));
   if(spacer) spacer.style.height = spacerH + "px";
   if(sheetRide)
     sheetRide.sheet.style.top = (sheetRide.baseTop + (sheetRide.startSpacer - spacerH)) + "px";
-  if(kind === "code"){
+  if(isEntryKind(kind)){
     var en = $("entry");
     if(en) en.style.paddingBottom = (kbVisualH + 28) + "px";
   }
@@ -2599,7 +2651,7 @@ function kbAnimDone(to){
     kbEl.style.visibility = "hidden";
     document.documentElement.classList.remove("kb-open", "kb-code");
     if(kbClosingKind === "game") document.documentElement.classList.remove("game-typing");
-    if(kbClosingKind === "code") $("entry").style.paddingBottom = "";
+    if(isEntryKind(kbClosingKind)) $("entry").style.paddingBottom = "";
     kbClosingKind = "";
   }
   if(typeof syncKeyboard === "function") syncKeyboard();
@@ -2631,8 +2683,8 @@ function openKb(el, kind){
   kbPage = kbLettersPage[kbKind] || "ar"; kbShift = false; kbDiaOpen = false;
   document.documentElement.classList.add("kb-open");
   document.documentElement.classList.toggle("game-typing", kbKind === "game");
-  document.documentElement.classList.toggle("kb-code", kbKind === "code");
-  if(kbKind === "code" || kbKind === "name"){
+  document.documentElement.classList.toggle("kb-code", isEntryKind(kbKind));
+  if(isEntryKind(kbKind) || kbKind === "name"){
     kbEl.classList.add("kb-fixed");
     document.body.appendChild(kbEl);
   }else{
@@ -2648,9 +2700,9 @@ function openKb(el, kind){
   renderField(el);
   kbAnimateTo(kbPanelH, 340);
   if(typeof syncKeyboard === "function") syncKeyboard();
-  if(kbKind === "code"){
+  if(isEntryKind(kbKind)){
     setTimeout(function(){
-      if(!kbOpen || kbKind !== "code") return;
+      if(!kbOpen || !isEntryKind(kbKind)) return;
       var entry = $("entry"), btn = $("enterBtn");
       var over = btn.getBoundingClientRect().bottom - (window.innerHeight - kbPanelH - 14);
       if(over > 0) entry.scrollTop += over;
@@ -2815,7 +2867,7 @@ function kbBottom(){
     keys.push(kbKey(KB_SVG.emoji, "page-emoji", null, "fn", 1.3, "إيموجي"));
     keys.push(kbSpaceKey(lang, 4.2));
   }
-  keys.push(kbKey(KB_SVG.enter, "enter", null, "enter", 2.7, kbKind === "code" ? "دخول" : kbKind === "name" ? "حفظ" : "إرسال"));
+  keys.push(kbKey(KB_SVG.enter, "enter", null, "enter", 2.7, isEntryKind(kbKind) ? "دخول" : kbKind === "name" ? "حفظ" : "إرسال"));
   return kbRow(keys, "", true);
 }
 function renderKb(){
@@ -3034,7 +3086,7 @@ document.addEventListener("pointerdown", function(e){
   var t = e.target;
   /* the gift/games box sits above the open keyboard: taps on it or
      its backdrop close the box only, the keyboard stays up */
-  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,.seat-pick,.field,#clipMenu,#giftSheet,#gameSheet")) return;
+  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,.seat-pick,.acct-tabs,#entryBypass,.field,#clipMenu,#giftSheet,#gameSheet")) return;
   kbHide();
 }, true);
 kbEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
@@ -3159,6 +3211,9 @@ function profilePayload(id){
 }
 function queueRetained(id){
   if(id !== "haitham" && id !== "farah") return;
+  /* every own-profile edit also republishes the account record,
+     so the account copy never lags the room copy */
+  if(id === me && typeof accountUser !== "undefined" && accountUser) queueAccountSync();
   pendingRetained[id] = true;
   if(!profileReady) return; /* flushed after restore */
   clearTimeout(retainedTimers[id]);
@@ -3392,6 +3447,10 @@ function finishProfileRestore(gen){
   });
   publish({t:"hello"});
   sendPresence(); sendPhoto();
+  /* restore merged: heal the account record with the unified
+     profile (a fresh account seeded with defaults adopts the
+     real name/photo/points here) */
+  if(typeof accountUser !== "undefined" && accountUser) queueAccountSync();
 }
 /* after a timed-out restore, keep re-subscribing (each subscribe
    redelivers the retained copies) until both accounts have landed,
@@ -3416,6 +3475,597 @@ function resetProfileRestore(){
   clearTimeout(profileRestoreTimer);
   restoreRetryTimers.forEach(clearTimeout); restoreRetryTimers = [];
   restoreGen++;
+}
+
+/* ---------- accounts: username + password ----------
+   One account per person, created once on the phone that holds
+   their real profile (migration seeds it with the current name,
+   photo, mood, seat, theme, frame and points), then usable from
+   anywhere: home-screen app, browser, a new phone. The account
+   record is a single AES-GCM-encrypted retained MQTT message on
+   BOTH brokers, on a topic hashed from the username, encrypted
+   with a PBKDF2 key derived from the password — the brokers only
+   ever carry ciphertext, and decrypting it is the password
+   check. It holds the seat, the room code and the full profile
+   with per-field timestamps. Explicit login makes the account
+   authoritative (that is what unifies a stale browser copy);
+   background/live merges are newest-timestamp-wins, and every
+   own-profile edit republishes the record, so all copies of the
+   same account converge on the same name, photo and balance.
+   The remembered session stores the derived key on this device
+   only (like the room code already stored here), never the
+   password itself. */
+var accountUser = "", accountKey = null, accountTopic = "";
+var accountSyncTimer = null, accountSyncBusy = false;
+var lastAccountHash = "", lastAccountPublish = 0;
+var entryMode = "login", entryBusy = false;
+var mqttWaiters = null;
+function ensureMqtt(){
+  return new Promise(function(res){
+    if(typeof mqtt !== "undefined"){ res(true); return; }
+    if(mqttWaiters){ mqttWaiters.push(res); return; }
+    mqttWaiters = [res];
+    var s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js";
+    s.onload = function(){
+      var w = mqttWaiters; mqttWaiters = null;
+      w.forEach(function(r){ r(typeof mqtt !== "undefined"); });
+    };
+    s.onerror = function(){
+      var w = mqttWaiters; mqttWaiters = null;
+      w.forEach(function(r){ r(false); });
+    };
+    document.head.appendChild(s);
+  });
+}
+function normUsername(v){
+  return String(v || "").normalize("NFC").trim().toLowerCase();
+}
+function validUsername(u){
+  return /^[\p{L}\p{N}._-]{3,24}$/u.test(u);
+}
+async function accountTopicFor(username){
+  var enc = new TextEncoder();
+  var hash = await crypto.subtle.digest("SHA-256",
+    enc.encode("majlisna-account-topic:" + username));
+  var hex = Array.from(new Uint8Array(hash)).map(function(x){
+    return x.toString(16).padStart(2, "0");
+  }).join("").slice(0, 40);
+  return "majlisna/a/" + hex;
+}
+async function deriveAccountKey(username, password){
+  var enc = new TextEncoder();
+  var base = await crypto.subtle.importKey("raw",
+    enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {name:"PBKDF2", salt:enc.encode("majlisna-account-v1:" + username),
+     iterations:300000, hash:"SHA-256"},
+    base, {name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
+}
+async function encodeWithKey(key, obj){
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var ct = await crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key,
+    new TextEncoder().encode(JSON.stringify(obj)));
+  return JSON.stringify({v:1, iv:b64(iv), ct:b64(ct)});
+}
+async function decodeWithKey(key, raw){
+  try{
+    var p = JSON.parse(raw);
+    if(p.v !== 1 || !key) return null;
+    var pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(p.iv)},
+      key, unb64(p.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }catch(e){ return null; }
+}
+function accountCore(rec){
+  return JSON.stringify([rec.username, rec.seat, rec.roomCode,
+    rec.name, rec.nameTs, rec.photo ? rec.photo.length + ":" + rec.photo.slice(-24) : "",
+    rec.photoTs, rec.mood, rec.moodTs, rec.points, rec.pointsTs,
+    rec.millionGrant, rec.seatPos, rec.seatTs, rec.theme, rec.themeTs,
+    rec.frame, rec.frameTs]);
+}
+var accountPhotoCache = {key:"", data:""};
+function accountPhoto(){
+  var ph = photoOf(me);
+  if(!ph || ph.length <= 120000) return Promise.resolve(ph);
+  var cacheKey = photoTsOf(me) + ":" + ph.length;
+  if(accountPhotoCache.key === cacheKey)
+    return Promise.resolve(accountPhotoCache.data);
+  /* the record copy of the picture is downscaled so the retained
+     message stays small enough for both brokers; the phone keeps
+     its full picture, and photoTs is unchanged */
+  return new Promise(function(res){
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var side = Math.min(img.width, img.height);
+        var canvas = document.createElement("canvas");
+        canvas.width = 420; canvas.height = 420;
+        canvas.getContext("2d").drawImage(img,
+          (img.width - side) / 2, (img.height - side) / 2, side, side,
+          0, 0, 420, 420);
+        var data = canvas.toDataURL("image/jpeg", 0.7);
+        if(data.length > 140000) data = canvas.toDataURL("image/jpeg", 0.55);
+        accountPhotoCache = {key:cacheKey, data:data};
+        res(data);
+      }catch(e){ res(""); }
+    };
+    img.onerror = function(){ res(""); };
+    img.src = ph;
+  });
+}
+async function buildAccountRecord(){
+  var rec = profilePayload(me);
+  rec.t = "account"; rec.v = 1;
+  rec.username = accountUser; rec.seat = me; rec.roomCode = roomCode;
+  rec.seatPos = rec.seat; rec.seat = me;
+  rec.photo = await accountPhoto();
+  rec.device = clientId; rec.updatedAt = Date.now();
+  return rec;
+}
+function accountRecordMaxTs(rec){
+  return Math.max(rec.nameTs||0, rec.photoTs||0, rec.moodTs||0,
+    rec.pointsTs||0, rec.seatTs||0, rec.themeTs||0, rec.frameTs||0);
+}
+/* merge an account record into this device. force (explicit
+   password login) = the account wins every field, so a stale
+   copy with newer local stamps still unifies; otherwise newest
+   timestamp wins per field. The picture only moves on a newer
+   photoTs (or when this device has none), so logging in on the
+   home phone never downgrades its full picture to the record's
+   smaller copy. */
+function applyAccountRecord(rec, force){
+  if(!rec || rec.t !== "account" || rec.seat !== me) return false;
+  var changed = false;
+  function take(recTs, localTs, apply){
+    if(typeof recTs !== "number" || !isFinite(recTs)) recTs = 0;
+    if(force || recTs > localTs){ if(apply(recTs)) changed = true; }
+  }
+  if(me === "haitham" && rec.millionGrant) markMillionGrant();
+  take(rec.nameTs, nameTsOf(me), function(ts){
+    var nm = cleanName(rec.name), before = seatName(me);
+    storeName(me, nm === defaultName(me) ? "" : nm, ts);
+    return seatName(me) !== before;
+  });
+  var photoTs = (typeof rec.photoTs === "number" && isFinite(rec.photoTs))
+    ? rec.photoTs : 0;
+  if(photoTs > photoTsOf(me) || (force && !photoOf(me) && rec.photo)){
+    var ph = safeImg(rec.photo);
+    if((ph && ph.length < 340000) || !rec.photo){
+      if(ph !== photoOf(me)) changed = true;
+      storePhoto(me, ph, photoTs);
+    }
+  }
+  take(rec.moodTs, moodTsOf(me), function(ts){
+    var mv = MOODS.indexOf(rec.mood) >= 0 ? rec.mood : "";
+    var before = storedMood(me);
+    storeMood(me, mv, ts);
+    return mv !== before;
+  });
+  var pointsYield = typeof rec.points === "number" && isFinite(rec.points) &&
+    balances[me] === START_POINTS[me] &&
+    Math.floor(rec.points) !== START_POINTS[me];
+  if(typeof rec.points === "number" && isFinite(rec.points) &&
+     (force || pointsYield ||
+      (typeof rec.pointsTs === "number" && rec.pointsTs > pointsTsOf(me)))){
+    var pv = Math.max(0, Math.floor(rec.points));
+    if(pv !== balances[me]) changed = true;
+    balances[me] = pv;
+    stampPoints(me, typeof rec.pointsTs === "number" ? rec.pointsTs : 0);
+    if(me === "haitham" && rec.millionGrant) provisionalGrant = false;
+  }
+  take(rec.seatTs, seatTsOf(me), function(ts){
+    var pos = (typeof rec.seatPos === "number") ? rec.seatPos : rec.seat;
+    if(typeof pos !== "number" || pos < 0 || pos > 3) return false;
+    var before = storedPos(me);
+    try{ localStorage.setItem("majlis-seat-pos-" + me, String(pos)); }catch(e){}
+    stampSeat(me, ts);
+    return pos !== before;
+  });
+  take(rec.themeTs, themeTsOf(me), function(ts){
+    if(!rec.theme || typeof THEMES === "undefined" || !THEMES[rec.theme])
+      return false;
+    var before = storedTheme(me);
+    storeTheme(me, rec.theme, ts);
+    if(typeof theme !== "undefined" && theme !== rec.theme)
+      applyTheme(rec.theme);
+    return rec.theme !== before;
+  });
+  take(rec.frameTs, frameTsOf(me), function(ts){
+    if(rec.frame === undefined) return false;
+    var v = FRAMES[rec.frame] ? rec.frame : "", before = frameOf(me);
+    storeFrame(me, v, ts);
+    return v !== before;
+  });
+  loadMoods(); loadSeatPositions();
+  savePoints(); paintBalance(); paintPick();
+  if($("app").style.display === "flex"){
+    renderSeats(); renderChat(false); paintSettings();
+    refreshProfileIfOpen(me);
+    if($("giftSheet").classList.contains("show")) buildGiftGrid();
+  }
+  return changed;
+}
+async function handleAccountWire(raw){
+  if(!accountKey || !accountUser) return;
+  var rec = await decodeWithKey(accountKey, raw);
+  if(!rec || rec.username !== accountUser || rec.seat !== me) return;
+  if(rec.device === clientId){
+    lastAccountHash = accountCore(rec);
+    lastAccountPublish = Date.now();
+    return;
+  }
+  var changed = applyAccountRecord(rec, false);
+  if(maxProfileTs(me) > accountRecordMaxTs(rec)) queueAccountSync();
+  else if(!changed) lastAccountHash = accountCore(rec);
+  else queueAccountSync();
+}
+function queueAccountSync(){
+  if(!accountUser) return;
+  clearTimeout(accountSyncTimer);
+  accountSyncTimer = setTimeout(flushAccountSync, 900);
+}
+async function flushAccountSync(){
+  if(!accountUser || !me) return;
+  if(!accountKey || !accountTopic){
+    /* remembered session still importing its key */
+    clearTimeout(accountSyncTimer);
+    accountSyncTimer = setTimeout(flushAccountSync, 1200);
+    return;
+  }
+  if(accountSyncBusy){ queueAccountSync(); return; }
+  /* never publish defaults over the account before the room
+     restore has merged — wait, then publish the unified profile */
+  if(!profileReady){
+    clearTimeout(accountSyncTimer);
+    accountSyncTimer = setTimeout(flushAccountSync, 2500);
+    return;
+  }
+  if(typeof giftPlaying !== "undefined" && giftPlaying){
+    clearTimeout(accountSyncTimer);
+    accountSyncTimer = setTimeout(flushAccountSync, 900);
+    return;
+  }
+  accountSyncBusy = true;
+  try{
+    var rec = await buildAccountRecord();
+    var core = accountCore(rec);
+    if(core === lastAccountHash &&
+       Date.now() - lastAccountPublish < 600000) return;
+    var payload = await encodeWithKey(accountKey, rec);
+    var targets = [], covered = {};
+    profileClients.forEach(function(pc, i){
+      if(pc && pc.connected){ targets.push(pc); covered[i] = true; }
+    });
+    if(client && connected && !covered[brokerIdx]) targets.push(client);
+    if(!targets.length){
+      clearTimeout(accountSyncTimer);
+      accountSyncTimer = setTimeout(flushAccountSync, 4000);
+      return;
+    }
+    var acked = false;
+    targets.forEach(function(c){
+      try{
+        c.publish(accountTopic, payload, {qos:1, retain:true}, function(err){
+          if(!err && !acked){
+            acked = true;
+            lastAccountHash = core;
+            lastAccountPublish = Date.now();
+          }else if(err && !acked){
+            clearTimeout(accountSyncTimer);
+            accountSyncTimer = setTimeout(flushAccountSync, 4000);
+          }
+        });
+      }catch(e){}
+    });
+  }catch(e){}
+  finally{ accountSyncBusy = false; }
+}
+/* open temporary clients to BOTH brokers, collect the retained
+   account record from each, and keep them for the publish that
+   follows a create/login. Resolves when both brokers have
+   answered (connected or failed) plus a grace for the retained
+   copy, or at the cap — so "no account" / "name taken" is only
+   ever decided on a real answer, never on silence. */
+function accountOpenClients(topicName){
+  return new Promise(function(resolve){
+    var clients = [], raws = [], settled = [false, false],
+        connectedCount = 0, done = false, firstRawAt = 0;
+    var startedAt = Date.now();
+    function finish(){
+      if(done) return;
+      done = true;
+      clearInterval(poll);
+      resolve({clients:clients, raws:raws, connected:connectedCount});
+    }
+    BROKERS.forEach(function(url, i){
+      var c;
+      try{
+        c = mqtt.connect(url, {
+          clientId: "majlis-acct-" + uid() + "-" + i,
+          clean:true, reconnectPeriod:0, connectTimeout:8000, keepalive:30
+        });
+      }catch(e){ settled[i] = true; return; }
+      clients.push(c);
+      c.on("connect", function(){
+        connectedCount++;
+        settled[i] = true;
+        try{ c.subscribe(topicName, {qos:1}); }catch(e){}
+      });
+      c.on("message", function(t, payload){
+        if(t === topicName){
+          raws.push(payload.toString());
+          if(!firstRawAt) firstRawAt = Date.now();
+        }
+      });
+      c.on("error", function(){ settled[i] = true; });
+      c.on("close", function(){ settled[i] = true; });
+    });
+    var poll = setInterval(function(){
+      var now = Date.now(), bothSettled = settled[0] && settled[1];
+      if(raws.length && firstRawAt && now - firstRawAt > 1600 &&
+         (bothSettled || now - startedAt > 5000)) finish();
+      else if(bothSettled && connectedCount > 0 &&
+              now - startedAt > 2600) finish();
+      else if(bothSettled && connectedCount === 0) finish();
+      else if(now - startedAt > 10000) finish();
+    }, 200);
+  });
+}
+function accountPublish(clients, topicName, payload){
+  return new Promise(function(resolve){
+    var targets = clients.filter(function(c){ return c && c.connected; });
+    if(!targets.length){ resolve(false); return; }
+    var done = false, errors = 0;
+    var timer = setTimeout(function(){
+      if(!done){ done = true; resolve(false); }
+    }, 6000);
+    targets.forEach(function(c){
+      try{
+        c.publish(topicName, payload, {qos:1, retain:true}, function(err){
+          if(done) return;
+          if(!err){ done = true; clearTimeout(timer); resolve(true); }
+          else if(++errors >= targets.length){
+            done = true; clearTimeout(timer); resolve(false);
+          }
+        });
+      }catch(e){
+        if(!done && ++errors >= targets.length){
+          done = true; clearTimeout(timer); resolve(false);
+        }
+      }
+    });
+  });
+}
+function accountCloseClients(clients){
+  clients.forEach(function(c){ try{ c.end(true); }catch(e){} });
+}
+async function saveAccountSession(username, key){
+  try{
+    var raw = await crypto.subtle.exportKey("raw", key);
+    localStorage.setItem("majlis-account",
+      JSON.stringify({u:username, k:b64(raw)}));
+    localStorage.setItem("majlis-last-user", username);
+    localStorage.setItem("majlis-account-made", "1");
+    localStorage.removeItem("majlis-no-account");
+  }catch(e){}
+}
+function clearAccountSession(){
+  accountUser = ""; accountKey = null; accountTopic = "";
+  lastAccountHash = ""; lastAccountPublish = 0;
+  clearTimeout(accountSyncTimer);
+  try{
+    localStorage.removeItem("majlis-account");
+    localStorage.removeItem("majlis-no-account");
+  }catch(e){}
+}
+function restoreAccountSession(){
+  var saved = null;
+  try{ saved = JSON.parse(localStorage.getItem("majlis-account") || "null"); }
+  catch(e){}
+  if(!saved || !saved.u || !saved.k) return;
+  accountUser = normUsername(saved.u);
+  if(!accountUser) return;
+  (async function(){
+    try{
+      accountTopic = await accountTopicFor(accountUser);
+      accountKey = await crypto.subtle.importKey("raw", unb64(saved.k),
+        {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+      if(me) queueAccountSync();
+      if(client && connected){
+        subscribeProfiles(client);
+        profileClients.forEach(subscribeProfiles);
+      }
+    }catch(e){ accountUser = ""; accountKey = null; accountTopic = ""; }
+  })();
+}
+restoreAccountSession();
+function storedLegacy(){
+  try{
+    var seat = localStorage.getItem("majlis-seat") || "";
+    var code = localStorage.getItem("majlis-code") || "";
+    return (seat === "haitham" || seat === "farah") && code.length >= 4
+      ? {seat:seat, code:code} : null;
+  }catch(e){ return null; }
+}
+function defaultEntryMode(){
+  var made = false, lastUser = "";
+  try{
+    made = !!localStorage.getItem("majlis-account-made");
+    lastUser = localStorage.getItem("majlis-last-user") || "";
+  }catch(e){}
+  var legacy = storedLegacy();
+  if(legacy && !made && !lastUser && hasProfileData(legacy.seat))
+    return "create";
+  return "login";
+}
+function entryMsg(t){ $("entryMsg").textContent = t || ""; }
+function setEntryBusy(on, label){
+  entryBusy = on;
+  var btn = $("enterBtn");
+  btn.classList.toggle("busy", on);
+  btn.textContent = on ? (label || "لحظة…")
+    : (entryMode === "create" ? "إنشاء الحساب والدخول" : "تسجيل الدخول");
+}
+function setEntryMode(mode){
+  entryMode = mode === "create" ? "create" : "login";
+  $("tabLogin").classList.toggle("on", entryMode === "login");
+  $("tabCreate").classList.toggle("on", entryMode === "create");
+  $("tabLogin").setAttribute("aria-selected", entryMode === "login");
+  $("tabCreate").setAttribute("aria-selected", entryMode === "create");
+  var create = entryMode === "create";
+  $("seatPick").style.display = create ? "" : "none";
+  $("codeInput").style.display = create ? "" : "none";
+  var legacy = storedLegacy(), made = false;
+  try{ made = !!localStorage.getItem("majlis-account-made"); }catch(e){}
+  $("entryHint").textContent = create
+    ? (legacy && !made
+      ? "سوّي حسابك مرة وحدة من هذا الجوال: اسمك وصورتك ونقاطك الحالية تنحفظ في حسابك، وبعدها تدخل باسمك وكلمة سرك من أي مكان وتلقى كل شي نفسه. إذا سويت حسابك قبل، سجّل دخول ولا تسوّي ثاني."
+      : "اختر مقعدك واسم مستخدم وكلمة سر ما تنخمن، وحط رمز المجلس المتفق عليه. بعدها تدخل بحسابك من أي مكان.")
+    : "ادخل باسمك وكلمة سرك، وتلقى اسمك وصورتك ونقاطك نفسها وين ما دخلت: الشاشة الرئيسية أو المتصفح.";
+  $("entryBypass").style.display = (create && legacy) ? "" : "none";
+  entryMsg("");
+  setEntryBusy(false);
+  paintPick();
+}
+async function submitEntry(){
+  if(entryBusy) return;
+  var username = normUsername(fieldText(userInputEl));
+  var password = fieldText(passInputEl);
+  var create = entryMode === "create";
+  if(!validUsername(username)){
+    entryMsg("اسم المستخدم من ٣ إلى ٢٤ حرف أو رقم، بدون مسافات.");
+    return;
+  }
+  if(create && password.length < 6){
+    entryMsg("كلمة السر قصيرة، اختر ٦ أحرف أو أكثر ما تنخمن.");
+    return;
+  }
+  if(!create && !password){
+    entryMsg("اكتب كلمة السر.");
+    return;
+  }
+  var code = fieldText(codeInputEl).trim();
+  if(create){
+    if(!pickedSeat){ entryMsg("اختر مقعدك أول."); return; }
+    if(code.length < 4){
+      entryMsg("رمز المجلس قصير، اختر رمز أطول ما ينخمن.");
+      return;
+    }
+  }
+  if(!(window.crypto && crypto.subtle)){
+    entryMsg("هذا المتصفح ما يدعم التشفير، افتح مجلسنا من سفاري عبر رابط آمن.");
+    return;
+  }
+  closeKb();
+  setEntryBusy(true, create ? "ينشئ حسابك…" : "يسجّل دخولك…");
+  entryMsg("");
+  var clients = [];
+  try{
+    if(!await ensureMqtt()){
+      entryMsg("ما تحملت مكتبة الاتصال، شيّك على النت وجرّب مرة ثانية.");
+      return;
+    }
+    var topicName = await accountTopicFor(username);
+    var key = await deriveAccountKey(username, password);
+    var opened = await accountOpenClients(topicName);
+    clients = opened.clients;
+    if(!opened.connected){
+      entryMsg("ما قدرت أوصل لخادم المجلس، شيّك على النت وجرّب مرة ثانية.");
+      return;
+    }
+    var records = [];
+    for(var i = 0; i < opened.raws.length; i++){
+      var rec = await decodeWithKey(key, opened.raws[i]);
+      if(rec && rec.t === "account" && rec.username === username)
+        records.push(rec);
+    }
+    if(create){
+      if(opened.raws.length && records.length){
+        setEntryMode("login");
+        entryMsg("هذا الحساب موجود أصلاً، سجّل دخولك فيه بنفس كلمة السر.");
+        return;
+      }
+      if(opened.raws.length){
+        entryMsg("اسم المستخدم هذا مأخوذ، اختر اسم ثاني.");
+        return;
+      }
+      /* migration: seed the account with this phone's current
+         seat, room code, profile and points exactly as they are */
+      me = pickedSeat; roomCode = code;
+      accountUser = username; accountKey = key; accountTopic = topicName;
+      var seed = await buildAccountRecord();
+      var seedPayload = await encodeWithKey(key, seed);
+      if(!await accountPublish(clients, topicName, seedPayload)){
+        accountUser = ""; accountKey = null; accountTopic = "";
+        entryMsg("ما انحفظ الحساب، شيّك على النت وجرّب مرة ثانية.");
+        return;
+      }
+      lastAccountHash = accountCore(seed);
+      lastAccountPublish = Date.now();
+      try{
+        localStorage.setItem("majlis-seat", me);
+        localStorage.setItem("majlis-code", roomCode);
+      }catch(e){}
+      await saveAccountSession(username, key);
+      setFieldText(passInputEl, "");
+      startApp();
+      toast("تم إنشاء حسابك، الحين تدخل فيه من أي مكان");
+      return;
+    }
+    /* login */
+    if(!opened.raws.length){
+      entryMsg("ما لقيت حساب بهذا الاسم، تأكد من اسم المستخدم أو سوّي حساب.");
+      return;
+    }
+    if(!records.length){
+      entryMsg("كلمة السر غلط، جرّب مرة ثانية.");
+      setFieldText(passInputEl, "");
+      return;
+    }
+    records.sort(function(a, b){
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+    var best = records[0];
+    if((best.seat !== "haitham" && best.seat !== "farah") ||
+       typeof best.roomCode !== "string" || best.roomCode.length < 4){
+      entryMsg("بيانات الحساب ناقصة، جرّب مرة ثانية.");
+      return;
+    }
+    me = best.seat; roomCode = best.roomCode; pickedSeat = me;
+    accountUser = username; accountKey = key; accountTopic = topicName;
+    /* the account is authoritative on explicit login: this is
+       what makes name, photo and balance identical everywhere */
+    applyAccountRecord(best, true);
+    try{
+      localStorage.setItem("majlis-seat", me);
+      localStorage.setItem("majlis-code", roomCode);
+    }catch(e){}
+    await saveAccountSession(username, key);
+    setFieldText(passInputEl, "");
+    /* heal both brokers with the unified record, then enter;
+       the room restore afterwards republishes if it merges newer */
+    var healed = await buildAccountRecord();
+    var healedPayload = await encodeWithKey(key, healed);
+    if(await accountPublish(clients, topicName, healedPayload)){
+      lastAccountHash = accountCore(healed);
+      lastAccountPublish = Date.now();
+    }
+    startApp();
+  }catch(e){
+    entryMsg("صارت مشكلة، جرّب مرة ثانية.");
+  }finally{
+    accountCloseClients(clients);
+    setEntryBusy(false);
+  }
+}
+function logoutAccount(){
+  if(client) try{ client.end(true); }catch(e){}
+  endProfileBrokers();
+  connected = false;
+  resetProfileRestore();
+  clearAccountSession();
+  showEntry("login");
 }
 
 /* ---------- history ---------- */
@@ -4419,6 +5069,12 @@ function markSeen(upTo){
 
 /* ---------- incoming ---------- */
 async function onWire(raw, wireTopic, brokerI){
+  /* the account record is encrypted with the account key, not
+     the room key — route it before the room decode */
+  if(wireTopic && typeof accountTopic !== "undefined" &&
+     accountTopic && wireTopic === accountTopic){
+    handleAccountWire(raw); return;
+  }
   var obj = await decodePayload(raw);
   if(!obj) return;
   if(wireTopic && wireTopic !== topic){
@@ -5857,7 +6513,8 @@ $("modalNo").addEventListener("click", function(){ $("modal").classList.remove("
 /* ---------- connection ---------- */
 var mqttFallbackTried = false;
 function subscribeProfiles(c){
-  var subs = [profileTopics.haitham, profileTopics.farah]
+  var subs = [profileTopics.haitham, profileTopics.farah,
+    (typeof accountTopic !== "undefined" ? accountTopic : "")]
     .filter(function(x){ return !!x; });
   if(c && c.connected && subs.length) c.subscribe(subs, {qos:1});
 }
@@ -5894,16 +6551,15 @@ function connectProfileBrokers(){
 }
 function connect(){
   if(typeof mqtt === "undefined"){
-    if(!mqttFallbackTried){
-      mqttFallbackTried = true; setConn("wait");
-      var s = document.createElement("script");
-      s.src = "https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js";
-      s.onload = function(){ connect(); };
-      s.onerror = function(){ setConn("off"); toast("ما تحملت مكتبة الاتصال، شيّك على النت وحدّث الصفحة"); };
-      document.head.appendChild(s);
-      return;
+    if(mqttFallbackTried){
+      setConn("off"); toast("ما تحملت مكتبة الاتصال، شيّك على النت وحدّث الصفحة"); return;
     }
-    setConn("off"); toast("ما تحملت مكتبة الاتصال، شيّك على النت وحدّث الصفحة"); return;
+    mqttFallbackTried = true; setConn("wait");
+    ensureMqtt().then(function(ok){
+      if(ok) connect();
+      else { setConn("off"); toast("ما تحملت مكتبة الاتصال، شيّك على النت وحدّث الصفحة"); }
+    });
+    return;
   }
   if(client){ try{ client.end(true); }catch(e){} }
   connectProfileBrokers();
@@ -5922,7 +6578,8 @@ function connect(){
        retained copies land, so fresh defaults never overwrite */
     resetProfileRestore();
     var gen = restoreGen;
-    var subs = [topic, profileTopics.haitham, profileTopics.farah]
+    var subs = [topic, profileTopics.haitham, profileTopics.farah,
+      (typeof accountTopic !== "undefined" ? accountTopic : "")]
       .filter(function(x){ return !!x; });
     client.subscribe(subs, {qos:1});
     profileClients.forEach(subscribeProfiles);
@@ -5996,13 +6653,24 @@ function paintPick(){
 function pickSeat(id){ pickedSeat = id; paintPick(); try{ localStorage.setItem("majlis-seat", id); }catch(e){} }
 $("pickHaitham").addEventListener("click", function(){ pickSeat("haitham"); });
 $("pickFarah").addEventListener("click", function(){ pickSeat("farah"); });
-$("enterBtn").addEventListener("click", function(){
+$("tabLogin").addEventListener("click", function(){ closeKb(); setEntryMode("login"); });
+$("tabCreate").addEventListener("click", function(){ closeKb(); setEntryMode("create"); });
+$("enterBtn").addEventListener("click", submitEntry);
+/* legacy escape hatch: a phone that already entered by seat +
+   room code can keep going without an account for now (offline,
+   or later from الإعدادات ← حسابي) — it just stays ununified
+   until the account exists */
+$("entryBypass").addEventListener("click", function(){
   var code = fieldText(codeInputEl).trim();
-  if(!pickedSeat){ toast("اختر مقعدك أول"); return; }
-  if(code.length < 4){ toast("الرمز قصير، اختر رمز أطول ما ينخمن"); return; }
+  if(!pickedSeat){ entryMsg("اختر مقعدك أول."); return; }
+  if(code.length < 4){ entryMsg("رمز المجلس قصير، اختر رمز أطول ما ينخمن."); return; }
   me = pickedSeat; roomCode = code;
-  localStorage.setItem("majlis-seat", me);
-  localStorage.setItem("majlis-code", roomCode);
+  try{
+    localStorage.setItem("majlis-seat", me);
+    localStorage.setItem("majlis-code", roomCode);
+    localStorage.setItem("majlis-no-account", "1");
+  }catch(e){}
+  closeKb();
   startApp();
 });
 
@@ -6025,14 +6693,19 @@ async function startApp(){
   renderSeats(); chatRenderedOnce = false; renderChat(true); renderGame();
   connect();
 }
-function showEntry(){
+function showEntry(mode){
   exitTypingNow();
   resetKeyboardVars();
   ensureCodeInput();
   $("app").style.display = "none";
   $("entry").classList.add("show");
-  pickedSeat = me; paintPick();
+  pickedSeat = me || pickedSeat;
   setFieldText(codeInputEl, roomCode || "");
+  var lastUser = "";
+  try{ lastUser = localStorage.getItem("majlis-last-user") || ""; }catch(e){}
+  setFieldText(userInputEl, accountUser || lastUser);
+  setFieldText(passInputEl, "");
+  setEntryMode(mode || defaultEntryMode());
   sweepFormControls();
   startKbTracking(900);
 }
@@ -6358,8 +7031,27 @@ $("themeList").querySelectorAll('[role="button"]').forEach(function(b){
 applyTheme(theme);
 
 /* ---------- settings ---------- */
+$("setAccount").addEventListener("click", function(){
+  closeSheets();
+  if(accountUser){
+    showModal("حسابي",
+      "أنت داخل بحساب @" + accountUser + "، واسمك وصورتك ونقاطك محفوظة فيه. تسجيل الخروج يرجعك لشاشة الدخول، وترجع بنفس اسمك وكلمة سرك من أي مكان.",
+      "تسجيل الخروج", "ابقى", function(){ logoutAccount(); });
+  }else{
+    if(client) try{client.end(true);}catch(e){}
+    endProfileBrokers();
+    connected = false; resetProfileRestore();
+    showEntry("create");
+  }
+});
 $("setSeat").addEventListener("click", function(){
   closeSheets();
+  if(accountUser){
+    showModal("مقعدي",
+      "مقعدك مربوط بحسابك @" + accountUser + "، عشان اسمك وصورتك ونقاطك تبقى نفسها وين ما دخلت. للتبديل سجّل خروج وادخل بحساب ثاني.",
+      "تمام", "إغلاق", function(){});
+    return;
+  }
   showModal("تغيير المقعد", "تبدّل مقعدك إلى " + seatName(peerId()) + "؟", "بدّل", "خلك", function(){
     me = peerId(); localStorage.setItem("majlis-seat", me);
     paintSettings();
@@ -6369,14 +7061,30 @@ $("setSeat").addEventListener("click", function(){
     renderSeats(); renderChat(false); sendPresence(); sendPhoto();
   });
 });
-$("setCode").addEventListener("click", function(){ closeSheets(); if(client) try{client.end(true);}catch(e){} endProfileBrokers(); connected=false; resetProfileRestore(); showEntry(); });
+$("setCode").addEventListener("click", function(){
+  closeSheets();
+  if(accountUser){
+    showModal("رمز المجلس",
+      "رمز المجلس محفوظ في حسابك @" + accountUser + "، ما تحتاج تكتبه مرة ثانية: تدخل باسمك وكلمة سرك من أي مكان وتلقى مجلسك نفسه.",
+      "تمام", "إغلاق", function(){});
+    return;
+  }
+  if(client) try{client.end(true);}catch(e){}
+  endProfileBrokers(); connected = false; resetProfileRestore();
+  showEntry("create");
+});
 $("setLeave").addEventListener("click", function(){
   closeSheets();
-  showModal("الخروج من المجلس", "تطلع من المجلس وترجع لشاشة الدخول؟ محادثتك المحفوظة تبقى على جوالك.", "اطلع", "ابقى", function(){
-    if(client) try{client.end(true);}catch(e){}
-    endProfileBrokers();
-    connected = false; resetProfileRestore(); showEntry();
-  });
+  showModal("الخروج من المجلس",
+    accountUser
+      ? "تسجّل خروجك من حسابك @" + accountUser + " وترجع لشاشة الدخول؟ محادثتك المحفوظة تبقى على جوالك، وترجع باسمك وكلمة سرك."
+      : "تطلع من المجلس وترجع لشاشة الدخول؟ محادثتك المحفوظة تبقى على جوالك.",
+    "اطلع", "ابقى", function(){
+      if(accountUser){ logoutAccount(); return; }
+      if(client) try{client.end(true);}catch(e){}
+      endProfileBrokers();
+      connected = false; resetProfileRestore(); showEntry();
+    });
 });
 $("setClear").addEventListener("click", function(){
   closeSheets();
@@ -6387,7 +7095,7 @@ $("setClear").addEventListener("click", function(){
 $("setInstall").addEventListener("click", function(){
   closeSheets();
   showModal("تثبيت كتطبيق",
-    "من سفاري: اضغط زر المشاركة، بعدين «إضافة إلى الشاشة الرئيسية». بيصير مجلسنا أيقونة ويفتح ملء الشاشة كأنه تطبيق. نفس الخطوة عند الطرف الثاني، وبنفس رمز المجلس.",
+    "من سفاري: اضغط زر المشاركة، بعدين «إضافة إلى الشاشة الرئيسية». بيصير مجلسنا أيقونة ويفتح ملء الشاشة كأنه تطبيق. وبعدها سجّل دخولك بحسابك، بتلقى اسمك وصورتك ونقاطك نفسها.",
     "تمام", "إغلاق", function(){});
 });
 var updateReady = false;
@@ -6438,7 +7146,14 @@ function bootSplash(){
     var sp = $("splash");
     sp.classList.add("gone");
     setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); }, 700);
-    if(me && roomCode) startApp(); else showEntry();
+    /* remembered account session (or the legacy no-account
+       choice) enters straight away; everyone else lands on the
+       account screen — existing phones on إنشاء حساب once, to
+       migrate their current profile and points into the account */
+    var bypass = false;
+    try{ bypass = !!localStorage.getItem("majlis-no-account"); }catch(e){}
+    if(me && roomCode && (accountUser || bypass)) startApp();
+    else showEntry();
   }, 1150);
 }
 if(document.readyState === "complete") bootSplash();
