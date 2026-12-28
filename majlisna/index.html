@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612303100">
+<meta name="majlis-build" content="202612303200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2203,7 +2203,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612303100";
+var MAJLIS_BUILD = "202612303200";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -4500,6 +4500,11 @@ async function flushRetained(id){
     retryRetained(id); return;
   }
   var obj = profilePayload(id);
+  /* the retained copy carries the downscaled picture (like the
+     account record), so it always fits the receivers' limit and a
+     changed photo can never strand a stale face on the brokers;
+     this phone keeps its full picture, photoTs unchanged */
+  obj.photo = await downscaleAccountPhoto(obj.photo, obj.photoTs);
   obj.cid = clientId; obj.from = me; obj.ts = Date.now();
   var payload = await encodePayload(obj);
   if(!payload){ retryRetained(id); return; }
@@ -4587,7 +4592,7 @@ function applyRetained(id, obj, brokerI){
   take("photo", photoTsOf(id), obj.photoTs, function(ts){
     if(obj.photo && !safeImg(obj.photo)) return false;
     var ph = safeImg(obj.photo);
-    if(ph && ph.length >= 160000) return false;
+    if(ph && ph.length >= 340000) return false; /* older retained copies carry the full picture; accepting it heals the seat instead of rejecting it forever */
     var before = photoOf(id);
     storePhoto(id, ph, ts);
     return photoOf(id) !== before;
@@ -4815,7 +4820,8 @@ function accountPhoto(){
 function downscaleAccountPhoto(ph, ts){
   ph = safeImg(ph);
   if(!ph || ph.length <= 120000) return Promise.resolve(ph);
-  var cacheKey = ts + ":" + ph.length + ":" + ph.slice(-24);
+  var cacheKey = ts + ":" + ph.length + ":" + ph.slice(0, 64) +
+    ":" + ph.slice(-24);
   if(accountPhotoCache.key === cacheKey)
     return Promise.resolve(accountPhotoCache.data);
   /* the record copy of the picture is downscaled so the retained
@@ -5826,6 +5832,36 @@ function reactSig(m){
     return k + "=" + m.reactions[k];
   }).join(",");
 }
+/* the seat element that shows THIS sender's own identity: my
+   official-account seat while I am that account, the "owner" seat
+   for the seat owner's messages while I sit here as another
+   account, the "guest" seat for a guest seen from this phone —
+   never merely the seat whose routing id matches, which is how a
+   sender row could clone the other person's picture */
+function seatAccountForMsg(m){
+  if(m.guest) return (m.from === me && guest) ? me : "guest";
+  if(m.from === me && guest) return "owner";
+  return m.from;
+}
+function expectedAvatarSrc(m){
+  if(m.guest){
+    var cur = (guest && m.guest.name === guest.name) ? guest
+      : (peerGuest && m.guest.name === peerGuest.name) ? peerGuest : null;
+    return cur ? safeImg(cur.photo) : "";
+  }
+  return photoOf(m.from) || DEFAULT_AVATAR[m.from] || "";
+}
+function seatAvatarForMsg(m){
+  var seatAva = document.querySelector(
+    '.seat[data-account="' + seatAccountForMsg(m) + '"] .avatar');
+  if(!seatAva || !seatAva.querySelector("img")) return null;
+  /* clone only when the seat is really showing this sender's
+     current picture — anything else keeps the freshly built
+     avatar html, which is bound to the account by construction */
+  var ph = seatAva.querySelector("img.ava-photo");
+  if((ph ? ph.getAttribute("src") : "") !== expectedAvatarSrc(m)) return null;
+  return seatAva;
+}
 function patchMsgNode(node, m){
   /* name/photo/frame changes patch the sender row in place,
      transplanting the seat's already-decoded picture+frame —
@@ -5838,8 +5874,7 @@ function patchMsgNode(node, m){
     var wantAva = msgAvatarKey(m);
     if(node.dataset.avaKey !== wantAva){
       node.dataset.avaKey = wantAva;
-      var seatAva = m.guest ? null : document.querySelector(
-        '.seat[data-account="' + m.from + '"] .avatar');
+      var seatAva = seatAvatarForMsg(m);
       avaEl.innerHTML = "";
       if(seatAva && seatAva.querySelector("img")){
         seatAva.querySelectorAll("img").forEach(function(im){
@@ -5891,12 +5926,16 @@ function patchMsgNode(node, m){
 /* move already-decoded <img>s from a replaced node into its
    successor (same class + src, frames keyed by their loop), so
    even a genuine content change never re-decodes a picture */
+/* An <img> node is only ever reused for the SAME picture: the key
+   carries the src itself, never just the class. Keying avatars by
+   class alone handed the old nodes back in DOM (seat-position)
+   order — a changed photo never reached its seat, and moving seats
+   left each picture sitting in the position it started in, so two
+   people swapped faces while their names moved. Photo, name and
+   frame belong to the account; a seat position owns nothing. */
 function imgKey(im){
   if(im.classList && im.classList.contains("frame-anim"))
     return "frame|" + im.getAttribute("data-anim");
-  if(im.classList && im.classList.contains("ava-photo")) return "ava-photo";
-  if(im.classList && im.classList.contains("gift-cut")) return "gift-cut";
-  if(im.classList && im.classList.contains("ph")) return "ph";
   return im.className + "|" + im.getAttribute("src");
 }
 function transplantImgs(oldNode, newNode){
@@ -5913,10 +5952,9 @@ function transplantImgs(oldNode, newNode){
 }
 /* a brand-new sender row clones the seat's already-decoded
    avatar bitmap instead of decoding the same picture again */
-function cloneSeatAvatar(node, fromId){
+function cloneSeatAvatar(node, m){
   if(node.querySelector(".guest-ava-ic")) return;
-  var seatAva = document.querySelector(
-    '.seat[data-account="' + fromId + '"] .avatar');
+  var seatAva = seatAvatarForMsg(m);
   var mine = node.querySelector(".msg-ava");
   if(!seatAva || !mine || !seatAva.querySelector("img")) return;
   mine.innerHTML = "";
@@ -5933,7 +5971,7 @@ function buildMsgNode(m, cont){
   node.dataset.sig = msgSig(m, cont);
   node.dataset.reactSig = reactSig(m);
   node.dataset.avaKey = msgAvatarKey(m);
-  if(!m.guest) cloneSeatAvatar(node, m.from);
+  cloneSeatAvatar(node, m);
   sweepLoadedImgs(node);
   node.querySelectorAll("img.ph,img.gift-cut").forEach(function(im){
     im.addEventListener("load", function(){
@@ -6211,13 +6249,18 @@ function renderSeats(){
   if(html !== lastSeatsHtml){
     lastSeatsHtml = html;
     var seatsEl = $("seats"), oldImgs = {};
+    function seatImgKey(im){
+      var seatEl = im.closest ? im.closest(".seat") : null;
+      return (seatEl ? seatEl.getAttribute("data-account") : "") +
+        "\u0001" + imgKey(im);
+    }
     seatsEl.querySelectorAll("img").forEach(function(im){
-      var k = imgKey(im);
+      var k = seatImgKey(im);
       (oldImgs[k] = oldImgs[k] || []).push(im);
     });
     seatsEl.innerHTML = html;
     seatsEl.querySelectorAll("img").forEach(function(im){
-      var k = imgKey(im);
+      var k = seatImgKey(im);
       if(oldImgs[k] && oldImgs[k].length)
         im.parentNode.replaceChild(oldImgs[k].shift(), im);
     });
@@ -6728,19 +6771,27 @@ function presentPeople(){
   if(now - peerOwnerLastSeen < 22000){
     people.push({key:"peer", name:seatDisplayName(peerId()),
       avatar:avatarInner(peerId(), true),
+      avaSig:avatarKey(peerId()) + "|" + frameOf(peerId()),
       target:peerId(), targetGuest:null, targetName:""});
   }
   if(peerGuestFresh() && !(guest && peerGuest.name === guest.name)){
     people.push({key:"guest:" + peerGuest.name, name:peerGuest.name,
       avatar:guestAvatarHtml(peerGuest, true),
+      avaSig:(peerGuest.photoTs || 0) + ":" +
+        (peerGuest.photo ? peerGuest.photo.length : 0) + "|" +
+        (peerGuest.frame || ""),
       target:peerGuest.seat, targetGuest:guestSnap(peerGuest), targetName:""});
   }
   if(guest && now - ownerLastSeen < 22000){
     people.push({key:"owner", name:seatDisplayName(me),
       avatar:avatarInner(me, true),
+      avaSig:avatarKey(me) + "|" + frameOf(me),
       target:me, targetGuest:null, targetName:seatDisplayName(me)});
   }
   people.push({key:"self", name:dispName(me), avatar:dispAvatar(me, true),
+    avaSig:guest ? (guest.photoTs || 0) + ":" +
+      (guest.photo ? guest.photo.length : 0) + "|" + (guest.frame || "")
+      : avatarKey(me) + "|" + frameOf(me),
     target:me, targetGuest:guest ? guestSnap(guest) : null, targetName:""});
   return people;
 }
@@ -6770,7 +6821,9 @@ function paintGiftRecipients(preferKey){
   giftTarget = chosen.target;
   giftTargetGuest = chosen.targetGuest;
   giftTargetName = chosen.targetName;
-  var sig = people.map(function(x){ return x.key + "|" + x.name; }).join(",") +
+  var sig = people.map(function(x){
+    return x.key + "|" + x.name + "|" + (x.avaSig || "");
+  }).join(",") +
     ">" + chosen.key;
   if(sig === giftToSig) return chosen;
   giftToSig = sig;
@@ -6838,7 +6891,10 @@ function sendPhoto(){
     });
     return;
   }
-  publish({t:"photo", photo:photoOf(me), photoTs:photoTsOf(me)});
+  var myTs = photoTsOf(me);
+  downscaleAccountPhoto(photoOf(me), myTs).then(function(data){
+    publish({t:"photo", photo:data, photoTs:myTs});
+  });
 }
 function guestPhotoBlocked(){
   var steps = guestRemainingSteps();
@@ -6894,6 +6950,7 @@ function pickProfilePhoto(){
       }
       renderSeats(); renderChat(false); refreshProfileIfOpen(me);
       paintSettings(); paintAccount();
+      if($("giftSheet").classList.contains("show")) paintGiftRecipients();
       sendPhoto(); queueRetained(me); sendPresence();
       toast("تم تحديث صورتك في الغرفة.");
     };
@@ -6915,6 +6972,7 @@ function removeProfilePhoto(){
   }
   renderSeats(); renderChat(false); refreshProfileIfOpen(me);
   paintSettings(); paintAccount();
+  if($("giftSheet").classList.contains("show")) paintGiftRecipients();
   sendPhoto(); queueRetained(me); sendPresence();
   toast(guest ? "تمت إزالة صورتك." :
     "تمت إزالة صورتك، وعاد الحرف الأول من اسمك.");
@@ -7211,7 +7269,7 @@ async function onWire(raw, wireTopic, brokerI){
     var pts2 = typeof obj.photoTs === "number" ? obj.photoTs : 0;
     if(pts2 > photoTsOf(photoOfId)){
       var ph = safeImg(obj.photo);
-      if((ph && ph.length < 160000) || !obj.photo){
+      if((ph && ph.length < 340000) || !obj.photo){
         storePhoto(photoOfId, ph, pts2);
         renderSeats(); renderChat(false); refreshProfileIfOpen(photoOfId);
         if(selfOther) paintSettings();
