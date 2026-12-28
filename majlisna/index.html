@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612303400">
+<meta name="majlis-build" content="202612303500">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -558,7 +558,11 @@ html.game-typing #composer{display:none}
    screen bottom (entry fields), in the iPhone Arabic layout but as
    transparent frosted glass: the sea/background shows through the
    panel and every key, letters stay clear. */
-.field{position:relative;overflow:hidden;cursor:text;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+/* touch-action:none on every writing field: with manipulation the
+   browser could claim a long press as a scroll of the sheet/entry
+   behind the field and fire pointercancel, killing the نسخ/لصق
+   long-press timer before it ever showed */
+.field{position:relative;overflow:hidden;cursor:text;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 .fwrap{position:relative;display:block;width:100%;white-space:nowrap;will-change:transform}
 .ftext{white-space:pre;unicode-bidi:isolate}
 /* name/room style choices (عادي/مائل/عريض/عريض مائل): the same
@@ -1398,6 +1402,7 @@ html.game-typing #composer{display:none}
 /* copy / paste only, as one small frosted-glass pill floating
    above the field (long-press or double-tap the writing) */
 #clipMenu{position:fixed;z-index:86;display:none;align-items:center;gap:2px;padding:5px;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   border-radius:999px;background:var(--pop-bg);border:1px solid var(--pop-border);
   box-shadow:var(--pop-shadow);backdrop-filter:blur(24px) saturate(1.5);
   -webkit-backdrop-filter:blur(24px) saturate(1.5);text-shadow:var(--text-shadow);
@@ -2268,10 +2273,9 @@ new MutationObserver(function(ms){
 try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4");}catch(e){}
 })();
 </script>
-
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612303400";
+var MAJLIS_BUILD = "202612303500";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -4008,18 +4012,22 @@ function caretFromPoint(el, x, y){
    long press selects the whole text so one backspace clears it */
 /* ---------- glass نسخ / لصق ----------
    One tap on the writing place only opens the keyboard / places
-   the caret — لصق never appears on a single tap. Only a double
-   tap or a long press selects the whole text and brings up the
-   glass pill, and لصق is on it only when there is really
-   something to paste: text copied inside الغرفة (remembered in
-   memory), or text the system clipboard actually returns when
-   checked at that double tap / long press. An empty clipboard
-   means no لصق at all (and no pill when there is nothing to
-   copy either). Copy goes to the system clipboard; paste uses
-   the text found by that check, otherwise reads the system
-   clipboard first, falling back to the remembered copy when
-   the system read is refused. No native field is ever focused,
-   so the system keyboard still never appears. */
+   the caret — لصق never appears on a single tap. A double tap or
+   a long press selects the whole text and brings up the glass
+   pill AT ONCE, لصق included, in every field (password fields
+   get لصق only, never نسخ). The pill must not wait on reading
+   the system clipboard first: iOS refuses that read from a
+   long-press timer (not a user gesture) and answers a double-tap
+   read with its own Paste prompt or a refusal, so gating لصق on
+   a successful pre-check meant the pill simply never appeared —
+   worst in an empty field, where there is no نسخ to show either.
+   So the clipboard is read when لصق itself is tapped (a real
+   click gesture; iOS may then show its Paste button, and tapping
+   it completes the paste), falling back to text copied inside
+   الغرفة when the system read is refused. The one silent
+   pre-check kept: where clipboard-read permission is already
+   granted, an empty clipboard still hides لصق. No native field
+   is ever focused, so the system keyboard still never appears. */
 var clipField = null, clipInternal = "", clipPreferInternal = false;
 var clipToken = 0, clipPendingText = "", clipPasteShown = false;
 function positionClipMenu(){
@@ -4037,7 +4045,8 @@ function positionClipMenu(){
 function renderClipMenu(){
   var menu = $("clipMenu");
   if(!clipField || !clipField._f){ menu.classList.remove("show"); return; }
-  var hasText = !!clipField._f.value, hasPaste = clipPasteShown;
+  /* a password field can receive a paste but never copies out */
+  var hasText = !!clipField._f.value && !clipField._f.mask, hasPaste = clipPasteShown;
   menu.querySelector('[data-clip="copy"]').style.display = hasText ? "" : "none";
   menu.querySelector('[data-clip="paste"]').style.display = hasPaste ? "" : "none";
   menu.querySelector(".clip-sep").style.display = (hasText && hasPaste) ? "" : "none";
@@ -4048,55 +4057,46 @@ function renderClipMenu(){
   }
   positionClipMenu();
 }
-/* لصق appears only once something pasteable is confirmed. A copy
-   made inside الغرفة is already known, so it shows at once and
-   the system clipboard is left alone until لصق is tapped (it may
-   hold something newer copied outside). Otherwise the system
-   clipboard is read now, on this double tap / long press: text
-   found reveals لصق and is kept for the tap, an empty or refused
-   read keeps لصق hidden. A long press fires from a timer while
-   the finger is still down, which some browsers do not count as
-   a gesture for clipboard reading, so a refused read there is
-   retried once when the finger lifts. */
-async function checkClipPaste(token, longPress, retried){
+/* Silent pre-check ONLY where it cannot prompt or be refused:
+   clipboard-read permission already granted. There, text found
+   is kept for the لصق tap and a truly empty clipboard hides
+   لصق. Everywhere else (iOS above all, where permissions.query
+   throws for clipboard-read and readText prompts/refuses) this
+   does nothing and لصق stays shown — the real read happens on
+   the لصق tap itself. A copy made inside الغرفة is already
+   known; the system clipboard is still left alone until then,
+   as it may hold something newer copied outside. */
+async function checkClipPaste(token){
   if(clipInternal){
-    if(token !== clipToken) return;
-    clipPasteShown = true;
-    clipPendingText = clipPreferInternal ? clipInternal : "";
-    renderClipMenu();
+    if(token === clipToken)
+      clipPendingText = clipPreferInternal ? clipInternal : "";
     return;
   }
-  var text = "";
-  try{ text = await navigator.clipboard.readText(); }
-  catch(e){
-    if(token !== clipToken) return;
-    if(longPress && !retried){
-      document.addEventListener("pointerup", function(){
-        if(token === clipToken && clipField) checkClipPaste(token, false, true);
-      }, {once:true});
-    }
-    return;
-  }
-  if(token !== clipToken || !clipField) return;
-  if(text){
-    clipPasteShown = true;
-    clipPendingText = text;
-    renderClipMenu();
-  }
+  try{
+    if(!navigator.permissions || !navigator.permissions.query ||
+       !navigator.clipboard || !navigator.clipboard.readText) return;
+    var st = await navigator.permissions.query({name:"clipboard-read"});
+    if(!st || st.state !== "granted" || token !== clipToken || !clipField) return;
+    var text = await navigator.clipboard.readText();
+    if(token !== clipToken || !clipField) return;
+    if(text) clipPendingText = text;
+    else { clipPasteShown = false; renderClipMenu(); }
+  }catch(e){ /* unknown clipboard: keep لصق, read on its tap */ }
 }
-function showClipMenu(el, longPress){
-  if(!el || !el._f || el._f.mask) return; /* password never copies out */
+function showClipMenu(el){
+  if(!el || !el._f) return;
   clipField = el;
   clipPendingText = "";
-  clipPasteShown = false;
+  /* لصق shows straight away on the double tap / long press,
+     empty field and password field included — never gated on
+     a clipboard read iOS would refuse or prompt for here */
+  clipPasteShown = true;
   var token = ++clipToken;
-  /* نسخ (when there is writing) shows straight away; لصق joins
-     only if the check finds something to paste */
   renderClipMenu();
   /* the composer may still be riding up with the opening
      keyboard: settle the pill above it once the panel lands */
   setTimeout(positionClipMenu, 400);
-  checkClipPaste(token, !!longPress, false);
+  checkClipPaste(token);
 }
 function hideClipMenu(){
   clipToken++;
@@ -4136,19 +4136,28 @@ function pasteTextFor(el, text){
 async function clipPaste(){
   var el = clipField || kbTarget;
   if(!el || !el._f) return;
-  /* text already confirmed by the double-tap / long-press check
-     pastes straight away, with no second clipboard read */
+  /* text already confirmed by the silent pre-check (or a copy
+     الغرفة made that never reached the system clipboard) pastes
+     straight away, with no second clipboard read */
   var pending = clipPendingText;
   hideClipMenu();
   if(!(kbOpen && kbTarget === el)) openKb(el, el._f.kind || "chat");
   if(pending){ kbInsert(pasteTextFor(el, pending)); return; }
-  var text = "";
+  var text = "", refused = false;
   if(clipPreferInternal) text = clipInternal;
   if(!text){
-    try{ text = await navigator.clipboard.readText(); }catch(e){}
+    /* this read runs on the لصق tap itself — a real gesture, so
+       iOS allows it (its own Paste button may appear; tapping
+       that completes the read and the text lands here) */
+    try{ text = await navigator.clipboard.readText(); }
+    catch(e){ refused = true; }
   }
   if(!text) text = clipInternal;
-  if(!text){ toast("لا يوجد نص متاح للصق."); return; }
+  if(!text){
+    toast(refused ? "ما قدرت أقرأ الحافظة. انسخ النص وحاول مرة ثانية."
+                  : "لا يوجد نص متاح للصق.");
+    return;
+  }
   kbInsert(pasteTextFor(el, text));
 }
 (function(){
@@ -4161,14 +4170,24 @@ async function clipPaste(){
     });
   });
 })();
-var kbFieldTap = {el:null, t:0, x:0, y:0}, kbLongTimer = null, kbLongAt = null;
+var kbFieldTap = {el:null, t:0, x:0, y:0, opening:false},
+    kbLongTimer = null, kbLongAt = null;
 function kbStopLongPress(){ clearTimeout(kbLongTimer); kbLongTimer = null; kbLongAt = null; }
 function handleFieldTap(el, kind, e){
   var now = Date.now();
-  var dbl = kbFieldTap.el === el && now - kbFieldTap.t < 380 &&
-    Math.abs(e.clientX - kbFieldTap.x) < 52 && Math.abs(e.clientY - kbFieldTap.y) < 52;
-  kbFieldTap = {el:el, t:now, x:e.clientX, y:e.clientY};
+  /* a double tap counts generously (480ms, 64px): a strict window
+     missed real double taps. When the first tap OPENED the
+     keyboard the field itself rode up with the panel, so the
+     second tap lands far from the first and later — that pair
+     still counts as the double tap it was (800ms, anywhere on
+     the same field), instead of needing a third tap */
+  var dbl = kbFieldTap.el === el && (
+    (now - kbFieldTap.t < 480 &&
+     Math.abs(e.clientX - kbFieldTap.x) < 64 &&
+     Math.abs(e.clientY - kbFieldTap.y) < 64) ||
+    (kbFieldTap.opening && now - kbFieldTap.t < 800));
   var wasOpen = kbOpen && kbTarget === el;
+  kbFieldTap = {el:el, t:now, x:e.clientX, y:e.clientY, opening:!wasOpen};
   if(!wasOpen) openKb(el, kind);
   if(dbl){
     if(el._f.value) selectAllField(el);
@@ -4188,14 +4207,18 @@ function handleFieldTap(el, kind, e){
     kbLongTimer = null;
     if(kbOpen && kbTarget === el){
       if(el._f.value) selectAllField(el);
-      showClipMenu(el, true);
+      /* already up from the double tap that started this press:
+         leave it (and its pending text) exactly as it is */
+      if(!(clipField === el && $("clipMenu").classList.contains("show")))
+        showClipMenu(el);
     }
-  }, 480);
+  }, 450);
 }
 document.addEventListener("pointerup", kbStopLongPress);
 document.addEventListener("pointercancel", kbStopLongPress);
 document.addEventListener("pointermove", function(e){
-  if(kbLongAt && (Math.abs(e.clientX - kbLongAt.x) > 12 || Math.abs(e.clientY - kbLongAt.y) > 12))
+  /* a resting finger drifts a little; only a real slide cancels */
+  if(kbLongAt && (Math.abs(e.clientX - kbLongAt.x) > 20 || Math.abs(e.clientY - kbLongAt.y) > 20))
     kbStopLongPress();
 });
 function bindFieldTap(el, kind){
@@ -4203,7 +4226,15 @@ function bindFieldTap(el, kind){
     e.preventDefault();
     handleFieldTap(el, kind, e);
   });
-  el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  el.addEventListener("contextmenu", function(e){
+    e.preventDefault();
+    /* some browsers fire contextmenu for the long press itself
+       (and desktop right-click): same pill, same field */
+    if(!el._f) return;
+    if(!(kbOpen && kbTarget === el)) openKb(el, kind);
+    if(el._f.value) selectAllField(el);
+    showClipMenu(el);
+  });
 }
 
 /* ---------- the fields (composer / account / game) ---------- */
@@ -9276,8 +9307,9 @@ function renderGame(){
     makeField(slot, {kind:"game", placeholder:"إجابتك…", maxGraphemes:300, value:gameDraft,
       onEnter:function(){ kbEnter(); },
       onInput:function(){ gameDraft = fieldText(slot); }});
-    slot.addEventListener("pointerdown", function(e){ e.preventDefault(); activateGameAnswer(slot, e); });
-    slot.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+    /* same tap/long-press/double-tap handling as every field,
+       نسخ/لصق pill included */
+    bindFieldTap(slot, "game");
     if(kbOpen && kbKind === "game"){
       kbTarget = slot;
       document.documentElement.classList.add("game-typing");
