@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612306200">
+<meta name="majlis-build" content="202612306400">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1630,8 +1630,13 @@ html.game-typing #composer{display:none}
   font-size:18px;font-weight:700;color:var(--gold2)}
 .dm-ava img{width:100%;height:100%;object-fit:cover;display:block}
 .dm-ava>img.ava-photo{border-radius:50%}
-.dm-ava img.ava-frame{inset:auto;left:50%;top:50%;width:calc(100% * var(--fs,1.32) * .86);height:auto;border-radius:0;object-fit:contain}
-.dm-conv .dm-ava img.ava-frame,.dm-head .dm-ava img.ava-frame{width:calc(100% * var(--fs,1.32) * .78)}
+/* the frame rings the picture from OUTSIDE at the exact seat
+   scale (--fs alone, no shrink factor) in every private place
+   — inbox row, conversation header and sender row alike (the
+   notice carries no frame at all: it is a notification). Any
+   factor below 1 pulls the ring inside the photo circle,
+   which is the bug this replaces */
+.dm-ava img.ava-frame{inset:auto;left:50%;top:50%;width:calc(100% * var(--fs,1.32));height:auto;border-radius:0;object-fit:contain}
 .dm-head .dm-ava{width:40px;height:40px}
 #dmList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 /* inbox list: one clean list — circular
@@ -1662,7 +1667,7 @@ html.game-typing #composer{display:none}
    days and the time small inside each bubble (identity 1
    paint for both pages is in its own block below) */
 #dmThread{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-  display:flex;flex-direction:column;gap:8px;padding:14px 2px 12px}
+  display:flex;flex-direction:column;gap:8px;padding:14px 16px 12px;margin-inline:-14px}
 .dm-day{align-self:center;margin:4px 0 2px;padding:3px 13px;border-radius:999px;
   background:var(--glass);border:1px solid var(--border-soft);
   color:var(--muted);font-size:12px;font-weight:600;line-height:1.6;
@@ -1701,7 +1706,8 @@ html.game-typing #composer{display:none}
 .dm-sender{display:flex;align-items:center;gap:7px;margin-bottom:3px;max-width:100%;min-height:30px}
 .dm-row.peer .dm-sender{flex-direction:row-reverse}
 .dm-sender .dm-ava{width:30px;height:30px;font-size:13px}
-.dm-sender .dm-ava img.ava-frame{width:calc(100% * var(--fs,1.32) * .92)}
+/* sender picture: same seat scale, ring outside the circle */
+.dm-sender .dm-ava img.ava-frame{width:calc(100% * var(--fs,1.32))}
 .dm-row.own .dm-msg{margin-inline-start:37px}
 .dm-row.peer .dm-msg{margin-inline-end:37px}
 .dm-msg{max-width:100%}
@@ -1805,7 +1811,7 @@ html.game-typing #composer{display:none}
    edge — the mockup's highlighted row. Every row carries a
    transparent border so read and unread rows keep the exact
    same geometry */
-#dmList{padding:12px 0 10px}
+#dmList{padding:12px 14px 10px;margin-inline:-14px}
 #dmSheet .dm-conv{padding:10px 12px;border:1px solid transparent;border-radius:16px}
 #dmSheet .dm-conv:active{background:rgba(201,163,92,.16)}
 #dmSheet .dm-conv + .dm-conv::before{background:var(--dm-gold-soft);
@@ -2497,7 +2503,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
      never written or swapped while pages change -->
 <div class="sheet-wrap" id="dmSheet"><div class="backdrop"></div><div class="sheet dm-inbox-page">
   <div class="dm-head">
-    <div role="button" class="dm-back" id="dmInboxBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>
+    <div role="button" class="dm-back" id="dmInboxBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></div>
     <span class="dm-head-ava"></span>
     <div class="dm-title">الرسائل الخاصة</div>
     <span class="dm-new-pill" id="dmNewPill" style="display:none"></span>
@@ -2505,7 +2511,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <div id="dmList"></div>
 </div><div class="sheet dm-conv-page" id="dmConvPage">
   <div class="dm-head">
-    <div role="button" class="dm-back" id="dmBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>
+    <div role="button" class="dm-back" id="dmBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></div>
     <span class="dm-head-ava" id="dmHeadAva"></span>
     <div class="dm-title" id="dmTitle"></div>
   </div>
@@ -2760,7 +2766,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612306200";
+var MAJLIS_BUILD = "202612306400";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3539,13 +3545,16 @@ function guestIconSvg(gender, age){
   }
   return '<svg class="guest-svg" viewBox="0 0 64 64" aria-hidden="true">' + inner + '</svg>';
 }
-function guestAvatarHtml(g, lazy){
+function guestAvatarHtml(g, lazy, noFrame){
   if(!g) g = {gender:"man", age:"adult", frame:""};
   var ph = safeImg(g.photo);
   var base = ph
     ? '<img class="ava-photo" src="' + ph + '" alt="" decoding="sync">'
     : '<span class="guest-ava-ic">' + guestIconSvg(g.gender, g.age) + '</span>';
-  return base + frameTag(FRAMES[g.frame] ? g.frame : "", null, lazy);
+  /* noFrame: the private-message notice carries no frame at
+     all — it is a notification, not a seat */
+  return noFrame ? base
+    : base + frameTag(FRAMES[g.frame] ? g.frame : "", null, lazy);
 }
 /* a message/gift snapshot carries no photo (it would bloat every
    message); the current identity — mine, or the same person seen
@@ -9626,7 +9635,7 @@ function dmLiveIdent(ident){
   }
   return ident;
 }
-function dmIdentAvatarHtml(ident, lazy){
+function dmIdentAvatarHtml(ident, lazy, noFrame){
   ident = ident || {};
   var inner = "", photo = safeImg(ident.photo);
   if(photo){
@@ -9644,7 +9653,7 @@ function dmIdentAvatarHtml(ident, lazy){
   }else if(ident.profile === "owner"){
     inner = avatarBase(me);
   }else if(peerGuest && peerGuest.name === ident.name){
-    inner = guestAvatarHtml(peerGuest, lazy);
+    inner = guestAvatarHtml(peerGuest, lazy, noFrame);
     return '<span class="dm-ava" aria-hidden="true">' + inner + '</span>';
   }else{
     var first = graphemeList(ident.name || "؟")[0] || "؟";
@@ -9652,10 +9661,11 @@ function dmIdentAvatarHtml(ident, lazy){
   }
   var frame = ident.frame || (ident.guest && ident.guest.frame) || "";
   return '<span class="dm-ava" aria-hidden="true">' + inner +
-    frameTag(FRAMES[frame] ? frame : "", null, lazy) + '</span>';
+    (noFrame ? "" : frameTag(FRAMES[frame] ? frame : "", null, lazy)) +
+    '</span>';
 }
-function dmAvatarHtml(conv){
-  return dmIdentAvatarHtml(dmLiveIdent(conv), true);
+function dmAvatarHtml(conv, noFrame){
+  return dmIdentAvatarHtml(dmLiveIdent(conv), true, noFrame);
 }
 function dmLocalKey(){ return "majlis-dm-v1-" + dmPrimary; }
 function saveDmLocal(){
@@ -10080,7 +10090,9 @@ function paintDmNotice(convs, n){
     return;
   }
   var multi = unreadConvs.length > 1;
-  var avatar = multi ? DM_NOTICE_MULTI : dmAvatarHtml(conv);
+  /* the notice never wears the sender's frame — it is a
+     notification, so the plain circular picture only */
+  var avatar = multi ? DM_NOTICE_MULTI : dmAvatarHtml(conv, true);
   var sig = (multi ? "multi" : conv.other) + "|" + n + "|" + avatar;
   var fresh = conv.unreadLast > dmNoticeLastAt;
   var wasShown = el.classList.contains("show");
