@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612303200">
+<meta name="majlis-build" content="202612303300">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -236,7 +236,7 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
   background-image:var(--room-thumb);background-size:cover;background-position:var(--room-thumb-pos);background-repeat:no-repeat;
   box-shadow:none}
 .room-title-div{flex:none;width:1px;height:19px;border-radius:1px;background:rgba(255,255,255,.45)}
-.room-title-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+.room-title-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:pre;
   font-family:"Almarai","IBM Plex Sans Arabic",sans-serif;font-size:17px;font-weight:700;line-height:1.55;color:#ffffff;
   text-shadow:0 1px 7px rgba(3,16,44,.60);transition:font-size .25s ease}
 .room-title-wave{flex:none;width:19px;height:17px;stroke:rgba(255,255,255,.92);fill:none;stroke-width:2.3;stroke-linecap:round;
@@ -296,6 +296,43 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .seat .nm,.seat .avatar,.msg-ava{min-height:0}
 #typing{min-height:20px;text-align:center;font-size:12.5px;color:var(--gold2);padding:2px 0 0;opacity:0;transition:opacity .3s;text-shadow:var(--text-shadow)}
 #typing.show{opacity:1}
+/* entry notice (design 1): one small glass pill on the right,
+   under the seats, in the room's own glass — picture, name and
+   «دخل إلى الغرفة». It slides in from the right edge, rests a
+   few seconds and slides back out; it never takes a tap. */
+#entryNotice{position:fixed;z-index:6;right:12px;
+  top:calc(env(safe-area-inset-top,0px) + 196px);
+  display:flex;align-items:center;gap:9px;max-width:min(76vw,300px);
+  padding:7px 14px 7px 9px;padding-inline-start:9px;padding-inline-end:14px;
+  border-radius:999px;background:var(--top-glass);
+  border:1px solid var(--top-border);box-shadow:var(--glass-hi);
+  backdrop-filter:blur(18px) saturate(1.35);
+  -webkit-backdrop-filter:blur(18px) saturate(1.35);
+  color:#fff;pointer-events:none;opacity:0;visibility:hidden;
+  transform:translateX(calc(100% + 20px));
+  transition:transform .48s cubic-bezier(.22,.9,.28,1),opacity .35s ease,visibility 0s linear .48s}
+#entryNotice.show{opacity:1;visibility:visible;transform:translateX(0);
+  transition:transform .48s cubic-bezier(.22,.9,.28,1),opacity .3s ease}
+.entry-notice-ava{position:relative;width:36px;height:36px;flex:none;
+  border-radius:50%;display:grid;place-items:center;overflow:visible;
+  font-size:15px;font-weight:700;color:var(--gold2);
+  background:var(--avatar-bg);border:1px solid var(--seat-ring)}
+.entry-notice-ava img{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;border-radius:50%}
+.entry-notice-ava img.ava-frame{inset:auto;left:50%;top:50%;
+  width:calc(100% * var(--fs,1.32) * var(--fm,.92));max-width:48px;
+  max-height:48px;height:auto;border-radius:0;object-fit:contain;
+  transform:translate(-50%,-50%)}
+.entry-notice-ava .guest-ava-ic{width:82%;height:82%}
+.entry-notice-text{min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.entry-notice-text b{font-size:13.5px;font-weight:700;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;text-shadow:var(--text-shadow)}
+.entry-notice-text span{font-size:11.5px;font-weight:600;color:var(--gold2);
+  white-space:nowrap;text-shadow:var(--text-shadow)}
+@media (prefers-reduced-motion:reduce){
+  #entryNotice{transform:none;transition:opacity .3s ease,visibility 0s linear .3s}
+  #entryNotice.show{transform:none;transition:opacity .3s ease}
+}
 /* retained-profile restore runs silently in the background:
    no pill, toast or notice is ever shown for it */
 
@@ -864,10 +901,10 @@ html.game-typing #composer{display:none}
 .gift-grid [role="button"]{padding:0;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;gap:2px;
   font-size:10.5px;font-weight:600;line-height:1.35;text-shadow:var(--text-shadow);transition:transform .15s}
 .gift-grid [role="button"] span{white-space:nowrap}
-/* balance pill — approved option 1 layout (white balance, circled
-   + at its right end so it reads as «tap to top up», opens the
-   points store) in the same flat top glass as the settings
-   button: no shadow, no glow */
+/* balance pill — approved option 1 layout (the number alone in
+   gold, the circled + white at its right end so it reads as
+   «tap to top up», opens the points store) in the same flat top
+   glass as the settings button: no shadow, no glow */
 .balance-pill{height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 7px 0 15px;border-radius:999px;flex:none;
   direction:ltr;
   background:var(--top-glass);
@@ -877,6 +914,7 @@ html.game-typing #composer{display:none}
   color:#ffffff;font-size:14.5px;font-weight:700;letter-spacing:.2px;line-height:1;white-space:nowrap;cursor:pointer;
   transition:transform .15s ease}
 .balance-pill:active{transform:scale(.94)}
+.balance-pill .bal-num{color:#f0c75e}
 .balance-pill .bal-plus{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;
   background:rgba(14,38,78,.38);border:1px solid var(--top-border);
   box-shadow:none}
@@ -1108,8 +1146,9 @@ html.game-typing #composer{display:none}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .set-row .t span{display:block;color:var(--muted);font-size:11.5px;line-height:1.45;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.set-row .val{color:var(--gold2);font-size:13px;font-weight:600;white-space:nowrap;
+.set-row .val{color:var(--gold2);font-size:13px;font-weight:600;white-space:pre;
   max-width:38%;overflow:hidden;text-overflow:ellipsis}
+#setRoomNameVal{font-family:"Almarai","IBM Plex Sans Arabic",sans-serif;font-weight:700}
 .set-row.danger .t b{color:var(--danger)}
 .set-row.danger .set-ic{color:var(--danger)}
 /* red notification: a guest who has not created a password yet
@@ -1218,8 +1257,13 @@ html.game-typing #composer{display:none}
    (the acc-msg above), never a big toast */
 #roomNameEdit{padding:12px 14px 13px}
 #roomNameEdit.done{padding-top:7px;padding-bottom:7px}
+/* the editor writes in the very same face as the name at the
+   top of the room (Almarai bold), so what is typed here is
+   exactly what appears there — decoration and all */
 #roomNameField{height:48px;justify-content:center;text-align:center;
-  font-size:15.5px;margin-bottom:10px;
+  font-family:"Almarai","IBM Plex Sans Arabic",sans-serif;
+  font-size:17px;font-weight:700;line-height:1.55;color:#ffffff;
+  margin-bottom:10px;
   transition:border-color .25s ease,box-shadow .25s ease}
 #roomNameField.active{border-color:var(--gold);
   box-shadow:var(--glass-hi),0 0 0 3px rgba(201,163,92,.16)}
@@ -2105,6 +2149,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <span class="gc-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg></span>
   <span class="gc-spark a" aria-hidden="true">✦</span><span class="gc-spark b" aria-hidden="true">✦</span>
 </div></div>
+<div id="entryNotice" role="status" aria-live="polite"></div>
 <div id="toast"></div>
 <div id="pkgBlock" aria-hidden="true"></div>
 <div id="pkgNotice" role="status" aria-live="polite"></div>
@@ -2203,7 +2248,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612303200";
+var MAJLIS_BUILD = "202612303300";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -2233,7 +2278,7 @@ function sweepFormControls(){
 /* PWA manifest (blob) */
 try{
   var iconSvg = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0a1428"/><path d="M328 92a174 174 0 1 0 92 266A138 138 0 0 1 328 92z" fill="#e8cf9a"/></svg>');
-  var _rn = ""; try{ _rn = String(localStorage.getItem("majlis-room-name") || "").replace(/[\u0000-\u001f<>]/g,"").replace(/\s+/g," ").trim().slice(0,32); }catch(e){}
+  var _rn = ""; try{ _rn = Array.from(String(localStorage.getItem("majlis-room-name") || "").replace(/[\u0000-\u001f\u007f]/g,"")).slice(0,96).join(""); if(!_rn.trim()) _rn = ""; }catch(e){}
   var manifest = {name:_rn || "لمتنا الحلوة",short_name:_rn || "لمتنا الحلوة",display:"standalone",orientation:"portrait",
     background_color:"#091529",theme_color:"#091529",start_url:".",scope:".",
     icons:[{src:iconSvg,sizes:"512x512",type:"image/svg+xml",purpose:"any"}]};
@@ -2388,15 +2433,32 @@ var restoreRetryTimers = [];
 var localNewerThanRetained = {haitham:false, farah:false};
 var pendingAwards = [];
 var peerLastSeen = 0, peerMood = "", peerTypingUntil = 0, sendQueue = [];
+/* A seat exists ONLY while its account is present right now.
+   Live encrypted presence (heartbeat every 9s) is the sole proof:
+   a remembered/retained profile, an old message, a photo or a
+   known real account never resurrects a seat. Presence is tracked
+   per connection (cid), so the same account open in two copies
+   keeps its seat until the last copy leaves; an explicit leave
+   (logout / close) removes that copy at once, and silence longer
+   than the freshness window removes it too. */
+var PRESENCE_FRESH_MS = 22000;
+var presenceSources = {}; /* cid -> {kind, ts, enteredAt, seatPos, name} */
+var myEnteredAt = 0, leavePayload = "", disconnectedAt = 0;
+/* entry-notice memory: when each identity was last present and
+   last announced, so a reconnect or quick reopen never spams */
+var lastPresentByIdentity = {}, lastEntryNoticeAt = {};
+var entryNoticeQueue = [], entryNoticeShowing = false, entryNoticeTimers = [];
 /* last non-guest presence from the peer seat's owner — the only
    proof that person themselves is in the room right now (a guest
    on their seat, or their remembered seat, proves nothing) */
 var peerOwnerLastSeen = 0;
-/* seats are positions 0..3 (0 = first, rightmost); the two people
-   move between them and the other two stay empty. My position
-   travels in encrypted presence, so both phones always agree
-   without extra sync. */
-var mySeatPos = 0, peerSeatPos = 1, peerSeatKnown = false, justMovedPos = -1;
+/* seats are positions 0..3 (0 = first, rightmost). My remembered
+   position is my account's seat preference: on re-entry I sit
+   there again if it is free, otherwise the system seats me in a
+   free place. Other people's CURRENT positions come from their
+   live presence only — never from their retained profile. */
+var mySeatPos = 0, peerSeatPos = -1, peerSeatKnown = false, justMovedPos = -1;
+var ownerSeatPos = -1;
 var giftTarget = "", giftTargetGuest = null, giftTargetName = "", giftToKey = "", giftToSig = "", profileOf = "", peerTypingShown = false;
 /* guest identity: a guest is a person of their own — Guest#### name,
    chosen رجل/امرأة + age, icon only (never a photo), own balance,
@@ -2449,10 +2511,30 @@ function storeName(id, name, ts){
    phone holding the newest copy heals whichever broker lost or
    missed it. The untouched default (لمتنا الحلوة, ts 0) never
    publishes, so a fresh install can never overwrite a real name. */
-var DEFAULT_ROOM_NAME = "لمتنا الحلوة", ROOM_NAME_MAX = 32;
+var DEFAULT_ROOM_NAME = "لمتنا الحلوة", ROOM_NAME_MAX = 48;
+var roomSegmenter = null;
+try{ if(window.Intl && Intl.Segmenter)
+  roomSegmenter = new Intl.Segmenter("ar", {granularity:"grapheme"}); }catch(e){}
+function graphemeList(v){
+  var s = String(v || "");
+  if(roomSegmenter)
+    return Array.from(roomSegmenter.segment(s), function(p){ return p.segment; });
+  return Array.from(s);
+}
+/* The room name is kept EXACTLY as typed — decorative Arabic
+   (تشكيل، تطويل), emoji and ZWJ sequences, flags, symbols and
+   spacing included: no normalising, no collapsing, no trimming.
+   Only control characters and explicit bidi overrides (which
+   would break the pill's layout) are dropped, and the length
+   cap counts grapheme clusters, so a flag or a decorated letter
+   is never cut in half. */
 function cleanRoomName(v){
-  return String(v || "").replace(/[\u0000-\u001f<>]/g,"")
-    .replace(/\s+/g," ").trim().slice(0, ROOM_NAME_MAX);
+  var s = String(v || "")
+    .replace(/[\t\r\n]+/g, " ")
+    .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "");
+  var parts = graphemeList(s).slice(0, ROOM_NAME_MAX);
+  while(parts.join("").length > 512 && parts.length) parts.pop();
+  return parts.join("");
 }
 var roomName = DEFAULT_ROOM_NAME, roomNameTs = 0;
 try{
@@ -2468,17 +2550,18 @@ function storeRoomName(name, ts){
   }catch(e){}
 }
 /* the pill adapts to the name, never the other way round: a short
-   name shrinks the pill, a long one stretches it to the header's
-   edge and then the face steps down (17→13px) so as much of the
-   name as possible stays readable before it ever ellipsizes —
-   the balance and settings buttons are never pushed */
+   name shrinks the pill, a long or heavily decorated one
+   stretches it to the header's edge and then the face steps
+   down (17→11px) so as much of the name as possible stays
+   readable before it ever ellipsizes — the balance and settings
+   buttons are never pushed */
 function fitRoomTitle(){
   var el = $("roomTitleText");
   if(!el) return;
   el.style.fontSize = "";
   if(!el.clientWidth) return; /* app still hidden behind entry */
   var sizes = (window.matchMedia && matchMedia("(max-width:360px)").matches)
-    ? [15,14,13] : [16,15,14,13];
+    ? [15,14,13,12,11] : [16,15,14,13,12,11];
   for(var i = 0; i < sizes.length && el.scrollWidth > el.clientWidth + 1; i++)
     el.style.fontSize = sizes[i] + "px";
 }
@@ -2655,14 +2738,17 @@ function storedPos(id){
   return (v >= 0 && v < 4) ? v : defaultSeatPos(id);
 }
 function loadSeatPositions(){
+  /* my remembered seat only; everyone else's current seat is
+     learned from their live presence, never loaded from storage */
   mySeatPos = guest ? guest.seatPos : storedPos(me);
-  peerSeatPos = storedPos(peerId()); peerSeatKnown = false;
 }
 function persistSeatPositions(){
+  /* persist MY seat preference only. Writing the peer's current
+     (or unknown) position into their remembered seat is how a
+     stale seat used to stick to an offline account. */
   try{
     if(guest){ guest.seatPos = mySeatPos; saveGuestProfile(); }
     else localStorage.setItem("majlis-seat-pos-" + me, String(mySeatPos));
-    localStorage.setItem("majlis-seat-pos-" + peerId(), String(peerSeatPos));
   }catch(e){}
 }
 /* profile photos: set by each person on their own phone, compressed,
@@ -2882,7 +2968,7 @@ function validGuestSnap(raw){
     official:(raw.official === true || raw.official === 1) ? 1 : 0};
 }
 function peerGuestFresh(){
-  return !!(peerGuest && Date.now() - (peerGuest.ts || 0) < 30000);
+  return !!(peerGuest && Date.now() - (peerGuest.ts || 0) < PRESENCE_FRESH_MS);
 }
 /* a guest starts with a random password only this device holds.
    Creating a password of his own (الإعدادات ← حسابك ← الأمان)
@@ -2952,6 +3038,7 @@ function setGuestName(name){
   }
   guest.name = name; guest.nameTs = Date.now(); guest.nameChanged = true;
   saveGuestProfile();
+  prepareLeavePayload();
   var converted = maybeConvertGuest();
   renderSeats(); renderChat(false);
   paintSettings(); paintAccount();
@@ -3005,9 +3092,12 @@ function dispPoints(id){
   return pointsOf(id);
 }
 function freeGuestSeatPos(){
+  /* only people present right now hold a seat; an offline
+     account's remembered seat is free for whoever enters */
   var taken = {};
-  taken[storedPos(me)] = true;
-  if(peerSeatShown()) taken[storedPos(peerId())] = true;
+  presentOthers().forEach(function(o){
+    if(o.pos >= 0 && o.pos < 4) taken[o.pos] = true;
+  });
   var order = [2, 3, 0, 1];
   for(var i = 0; i < 4; i++) if(!taken[order[i]]) return order[i];
   return 2;
@@ -3134,23 +3224,176 @@ function msgRecipientName(m){
     : (m.from === "haitham" ? "farah" : "haitham");
   return seatDisplayName(recipient);
 }
-/* فرح has no seat — no picture, no name, just an empty plus
-   circle — until she herself enters and creates a real account.
-   Her old majlis-only registration (the seeded mirror profile)
-   is not an account and shows nothing. A real account announces
-   itself in encrypted presence (acct:1, sent only when logged
-   into a created account); the first time that lands here it is
-   remembered on this phone, so her seat then stays — online or
-   offline — from that moment on. */
+/* Which internal seats hold a real created account is still
+   remembered (it only guides autoSeat for a brand-new account).
+   It no longer shows a seat: nobody — هيثم, فرح, a guest, or the
+   seat owner — has a seat while offline. Only live presence
+   (below) puts a person in a seat, and leaving, closing or going
+   silent takes the seat away again. */
 function realAcctKnown(id){
   try{ return localStorage.getItem("majlis-real-acct-" + id) === "1"; }catch(e){ return false; }
 }
 function markRealAcct(id){
   try{ localStorage.setItem("majlis-real-acct-" + id, "1"); }catch(e){}
 }
-function peerSeatShown(){
-  var pid = peerId();
-  return pid !== "farah" || realAcctKnown(pid);
+/* ---------- live presence: the only seat-maker ---------- */
+function freshSources(kind){
+  var now = Date.now(), list = [];
+  Object.keys(presenceSources).forEach(function(cid){
+    var s = presenceSources[cid];
+    if(now - s.ts >= PRESENCE_FRESH_MS){ delete presenceSources[cid]; return; }
+    if(s.kind === kind) list.push(s);
+  });
+  return list;
+}
+function syncPresenceLastSeen(){
+  function maxTs(kind){
+    var m = 0;
+    freshSources(kind).forEach(function(s){ if(s.ts > m) m = s.ts; });
+    return m;
+  }
+  peerOwnerLastSeen = maxTs("peer");
+  ownerLastSeen = maxTs("owner");
+  peerLastSeen = Math.max(peerOwnerLastSeen, maxTs("guest"));
+  if(!peerOwnerLastSeen){ peerSeatPos = -1; peerSeatKnown = false; }
+  if(!ownerLastSeen) ownerSeatPos = -1;
+  if(peerGuest){
+    var gTs = maxTs("guest");
+    if(gTs) peerGuest.ts = Math.max(peerGuest.ts || 0, gTs);
+  }
+}
+function notePresenceSource(cid, kind, enteredAt, seatPos, name){
+  if(!cid) cid = kind + ":" + (name || "");
+  presenceSources[cid] = {kind:kind, ts:Date.now(),
+    enteredAt:(typeof enteredAt === "number" && isFinite(enteredAt) && enteredAt > 0)
+      ? enteredAt : 0,
+    seatPos:(typeof seatPos === "number" && seatPos >= 0 && seatPos < 4)
+      ? Math.floor(seatPos) : -1,
+    name:name || ""};
+  syncPresenceLastSeen();
+}
+function resetPresenceState(){
+  presenceSources = {};
+  peerLastSeen = 0; peerOwnerLastSeen = 0; ownerLastSeen = 0;
+  peerGuest = null; peerTypingUntil = 0;
+  peerSeatPos = -1; peerSeatKnown = false; ownerSeatPos = -1;
+  hideEntryNotice();
+}
+function peerOwnerPresent(){ return freshSources("peer").length > 0; }
+function ownerPresent(){ return freshSources("owner").length > 0; }
+function earliestEnteredAt(kind){
+  var list = freshSources(kind), m = 0;
+  for(var i = 0; i < list.length; i++){
+    if(!list[i].enteredAt) return 0; /* an old-build copy: unknown */
+    if(!m || list[i].enteredAt < m) m = list[i].enteredAt;
+  }
+  return m;
+}
+/* everyone else actually in the room right now, with the seat
+   their live presence claims — offline accounts are not here */
+function presentOthers(){
+  var list = [];
+  if(peerOwnerPresent())
+    list.push({id:peerId(), key:peerId(), pos:peerSeatPos,
+      enteredAt:earliestEnteredAt("peer")});
+  if(peerGuestFresh())
+    list.push({id:"guest", key:peerGuest.name, pos:peerGuest.seatPos,
+      enteredAt:earliestEnteredAt("guest") || peerGuest.enteredAt});
+  if(guest && ownerPresent())
+    list.push({id:"owner", key:me, pos:ownerSeatPos,
+      enteredAt:earliestEnteredAt("owner")});
+  return list;
+}
+/* ---------- entry notice: real entries only ----------
+   Shown when someone else enters after me and was not already
+   here: never for people present when I arrived, never for a
+   second copy of an account already seated, and never for a
+   reconnect / quick reopen within a minute of last being seen. */
+function noteIdentityPresent(key){ lastPresentByIdentity[key] = Date.now(); }
+function hideEntryNotice(){
+  entryNoticeTimers.forEach(clearTimeout); entryNoticeTimers = [];
+  entryNoticeQueue = []; entryNoticeShowing = false;
+  var el = $("entryNotice");
+  if(el){ el.classList.remove("show"); el.innerHTML = ""; }
+}
+function pumpEntryNotice(){
+  if(entryNoticeShowing || !entryNoticeQueue.length) return;
+  var el = $("entryNotice");
+  if(!el){ entryNoticeQueue = []; return; }
+  var n = entryNoticeQueue.shift();
+  entryNoticeShowing = true;
+  el.innerHTML = '<span class="entry-notice-ava">' + n.avatar + '</span>' +
+    '<span class="entry-notice-text"><b>' + esc(n.name) + '</b>' +
+    '<span>' + (n.female ? "دخلت إلى الغرفة" : "دخل إلى الغرفة") +
+    '</span></span>';
+  el.setAttribute("aria-label",
+    n.name + (n.female ? " دخلت إلى الغرفة" : " دخل إلى الغرفة"));
+  sweepLoadedImgs(el);
+  void el.offsetWidth;
+  el.classList.add("show");
+  entryNoticeTimers.push(setTimeout(function(){
+    el.classList.remove("show");
+    entryNoticeTimers.push(setTimeout(function(){
+      entryNoticeShowing = false;
+      pumpEntryNotice();
+    }, 520));
+  }, 3400));
+}
+function maybeEntryNotice(key, name, avatar, female, enteredAt, wasPresent){
+  var now = Date.now(), lastPresent = lastPresentByIdentity[key] || 0;
+  if(wasPresent || !myEnteredAt) return;
+  var app = $("app");
+  if(!app || app.style.display !== "flex") return;
+  var effEntered = enteredAt ||
+    (now - myEnteredAt > 20000 ? now : 0); /* old build: late first sight */
+  if(!effEntered || effEntered <= myEnteredAt + 3000) return;
+  if(lastPresent && now - lastPresent < 60000) return;
+  if(lastEntryNoticeAt[key] && now - lastEntryNoticeAt[key] < 60000) return;
+  lastEntryNoticeAt[key] = now;
+  entryNoticeQueue.push({name:name, avatar:avatar, female:!!female});
+  pumpEntryNotice();
+}
+/* Re-entry keeps the account's remembered seat when it is free.
+   When someone already present holds it, the person who was here
+   first keeps it and the later arrival is seated automatically
+   in a free place — whoever they are. Simultaneous arrivals
+   settle deterministically so both phones agree who moves. */
+var resolvingSeat = false;
+function resolveSeatConflict(){
+  if(!me || !myEnteredAt || resolvingSeat) return false;
+  var others = presentOthers(), conflict = null, i;
+  for(i = 0; i < others.length; i++){
+    if(others[i].pos !== mySeatPos) continue;
+    var o = others[i], yieldSeat;
+    if(o.enteredAt && Math.abs(o.enteredAt - myEnteredAt) > 1000)
+      yieldSeat = o.enteredAt < myEnteredAt;
+    else if(o.enteredAt){
+      var myKey = guest ? guest.name : me;
+      yieldSeat = myKey > o.key;
+    }else{
+      /* old build, no entry time: فرح yields to هيثم as before,
+         everyone else yields to the person already seated */
+      yieldSeat = !(me === "haitham" && !guest && o.id === "farah");
+    }
+    if(yieldSeat){ conflict = o; break; }
+  }
+  if(!conflict) return false;
+  var taken = {};
+  others.forEach(function(o){
+    if(o.pos >= 0 && o.pos < 4) taken[o.pos] = true;
+  });
+  var target = -1;
+  for(i = 0; i < 4; i++) if(!taken[i]){ target = i; break; }
+  if(target < 0 || target === mySeatPos) return false;
+  resolvingSeat = true;
+  mySeatPos = target; justMovedPos = target;
+  if(guest){ guest.seatPos = target; guest.seatTs = Date.now(); saveGuestProfile(); }
+  else stampSeat(me, Date.now());
+  persistSeatPositions(); renderSeats(); sendPresence(); queueRetained(me);
+  setTimeout(function(){ justMovedPos = -1; }, 700);
+  toast("هذا المقعد مشغول حاليًا، فتم نقلك إلى مقعد آخر.");
+  resolvingSeat = false;
+  return true;
 }
 function seatOccupants(){
   var occ = ["","","",""];
@@ -3164,13 +3407,12 @@ function seatOccupants(){
     occ[pos] = id;
   }
   place(me, mySeatPos);
-  if(peerSeatShown()) place(peerId(), peerSeatPos);
-  /* a guest seen from this phone sits in their own seat; the seat
-     owner keeps theirs — a guest never replaces anyone */
+  /* only currently present accounts sit: the peer owner while
+     their presence is fresh, a present guest, and — while I am
+     the guest — the seat owner while they themselves are here */
+  if(peerOwnerPresent()) place(peerId(), peerSeatPos);
   if(peerGuestFresh()) place("guest", peerGuest.seatPos);
-  /* while I am the guest, the seat owner keeps their own seat too */
-  if(guest && (me !== "farah" || realAcctKnown(me)))
-    place("owner", storedPos(me));
+  if(guest && ownerPresent()) place("owner", ownerSeatPos);
   return occ;
 }
 function posOfAccount(id){
@@ -3179,20 +3421,19 @@ function posOfAccount(id){
   return -1;
 }
 function statusOf(id){
-  var peerOnline = Date.now() - peerLastSeen < 22000;
   if(id === "guest"){
     var gm = peerGuest ? (peerGuest.mood || "") : "";
     return {text:gm, on:peerGuestFresh(), mood:gm};
   }
   if(id === "owner"){
     var om = storedMood(me);
-    return {text:om, on:Date.now() - ownerLastSeen < 22000, mood:om};
+    return {text:om, on:ownerPresent(), mood:om};
   }
   if(id === me){
     var mm = guest ? (guest.mood || "") : (mood || "");
     return {text:mm, on:connected, mood:mm};
   }
-  return {text: peerMood || "", on:peerOnline, mood:peerMood};
+  return {text: peerMood || "", on:peerOwnerPresent(), mood:peerMood};
 }
 function pointsOf(id){ return (id === "haitham" || id === "farah") ? balances[id] : null; }
 function myBalance(){ return guest ? guest.points : (balances[me] || 0); }
@@ -3433,7 +3674,11 @@ var KB_SYM = [
 ];
 var KB_EMOJI = ["😀","😂","😍","🥰","😘","😊","😎","🤔","😴","🥺","😢","😭","😡","🙈","❤️","🧡",
   "💛","💚","💙","💜","🖤","🤍","💔","💕","💖","✨","🔥","🌹","🌸","🌙","⭐","☀️",
-  "🌊","🐱","🦁","👏","👍","👌","🙏","💪","🎉","🎁","☕","🍰","⚽","🚗","✈️","🏠","📷","🎵"];
+  "🌊","🐱","🦁","👏","👍","👌","🙏","💪","🎉","🎁","☕","🍰","⚽","🚗","✈️","🏠","📷","🎵",
+  /* flags + decorative symbols, for names written exactly as
+     their owner wants them (room name included) */
+  "🇴🇲","🇸🇦","🇦🇪","🇰🇼","🇶🇦","🇧🇭","🇵🇸","🇪🇬","🇯🇴","🇮🇶","🇾🇪","🇸🇾","🇱🇧","🇲🇦","🇩🇿","🇹🇳",
+  "✦","✧","❀","❁","✿","♡","♥","★","☆","☾","☀","♪","♫","⚜","❖","◆","◇","✚","☘","🌺","🦋","🕊️","👑","💎"];
 var KB_DIA = ["\u064B","\u064C","\u064D","\u064E","\u064F","\u0650","\u0651","\u0652","\u0670","\u0640"];
 var KB_SVG = {
   back:'<svg viewBox="0 0 24 24"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7z"/><path d="M12.5 9.5l5 5m0-5l-5 5"/></svg>',
@@ -3451,7 +3696,8 @@ function makeField(el, opts){
   el._els = {wrap:el.querySelector(".fwrap"), txt:el.querySelector(".ftext"),
     caret:el.querySelector(".caret")};
   el._f = {value:opts.value || "", caret:(opts.value || "").length, selS:-1, selE:-1,
-    placeholder:opts.placeholder || "", max:opts.max || 0, mask:!!opts.mask,
+    placeholder:opts.placeholder || "", max:opts.max || 0,
+    maxGraphemes:opts.maxGraphemes || 0, mask:!!opts.mask,
     onInput:opts.onInput || null, onEnter:opts.onEnter || null, kind:opts.kind || ""};
   el._shift = 0; el._caretRaf = 0;
   el.setAttribute("role", "textbox");
@@ -3717,6 +3963,14 @@ async function clipCopy(){
   clipPreferInternal = !ok;
   toast("تم نسخ النص.");
 }
+/* pasting into the room-name editor keeps the text exactly as
+   copied — decoration, emoji, flags and spacing — with only
+   line breaks becoming a space (the name is one line) */
+function pasteTextFor(el, text){
+  if(el && el.id === "roomNameField")
+    return String(text || "").replace(/\r\n|\r|\n/g, " ");
+  return String(text || "").replace(/\s*\n\s*/g, " ");
+}
 async function clipPaste(){
   var el = clipField || kbTarget;
   if(!el || !el._f) return;
@@ -3725,7 +3979,7 @@ async function clipPaste(){
   var pending = clipPendingText;
   hideClipMenu();
   if(!(kbOpen && kbTarget === el)) openKb(el, el._f.kind || "chat");
-  if(pending){ kbInsert(pending.replace(/\s*\n\s*/g, " ")); return; }
+  if(pending){ kbInsert(pasteTextFor(el, pending)); return; }
   var text = "";
   if(clipPreferInternal) text = clipInternal;
   if(!text){
@@ -3733,7 +3987,7 @@ async function clipPaste(){
   }
   if(!text) text = clipInternal;
   if(!text){ toast("لا يوجد نص متاح للصق."); return; }
-  kbInsert(text.replace(/\s*\n\s*/g, " "));
+  kbInsert(pasteTextFor(el, text));
 }
 (function(){
   var menu = $("clipMenu");
@@ -3957,7 +4211,14 @@ function kbInsert(str){
   var f = el._f, sel = fieldSel(f);
   var base = sel ? f.value.slice(0, sel[0]) + f.value.slice(sel[1]) : f.value;
   var at = sel ? sel[0] : f.caret;
-  if(f.max && base.length + str.length > f.max) str = str.slice(0, Math.max(0, f.max - base.length));
+  if(f.maxGraphemes){
+    /* decorated letters, flags and emoji sequences count as one
+       character each and are never split by the length cap */
+    var roomLeft = f.maxGraphemes - graphemeList(base).length;
+    if(roomLeft <= 0) return;
+    str = graphemeList(str).slice(0, roomLeft).join("");
+  }else if(f.max && base.length + str.length > f.max)
+    str = str.slice(0, Math.max(0, f.max - base.length));
   if(!str) return;
   f.value = base.slice(0, at) + str + base.slice(at);
   f.caret = at + str.length;
@@ -4345,7 +4606,7 @@ document.addEventListener("paste", function(e){
   if(typeof pkgStartHeld !== "undefined" && pkgStartHeld){ e.preventDefault(); return; }
   if(!kbOpen) return;
   var t = e.clipboardData && e.clipboardData.getData("text");
-  if(t){ e.preventDefault(); kbInsert(t.replace(/\s*\n\s*/g, " ")); }
+  if(t){ e.preventDefault(); kbInsert(pasteTextFor(kbTarget, t)); }
 });
 window.addEventListener("resize", function(){
   if(kbTarget) renderField(kbTarget);
@@ -4633,9 +4894,14 @@ function applyRetained(id, obj, brokerI){
   localNewerThanRetained[id] = newer || localNewerThanRetained[id] && maxProfileTs(id) > retainedFieldTs[id];
   /* sync live variables + repaint everywhere the profile shows */
   if(me){ mood = guest ? (guest.mood || "") : storedMood(me); peerMood = storedMood(peerId()); }
-  if(me){
-    mySeatPos = guest ? guest.seatPos : storedPos(me);
-    peerSeatPos = storedPos(peerId()); persistSeatPositions();
+  if(me && !guest){
+    /* my retained seat is my remembered preference, adopted on
+       entry; if someone present already holds it, I am seated
+       automatically instead. The peer's and owner's retained
+       seats are preferences only — they never place a seat here,
+       present or offline. */
+    mySeatPos = storedPos(me);
+    resolveSeatConflict();
   }
   savePoints(); paintBalance();
   if(me){ renderSeats(); renderChat(false); refreshProfileIfOpen(id); }
@@ -5001,6 +5267,7 @@ function applyAccountRecord(rec, force){
     if(gChanged) saveGuestProfile();
     paintBalance(); paintSettings();
     if($("app").style.display === "flex"){
+      resolveSeatConflict();
       renderSeats(); renderChat(false); refreshProfileIfOpen(me);
     }
     return gChanged;
@@ -5085,6 +5352,7 @@ function applyAccountRecord(rec, force){
   loadMoods(); loadSeatPositions();
   savePoints(); paintBalance();
   if($("app").style.display === "flex"){
+    resolveSeatConflict();
     renderSeats(); renderChat(false); paintSettings();
     refreshProfileIfOpen(me);
     if($("giftSheet").classList.contains("show")) buildGiftGrid();
@@ -5617,10 +5885,8 @@ async function enterAsGuest(){
 }
 function logoutAccount(){
   clearRoomChat();
-  if(client) try{ client.end(true); }catch(e){}
-  endProfileBrokers();
-  connected = false;
-  resetProfileRestore();
+  closeRoomConnection(); /* seat disappears for everyone at once */
+  myEnteredAt = 0;
   clearAccountSession();
   /* the device background returns to its owner's choice */
   var deviceTheme = "sea";
@@ -6767,8 +7033,8 @@ function preloadGiftVideos(){
    the seat owner while I am the guest on their seat, and myself.
    A gift can only go to one of these; alone, it goes to myself. */
 function presentPeople(){
-  var people = [], now = Date.now();
-  if(now - peerOwnerLastSeen < 22000){
+  var people = [];
+  if(peerOwnerPresent()){
     people.push({key:"peer", name:seatDisplayName(peerId()),
       avatar:avatarInner(peerId(), true),
       avaSig:avatarKey(peerId()) + "|" + frameOf(peerId()),
@@ -6782,7 +7048,7 @@ function presentPeople(){
         (peerGuest.frame || ""),
       target:peerGuest.seat, targetGuest:guestSnap(peerGuest), targetName:""});
   }
-  if(guest && now - ownerLastSeen < 22000){
+  if(guest && ownerPresent()){
     people.push({key:"owner", name:seatDisplayName(me),
       avatar:avatarInner(me, true),
       avaSig:avatarKey(me) + "|" + frameOf(me),
@@ -7026,6 +7292,7 @@ function sendPresence(){
       points:guest.points, pointsV:2, pointsTs:guest.pointsTs,
       claimed100:guest.claimed100 ? 1 : 0,
       millionGrant:0, seat:mySeatPos, seatTs:guest.seatTs,
+      enteredAt:myEnteredAt,
       photoTs:guest.official ? guest.photoTs : 0,
       name:guest.name, nameTs:guest.nameTs,
       frame:guest.frame, frameTs:guest.frameTs});
@@ -7036,10 +7303,56 @@ function sendPresence(){
   publish({t:"presence", profileV:2, acct:hasRealAcct, mood:mood, moodTs:moodTsOf(me),
     points:myBalance(), pointsV:2, pointsTs:pointsTsOf(me),
     millionGrant:(me === "haitham" && millionGrantDone()) ? 1 : 0,
-    seat:mySeatPos, seatTs:seatTsOf(me),
+    seat:mySeatPos, seatTs:seatTsOf(me), enteredAt:myEnteredAt,
     photoTs:photoTsOf(me), name:seatName(me), nameTs:nameTsOf(me),
     frame:frameOf(me), frameTs:frameTsOf(me)});
 }
+/* The leave signal is encrypted ahead of time, so logout and
+   page close can publish it synchronously — an async encrypt in
+   pagehide would race the browser tearing the page down. The
+   receiving phone removes exactly this connection's seat; the
+   same account open in another copy keeps its seat. Silence
+   (kill, network loss) is covered by the freshness window. */
+async function prepareLeavePayload(){
+  if(!me || !topic || !cryptoKey){ leavePayload = ""; return; }
+  var payload = await encodePayload({t:"leave", cid:clientId, from:me,
+    guest:guest ? 1 : 0, guestName:guest ? guest.name : "",
+    enteredAt:myEnteredAt, ts:Date.now()});
+  leavePayload = payload || "";
+}
+function sendLeave(){
+  if(!leavePayload || !client || !connected || !topic) return false;
+  try{ client.publish(topic, leavePayload, {qos:1}); return true; }
+  catch(e){ return false; }
+}
+/* leave the room connection cleanly: the leave signal goes out
+   first and the socket closes once it is acknowledged (or after
+   a short grace), so the other phone drops my seat at once */
+function closeRoomConnection(){
+  var c = client, sent = false;
+  if(c && connected && leavePayload && topic){
+    try{
+      c.publish(topic, leavePayload, {qos:1}, function(){
+        try{ c.end(true); }catch(e){}
+      });
+      sent = true;
+      setTimeout(function(){ try{ c.end(true); }catch(e){} }, 700);
+    }catch(e){}
+  }
+  if(c && !sent){ try{ c.end(true); }catch(e){} }
+  if(client === c) client = null;
+  endProfileBrokers();
+  connected = false;
+  resetProfileRestore();
+  resetPresenceState();
+  leavePayload = "";
+}
+window.addEventListener("pagehide", sendLeave);
+window.addEventListener("beforeunload", sendLeave);
+document.addEventListener("freeze", sendLeave);
+window.addEventListener("pageshow", function(){
+  if(connected && me) sendPresence();
+});
 function markSeen(upTo){
   var changed = false;
   messages.forEach(function(m){ if(msgOwn(m) && m.ts<=upTo && !m.seen){ m.seen=true; changed=true; } });
@@ -7073,6 +7386,40 @@ async function onWire(raw, wireTopic, brokerI){
   if(obj.t === "room"){ applyRoomName(obj, brokerI, true); return; }
   var selfOther = obj.from === me;
   if(selfOther && (obj.t === "typing" || obj.t === "game" || obj.t === "point")) return;
+  /* leave: that connection's seat disappears at once. The same
+     account in another copy (another cid) keeps its seat; a
+     stale leave from a previous session on this cid, or from an
+     identity this cid has since switched away from, is ignored. */
+  if(obj.t === "leave"){
+    var leaveSrc = obj.cid ? presenceSources[obj.cid] : null;
+    var leaveKind = obj.guest ? "guest"
+      : selfOther ? (guest ? "owner" : "self") : "peer";
+    if(leaveSrc && obj.enteredAt && leaveSrc.enteredAt &&
+       obj.enteredAt < leaveSrc.enteredAt - 1000) return;
+    if(leaveSrc && leaveSrc.kind !== leaveKind) return;
+    if(leaveSrc && leaveKind === "guest" && obj.guestName &&
+       leaveSrc.name && cleanName(obj.guestName) !== leaveSrc.name) return;
+    if(obj.cid) delete presenceSources[obj.cid];
+    else Object.keys(presenceSources).forEach(function(cid){
+      var s = presenceSources[cid];
+      if(s.kind === leaveKind &&
+         (leaveKind !== "guest" || s.name === cleanName(obj.guestName)))
+        delete presenceSources[cid];
+    });
+    syncPresenceLastSeen();
+    if(leaveKind === "guest" && !freshSources("guest").length)
+      peerGuest = null;
+    var leaveKey = leaveKind === "guest"
+      ? "guest:" + ((leaveSrc && leaveSrc.name) || cleanName(obj.guestName))
+      : leaveKind === "owner" ? "owner:" + me
+      : leaveKind === "peer" ? "peer:" + peerId() : "";
+    if(leaveKey) noteIdentityPresent(leaveKey);
+    renderSeats();
+    if($("giftSheet").classList.contains("show")) paintGiftRecipients();
+    refreshProfileIfOpen(leaveKind === "guest" ? "guest"
+      : leaveKind === "owner" ? "owner" : peerId());
+    return;
+  }
   /* guest presence: display identity only. It never writes the
      seat owner's mirror, never marks a real account, and never
      queues the owner's retained profile. A Guest#### name is
@@ -7090,6 +7437,7 @@ async function onWire(raw, wireTopic, brokerI){
     var gSeatPos = (typeof obj.seat === "number" && obj.seat >= 0 && obj.seat < 4)
       ? Math.floor(obj.seat) : 2;
     if(guest && (gSnap.name === guest.name || (selfOther && obj.guest))){
+      notePresenceSource(obj.cid, "self", obj.enteredAt, gSeatPos, gSnap.name);
       /* the same guest account open elsewhere: adopt its newest
          guest fields, nothing of the owner's. Matched by seat
          too, so a name changed on the other copy is adopted
@@ -7135,6 +7483,7 @@ async function onWire(raw, wireTopic, brokerI){
       }
       if(gChanged){
         saveGuestProfile(); paintBalance(); paintSettings();
+        resolveSeatConflict();
         renderSeats(); renderChat(false); refreshProfileIfOpen(me);
       }
       return;
@@ -7145,25 +7494,41 @@ async function onWire(raw, wireTopic, brokerI){
       ? (peerGuest.photoTs || 0) : 0;
     var peerPhotoTs = (typeof obj.photoTs === "number" && isFinite(obj.photoTs))
       ? obj.photoTs : 0;
+    var guestWasPresent = peerGuestFresh() && peerGuest.name === gSnap.name;
     peerGuest = {name:gSnap.name, gender:gSnap.gender, age:gSnap.age,
       mood:gMood, points:gPoints, frame:gFrame, seatPos:gSeatPos,
       official:obj.official ? 1 : 0,
       photo:peerPhotoTs > 0 ? prevPeerPhoto : "",
       photoTs:peerPhotoTs,
+      enteredAt:(typeof obj.enteredAt === "number" && obj.enteredAt > 0)
+        ? obj.enteredAt : 0,
       seat:(obj.from === "haitham" || obj.from === "farah") ? obj.from : peerId(),
       ts:Date.now()};
     if(peerPhotoTs > prevPeerPhotoTs) publish({t:"photo-req"});
     guestViewSnap = gSnap;
-    if(!selfOther) peerLastSeen = Date.now();
+    notePresenceSource(obj.cid, "guest", obj.enteredAt, gSeatPos, gSnap.name);
+    maybeEntryNotice("guest:" + gSnap.name, gSnap.name,
+      guestAvatarHtml(peerGuest), gSnap.gender === "woman",
+      peerGuest.enteredAt, guestWasPresent);
+    noteIdentityPresent("guest:" + gSnap.name);
+    resolveSeatConflict();
     renderSeats(); refreshProfileIfOpen("guest");
+    if($("giftSheet").classList.contains("show")) paintGiftRecipients();
     return;
   }
   if(obj.t === "presence"){
-    if(!selfOther){ peerLastSeen = Date.now(); peerOwnerLastSeen = Date.now(); }
-    if(guest && selfOther) ownerLastSeen = Date.now();
-    if(peerGuest && peerGuest.seat === obj.from) peerGuest = null;
-    /* her real account announcing itself: her seat appears now
-       and is remembered on this phone from here on */
+    var presenceKind = !selfOther ? "peer" : guest ? "owner" : "self";
+    var presenceWasPresent = presenceKind === "peer" ? peerOwnerPresent()
+      : presenceKind === "owner" ? ownerPresent() : true;
+    var prevPeerSeatPos = peerSeatPos, peerWasKnown = peerSeatKnown;
+    notePresenceSource(obj.cid, presenceKind, obj.enteredAt, obj.seat,
+      seatDisplayName(selfOther ? me : peerId()));
+    /* a guest seat ends only when that guest connection itself
+       leaves or switches identity — the owner entering on another
+       device never evicts a guest who is still present */
+    if(peerGuest && !freshSources("guest").length) peerGuest = null;
+    /* a real account announcing itself is remembered for seat
+       assignment only; its seat shows while present, not after */
     if(!selfOther && obj.acct === 1 && !realAcctKnown(peerId()))
       markRealAcct(peerId());
     var peer = selfOther ? me : peerId(), mirrorChanged = false;
@@ -7203,21 +7568,28 @@ async function onWire(raw, wireTopic, brokerI){
       if($("giftSheet").classList.contains("show")) buildGiftGrid();
     }
     var seatTsIn = typeof obj.seatTs === "number" ? obj.seatTs : (legacy ? (obj.ts || 0) : 0);
-    if(!freshLegacy && typeof obj.seat === "number" && obj.seat >= 0 && obj.seat < 4 &&
-       ((!selfOther && legacy) || seatTsIn > seatTsOf(peer) || fieldFresh(peer, "seat"))){
-      var seatChanged = !selfOther && peerSeatKnown && obj.seat !== peerSeatPos;
-      if(obj.seat !== (selfOther ? mySeatPos : peerSeatPos)) mirrorChanged = true;
-      if(selfOther){ if(!guest) mySeatPos = obj.seat; }
-      else { peerSeatPos = obj.seat; peerSeatKnown = true; }
-      stampSeat(peer, seatTsIn || 0); persistSeatPositions();
-      if(!selfOther && peerSeatPos === mySeatPos && me === "farah"){
-        /* both sat in the same seat at once: هيثم keeps it, فرح yields */
-        for(var pi=0;pi<4;pi++) if(pi !== peerSeatPos){ mySeatPos = pi; break; }
-        justMovedPos = mySeatPos; stampSeat(me, Date.now());
-        persistSeatPositions(); sendPresence(); queueRetained(me);
-        setTimeout(function(){ justMovedPos = -1; }, 700);
-        toast("هذا المقعد أصبح مشغولًا، فتم نقلك إلى مقعد آخر.");
-      }else if(seatChanged){
+    if(typeof obj.seat === "number" && obj.seat >= 0 && obj.seat < 4){
+      /* current seat: live presence is authoritative, whatever
+         the remembered-seat timestamp says */
+      var seatChanged = !selfOther && presenceWasPresent && peerWasKnown &&
+        obj.seat !== prevPeerSeatPos;
+      if(presenceKind === "peer"){
+        if(obj.seat !== prevPeerSeatPos) mirrorChanged = true;
+        peerSeatPos = obj.seat; peerSeatKnown = true;
+      }else if(presenceKind === "owner"){
+        ownerSeatPos = obj.seat;
+      }
+      /* remembered seat preference: newest timestamp wins, and
+         only that account's own preference key is written */
+      if(!freshLegacy &&
+         ((!selfOther && legacy) || seatTsIn > seatTsOf(peer) ||
+          fieldFresh(peer, "seat"))){
+        stampSeat(peer, seatTsIn || 0);
+        try{ localStorage.setItem("majlis-seat-pos-" + peer, String(obj.seat)); }catch(e){}
+        if(presenceKind === "self") mySeatPos = obj.seat;
+        mirrorChanged = true;
+      }
+      if(seatChanged){
         justMovedPos = peerSeatPos;
         setTimeout(function(){ justMovedPos = -1; }, 700);
         toast(seatDisplayName(peer) + (peer === "farah" ? " انتقلت" : " انتقل") + " إلى مقعد آخر.");
@@ -7234,7 +7606,19 @@ async function onWire(raw, wireTopic, brokerI){
     }
     if(mirrorChanged) queueRetained(peer); /* back up the mirror / heal retained */
     if(selfOther && mirrorChanged) paintSettings();
+    if(presenceKind === "peer" || presenceKind === "owner"){
+      var enteredId = presenceKind === "peer" ? peerId() : me;
+      var enteredKey = presenceKind + ":" + enteredId;
+      maybeEntryNotice(enteredKey, seatDisplayName(enteredId),
+        avatarInner(enteredId), enteredId === "farah",
+        (typeof obj.enteredAt === "number" && obj.enteredAt > 0)
+          ? obj.enteredAt : 0,
+        presenceWasPresent);
+      noteIdentityPresent(enteredKey);
+    }
+    resolveSeatConflict();
     renderSeats(); refreshProfileIfOpen(peer);
+    if($("giftSheet").classList.contains("show")) paintGiftRecipients();
   }
   else if(obj.t === "hello"){ if(!selfOther) peerLastSeen = Date.now(); sendPresence(); sendPhoto(); if(!selfOther) publish({t:"seen", upTo:Date.now()}); }
   else if(obj.t === "photo-req"){ sendPhoto(); }
@@ -8889,7 +9273,17 @@ function connect(){
   var thisClient = client;
   client.on("connect", function(){
     if(client !== thisClient) return;
-    everConnected = true; connected = true; setConn("on"); renderSeats();
+    everConnected = true; connected = true; setConn("on");
+    /* a long absence is a re-entry: my seat priority and entry
+       time restart, so whoever sat in my remembered seat while
+       I was gone keeps it and I am seated automatically. A brief
+       reconnect keeps the original entry — no notice spam. */
+    if(disconnectedAt && Date.now() - disconnectedAt >= PRESENCE_FRESH_MS){
+      myEnteredAt = Date.now();
+      prepareLeavePayload();
+    }
+    disconnectedAt = 0;
+    renderSeats();
     /* subscribe the room + BOTH retained profiles first; hello,
        presence and photo wait in finishProfileRestore until the
        retained copies land, so fresh defaults never overwrite */
@@ -8923,10 +9317,12 @@ function connect(){
   });
   client.on("offline", function(){
     if(client !== thisClient) return;
+    if(connected && !disconnectedAt) disconnectedAt = Date.now();
     connected = false; setConn("off"); resetProfileRestore(); renderSeats();
   });
   client.on("close", function(){
     if(client !== thisClient) return;
+    if(connected && !disconnectedAt) disconnectedAt = Date.now();
     connected = false; setConn("off"); resetProfileRestore(); renderSeats();
   });
   client.on("error", function(){
@@ -9021,7 +9417,12 @@ function claimGuest100(){
 }
 async function startApp(){
   resetProfileRestore();
+  /* a fresh entry knows nobody present yet: seats appear only
+     as live presence lands, never from the previous session */
+  resetPresenceState();
+  myEnteredAt = Date.now(); disconnectedAt = 0;
   await setupCrypto();
+  await prepareLeavePayload();
   loadHistory();
   closeKb();
   $("entry").classList.remove("show");
@@ -9938,9 +10339,8 @@ async function changeGuestUsername(){
 }
 function goCreateAccount(){
   closeSheets();
-  if(client) try{ client.end(true); }catch(e){}
-  endProfileBrokers();
-  connected = false; resetProfileRestore();
+  closeRoomConnection();
+  myEnteredAt = 0;
   showEntry("create");
 }
 var accPassBusy = false;
@@ -10265,9 +10665,9 @@ function confirmLeave(onCancel){
     "خروج", "إلغاء", function(){
       if(accountUser){ logoutAccount(); return; }
       clearRoomChat();
-      if(client) try{client.end(true);}catch(e){}
-      endProfileBrokers();
-      connected = false; resetProfileRestore(); showEntry();
+      closeRoomConnection();
+      myEnteredAt = 0;
+      showEntry();
     }, onCancel || function(){});
 }
 $("accSession").addEventListener("click", function(){
@@ -10282,11 +10682,28 @@ $("accSession").addEventListener("click", function(){
    room, and retained-publishes it to both brokers so everyone
    who enters later sees the same name */
 var roomNameFieldMade = false;
+/* the editor face steps down with length exactly like the pill
+   at the top, so a long decorated name stays whole in view */
+function fitRoomNameField(){
+  var el = $("roomNameField");
+  if(!el || !el._f) return;
+  el.style.fontSize = "17px";
+  var txt = el._els && el._els.txt;
+  if(txt && el.clientWidth){
+    var sizes = [16,15,14,13,12,11];
+    for(var i = 0; i < sizes.length &&
+        txt.getBoundingClientRect().width > el.clientWidth - 36; i++)
+      el.style.fontSize = sizes[i] + "px";
+  }
+  renderField(el);
+}
 function ensureRoomNameField(){
   if(roomNameFieldMade) return;
   roomNameFieldMade = true;
   makeField($("roomNameField"), {kind:"name", placeholder:"اسم الغرفة",
-    max:ROOM_NAME_MAX, onEnter:function(){ saveRoomName(); }});
+    maxGraphemes:ROOM_NAME_MAX,
+    onInput:fitRoomNameField,
+    onEnter:function(){ saveRoomName(); }});
   bindFieldTap($("roomNameField"), "name");
 }
 function closeRoomNameEdit(){
@@ -10312,7 +10729,7 @@ function roomScrollToEditor(){
 function saveRoomName(){
   var name = cleanRoomName(fieldText($("roomNameField")));
   var msg = $("roomNameMsg");
-  if(!name){
+  if(!name.trim()){
     if(msg){ msg.className = "acc-msg";
       msg.textContent = "أدخل اسم الغرفة أولًا."; }
     roomScrollToEditor();
@@ -10341,6 +10758,7 @@ $("setRoomName").addEventListener("click", function(){
   resetAccEdit(ed, $("roomNameMsg"));
   ed.classList.add("open");
   setFieldText($("roomNameField"), roomName);
+  fitRoomNameField();
   openKb($("roomNameField"), "name");
   roomScrollToEditor();
 });
@@ -10357,7 +10775,11 @@ $("setSeat").addEventListener("click", function(){
   showModal("تغيير المقعد",
     "هل تريد الانتقال إلى مقعد " + seatDisplayName(peerId()) + "؟",
     "تغيير", "إلغاء", function(){
+    sendLeave(); /* the old identity's seat goes at once */
     me = peerId(); localStorage.setItem("majlis-seat", me);
+    resetPresenceState();
+    myEnteredAt = Date.now();
+    prepareLeavePayload();
     paintSettings();
     loadMoods(); loadSeatPositions();
     var swapTheme = storedTheme(me);
