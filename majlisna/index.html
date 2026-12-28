@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612305400">
+<meta name="majlis-build" content="202612305500">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1548,6 +1548,16 @@ html.game-typing #composer{display:none}
    was pushed from and a back-slide reveals exactly that page */
 #dmSheet{z-index:71}
 #accountSheet{z-index:72}
+/* opaque full-page cover: while a full page slides in, or the
+   conversation slides over the inbox, the wrap itself is an
+   opaque themed page behind the sheet, so the strip the sheet
+   has not covered yet shows page background only — settings
+   and the room never bleed in at the edge, and no third layer
+   ever shows between two pages. The cover comes off only for
+   the one slide that is meant to reveal the page beneath
+   (inbox back to settings/room, account back to the room) */
+#dmSheet.page-cover,#accountSheet.page-cover{
+  background-color:var(--bg);background-image:var(--sheet-bg)}
 /* the inbox as a real opaque page UNDER the conversation: while
    the conversation slides back (finger or back button) or slides
    in over the inbox, this layer is what shows beneath it — the
@@ -2562,7 +2572,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612305400";
+var MAJLIS_BUILD = "202612305500";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10743,6 +10753,7 @@ function openDmConv(conv){
        back out — one page over another, nothing between them */
     var sheet = wrap.querySelector(".sheet");
     dmLeaving = true;
+    wrap.classList.add("page-cover");
     showDmUnder();
     sheet.style.animation = "none";
     sheet.classList.add("dm-edge");
@@ -10752,7 +10763,7 @@ function openDmConv(conv){
     sheet.style.transition = "transform .3s cubic-bezier(.32,.72,.24,1)";
     sheet.style.transform = "";
     setTimeout(function(){
-      sheet.style.transition = ""; sheet.style.animation = "";
+      sheet.style.transition = ""; sheet.style.animation = "none";
       sheet.classList.remove("dm-edge");
       hideDmUnder();
       dmLeaving = false;
@@ -10868,7 +10879,7 @@ function dmBackLand(inConv){
     /* close only the private page: settings, kept shown beneath
        it when the inbox was opened from there, is revealed with
        fresh badges; otherwise the room is revealed */
-    $("dmSheet").classList.remove("show");
+    $("dmSheet").classList.remove("show","page-cover");
     var n = $("giftNotice");
     if(n) n.classList.remove("show");
     if($("settingsSheet").classList.contains("show")) paintSettings();
@@ -10887,7 +10898,8 @@ function dmBackAction(){
     return;
   }
   dmLeaving = true;
-  if(inConv) showDmUnder(); else hideDmUnder();
+  if(inConv){ wrap.classList.add("page-cover"); showDmUnder(); }
+  else { wrap.classList.remove("page-cover"); hideDmUnder(); }
   sheet.style.animation = "none";
   sheet.classList.add("dm-edge");
   sheet.style.transition = "transform .28s cubic-bezier(.32,.72,.24,1)";
@@ -10896,7 +10908,7 @@ function dmBackAction(){
   setTimeout(function(){
     dmBackLand(inConv);
     sheet.style.transition = ""; sheet.style.transform = "";
-    sheet.style.animation = ""; sheet.style.willChange = "";
+    sheet.style.animation = "none"; sheet.style.willChange = "";
     sheet.classList.remove("dm-edge");
     dmLeaving = false;
   }, 295);
@@ -10931,13 +10943,14 @@ $("dmBack").addEventListener("click", dmBackAction);
   }
   function clearDrag(){
     stopRaf();
+    $("dmSheet").classList.add("page-cover");
     var token = dmUnderToken;
     sheet.style.transition =
       "transform .25s cubic-bezier(.22,.9,.28,1)";
     sheet.style.transform = "";
     setTimeout(function(){
       sheet.style.transition = ""; sheet.style.willChange = "";
-      sheet.style.animation = "";
+      sheet.style.animation = "none";
       sheet.classList.remove("dm-edge");
       /* hide the under-layer only if no newer slide claimed it */
       if(token === dmUnderToken) hideDmUnder();
@@ -10960,8 +10973,11 @@ $("dmBack").addEventListener("click", dmBackAction);
       /* reveal only the page beneath: the inbox under a
          conversation, settings/room under the inbox. The gift
          box and keyboard never float over the revealed page */
-      if($("dmSheet").classList.contains("in-conv")) showDmUnder();
-      else hideDmUnder();
+      if($("dmSheet").classList.contains("in-conv")){
+        $("dmSheet").classList.add("page-cover"); showDmUnder();
+      }else{
+        $("dmSheet").classList.remove("page-cover"); hideDmUnder();
+      }
       if(dmGiftMode) closeDmGiftSheet();
       if(kbOpen && kbKind === "dm") closeKb();
       sheet.style.animation = "none"; sheet.style.transition = "none";
@@ -12532,6 +12548,7 @@ function openSheet(id, anchor){
     : {left:vw/2-22, right:vw/2+22, top:vh-70, bottom:vh-26, width:44, height:44};
   var w = sheet.offsetWidth, h = sheet.offsetHeight;
   if(id === "dmSheet"){
+    wrap.classList.add("page-cover");
     sheet.style.left = "0px"; sheet.style.top = "0px";
     sheet.style.transform = ""; sheet.style.opacity = ""; sheet.style.transition = "";
     sheet.style.boxShadow = "";
@@ -12546,6 +12563,7 @@ function openSheet(id, anchor){
   }
   if(id === "accountSheet"){
     /* full page: pinned to the screen edges, no anchor morph */
+    wrap.classList.add("page-cover");
     sheet.style.left = "0px"; sheet.style.top = "0px";
     sheet.style.transform = ""; sheet.style.opacity = ""; sheet.style.transition = "";
     sheet.style.boxShadow = "";
@@ -12592,7 +12610,7 @@ function openSheet(id, anchor){
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
   startKbTracking(900);
 }
-function closeSheets(keepId){ sheetRide = null; var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
+function closeSheets(keepId){ sheetRide = null; var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
 document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", function(){
   if(el.closest && el.closest("#giftSheet") &&
      typeof dmGiftMode !== "undefined" && dmGiftMode){
@@ -14052,6 +14070,7 @@ function accBackAction(){
      closed first (it sat underneath, covered by this page), then
      the page slides out to the left over the chat itself */
   accLeaving = true;
+  wrap.classList.remove("page-cover");
   $("settingsSheet").classList.remove("show");
   sheet.style.animation = "none"; sheet.style.opacity = "";
   sheet.style.boxShadow = "18px 0 48px rgba(2,10,24,.45)";
@@ -14064,7 +14083,7 @@ function accBackAction(){
   setTimeout(function(){
     closeSheets(); /* account + settings both closed: main chat */
     sheet.style.transition = ""; sheet.style.transform = "";
-    sheet.style.boxShadow = ""; sheet.style.animation = "";
+    sheet.style.boxShadow = ""; sheet.style.animation = "none";
     accLeaving = false;
   }, reduce ? 0 : 315);
 }
@@ -14080,6 +14099,7 @@ $("accBack").addEventListener("click", accBackAction);
   if(!sheet) return;
   var sw = null, swipedAt = 0;
   function clearDrag(animate){
+    if(animate) $("accountSheet").classList.add("page-cover");
     sheet.style.transition = animate ? "transform .25s ease" : "";
     sheet.style.transform = ""; sheet.style.opacity = "";
     sheet.style.boxShadow = "";
@@ -14097,6 +14117,7 @@ $("accBack").addEventListener("click", accBackAction);
       if(Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
       sw.lock = true;
       /* the drag reveals the main chat, never settings underneath */
+      $("accountSheet").classList.remove("page-cover");
       $("settingsSheet").classList.remove("show");
       sheet.style.animation = "none"; sheet.style.transition = "none";
     }
