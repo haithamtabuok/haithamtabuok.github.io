@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612301400">
+<meta name="majlis-build" content="202612301500">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -928,6 +928,30 @@ html.game-typing #composer{display:none}
 .store-done-card .gain{font-size:30px;font-weight:700;color:var(--gold2);line-height:1.35}
 .store-done-card p{margin:2px 0 16px;color:var(--muted);font-size:13.5px;line-height:1.8}
 .store-done-card .btn{display:block;padding:12px;border-radius:999px}
+/* guest first-entry 100 points: simple, like the big rooms — the
+   balance-pill shape with 100 inside it, one line, one استلم
+   button. No welcome, no celebration. The backdrop does not
+   dismiss it: the 100 is claimed once, by استلم. */
+#guestClaim{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:87;display:none;place-items:center;padding:24px}
+#guestClaim.show{display:grid}
+#guestClaim .backdrop{background:rgba(4,12,28,.38);
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+  animation:profBlurIn .32s ease both}
+.guest-claim-card{position:relative;width:100%;max-width:300px;text-align:center;padding:26px 22px 20px;border-radius:28px;
+  background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(16,40,80,.30));
+  border:1px solid rgba(236,211,160,.55);
+  box-shadow:0 24px 60px rgba(2,10,24,.50),inset 0 1px 0 rgba(255,255,255,.45);
+  backdrop-filter:blur(28px) saturate(1.45);-webkit-backdrop-filter:blur(28px) saturate(1.45);
+  text-shadow:var(--text-shadow);animation:popIn .4s cubic-bezier(.2,1.35,.32,1) both}
+.guest-claim-pill{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 9px 0 22px;border-radius:999px;
+  direction:ltr;background:var(--top-glass);border:1px solid var(--top-border);
+  color:var(--gold2);font-size:26px;font-weight:800;letter-spacing:.3px;line-height:1}
+.guest-claim-pill .bal-plus{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:rgba(14,38,78,.38);border:1px solid var(--top-border)}
+.guest-claim-pill .bal-plus svg{width:16px;height:16px;stroke:#f3dfae;fill:none;stroke-width:2.1;stroke-linecap:round}
+.guest-claim-card p{margin:16px 0 18px;color:#fff;font-size:16px;font-weight:600;line-height:1.8}
+.guest-claim-card .btn{display:block;padding:12px;border-radius:999px;font-size:16px}
+@media (prefers-reduced-motion:reduce){.guest-claim-card{animation:none}}
 
 .game-list{flex:1;min-width:0;display:flex;gap:12px;justify-content:space-between}
 .game-list [role="button"]{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;
@@ -1925,6 +1949,11 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <p id="storeDoneText"></p>
   <div role="button" class="btn" id="storeDoneOk">تمام</div>
 </div></div>
+<div id="guestClaim" role="dialog" aria-modal="true" aria-label="تمت إضافة 100 نقطة إلى رصيدك"><div class="backdrop"></div><div class="guest-claim-card">
+  <div class="guest-claim-pill" aria-hidden="true"><span>✦ 100</span><span class="bal-plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
+  <p>تمت إضافة 100 نقطة إلى رصيدك</p>
+  <div role="button" class="btn" id="guestClaimBtn">استلم</div>
+</div></div>
 <div id="toast"></div>
 <div id="pkgBlock" aria-hidden="true"></div>
 <div id="pkgNotice" role="status" aria-live="polite"></div>
@@ -2022,7 +2051,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612301400";
+var MAJLIS_BUILD = "202612301500";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -2610,7 +2639,7 @@ function freeGuestSeatPos(){
 function freshGuest(username, display, gender, age){
   var now = Date.now();
   return {username:username, name:display, gender:guestGender(gender),
-    age:guestAge(age), points:GUEST_START_POINTS, pointsTs:now,
+    age:guestAge(age), points:0, pointsTs:now, claimed100:false,
     mood:"", moodTs:now, frame:"", frameTs:now, theme:"", themeTs:0,
     seatPos:freeGuestSeatPos(), seatTs:now, nameTs:now, createdAt:now};
 }
@@ -2619,8 +2648,14 @@ function normalizeGuest(raw, username){
   var g = freshGuest(username,
     cleanName(raw.name) || ("Guest" + String(username || "").slice(5)),
     raw.gender, raw.age);
+  /* claimed100 is explicit false only for a guest created by this
+     build who has not tapped استلم yet; a guest from an earlier
+     build already received the 100 at creation, so a missing flag
+     means claimed — never a second 100, never the popup again */
+  g.claimed100 = raw.claimed100 !== false;
   if(typeof raw.points === "number" && isFinite(raw.points))
     g.points = Math.max(0, Math.floor(raw.points));
+  else g.points = g.claimed100 ? GUEST_START_POINTS : 0;
   ["pointsTs","moodTs","frameTs","themeTs","seatTs","nameTs","createdAt"].forEach(function(k){
     if(typeof raw[k] === "number" && isFinite(raw[k])) g[k] = raw[k];
   });
@@ -2655,8 +2690,13 @@ function initGuestSession(){
     saved = JSON.parse(localStorage.getItem("majlis-account") || "null");
   }catch(e){}
   if(!gu || !saved || saved.u !== gu) return;
-  guest = loadGuestProfile(gu) ||
-    freshGuest(gu, "Guest" + gu.slice(5), "man", "adult");
+  guest = loadGuestProfile(gu);
+  if(!guest){
+    /* no local profile = a guest from an earlier build, whose 100
+       was already granted at creation */
+    guest = freshGuest(gu, "Guest" + gu.slice(5), "man", "adult");
+    guest.points = GUEST_START_POINTS; guest.claimed100 = true;
+  }
   saveGuestProfile();
 }
 function setMyBalance(v, ts){
@@ -4337,7 +4377,8 @@ function accountCore(rec){
     rec.guest ? 1 : 0, rec.gender || "", rec.age || "",
     rec.name, rec.nameTs, rec.photo ? rec.photo.length + ":" + rec.photo.slice(-24) : "",
     rec.photoTs, rec.mood, rec.moodTs, rec.points, rec.pointsTs,
-    rec.millionGrant, rec.seatPos, rec.seatTs, rec.theme, rec.themeTs,
+    rec.millionGrant, rec.claimed100 ? 1 : 0,
+    rec.seatPos, rec.seatTs, rec.theme, rec.themeTs,
     rec.frame, rec.frameTs]);
 }
 var accountPhotoCache = {key:"", data:""};
@@ -4380,6 +4421,7 @@ async function buildAccountRecord(){
       name:guest.name, nameTs:guest.nameTs, photo:"", photoTs:0,
       mood:guest.mood, moodTs:guest.moodTs,
       points:guest.points, pointsTs:guest.pointsTs, millionGrant:0,
+      claimed100:!!guest.claimed100,
       seatPos:guest.seatPos, seatTs:guest.seatTs,
       theme:guest.theme || "", themeTs:guest.themeTs,
       frame:guest.frame, frameTs:guest.frameTs,
@@ -4414,6 +4456,9 @@ function applyAccountRecord(rec, force){
     function gTake(recTs, localTs, apply){
       if(typeof recTs !== "number" || !isFinite(recTs)) recTs = 0;
       if(force || recTs > localTs){ if(apply(recTs)) gChanged = true; }
+    }
+    if(rec.claimed100 && !guest.claimed100){
+      guest.claimed100 = true; gChanged = true; hideGuestClaim();
     }
     if(rec.gender && guestGender(rec.gender) !== guest.gender){
       guest.gender = guestGender(rec.gender); gChanged = true;
@@ -5074,7 +5119,6 @@ async function enterAsGuest(){
       setFieldText(passInputEl, "");
       guestPanelOn = false;
       startApp();
-      toast("تم تسجيل دخولك كزائر باسم " + display + ".");
       return;
     }
     entryMsg("تعذر إنشاء حساب زائر حاليًا. حاول مرة أخرى.");
@@ -6295,6 +6339,7 @@ function sendPresence(){
       guestName:guest.name, gender:guest.gender, age:guest.age,
       mood:guest.mood, moodTs:guest.moodTs,
       points:guest.points, pointsV:2, pointsTs:guest.pointsTs,
+      claimed100:guest.claimed100 ? 1 : 0,
       millionGrant:0, seat:mySeatPos, seatTs:guest.seatTs,
       photoTs:0, name:guest.name, nameTs:guest.nameTs,
       frame:guest.frame, frameTs:guest.frameTs});
@@ -6358,6 +6403,9 @@ async function onWire(raw, wireTopic, brokerI){
       /* the same guest account open elsewhere: adopt its newest
          guest fields, nothing of the owner's */
       var gChanged = false;
+      if(obj.claimed100 && !guest.claimed100){
+        guest.claimed100 = true; gChanged = true; hideGuestClaim();
+      }
       if(typeof obj.pointsTs === "number" && obj.pointsTs > guest.pointsTs){
         guest.points = gPoints; guest.pointsTs = obj.pointsTs; gChanged = true;
       }
@@ -8155,6 +8203,32 @@ document.querySelectorAll("[data-guest-age]").forEach(function(b){
   });
 });
 
+/* guest first entry: the free 100 waits behind استلم, claimed
+   exactly once — the flag is set before the balance moves, is
+   saved on this device and in the guest account record, and
+   travels in presence, so no re-entry, reload or second copy of
+   the same guest can claim it twice or see the popup again */
+function hideGuestClaim(){ $("guestClaim").classList.remove("show"); }
+function showGuestClaimIfNeeded(){
+  if(!guest || guest.claimed100 !== false) return;
+  setTimeout(function(){
+    if(guest && guest.claimed100 === false &&
+       $("app").style.display === "flex")
+      $("guestClaim").classList.add("show");
+  }, 450);
+}
+function claimGuest100(){
+  if(!guest || guest.claimed100 !== false) return;
+  guest.claimed100 = true;
+  setMyBalance(guest.points + GUEST_START_POINTS, Date.now());
+  saveGuestProfile();
+  paintBalance(); paintSettings();
+  var pill = $("balancePill");
+  if(pill){ pill.classList.remove("bump"); void pill.offsetWidth;
+    pill.classList.add("bump"); }
+  hideGuestClaim();
+  sendPresence();
+}
 async function startApp(){
   resetProfileRestore();
   await setupCrypto(roomCode);
@@ -8173,6 +8247,7 @@ async function startApp(){
   $("buildStamp").textContent = "build " + MAJLIS_BUILD;
   renderSeats(); chatRenderedOnce = false; renderChat(true); renderGame();
   connect();
+  showGuestClaimIfNeeded();
 }
 function showEntry(mode){
   exitTypingNow();
@@ -8410,6 +8485,7 @@ $("gameBtn").addEventListener("click", function(){ openSheet("gameSheet", $("gam
 $("balancePill").addEventListener("click", openStore);
 $("storeProgress").addEventListener("click", openStore);
 $("storeDoneOk").addEventListener("click", hideStoreDone);
+$("guestClaimBtn").addEventListener("click", claimGuest100);
 $("storeDoneBackdrop").addEventListener("click", hideStoreDone);
 $("settingsBtn").addEventListener("click", function(){ paintSettings(); openSheet("settingsSheet", $("settingsBtn")); });
 /* tapping your name header in settings opens إعدادات حسابي:
