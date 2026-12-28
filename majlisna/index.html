@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612313000">
+<meta name="majlis-build" content="202612314000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -329,20 +329,39 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .prof-seat-btn{padding:6px 10px;cursor:pointer;font-size:14px;font-weight:700;color:#fff;
   text-shadow:0 1px 6px rgba(3,16,44,.55);transition:transform .15s ease,opacity .15s ease}
 .prof-seat-btn:active{transform:scale(.95);opacity:.75}
-/* seat menu: tapping an occupied seat shows just the two words —
-   مغادرة المقعد / عرض الملف — in one small transparent capsule
-   under that seat, same glass as the online list, never wide */
+/* seat menu: tapping an occupied seat shows the two options
+   side by side in one horizontal transparent capsule under
+   that seat, a small caret on its top edge pointing up at
+   the seat (--pop-ox is the seat's centre, set by openSheet):
+   ترك المقعد in pink with the exit icon on the right,
+   عرض الملف in white with the person icon on the left —
+   exactly the design he sent */
 #seatMenuSheet .backdrop{background:transparent}
-#seatMenuSheet .sheet{width:min(176px,calc(100vw - 84px));padding:4px 6px;border-radius:24px;
-  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(10,28,58,.12));
-  border:1px solid rgba(255,255,255,.30);
-  box-shadow:0 14px 38px rgba(2,10,24,.28),inset 0 1px 0 rgba(255,255,255,.35);
+#seatMenuSheet .sheet{display:flex;gap:10px;width:min(252px,calc(100vw - 20px));
+  padding:7px;border-radius:999px;overflow:visible;
+  background:linear-gradient(160deg,rgba(104,148,214,.36),rgba(24,54,104,.42));
+  border:1px solid rgba(196,220,255,.55);
+  box-shadow:0 14px 38px rgba(2,10,24,.30),inset 0 1px 0 rgba(255,255,255,.38);
   backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35)}
-.seat-menu-btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 8px;
-  border-radius:20px;cursor:pointer;font-size:14.5px;font-weight:700;color:#fff;white-space:nowrap;
+#seatMenuSheet .sheet::before{content:"";position:absolute;top:-6px;left:var(--pop-ox,50%);
+  width:12px;height:12px;border-radius:2.5px;
+  transform:translateX(-50%) rotate(45deg);
+  background:linear-gradient(135deg,rgba(122,164,226,.55),rgba(72,114,180,.50));
+  border-top:1px solid rgba(196,220,255,.55);border-left:1px solid rgba(196,220,255,.55);
+  backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35)}
+.seat-menu-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:38px;padding:4px;border-radius:999px;cursor:pointer;
+  font-size:15.5px;font-weight:700;white-space:nowrap;
   text-shadow:0 1px 6px rgba(3,16,44,.55);transition:background .15s ease,transform .15s ease,opacity .15s ease}
-.seat-menu-btn + .seat-menu-btn{border-top:1px solid rgba(255,255,255,.10)}
-.seat-menu-btn:active{background:rgba(255,255,255,.10);transform:scale(.98)}
+.seat-menu-btn svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#seatMenuLeave{color:#ff93a4;background:rgba(255,92,122,.13);
+  border:1px solid rgba(255,128,150,.62)}
+#seatMenuProfile{color:#fff;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.48)}
+.seat-menu-btn:active{transform:scale(.97)}
+#seatMenuLeave:active{background:rgba(255,92,122,.22)}
+#seatMenuProfile:active{background:rgba(255,255,255,.14)}
 .seat-menu-btn.off{opacity:.38}
 
 /* ---------- seats ---------- */
@@ -2681,10 +2700,10 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <div id="onlineList"></div>
 </div></div>
 
-<!-- seat menu: tap an occupied seat — مغادرة المقعد / عرض الملف -->
+<!-- seat menu: tap an occupied seat — ترك المقعد / عرض الملف -->
 <div class="sheet-wrap" id="seatMenuSheet"><div class="backdrop" data-close></div><div class="sheet" aria-label="خيارات المقعد">
-  <div role="button" class="seat-menu-btn" id="seatMenuLeave">مغادرة المقعد</div>
-  <div role="button" class="seat-menu-btn" id="seatMenuProfile">عرض الملف</div>
+  <div role="button" class="seat-menu-btn" id="seatMenuLeave" aria-label="ترك المقعد"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>ترك المقعد</span></div>
+  <div role="button" class="seat-menu-btn" id="seatMenuProfile"><span>عرض الملف</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.3-3.3 3.9-5 7-5s5.7 1.7 7 5"/></svg></div>
 </div></div>
 
 <!-- private messages: two full pages in identity 1 (the
@@ -2965,7 +2984,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612313000";
+var MAJLIS_BUILD = "202612314000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8467,7 +8486,6 @@ function setMySeat(pos){
 function leaveSeat(){
   if(mySeatPos < 0) return;
   setMySeat(-1);
-  toast("غادرت المقعد، وبقيت متصلًا في الغرفة.");
 }
 /* tap an empty circle to sit there; tap a name (or either person's
    circle) for the profile. The other person's seat cannot be taken. */
@@ -8500,7 +8518,7 @@ $("seats").addEventListener("click", function(e){
   var occ = seatEl.getAttribute("data-account") || "";
   if(!occ){ moveToSeat(pos, ""); return; }
   /* any occupied seat — picture or name, mine or anyone's —
-     shows the two options under that seat: مغادرة المقعد
+     shows the two options under that seat: ترك المقعد
      (I leave my seat, staying connected) and عرض الملف
      (that person's profile card); the picture itself is
      never opened as a photo */
@@ -8509,8 +8527,8 @@ $("seats").addEventListener("click", function(e){
 var seatMenuOf = "", seatMenuAnchor = null;
 function openSeatMenu(id, seatEl){
   seatMenuOf = id; seatMenuAnchor = seatEl;
-  /* مغادرة المقعد is my own seat leaving: while I hold no seat
-     the word stays, dimmed, and tapping it says so */
+  /* ترك المقعد is my own seat leaving: while I hold no seat
+     the option stays, dimmed, and tapping it says so */
   $("seatMenuLeave").classList.toggle("off", mySeatPos < 0);
   $("seatMenuProfile").setAttribute("aria-label", "عرض ملف " + dispName(id));
   openSheet("seatMenuSheet", seatEl);
@@ -13714,6 +13732,7 @@ function openSheet(id, anchor){
     ? {sheet:sheet, baseTop:(top - wr.top), startSpacer:kbDrop} : null;
   var ox = Math.max(26, Math.min(cx - left, w - 26));
   sheet.style.setProperty("--pop-origin", ox + "px " + (above ? "100%" : "0%"));
+  sheet.style.setProperty("--pop-ox", ox + "px");
   sheet.style.setProperty("--pop-dy", above ? "14px" : "-14px");
   /* restart the morph-in from the button */
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
