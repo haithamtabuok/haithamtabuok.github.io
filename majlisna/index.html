@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612308500">
+<meta name="majlis-build" content="202612309000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,7 +19,7 @@
 try{var _sa=navigator.standalone||(window.matchMedia&&(matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches));var _gap=window.screen?screen.height-window.innerHeight:0;var _fw=window.screen&&window.innerWidth>=screen.width-2;var _coarse=window.matchMedia&&matchMedia("(pointer: coarse)").matches;if(_gap>0&&_gap<=240&&_fw&&(_sa||(_coarse&&_gap<=96))){document.documentElement.style.setProperty("--full-h",screen.height+"px");document.documentElement.style.setProperty("--standalone-gap",_gap+"px");}}catch(e){}</script>
 <script defer src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
-/* ---------- themes: بحر صلالة (default) / القلعة / ليل القلعة / بحر الورد / نخيل الخرج ---------- */
+/* ---------- themes: القلعة (default for new accounts) / بحر صلالة / ليل القلعة / بحر الورد / نخيل الخرج ---------- */
 :root{
   /* names + room name: the iPhone system face at normal weight,
      exactly like the font-generator sites the name is copied
@@ -2880,7 +2880,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612308500";
+var MAJLIS_BUILD = "202612309000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -4220,11 +4220,16 @@ function noteGiftMessage(m){
     refreshProfileIfOpen(profileOf);
 }
 
+/* every NEW account is born here — a fresh official account and
+   a guest alike — so its starting background is القلعة. Existing
+   accounts never pass through here for their theme: they keep
+   the background saved in their own record (normalizeGuest and
+   applyAccountRecord read it back exactly as stored). */
 function freshGuest(username, display, gender, age){
   var now = Date.now();
   return {username:username, name:display, gender:guestGender(gender),
     age:guestAge(age), points:0, pointsTs:now, claimed100:false,
-    mood:"", moodTs:now, frame:"", frameTs:now, theme:"sea", themeTs:now,
+    mood:"", moodTs:now, frame:"", frameTs:now, theme:"castle", themeTs:now,
     seatPos:freeGuestSeatPos(), seatTs:now, nameTs:now, nameStyle:"", createdAt:now,
     secured:false, nameChanged:false, usernameChanged:false,
     official:false, photo:"", photoTs:0, store:null, storeTs:0,
@@ -4288,9 +4293,10 @@ function normalizeGuest(raw, username){
     g.photo = ""; g.photoTs = 0; /* a photo belongs to the official account */
   }
   g.frame = FRAMES[raw.frame] ? raw.frame : "";
-  /* a new/official account starts on the default background,
-     never on whatever background the previous account on this
-     device had chosen; its own later choice travels in its record */
+  /* an existing account keeps the background saved in its own
+     record, never whatever the previous account on this device
+     had chosen; a record with no theme predates the القلعة
+     default, so it keeps بحر صلالة, the default it was born on */
   g.theme = (typeof THEMES !== "undefined" && THEMES[raw.theme]) ? raw.theme : "sea";
   if(!raw.theme) g.themeTs = Math.max(g.themeTs || 0, g.createdAt || 0);
   if(typeof raw.seatPos === "number" && raw.seatPos >= 0 && raw.seatPos < 4)
@@ -4337,8 +4343,11 @@ function initGuestSession(){
   }
   if(!guest){
     /* no local profile = a guest from an earlier build, whose 100
-       was already granted at creation */
+       was already granted at creation. An existing guest, not a
+       new one: keep بحر صلالة, the default it was born on, until
+       its own record merges its saved background back in */
     guest = freshGuest(gu, "Guest" + gu.slice(5), "man", "adult");
+    guest.theme = "sea";
     guest.points = GUEST_START_POINTS; guest.claimed100 = true;
   }
   saveGuestProfile();
