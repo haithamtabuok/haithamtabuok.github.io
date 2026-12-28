@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612304800">
+<meta name="majlis-build" content="202612304900">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1533,7 +1533,7 @@ html.game-typing #composer{display:none}
 .seat .avatar img,.prof-ava img,.msg-ava img,.set-avatar img,.dm-ava img{pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 /* ---------- private messages (الرسائل الخاصة) ---------- */
 #dmSheet .backdrop{display:none}
-#dmSheet .sheet{left:0;top:0;width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;
+#dmSheet .sheet{left:0;top:0;width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;touch-action:pan-y;
   background-color:var(--bg);background-image:var(--sheet-bg);backdrop-filter:none;-webkit-backdrop-filter:none;
   display:flex;flex-direction:column;overflow:hidden;
   padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,calc((100% - 560px)/2))
@@ -2529,7 +2529,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612304800";
+var MAJLIS_BUILD = "202612304900";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10708,10 +10708,13 @@ function dmBackAction(){
   }else closeSheets();
 }
 $("dmBack").addEventListener("click", dmBackAction);
-/* swipe the private page with a finger from left to right to
+/* swipe the private page with a finger from right to left to
    go back: the page follows the finger the whole way, a clear
-   rightward swipe (or a quick flick) returns — conversation
+   leftward swipe (or a quick flick) returns — conversation
    to the inbox, inbox to the room — anything less snaps back.
+   The drag writes transform only, coalesced to one write per
+   animation frame, so it stays at a smooth 60fps with no
+   shadow or opacity repaint while the finger moves.
    Vertical scrolling is untouched (pan-y), the composer and
    video controls never start a swipe, and the tap that ends
    a swipe never lands on a row underneath. */
@@ -10719,11 +10722,28 @@ $("dmBack").addEventListener("click", dmBackAction);
   var sheet = $("dmSheet").querySelector(".sheet");
   if(!sheet) return;
   var sw = null, swipedAt = 0, leaving = false;
+  var rafId = 0, pendingX = 0;
+  function applyX(){
+    rafId = 0;
+    sheet.style.transform =
+      "translate3d(" + Math.min(0, pendingX) + "px,0,0)";
+  }
+  function queueX(dx){
+    pendingX = dx;
+    if(!rafId) rafId = requestAnimationFrame(applyX);
+  }
+  function stopRaf(){
+    if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+  }
   function clearDrag(animate){
-    sheet.style.transition = animate ? "transform .25s ease" : "";
-    sheet.style.transform = ""; sheet.style.opacity = "";
-    sheet.style.boxShadow = "";
-    if(animate) setTimeout(function(){ sheet.style.transition = ""; }, 270);
+    stopRaf();
+    sheet.style.transition = animate ?
+      "transform .25s cubic-bezier(.22,.9,.28,1)" : "";
+    sheet.style.transform = "";
+    if(animate) setTimeout(function(){
+      sheet.style.transition = ""; sheet.style.willChange = "";
+    }, 270);
+    else sheet.style.willChange = "";
   }
   sheet.addEventListener("pointerdown", function(e){
     if(leaving) return;
@@ -10737,17 +10757,16 @@ $("dmBack").addEventListener("click", dmBackAction);
     if(!sw || e.pointerId !== sw.id) return;
     var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
     if(!sw.lock){
-      if(dx < 14 || dx < Math.abs(dy) * 1.4) return;
+      if(dx > -8 || -dx < Math.abs(dy) * 1.4) return;
       sw.lock = true;
       sheet.style.animation = "none"; sheet.style.transition = "none";
+      sheet.style.willChange = "transform";
+      if(sheet.setPointerCapture){
+        try{ sheet.setPointerCapture(e.pointerId); }catch(err){}
+      }
     }
     sw.dx = dx;
-    if(dx > 0){
-      sheet.style.transform = "translateX(" + dx + "px)";
-      sheet.style.boxShadow = "-18px 0 48px rgba(2,10,24,.45)";
-    }else{
-      sheet.style.transform = ""; sheet.style.boxShadow = "";
-    }
+    queueX(dx);
   });
   function swipeEnd(e){
     if(!sw || e.pointerId !== sw.id) return;
@@ -10755,29 +10774,31 @@ $("dmBack").addEventListener("click", dmBackAction);
     sw = null;
     if(!wasLock) return;
     swipedAt = Date.now();
-    if(e.type === "pointerup" && (dx >= 72 || (dx >= 42 && dt < 260))){
+    stopRaf();
+    pendingX = dx; applyX();
+    var dist = -dx;
+    if(e.type === "pointerup" && (dist >= 72 || (dist >= 42 && dt < 260))){
       var reduce = window.matchMedia &&
         matchMedia("(prefers-reduced-motion: reduce)").matches;
       var wasConv = $("dmSheet").classList.contains("in-conv");
       leaving = true;
       sheet.style.transition = reduce ? "none" :
-        "transform .26s cubic-bezier(.22,.9,.28,1),opacity .26s ease";
-      sheet.style.transform = "translateX(100%)";
+        "transform .26s cubic-bezier(.22,.9,.28,1)";
+      sheet.style.transform = "translate3d(-100%,0,0)";
       setTimeout(function(){
         dmBackAction();
         if(wasConv && $("dmSheet").classList.contains("show")){
-          /* the inbox settles in from the left, where the
-             conversation just left toward the right */
+          /* the inbox settles in from the right, where the
+             conversation just left toward the left */
           sheet.style.transition = "none";
-          sheet.style.transform = reduce ? "" : "translateX(-28px)";
-          sheet.style.opacity = reduce ? "" : ".35";
+          sheet.style.transform = reduce ? "" : "translate3d(28px,0,0)";
           void sheet.offsetWidth;
           sheet.style.transition = reduce ? "" :
-            "transform .3s cubic-bezier(.22,.9,.28,1),opacity .3s ease";
-          sheet.style.transform = ""; sheet.style.opacity = "";
-          sheet.style.boxShadow = "";
+            "transform .3s cubic-bezier(.22,.9,.28,1)";
+          sheet.style.transform = "";
           setTimeout(function(){
             sheet.style.transition = ""; sheet.style.animation = "";
+            sheet.style.willChange = "";
             leaving = false;
           }, reduce ? 0 : 320);
         }else{
