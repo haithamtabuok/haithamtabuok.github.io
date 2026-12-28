@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612315500">
+<meta name="majlis-build" content="202612316000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2988,7 +2988,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612315500";
+var MAJLIS_BUILD = "202612316000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3304,7 +3304,8 @@ var giftTarget = "", giftTargetGuest = null, giftTargetName = "", giftToKey = ""
 var GUEST_START_POINTS = 100;
 var guest = null, peerGuest = null, peerGuests = {},
   guestViewSnap = null, ownerLastSeen = 0;
-var peerTypingName = "", peerTypingFemale = false, peerTypingStyle = "";
+var peerTypingName = "", peerTypingFemale = false, peerTypingStyle = "",
+  peerTypingSeatId = "";
 var guestPickGender = "man", guestPickAge = "adult", guestPanelOn = false,
   identityStepFor = ""; /* "" | "guest" | "create" */
 var activeGame = null, awarded = {}, gameOwnerKey = "";
@@ -4592,6 +4593,7 @@ function resetPresenceState(){
   presenceSources = {};
   peerLastSeen = 0; peerOwnerLastSeen = 0; ownerLastSeen = 0;
   peerGuest = null; peerGuests = {}; peerTypingUntil = 0;
+  peerTypingName = ""; peerTypingSeatId = "";
   peerSeatPos = -1; peerSeatKnown = false; ownerSeatPos = -1;
   peerDm = ""; ownerDm = "";
   hideEntryNotice();
@@ -5450,10 +5452,20 @@ makeField(input, {kind:"chat", placeholder:"أدخل نص هنا",
   onInput:function(){
     if(Date.now() - lastTypingSent > 2500){
       lastTypingSent = Date.now();
+      /* the typing notice names its real sender, always: a
+         guest/official account and a legacy seat account alike.
+         The receiver must never guess the typist from its own
+         seat — two accounts can share one internal seat, and
+         guessing showed Haitham typing as «فرح تكتب الآن…» */
       publish(guest
         ? {t:"typing", guest:1, guestName:guest.name, gender:guest.gender,
-           guestStyle:cleanNameStyle(guest.nameStyle)}
-        : {t:"typing"});
+           guestStyle:cleanNameStyle(guest.nameStyle),
+           typingName:guest.name,
+           typingStyle:cleanNameStyle(guest.nameStyle),
+           typingFemale:guest.gender === "woman" ? 1 : 0}
+        : {t:"typing", typingName:seatDisplayName(me),
+           typingStyle:nameStyleOf(me),
+           typingFemale:me === "farah" ? 1 : 0});
     }
     updateTypingGlow();
   }});
@@ -7284,7 +7296,7 @@ function clearAccountSession(){
   giftTarget = ""; giftTargetGuest = null; giftTargetName = "";
   giftToKey = ""; giftToSig = ""; profileOf = "";
   if(typeof clearQuote === "function") clearQuote();
-  peerTypingUntil = 0; peerTypingName = "";
+  peerTypingUntil = 0; peerTypingName = ""; peerTypingSeatId = "";
   try{ localStorage.removeItem("majlis-guest-profile"); }catch(e){}
   /* the per-username guest copy stays on this device under its
      own key: the next account never loads it, and logging back
@@ -8518,7 +8530,8 @@ function renderSeats(){
         '<div class="nm" aria-hidden="true">&nbsp;</div></div>';
     }
     var isMe = id === me;
-    var typing = (id === peerId() && Date.now() < peerTypingUntil) ||
+    var typing = (peerTypingSeatId && id === peerTypingSeatId &&
+        Date.now() < peerTypingUntil) ||
       (isMe && typeof kbOpen !== "undefined" && kbOpen && typeof input !== "undefined" && fieldText(input).length > 0);
     /* no حالتي pill under the seat: the bio lives only in the
        account profile, under the name */
@@ -10373,11 +10386,38 @@ async function onWire(raw, wireTopic, brokerI){
     }
   }
   else if(obj.t === "typing"){
-    var _tn = cleanName(obj.guestName);
-    peerTypingName = _tn.trim() ? _tn : seatDisplayName(peerId());
-    peerTypingStyle = obj.guest ? cleanNameStyle(obj.guestStyle)
-      : nameStyleOf(peerId());
-    peerTypingFemale = obj.guest ? obj.gender === "woman" : peerId() === "farah";
+    /* who is typing is whoever SENT this — named in the payload
+       by new builds, and by obj.from (the sender's own seat) in
+       old ones. Never peerId(): that is only "the other seat
+       from me", and when the typist shares my internal seat
+       (the seat owner typing while I sit on his seat as a
+       guest/official account) it named the wrong person —
+       Haitham typing read as «فرح تكتب الآن…» */
+    var typingSeat = (obj.from === "haitham" || obj.from === "farah")
+      ? obj.from : peerId();
+    var typingGuest = obj.guest
+      ? peerGuestForSnap({name:cleanName(obj.guestName), acct:wireAcct})
+      : null;
+    var _tn = cleanName(obj.typingName);
+    if(!_tn.trim()) _tn = cleanName(obj.guestName);
+    if(!_tn.trim() && typingGuest) _tn = typingGuest.name;
+    peerTypingName = _tn.trim() ? _tn : seatDisplayName(typingSeat);
+    peerTypingStyle = obj.typingStyle !== undefined
+      ? cleanNameStyle(obj.typingStyle)
+      : obj.guest ? cleanNameStyle(obj.guestStyle)
+      : nameStyleOf(typingSeat);
+    peerTypingFemale = (obj.typingFemale === 1 || obj.typingFemale === true)
+      ? true
+      : (obj.typingFemale === 0 || obj.typingFemale === false)
+        ? false
+        : obj.guest ? obj.gender === "woman" : typingSeat === "farah";
+    /* glow the typist's own seat: their guest seat, the owner
+       seat while I am the guest on it, or the peer seat */
+    peerTypingSeatId = typingGuest
+      ? "guest:" + peerGuestKey(typingGuest)
+      : obj.guest ? (wireAcct ? "guest:" + wireAcct : "")
+      : selfOther ? (guest ? "owner" : "")
+      : typingSeat;
     peerTypingUntil = Date.now() + 3500; showTyping(); setTimeout(showTyping, 3650);
   }
   else if(obj.t === "seen"){ if(!selfOther) peerLastSeen = Date.now(); markSeen(obj.upTo || Date.now()); }
@@ -10444,7 +10484,9 @@ function showTyping(){
   if(typing){
     el.innerHTML = '<span class="' +
       nameStyleClass(peerTypingStyle).trim() + '">' +
-      esc(peerTypingName || seatDisplayName(peerId())) + '</span>' +
+      esc(peerTypingName ||
+        (peerTypingSeatId ? dispName(peerTypingSeatId)
+                          : seatDisplayName(peerId()))) + '</span>' +
       (peerTypingFemale ? " تكتب الآن…" : " يكتب الآن…");
     el.classList.add("show");
   }
