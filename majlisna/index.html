@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612302100">
+<meta name="majlis-build" content="202612302200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -248,7 +248,7 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
 .seat .pres{position:absolute;bottom:1px;inset-inline-start:1px;width:14px;height:14px;border-radius:50%;background:var(--off);border:2.5px solid var(--pres-ring)}
 .seat .pres.on{background:var(--ok)}
 .seat .nm{font-size:13.5px;font-weight:600;line-height:17px;height:17px}
-.seat .st{font-size:11px;color:var(--muted);line-height:15px;height:19px;max-width:78px;white-space:nowrap;overflow:hidden}
+.seat .st{font-size:11px;color:var(--muted);line-height:15px;height:19px;max-width:78px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seat{cursor:pointer}
 .seat .avatar{transition:transform .18s ease}
 .seat:active .avatar{transform:scale(.95)}
@@ -784,17 +784,29 @@ html.game-typing #composer{display:none}
   opacity:0;pointer-events:none;transform:translate(-50%,8px);
   transition:opacity .28s ease,transform .28s ease}
 #giftNotice.show{opacity:1;transform:translate(-50%,0)}
-/* mood: wheel of small circles with realistic 3D mood icons and
-   labels under, around a gold centre; background blurred behind it */
+/* حالتي: a writing box, not faces — the person writes something
+   about themselves, saves it, and it stands under their name on
+   their page. Glass card over the blurred room, the in-app
+   keyboard fixed under it. */
 #moodSheet .backdrop{background:rgba(4,12,28,.32);
   backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
   animation:profBlurIn .32s ease both}
-#moodSheet .sheet{width:min(380px,calc(100vw - 20px));background:transparent;border:0;box-shadow:none;
-  backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;overflow:visible;max-height:none;text-align:center}
-#moodSheet h2{font-size:24px;font-weight:700;color:#fff;margin:0;
-  text-shadow:0 1px 12px rgba(3,10,24,.75),0 1px 3px rgba(3,10,24,.6)}
-#moodSheet .hint{color:rgba(255,255,255,.88);margin:2px 0 6px;
-  text-shadow:0 1px 10px rgba(3,10,24,.7)}
+#moodSheet .sheet{width:min(360px,calc(100vw - 20px));padding:18px 16px 16px;border-radius:26px;
+  overflow:visible;max-height:none;text-align:start}
+#moodSheet h2{font-size:20px;font-weight:700;margin:0}
+#moodSheet .hint{margin:2px 0 12px}
+.bio-field{min-height:96px;border-radius:18px;background:var(--composer-bg);
+  border:1px solid var(--composer-border);box-shadow:var(--glass-hi);
+  padding:13px 15px;font-size:15.5px;font-weight:500;line-height:1.75;
+  display:flex;align-items:flex-start}
+.bio-field.active{border-color:var(--gold)}
+.bio-field .fwrap{white-space:normal}
+.bio-field .ftext{white-space:pre-wrap;word-break:break-word}
+.bio-meta{display:flex;justify-content:flex-end;margin:6px 2px 10px;
+  color:var(--muted);font-size:11.5px;font-weight:600}
+.bio-meta span{direction:ltr}
+.bio-btns .btn{flex:1;padding:11px;border-radius:999px;font-size:14.5px;
+  text-align:center;cursor:pointer}
 /* games: the exact same box as the gifts — same width, same
    height formula, same glass — opening the same way in the same
    place, full-width just above the composer buttons, morphing
@@ -1014,38 +1026,6 @@ html.game-typing #composer{display:none}
 .game-list b{font-size:12.5px;font-weight:700;line-height:1.35;display:block;white-space:nowrap;
   text-shadow:0 1px 9px rgba(3,10,24,.55),0 1px 2px rgba(3,10,24,.45)}
 @media (max-width:340px){.game-orb{width:64px;height:64px}.game-list .game-orb{width:48px;height:48px}.game-list b{font-size:11.5px}}
-.mood-grid{position:relative;width:min(330px,90vw);aspect-ratio:1;margin:4px auto 0}
-.mood-grid::before{content:"";position:absolute;inset:12.5%;border-radius:50%;
-  border:1px solid rgba(255,255,255,.28);box-shadow:0 0 24px rgba(236,211,160,.14)}
-/* gold centre orb */
-.mood-center{position:absolute;left:50%;top:50%;width:25%;aspect-ratio:1;transform:translate(-50%,-50%);
-  border-radius:50%;display:grid;place-items:center;pointer-events:none;
-  background:radial-gradient(circle at 32% 26%,#fff3cf 0%,#f3d488 34%,#d9a94e 68%,#a97a2c 100%);
-  border:1.5px solid rgba(255,240,200,.9);
-  box-shadow:0 0 0 1px rgba(236,211,160,.4),0 0 36px rgba(236,197,110,.55),0 14px 30px rgba(2,10,24,.4),
-    inset 0 2px 6px rgba(255,255,255,.75),inset 0 -14px 24px rgba(122,82,20,.45)}
-.mood-center svg{width:48%;height:48%;stroke:#6d4c12;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-/* small wheel circles: realistic 3D mood icon inside, label under */
-.mood-grid [role="button"]{position:absolute;left:50%;top:50%;width:23%;min-height:0;
-  margin:calc(-0.5 * (min(54px,15vw) + 22px)) 0 0 -11.5%;
-  display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff;
-  transform:rotate(var(--a,0deg)) translateY(calc(min(330px,90vw) * -.375)) rotate(calc(var(--a,0deg) * -1));
-  transition:transform .15s ease}
-.mood-grid [role="button"]:active{transform:rotate(var(--a,0deg)) translateY(calc(min(330px,90vw) * -.375)) rotate(calc(var(--a,0deg) * -1)) scale(.92)}
-.mood-orb{position:relative;width:min(54px,15vw);height:min(54px,15vw);flex:none;border-radius:50%;overflow:hidden;
-  background:#0a1e46;border:1px solid rgba(255,255,255,.5);
-  box-shadow:0 9px 22px rgba(2,10,24,.42),inset 0 1px 0 rgba(255,255,255,.55)}
-.mood-orb::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
-  background:linear-gradient(165deg,rgba(255,255,255,.26),rgba(255,255,255,0) 42%);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 -10px 16px rgba(2,10,24,.22)}
-.mood-orb img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08)}
-.mood-grid b{font-size:11.5px;font-weight:600;line-height:1.35;display:block;white-space:nowrap;
-  text-shadow:0 1px 9px rgba(3,10,24,.65),0 1px 2px rgba(3,10,24,.5)}
-.mood-grid [role="button"].sel{color:var(--gold2)}
-.mood-grid [role="button"].sel b{font-weight:700}
-.mood-grid [role="button"].sel .mood-orb{border-color:var(--gold2);
-  box-shadow:0 0 0 1.5px rgba(236,211,160,.7),0 0 24px rgba(236,211,160,.55),0 9px 22px rgba(2,10,24,.42)}
-@media (max-width:360px){.mood-grid b{font-size:10.5px}}
 /* settings: grouped second mockup — your account header on top
    (avatar, name, points; tap opens your profile), then slim
    elegant rows with a thin-line icon and the current value,
@@ -1152,6 +1132,8 @@ html.game-typing #composer{display:none}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acc-head .acc-sub{color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.6}
 .acc-head .acc-sub .pts{color:var(--gold2)}
+.acc-bio{max-width:430px;margin:7px auto 0;color:rgba(255,255,255,.90);
+  font-size:13.5px;font-weight:500;line-height:1.75;word-break:break-word}
 .acc-edit{display:none;padding:10px 12px 12px}
 .acc-edit.open{display:block}
 /* after the username change succeeds the form itself closes —
@@ -1417,10 +1399,6 @@ html.game-typing #composer{display:none}
   text-shadow:0 2px 14px rgba(2,10,24,.85),0 1px 3px rgba(2,10,24,.8);word-break:break-word}
 .prof-name svg{width:17px;height:17px;stroke:#f3dfae;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .prof-body{padding:11px 12px 13px;text-align:center}
-.prof-mood{width:100%;min-height:46px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:7px;
-  font-size:15px;font-weight:700;padding:8px 12px;background:var(--pop-item);border:1px solid var(--border-soft);color:var(--ink)}
-.prof-mood svg{width:20px;height:20px;stroke:var(--gold2);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.prof-mood .lbl{font-size:12px;font-weight:600;color:var(--muted)}
 .prof-rounds{display:flex;justify-content:center;gap:18px;margin-top:13px}
 .prof-round{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ink);min-height:0}
 .prof-round .orb{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;
@@ -1450,11 +1428,10 @@ html.game-typing #composer{display:none}
   background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;
   filter:none;text-shadow:0 2px 14px rgba(2,10,24,.85),0 1px 3px rgba(2,10,24,.8)}
 #profileSheet.peer .prof-guest-meta{color:#bfdbfe}
-.prof-mood-line{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:2px;
-  font-size:13.5px;font-weight:500;line-height:1.6;color:rgba(219,234,254,.94);
-  text-shadow:0 1px 8px rgba(2,10,24,.8)}
-.prof-mood-line .rule{flex:none;width:30px;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(147,197,253,.85),transparent)}
+.prof-bio-line{margin-top:3px;padding:0 4px;text-align:center;
+  font-size:13.5px;font-weight:500;line-height:1.7;color:rgba(219,234,254,.94);
+  text-shadow:0 1px 8px rgba(2,10,24,.8);word-break:break-word}
+.prof-bio-line.empty{color:rgba(219,234,254,.62)}
 #profileSheet.peer .prof-body{padding:8px 12px 14px}
 .prof-recv{display:flex;align-items:center;gap:9px;padding:7px 8px 7px 14px;border-radius:999px;
   background:linear-gradient(180deg,rgba(37,84,160,.42),rgba(10,36,80,.42));
@@ -1494,12 +1471,13 @@ html.game-typing #composer{display:none}
 #profileSheet.own .prof-cover::after{background:linear-gradient(180deg,rgba(4,14,34,.34) 0%,transparent 24%,transparent 46%,rgba(6,18,40,.52) 74%,#0a1e3e 100%)}
 #profileSheet.own .prof-name{font-size:30px}
 #profileSheet.own .prof-body{padding:9px 12px 10px}
-.prof-mood-small{display:flex;align-items:center;gap:6px;margin-top:1px;cursor:pointer;
-  font-size:12.5px;font-weight:600;color:rgba(255,255,255,.9);
-  text-shadow:0 1px 8px rgba(2,10,24,.85)}
-.prof-mood-small svg{width:15px;height:15px;stroke:#f3dfae;fill:none;stroke-width:1.7;
+.prof-bio-small{display:flex;align-items:flex-start;gap:6px;margin-top:3px;cursor:pointer;
+  font-size:13px;font-weight:500;line-height:1.7;color:rgba(255,255,255,.92);
+  text-shadow:0 1px 8px rgba(2,10,24,.85);word-break:break-word}
+.prof-bio-small span{min-width:0}
+.prof-bio-small svg{width:15px;height:15px;margin-top:4px;stroke:#f3dfae;fill:none;stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round;flex:none}
-.prof-mood-small:active{opacity:.75}
+.prof-bio-small:active{opacity:.75}
 .prof-gifts{padding:8px 12px 9px;border-radius:18px;text-align:start;
   background:rgba(255,255,255,.05);border:1px solid rgba(236,211,160,.22)}
 .prof-gifts-head{display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -1906,10 +1884,12 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   </div>
 </div></div>
 
-<!-- mood sheet -->
+<!-- حالتي: write about yourself; saved, it stands under your name -->
 <div class="sheet-wrap" id="moodSheet"><div class="backdrop" data-close></div><div class="sheet">
-  <div class="grab"></div><h2>حالتي</h2><p class="hint">تظهر تحت اسمك في الغرفة.</p>
-  <div class="mood-grid" id="moodGrid"></div>
+  <h2>حالتي</h2><p class="hint">اكتب شيئًا عن نفسك أو صِف نفسك، ويظهر تحت اسمك في صفحتك.</p>
+  <div class="bio-field" id="bioField"></div>
+  <div class="bio-meta"><span id="bioCount">0 / 120</span></div>
+  <div class="acc-row-btns bio-btns"><div role="button" class="btn" id="bioSave">حفظ حالتي</div><div role="button" class="btn ghost" id="bioCancel">إلغاء</div></div>
 </div></div>
 
 <!-- profile sheet -->
@@ -1985,6 +1965,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
     </div>
     <b id="accHeadName"></b>
     <div class="acc-sub"><span id="accHeadUser"></span> · <span class="pts" id="accHeadPoints"></span></div>
+    <div class="acc-bio" id="accHeadBio" style="display:none"></div>
   </div>
   <div class="set-group-label">الصورة والاسم</div>
   <div class="set-group">
@@ -2007,7 +1988,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <div class="set-group-label">تزيين الحساب</div>
   <div class="set-group">
     <div role="button" class="set-row" id="accFrame"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12.5" r="7.6" stroke-dasharray="3.4 2.7"/><path d="M18.6 2.8l.65 1.75 1.75.65-1.75.65-.65 1.75-.65-1.75-1.75-.65 1.75-.65z"/></svg></span><span class="t"><b>إطار الصورة</b><span>إطار دائري متحرك حول صورتك</span></span><span class="val" id="accFrameVal">بدون إطار</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
-    <div role="button" class="set-row" id="accMood"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></span><span class="t"><b>حالتي</b><span>تظهر تحت اسمك في الغرفة</span></span><span class="val" id="accMoodVal">بدون حالة</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
+    <div role="button" class="set-row" id="accMood"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h10"/></svg></span><span class="t"><b>حالتي</b><span>اكتب شيئًا عن نفسك، يظهر تحت اسمك</span></span><span class="val" id="accMoodVal">بدون حالة</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
   </div>
   <div class="set-group-label">الأمان</div>
   <div class="set-group">
@@ -2147,7 +2128,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612302100";
+var MAJLIS_BUILD = "202612302200";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -2189,19 +2170,19 @@ var SEATS = [
   {id:"haitham", name:"هيثم", ini:"هـ"},
   {id:"farah",   name:"فرح",  ini:"ف"}
 ];
-var MOODS = ["رايق","مشتاق","مبسوط","هادي","نعسان","مشغول","يفكّر","يحتاج حضن"];
-/* mood + game icons: external HQ asset files (never inlined,
+/* حالتي is no longer a face to pick: it is a short text the person
+   writes about themselves. It keeps the old mood field everywhere
+   (storage, presence, retained profile, account record), so it
+   saves and syncs exactly as before — only the value is now free
+   writing, cleaned and capped here on every way in. */
+var BIO_MAX = 120;
+function cleanBio(v){
+  return String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, " ")
+    .replace(/\s+/g, " ").trim().slice(0, BIO_MAX).trim();
+}
+/* game icons: external HQ asset files (never inlined,
    so the page stays light and the icons stay sharp) */
 var ICONS = {
-  "mood-rayeq":"assets/mood-rayeq.webp?v=a1",
-  "mood-mushtaq":"assets/mood-mushtaq.webp?v=a1",
-  "mood-mabsout":"assets/mood-mabsout.webp?v=a1",
-  "mood-hadi":"assets/mood-hadi.webp?v=a1",
-  "mood-none":"assets/mood-none.webp?v=a1",
-  "mood-hug":"assets/mood-hug.webp?v=a1",
-  "mood-thinking":"assets/mood-thinking.webp?v=a1",
-  "mood-busy":"assets/mood-busy.webp?v=a1",
-  "mood-sleepy":"assets/mood-sleepy.webp?v=a1",
   "game-wyr":"assets/game-wyr.webp?v=a1",
   "game-qa":"assets/game-qa.webp?v=a1",
   "game-challenge":"assets/game-challenge.webp?v=a1"
@@ -2376,8 +2357,8 @@ function storeName(id, name, ts){
 function storedMood(id){
   try{
     var v = localStorage.getItem("majlis-mood-" + id);
-    if(v !== null) return v;
-    if(id === me) return localStorage.getItem("majlis-mood") || "";
+    if(v !== null) return cleanBio(v);
+    if(id === me) return cleanBio(localStorage.getItem("majlis-mood") || "");
   }catch(e){}
   return "";
 }
@@ -2807,7 +2788,7 @@ function normalizeGuest(raw, username){
   ["pointsTs","moodTs","frameTs","themeTs","seatTs","nameTs","createdAt"].forEach(function(k){
     if(typeof raw[k] === "number" && isFinite(raw[k])) g[k] = raw[k];
   });
-  g.mood = MOODS.indexOf(raw.mood) >= 0 ? raw.mood : "";
+  g.mood = cleanBio(raw.mood);
   g.frame = FRAMES[raw.frame] ? raw.frame : "";
   g.theme = (typeof THEMES !== "undefined" && THEMES[raw.theme]) ? raw.theme : "";
   if(typeof raw.seatPos === "number" && raw.seatPos >= 0 && raw.seatPos < 4)
@@ -3270,7 +3251,7 @@ function fieldLocate(txt, pos){
 function positionCaret(el){
   var els = el._els || {}, wrap = els.wrap, txt = els.txt, caret = els.caret;
   if(!wrap || !txt || !caret) return;
-  if(!(kbOpen && kbTarget === el)){ wrap.style.transform = ""; el._shift = 0; return; }
+  if(!(kbOpen && kbTarget === el)){ wrap.style.transform = ""; caret.style.top = ""; el._shift = 0; return; }
   /* coalesce: fast typing queues one caret pass per frame, reading
      the latest value — and no forced reflow to restart the blink,
      which used to stall every keystroke */
@@ -3282,7 +3263,7 @@ function positionCaret(el){
     if(!er.width) return;
     var cs = getComputedStyle(el);
     var padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
-    var shift = el._shift || 0, x0;
+    var shift = el._shift || 0, x0, r = null;
     if(!f.value){
       x0 = (cs.textAlign === "center")
         ? txt.getBoundingClientRect().right - er.left - shift + 3
@@ -3290,7 +3271,6 @@ function positionCaret(el){
     }else{
       var c = Math.max(0, Math.min(f.caret, f.value.length));
       var a = fieldLocate(txt, 0), b = fieldLocate(txt, c === 0 ? Math.min(1, f.value.length) : c);
-      var r = null;
       if(a && b){
         try{
           var range = document.createRange();
@@ -3309,6 +3289,10 @@ function positionCaret(el){
         x0 = edge - er.left - shift;
       }
     }
+    /* a wrapping field (the حالتي box) puts the caret on the
+       line it is really on, not the box middle */
+    if(r) caret.style.top = (r.top - wrap.getBoundingClientRect().top + r.height / 2) + "px";
+    else caret.style.top = "";
     var textW = txt.getBoundingClientRect().width;
     if(textW <= er.width - padL - padR + 2) shift = 0;
     else if(x0 + shift < 14) shift = 14 - x0;
@@ -3591,7 +3575,7 @@ function kbApplyVisual(){
   kbEl.style.transform = "translateY(" + Math.max(0, H - vis) + "px)";
   var kind = kbOpen ? kbKind : kbClosingKind;
   var spacer = $("kbSpacer");
-  var spacerH = (isEntryKind(kind) || kind === "name") ? 0 : Math.max(0, vis - Math.round(kbRestPad()));
+  var spacerH = (isEntryKind(kind) || kind === "name" || kind === "bio") ? 0 : Math.max(0, vis - Math.round(kbRestPad()));
   if(spacer) spacer.style.height = spacerH + "px";
   if(sheetRide)
     sheetRide.sheet.style.top = (sheetRide.baseTop + (sheetRide.startSpacer - spacerH)) + "px";
@@ -3649,7 +3633,7 @@ function openKb(el, kind){
   document.documentElement.classList.add("kb-open");
   document.documentElement.classList.toggle("game-typing", kbKind === "game");
   document.documentElement.classList.toggle("kb-code", isEntryKind(kbKind));
-  if(isEntryKind(kbKind) || kbKind === "name"){
+  if(isEntryKind(kbKind) || kbKind === "name" || kbKind === "bio"){
     kbEl.classList.add("kb-fixed");
     document.body.appendChild(kbEl);
   }else{
@@ -3834,7 +3818,7 @@ function kbBottom(){
   }
   var enterLabel = (kbTarget && kbTarget.id === "accPassConf") ? "تغيير"
     : (kbTarget && kbTarget.id && kbTarget.id.indexOf("accPass") === 0) ? "التالي"
-    : isEntryKind(kbKind) ? "دخول" : kbKind === "name" ? "حفظ" : "إرسال";
+    : isEntryKind(kbKind) ? "دخول" : (kbKind === "name" || kbKind === "bio") ? "حفظ" : "إرسال";
   keys.push(kbKey(KB_SVG.enter, "enter", null, "enter", 2.7, enterLabel));
   return kbRow(keys, "", true);
 }
@@ -4335,7 +4319,7 @@ function applyRetained(id, obj, brokerI){
     return photoOf(id) !== before;
   });
   take("mood", moodTsOf(id), obj.moodTs, function(ts){
-    var mv = MOODS.indexOf(obj.mood) >= 0 ? obj.mood : "";
+    var mv = cleanBio(obj.mood);
     var before = storedMood(id);
     storeMood(id, mv, ts);
     return mv !== before;
@@ -4644,7 +4628,7 @@ function applyAccountRecord(rec, force){
       guest.name = nm; guest.nameTs = ts; return true;
     });
     gTake(rec.moodTs, guest.moodTs, function(ts){
-      var mv = MOODS.indexOf(rec.mood) >= 0 ? rec.mood : "";
+      var mv = cleanBio(rec.mood);
       if(mv === guest.mood) return false;
       guest.mood = mv; guest.moodTs = ts; mood = mv; return true;
     });
@@ -4703,7 +4687,7 @@ function applyAccountRecord(rec, force){
     }
   }
   take("mood", rec.moodTs, moodTsOf(me), function(ts){
-    var mv = MOODS.indexOf(rec.mood) >= 0 ? rec.mood : "";
+    var mv = cleanBio(rec.mood);
     var before = storedMood(me);
     storeMood(me, mv, ts);
     return mv !== before;
@@ -5962,7 +5946,6 @@ $("seats").addEventListener("click", function(e){
 /* ---------- profile card ---------- */
 var GIFT_ICON = '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg>';
 var CAM_ICON = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
-var MOOD_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2M9 9.5h.01M15 9.5h.01"/></svg>';
 var PENCIL_ICON = '<svg viewBox="0 0 24 24"><path d="M16.5 4.5l3 3L8 19l-4 1 1-4L16.5 4.5z"/></svg>';
 var GAME_ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg>';
 function coverSrc(id){ return photoOf(id) || DEFAULT_AVATAR[id] || ""; }
@@ -6016,7 +5999,7 @@ function fillProfile(id){
   var isMe = id === me, st = statusOf(id), name = dispName(id);
   var guestCard = (id === me && guest) ? guest
     : id === "guest" ? (peerGuestFresh() ? peerGuest : guestViewSnap) : null;
-  var moodText = st.mood || "بدون حالة";
+  var bioText = cleanBio(st.mood);
   var below = "";
   if(isMe){
     var gs = giftStatsFor(id);
@@ -6077,8 +6060,8 @@ function fillProfile(id){
         '<div class="prof-name">'+esc(name)+'</div>'+
         (guestCard ? '<div class="prof-guest-meta">'+esc(guestIdentityLabel(guestCard))+' · حساب زائر</div>' : '')+
         (isMe
-          ? '<div role="button" class="prof-mood-small" data-prof-act="mood" aria-label="غيّر حالتي"><span>حالي '+esc(moodText)+'</span>'+MOOD_ICON+'</div>'
-          : '<div class="prof-mood-line" aria-label="حالة '+esc(name)+'"><span class="rule"></span><span>'+esc(moodText)+'</span><span class="rule"></span></div>')+'</div>'+
+          ? '<div role="button" class="prof-bio-small" data-prof-act="mood" aria-label="اكتب حالتي"><span>'+esc(bioText || "اكتب شيئًا عن نفسك")+'</span>'+PENCIL_ICON+'</div>'
+          : '<div class="prof-bio-line'+(bioText ? "" : " empty")+'" aria-label="حالتي '+esc(name)+'">'+esc(bioText || "بدون حالة")+'</div>')+'</div>'+
     '</div>'+
     '<div class="prof-body">'+below+'</div>';
   stripFocusable($("profileBody"));
@@ -6090,7 +6073,7 @@ function fillProfile(id){
       else if(act === "name") startNameEdit();
       else if(act === "name-save") saveMyName();
       else if(act === "name-cancel") cancelNameEdit();
-      else if(act === "mood"){ paintMoods(); openSheet("moodSheet", document.querySelector(".seat.me .avatar") || $("settingsBtn")); }
+      else if(act === "mood"){ moodFromAccount = false; openBioEditor(document.querySelector(".seat.me .avatar") || $("settingsBtn")); }
       else if(act === "settings"){ paintSettings(); openSheet("settingsSheet", $("settingsBtn")); }
       else if(act === "gifts-all"){
         var list = $("profGiftsList");
@@ -6659,7 +6642,7 @@ async function onWire(raw, wireTopic, brokerI){
     var gSnap = validGuestSnap({name:obj.guestName || obj.name,
       gender:obj.gender, age:obj.age});
     if(!gSnap) return;
-    var gMood = MOODS.indexOf(obj.mood) >= 0 ? obj.mood : "";
+    var gMood = cleanBio(obj.mood);
     var gFrame = FRAMES[obj.frame] ? obj.frame : "";
     var gPoints = (typeof obj.points === "number" && isFinite(obj.points))
       ? Math.max(0, Math.floor(obj.points)) : GUEST_START_POINTS;
@@ -6732,7 +6715,7 @@ async function onWire(raw, wireTopic, brokerI){
     }
     var moodTsIn = typeof obj.moodTs === "number" ? obj.moodTs : (legacy ? (obj.ts || 0) : 0);
     if(!freshLegacy && (legacy || moodTsIn > moodTsOf(peer) || fieldFresh(peer, "mood"))){
-      var newMood = MOODS.indexOf(obj.mood) >= 0 ? obj.mood : "";
+      var newMood = cleanBio(obj.mood);
       if(newMood !== (selfOther ? mood : peerMood)) mirrorChanged = true;
       if(selfOther){ if(!guest) mood = newMood; } else peerMood = newMood;
       storeMood(peer, newMood, moodTsIn || 0);
@@ -8313,7 +8296,7 @@ function openSheet(id, anchor){
 }
 function closeSheets(keepId){ sheetRide = null; document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(s.id !== keepId) s.classList.remove("show"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
 document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", function(){
-  if(kbOpen && (kbKind === "name" || kbKind === "pass")) closeKb();
+  if(kbOpen && (kbKind === "name" || kbKind === "pass" || kbKind === "bio")) closeKb();
   $("profileSheet").classList.remove("editing");
   closeSheets();
 }); });
@@ -8793,31 +8776,56 @@ document.querySelectorAll("[data-icon]").forEach(function(img){
 document.querySelectorAll("[data-game]").forEach(function(b){
   b.addEventListener("click", function(){ closeSheets(); inviteGame(b.getAttribute("data-game")); });
 });
-function paintMoods(){
-  /* wheel order clockwise from the top, as in the approved mockup */
-  var wheel = [["رايق","mood-rayeq"],["مشتاق","mood-mushtaq"],["مبسوط","mood-mabsout"],
-    ["هادي","mood-hadi"],["","mood-none"],["يحتاج حضن","mood-hug"],
-    ["يفكّر","mood-thinking"],["مشغول","mood-busy"],["نعسان","mood-sleepy"]];
-  $("moodGrid").innerHTML =
-    '<div class="mood-center" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></div>' +
-    wheel.map(function(pair, i){
-      var m = pair[0];
-      return '<div role="button" data-mood="'+esc(m)+'" style="--a:'+(i*40)+'deg" class="'+(mood===m?"sel":"")+'">'+
-        '<span class="mood-orb"><img src="'+ICONS[pair[1]]+'" alt=""></span><b>'+esc(m || "بدون حالة")+'</b></div>';
-    }).join("");
-  stripFocusable($("moodGrid"));
-  $("moodGrid").querySelectorAll('[role="button"]').forEach(function(b){
-    b.addEventListener("click", function(){
-      mood = b.getAttribute("data-mood");
-      if(guest){
-        guest.mood = mood; guest.moodTs = Date.now(); saveGuestProfile();
-      }else storeMood(me, mood, Date.now());
-      closeSheets(); renderSeats(); sendPresence(); queueRetained(me);
-      if(moodFromAccount){ moodFromAccount = false; openAccount(); }
-      else if(profileOf === me) openProfile(me, document.querySelector(".seat.me .avatar"));
-      toast(mood ? "تم تحديث حالتك إلى: " + mood + "." : "تمت إزالة الحالة.");
-    });
-  });
+/* ---------- حالتي editor: write about yourself, save, and it
+   stands under your name on your page (and in the account page
+   header). Saved through the same paths the old mood used —
+   guest profile / per-account storage, presence, retained
+   profile and the account record — so it survives exit and
+   reaches the other phone. Empty text clears it. ---------- */
+var bioFieldMade = false;
+function bioCountPaint(){
+  $("bioCount").textContent = fieldText($("bioField")).length + " / " + BIO_MAX;
+}
+function ensureBioField(){
+  if(bioFieldMade) return;
+  bioFieldMade = true;
+  makeField($("bioField"), {kind:"bio", placeholder:"اكتب عن نفسك هنا…", max:BIO_MAX,
+    onEnter:function(){ saveBio(); }, onInput:bioCountPaint});
+  bindFieldTap($("bioField"), "bio");
+  $("bioSave").addEventListener("click", saveBio);
+  $("bioCancel").addEventListener("click", cancelBio);
+}
+function openBioEditor(anchor){
+  ensureBioField();
+  setFieldText($("bioField"), dispMood(me));
+  bioCountPaint();
+  openSheet("moodSheet", anchor || $("settingsBtn"));
+  openKb($("bioField"), "bio");
+  /* the card sits centred just above the keyboard, whole and
+     clear of the keys, wherever it was opened from */
+  var wrap = $("moodSheet"), sheet = wrap.querySelector(".sheet");
+  var wr = wrap.getBoundingClientRect();
+  sheet.style.left = ((window.innerWidth - sheet.offsetWidth) / 2 - wr.left) + "px";
+  sheet.style.top = (Math.max(10,
+    window.innerHeight - (kbPanelH || 0) - sheet.offsetHeight - 14) - wr.top) + "px";
+}
+function bioReturn(){
+  if(moodFromAccount){ moodFromAccount = false; openAccount(); }
+  else if(profileOf === me)
+    openProfile(me, document.querySelector(".seat.me .avatar"));
+  else closeSheets();
+}
+function cancelBio(){ closeKb(); bioReturn(); }
+function saveBio(){
+  var v = cleanBio(fieldText($("bioField")));
+  mood = v;
+  if(guest){
+    guest.mood = v; guest.moodTs = Date.now(); saveGuestProfile();
+  }else storeMood(me, v, Date.now());
+  closeKb();
+  renderSeats(); paintSettings(); sendPresence(); queueRetained(me);
+  bioReturn();
+  toast(v ? "تم حفظ حالتك." : "تمت إزالة الحالة.");
 }
 
 /* ---------- frame picker (الحساب ← إطار الصورة) ---------- */
@@ -9069,6 +9077,9 @@ function paintAccount(){
     : "اسم دخولك من أي مكان";
   $("accFrameVal").textContent = FRAMES[dispFrame(me)] ? FRAMES[dispFrame(me)].name : "بدون إطار";
   $("accMoodVal").textContent = dispMood(me) || "بدون حالة";
+  var headBio = $("accHeadBio");
+  headBio.textContent = dispMood(me);
+  headBio.style.display = dispMood(me) ? "" : "none";
   $("accGuestRow").style.display = guest ? "" : "none";
   if(guest){
     $("accGuestVal").textContent = guestIdentityLabel(guest);
@@ -9576,8 +9587,7 @@ $("accUserSave").addEventListener("click", changeGuestUsername);
 $("accUserCancel").addEventListener("click", closeAccEdits);
 $("accMood").addEventListener("click", function(){
   moodFromAccount = true;
-  paintMoods();
-  openSheet("moodSheet", $("settingsBtn"));
+  openBioEditor($("settingsBtn"));
 });
 function setAccPlaceholder(el, text){
   if(el && el._f){ el._f.placeholder = text; el.setAttribute("aria-label", text); renderField(el); }
