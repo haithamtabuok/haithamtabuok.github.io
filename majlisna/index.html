@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612300800">
+<meta name="majlis-build" content="202612300900">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -959,7 +959,7 @@ html.game-typing #composer{display:none}
     max(18px,calc((100% - 560px)/2))
     calc(34px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   animation:accPageIn .34s cubic-bezier(.22,.9,.28,1) both}
-@keyframes accPageIn{from{transform:translateX(-26px);opacity:0}to{transform:none;opacity:1}}
+@keyframes accPageIn{from{transform:translateX(-100%)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){#accountSheet .sheet{animation:none}}
 #accountSheet .set-group-label{margin:16px 4px 6px}
 #accountSheet .set-row{padding:10px 12px}
@@ -1858,7 +1858,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612300800";
+var MAJLIS_BUILD = "202612300900";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -4946,7 +4946,8 @@ function bindMsgNode(node){
       }
     }
     el.addEventListener("pointerdown", function(e){
-      if(e.pointerType === "mouse" && e.button !== 0) return;
+      if(accLeaving) return;
+    if(e.pointerType === "mouse" && e.button !== 0) return;
       sw = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, lock:false};
     });
     el.addEventListener("pointermove", function(e){
@@ -7085,7 +7086,15 @@ function openSheet(id, anchor){
   if(keepKb) hideClipMenu(); /* no لصق pill floating over the box */
   else exitTypingNow();
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  sweepFormControls(); closeSheets();
+  /* the account page is pushed OVER settings: settings stays
+     shown underneath it (positioned first if it was not open),
+     so swiping the page back reveals settings itself — never
+     the chat ghosting through a fading page */
+  if(id === "accountSheet" && !$("settingsSheet").classList.contains("show")){
+    paintSettings(); openSheet("settingsSheet", $("settingsBtn"));
+  }
+  sweepFormControls();
+  closeSheets(id === "accountSheet" ? "settingsSheet" : null);
   var wrap = $(id), sheet = wrap.querySelector(".sheet");
   wrap.classList.add("show");
   /* Anchor the popover to its button like the image-upload menu:
@@ -7100,6 +7109,9 @@ function openSheet(id, anchor){
     /* full page: pinned to the screen edges, no anchor morph */
     sheet.style.left = "0px"; sheet.style.top = "0px";
     sheet.style.transform = ""; sheet.style.opacity = ""; sheet.style.transition = "";
+    sheet.style.boxShadow = "";
+    var under = $("settingsSheet").querySelector(".sheet");
+    if(under) under.style.animation = "none"; /* settled under the page */
     sheetRide = null;
     sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
     startKbTracking(900);
@@ -7140,7 +7152,7 @@ function openSheet(id, anchor){
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
   startKbTracking(900);
 }
-function closeSheets(){ sheetRide = null; document.querySelectorAll(".sheet-wrap").forEach(function(s){ s.classList.remove("show"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
+function closeSheets(keepId){ sheetRide = null; document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(s.id !== keepId) s.classList.remove("show"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
 document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", function(){
   if(kbOpen && (kbKind === "name" || kbKind === "pass")) closeKb();
   $("profileSheet").classList.remove("editing");
@@ -7859,9 +7871,32 @@ async function changeAccountPassword(){
     btn.classList.remove("busy"); btn.textContent = "غيّر الرقم السري";
   }
 }
+var accLeaving = false;
 function accBackAction(){
+  if(accLeaving) return;
   closeAccEdits(); paintSettings();
-  openSheet("settingsSheet", $("settingsBtn"));
+  var wrap = $("accountSheet"), sheet = wrap.querySelector(".sheet");
+  if(!wrap.classList.contains("show") ||
+     !$("settingsSheet").classList.contains("show")){
+    openSheet("settingsSheet", $("settingsBtn")); return;
+  }
+  /* settings is already underneath: the page slides out to the
+     left over it, opaque the whole way — no fade, no pop-in */
+  accLeaving = true;
+  sheet.style.animation = "none"; sheet.style.opacity = "";
+  sheet.style.boxShadow = "18px 0 48px rgba(2,10,24,.45)";
+  var reduce = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  sheet.style.transition = reduce ? "none" :
+    "transform .3s cubic-bezier(.32,.72,.24,1)";
+  void sheet.offsetWidth;
+  sheet.style.transform = "translateX(-100%)";
+  setTimeout(function(){
+    wrap.classList.remove("show");
+    sheet.style.transition = ""; sheet.style.transform = "";
+    sheet.style.boxShadow = ""; sheet.style.animation = "";
+    accLeaving = false;
+  }, reduce ? 0 : 315);
 }
 $("accBack").addEventListener("click", accBackAction);
 /* swipe the account page with a finger from right to left to go
@@ -7874,8 +7909,9 @@ $("accBack").addEventListener("click", accBackAction);
   if(!sheet) return;
   var sw = null, swipedAt = 0;
   function clearDrag(animate){
-    sheet.style.transition = animate ? "transform .25s ease,opacity .25s ease" : "";
+    sheet.style.transition = animate ? "transform .25s ease" : "";
     sheet.style.transform = ""; sheet.style.opacity = "";
+    sheet.style.boxShadow = "";
     if(animate) setTimeout(function(){ sheet.style.transition = ""; }, 270);
   }
   sheet.addEventListener("pointerdown", function(e){
@@ -7893,10 +7929,10 @@ $("accBack").addEventListener("click", accBackAction);
     }
     sw.dx = dx;
     if(dx < 0){
-      sheet.style.transform = "translateX(" + (dx * .92) + "px)";
-      sheet.style.opacity = String(Math.max(.55, 1 + dx / 900));
+      sheet.style.transform = "translateX(" + dx + "px)";
+      sheet.style.boxShadow = "18px 0 48px rgba(2,10,24,.45)";
     }else{
-      sheet.style.transform = ""; sheet.style.opacity = "";
+      sheet.style.transform = ""; sheet.style.boxShadow = "";
     }
   });
   function swipeEnd(e){
@@ -7906,13 +7942,7 @@ $("accBack").addEventListener("click", accBackAction);
     if(!wasLock) return;
     swipedAt = Date.now();
     if(e.type === "pointerup" && (dx <= -72 || (dx <= -42 && dt < 260))){
-      sheet.style.transition = "transform .2s ease,opacity .2s ease";
-      sheet.style.transform = "translateX(-56px)"; sheet.style.opacity = ".4";
-      setTimeout(function(){
-        sheet.style.transition = ""; sheet.style.transform = "";
-        sheet.style.opacity = ""; sheet.style.animation = "";
-        accBackAction();
-      }, 190);
+      accBackAction(); /* slides out from where the finger left it */
     }else clearDrag(true);
   }
   sheet.addEventListener("pointerup", swipeEnd);
