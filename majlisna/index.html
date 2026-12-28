@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612306100">
+<meta name="majlis-build" content="202612306200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1634,7 +1634,7 @@ html.game-typing #composer{display:none}
 .dm-conv .dm-ava img.ava-frame,.dm-head .dm-ava img.ava-frame{width:calc(100% * var(--fs,1.32) * .78)}
 .dm-head .dm-ava{width:40px;height:40px}
 #dmList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-/* inbox (approved design 1): one clean list, no cards — circular
+/* inbox list: one clean list — circular
    picture, then name over a one-line preview aligned to the
    picture, time and unread count at the far side, hairline
    dividers only */
@@ -1657,10 +1657,10 @@ html.game-typing #composer{display:none}
   background:#e0342f;color:#fff;font-size:12px;font-weight:800;line-height:1;box-shadow:0 2px 8px rgba(224,52,47,.45)}
 .dm-empty{padding:56px 24px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.9}
 .dm-empty b{display:block;color:#fff;font-size:16.5px;margin-bottom:4px}
-/* conversation (approved design 1): clean bubbles on the plain
-   page — mine on the right in gold-tinted glass, theirs on the
-   left in neutral glass, a small day pill between days and the
-   time small inside each bubble */
+/* conversation: clean bubbles on the plain page — mine on
+   the right, theirs on the left, a small day pill between
+   days and the time small inside each bubble (identity 1
+   paint for both pages is in its own block below) */
 #dmThread{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   display:flex;flex-direction:column;gap:8px;padding:14px 2px 12px}
 .dm-day{align-self:center;margin:4px 0 2px;padding:3px 13px;border-radius:999px;
@@ -1764,6 +1764,141 @@ html.game-typing #composer{display:none}
 #giftSheet.dm-mode #giftTo{display:none}
 #giftStage.dm-gift{z-index:73}
 @media (max-width:380px){.dm-btn{width:39px;height:39px}#dmSend{width:42px;height:42px}}
+/* ---------- private pages identity 1 (the chosen mockup) ----------
+   One identity, one formatting, both pages: deep navy glass,
+   thin gold hairlines, white names, muted blue-grey previews,
+   antique-gold own bubbles and send button, gold unread
+   counts. This block paints ONLY — every size, position and
+   the one-visible-page stack above stay exactly as settled,
+   so no header, name or page can overlap or lag because of
+   the new identity. The page background is fixed navy/gold
+   on both pages whatever room background is chosen, and the
+   header band paints the same image at the same slice, so
+   header and page stay one continuous surface */
+#dmSheet{
+  --dm-page:radial-gradient(120% 52% at 50% -12%,rgba(201,163,92,.15),rgba(201,163,92,0) 55%),
+    radial-gradient(95% 46% at 88% -6%,rgba(46,90,160,.38),rgba(46,90,160,0) 62%),
+    linear-gradient(180deg,#0a1f3f 0%,#061630 44%,#04101f 100%);
+  --dm-gold-line:rgba(201,163,92,.45);
+  --dm-gold-soft:rgba(201,163,92,.18);
+  --dm-muted:#a9bcd6;
+  --dm-glass:linear-gradient(155deg,rgba(52,88,142,.40),rgba(10,28,58,.58));
+  background-color:#04101f;background-image:var(--dm-page)}
+#dmSheet .sheet{background-color:#04101f;background-image:var(--dm-page)}
+#dmSheet .dm-head{background-color:#04101f;background-image:var(--dm-page);
+  border-bottom:1px solid var(--dm-gold-soft)}
+#dmSheet .dm-back,#dmSheet .dm-btn{
+  background:linear-gradient(155deg,rgba(38,70,122,.50),rgba(8,24,50,.62));
+  border:1px solid var(--dm-gold-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(2,10,24,.28)}
+#dmSheet .dm-back svg,#dmSheet .dm-btn svg{stroke:#ecd3a0}
+#dmSheet .dm-ava{
+  background:linear-gradient(150deg,rgba(52,88,142,.55),rgba(10,28,58,.72));
+  border:1.5px solid rgba(201,163,92,.78);color:#ecd3a0}
+/* the «12 جديدة» pill from the mockup, with the real unread
+   total — same gold pill language as the row badges below */
+.dm-new-pill{flex:none;padding:3px 11px;border-radius:999px;
+  background:rgba(201,163,92,.16);border:1px solid var(--dm-gold-line);
+  color:#ecd3a0;font-size:12px;font-weight:700;line-height:1.6;white-space:nowrap}
+/* inbox: read rows plain on the page with a gold hairline,
+   the unread row raised as a glass card with a gold start
+   edge — the mockup's highlighted row. Every row carries a
+   transparent border so read and unread rows keep the exact
+   same geometry */
+#dmList{padding:12px 0 10px}
+#dmSheet .dm-conv{padding:10px 12px;border:1px solid transparent;border-radius:16px}
+#dmSheet .dm-conv:active{background:rgba(201,163,92,.16)}
+#dmSheet .dm-conv + .dm-conv::before{background:var(--dm-gold-soft);
+  inset-inline-start:72px;inset-inline-end:12px}
+#dmSheet .dm-conv.unread{margin-bottom:8px;
+  background:var(--dm-glass);border-color:var(--dm-gold-line);
+  box-shadow:inset -3px 0 0 #c9a35c,inset 0 1px 0 rgba(255,255,255,.24),
+    0 10px 26px rgba(2,10,24,.34)}
+#dmSheet .dm-conv.unread::before,
+#dmSheet .dm-conv.unread + .dm-conv::before{display:none}
+#dmSheet .dm-conv .who span{color:var(--dm-muted)}
+#dmSheet .dm-conv.unread .who span{color:#e8eef7}
+#dmSheet .dm-conv .when{color:var(--dm-muted)}
+#dmSheet .dm-conv.unread .when{color:#ecd3a0}
+#dmSheet .dm-unread{
+  background:linear-gradient(145deg,#e8cf9a,#c9a35c);color:#241a05;
+  box-shadow:0 3px 10px rgba(201,163,92,.40)}
+/* empty state: the same glass card on both pages */
+#dmSheet .dm-empty{margin:26px 2px;padding:34px 22px;border-radius:18px;
+  background:var(--dm-glass);border:1px solid var(--dm-gold-soft);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 12px 30px rgba(2,10,24,.30);
+  color:var(--dm-muted)}
+#dmSheet .dm-empty b{color:#fff}
+/* conversation: theirs dark navy glass with a gold hairline,
+   mine antique gold with white writing — the mockup pair.
+   The sender pill joins the identity too: dark glass, gold
+   border, white name (never the old pale pill) */
+#dmSheet .dm-day{background:rgba(10,28,58,.68);
+  border:1px solid var(--dm-gold-soft);color:#c9d6ea}
+#dmSheet .msg-name{color:#fff;
+  background:linear-gradient(155deg,rgba(38,70,122,.62),rgba(8,24,50,.78));
+  border:1px solid var(--dm-gold-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 5px 16px rgba(2,10,24,.30)}
+#dmSheet .dm-msg{border-radius:18px}
+#dmSheet .dm-msg.peer{
+  background:linear-gradient(155deg,rgba(38,70,122,.52),rgba(10,28,58,.74));
+  border:1px solid rgba(236,211,160,.30);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 22px rgba(2,10,24,.30)}
+#dmSheet .dm-msg.own{
+  background:linear-gradient(155deg,#bb9450,#96742f 58%,#7c5c24);
+  border:1px solid rgba(236,211,160,.68);color:#fff;
+  text-shadow:0 1px 3px rgba(36,26,5,.50);
+  box-shadow:inset 0 1px 0 rgba(255,244,196,.55),0 8px 22px rgba(2,10,24,.34)}
+#dmSheet .dm-msg .when{color:#93a7c2;opacity:1}
+#dmSheet .dm-msg.own .when{color:rgba(255,248,230,.90)}
+#dmSheet .dm-msg .ph{border-color:var(--dm-gold-line)}
+#dmSheet .dm-media-wait{color:var(--dm-muted)}
+#dmSheet .dm-msg.own .dm-media-wait{color:#fff8e6}
+/* voice inside the gold bubble stays readable: dark play
+   circle, pale wave, white progress */
+#dmSheet .dm-voice-btn{
+  background:linear-gradient(155deg,rgba(38,70,122,.55),rgba(8,24,50,.68));
+  border:1px solid var(--dm-gold-line)}
+#dmSheet .dm-msg.own .dm-voice-btn{background:rgba(36,26,5,.38);
+  border-color:rgba(255,244,196,.55)}
+#dmSheet .dm-wave i{background:rgba(169,188,214,.42)}
+#dmSheet .dm-wave .fill i{background:#ecd3a0}
+#dmSheet .dm-msg.own .dm-wave i{background:rgba(255,248,230,.42)}
+#dmSheet .dm-msg.own .dm-wave .fill i{background:#fff8e6}
+#dmSheet .dm-voice-dur{color:#c9d6ea}
+#dmSheet .dm-msg.own .dm-voice-dur{color:#fff8e6}
+/* gift card in the same gold glass */
+#dmSheet .dm-gift-card{border-radius:18px;
+  background:linear-gradient(155deg,rgba(201,163,92,.26),rgba(10,28,58,.62) 62%);
+  border:1px solid rgba(201,163,92,.55);
+  box-shadow:inset 0 1px 0 rgba(255,244,196,.40),0 10px 26px rgba(2,10,24,.32)}
+/* composer: rounded-rectangle writing field, gold-outline
+   tools, solid gold send with a dark arrow — the mockup bar,
+   at the exact settled sizes */
+#dmComposer{border-top:1px solid var(--dm-gold-soft)}
+#dmField{border-radius:16px;
+  background:linear-gradient(155deg,rgba(38,70,122,.42),rgba(6,20,44,.76));
+  border:1px solid rgba(201,163,92,.40);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 8px 22px rgba(2,10,24,.28)}
+#dmField .ftext.ph{color:#8fa5c0}
+#dmSend{background:linear-gradient(150deg,#e8cf9a,#c9a35c 58%,#a37f3f);
+  border:1px solid rgba(255,244,196,.75);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 20px rgba(201,163,92,.35)}
+#dmSend svg{fill:#241a05}
+#dmRecBar{border-radius:16px;
+  background:linear-gradient(155deg,rgba(38,70,122,.42),rgba(6,20,44,.76))}
+/* the in-app keyboard over the private pages wears the same
+   identity — deeper navy panel, gold-soft key borders.
+   Paint only: key sizes and the panel geometry never move */
+body:has(#dmSheet.show) #kb{
+  background:linear-gradient(180deg,rgba(8,24,50,.94),rgba(4,16,31,.97));
+  border-top:1px solid var(--dm-gold-soft,rgba(201,163,92,.18))}
+body:has(#dmSheet.show) .kb-key{
+  background:linear-gradient(160deg,rgba(52,88,142,.44),rgba(10,28,58,.60));
+  border-color:rgba(201,163,92,.30)}
+body:has(#dmSheet.show) .kb-key.fn{
+  background:linear-gradient(160deg,rgba(38,70,122,.34),rgba(8,24,50,.52))}
+body:has(#dmSheet.show) .kb-key.pressed{background:rgba(201,163,92,.42)}
 #settingsBtn .red-dot{inset-inline-end:auto;inset-inline-start:2px}
 /* private-message notice (approved design 3): the latest unread
    sender's circular picture at the physical left, just above the
@@ -2351,18 +2486,21 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <div id="profileBody"></div>
 </div></div>
 
-<!-- private messages: two full pages. The inbox page carries
-     its static «الرسائل الخاصة» header; the conversation page
-     below it in the stack is always rendered with its own
-     header (picture + account name, pre-rendered by
-     paintDmHead long before any tap), so opening a
-     conversation slides a ready-made page over the inbox —
-     the name is never written or swapped during the slide -->
+<!-- private messages: two full pages in identity 1 (deep navy
+     glass, gold hairlines — same formatting on both). The
+     inbox page carries its static «الرسائل الخاصة» header
+     plus the real unread-total pill; the conversation page
+     is always rendered with its own header (picture +
+     account name, pre-rendered by paintDmHead long before
+     any tap). Exactly one page is visible in every frame and
+     navigation is an instant swap — no slide, so the name is
+     never written or swapped while pages change -->
 <div class="sheet-wrap" id="dmSheet"><div class="backdrop"></div><div class="sheet dm-inbox-page">
   <div class="dm-head">
     <div role="button" class="dm-back" id="dmInboxBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>
     <span class="dm-head-ava"></span>
     <div class="dm-title">الرسائل الخاصة</div>
+    <span class="dm-new-pill" id="dmNewPill" style="display:none"></span>
   </div>
   <div id="dmList"></div>
 </div><div class="sheet dm-conv-page" id="dmConvPage">
@@ -2622,7 +2760,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612306100";
+var MAJLIS_BUILD = "202612306200";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -9984,6 +10122,13 @@ function paintDmBadge(){
      (and on the floating notice) — never on the settings gear */
   var row = $("setDmBadge");
   if(row){ row.style.display = n ? "" : "none"; row.textContent = n > 99 ? "99+" : String(n); }
+  /* identity 1: the inbox header carries the same real total
+     as its gold «جديدة» pill (hidden when nothing is unread) */
+  var pill = $("dmNewPill");
+  if(pill){
+    pill.style.display = n ? "" : "none";
+    pill.textContent = n ? (n > 99 ? "99+" : n) + " جديدة" : "";
+  }
   var btn = $("setDm");
   if(btn) btn.setAttribute("aria-label",
     "الرسائل الخاصة" + (n ? " — " + fmtPoints(n) + " غير مقروءة" : ""));
