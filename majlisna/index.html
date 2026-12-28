@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612312500">
+<meta name="majlis-build" content="202612313000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -352,22 +352,17 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .avatar{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:700;
   background:var(--avatar-bg);box-shadow:var(--glass-hi);color:var(--gold2);backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
 .seat.me .avatar{box-shadow:var(--me-shadow)}
-.seat .pres{position:absolute;bottom:1px;inset-inline-start:1px;width:14px;height:14px;border-radius:50%;background:var(--off);border:2.5px solid var(--pres-ring)}
-.seat .pres.on{background:var(--ok)}
 .seat .nm{font-family:var(--name-font);font-size:13.5px;font-weight:400;line-height:17px;height:17px;
   white-space:pre;overflow:hidden;text-overflow:ellipsis;unicode-bidi:isolate;max-width:100%}
 .seat{cursor:pointer}
 .seat .avatar{transition:transform .18s ease}
 .seat:active .avatar{transform:scale(.95)}
 .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
-.seat .pres{z-index:2}
 .seat.empty .avatar{width:62px;height:62px;border:1px solid var(--seat-ring-empty);color:var(--empty-plus);background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .seat.empty .avatar svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;filter:drop-shadow(0 1px 4px rgba(3,10,24,.45))}
 .seat.just-moved .avatar{animation:seatLand .55s cubic-bezier(.2,1.4,.32,1) both}
 @keyframes seatLand{0%{transform:scale(.7)}55%{transform:scale(1.15)}100%{transform:scale(1)}}
-/* seat life: presence pulse, typing glow, tap ripple */
-.seat .pres.on{animation:presPulse 2.2s ease-in-out infinite}
-@keyframes presPulse{0%,100%{box-shadow:0 0 0 0 rgba(87,217,154,.55)}50%{box-shadow:0 0 0 5px rgba(87,217,154,0)}}
+/* seat life: typing glow, tap ripple */
 .seat.typing-glow .avatar{animation:typingGlow 1.15s ease-in-out infinite}
 @keyframes typingGlow{0%,100%{box-shadow:0 0 0 1px var(--seat-ring),0 0 10px 1px color-mix(in srgb,var(--gold2) 35%,transparent)}
   50%{box-shadow:0 0 0 2px var(--gold2),0 0 22px 5px color-mix(in srgb,var(--gold2) 65%,transparent)}}
@@ -1482,7 +1477,7 @@ html.game-typing #composer{display:none}
    shift the square back by that measured offset: the ring's own
    centre lands exactly on the picture's centre in every place,
    profile included — no wider gap on one side, no overlap on
-   the other. The presence dot and tap ripple stay above it. */
+   the other. The tap ripple stays above it. */
 .ava-frame{position:absolute;left:50%;top:50%;z-index:1;width:calc(100% * var(--fs,1.32));height:auto;aspect-ratio:1;
   transform:translate(calc(-50% - var(--fx,0%)),calc(-50% - var(--fy,0%)));
   pointer-events:none;object-fit:contain;background:transparent}
@@ -2970,7 +2965,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612312500";
+var MAJLIS_BUILD = "202612313000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8418,7 +8413,7 @@ function renderSeats(){
         '<div role="button" class="avatar" aria-label="اجلس في المقعد الفاضي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>'+
         '<div class="nm" aria-hidden="true">&nbsp;</div></div>';
     }
-    var isMe = id === me, st = statusOf(id);
+    var isMe = id === me;
     var typing = (id === peerId() && Date.now() < peerTypingUntil) ||
       (isMe && typeof kbOpen !== "undefined" && kbOpen && typeof input !== "undefined" && fieldText(input).length > 0);
     /* no حالتي pill under the seat: the bio lives only in the
@@ -8426,8 +8421,7 @@ function renderSeats(){
     return '<div class="seat'+(isMe?" me":"")+(pos===justMovedPos?" just-moved":"")+
       (typing?" typing-glow":"")+
       '" data-pos="'+pos+'" data-account="'+id+'">'+
-      '<div role="button" class="avatar" aria-label="ملف '+esc(dispName(id))+'">'+dispAvatar(id)+
-      '<span class="pres'+(st.on?" on":"")+'"></span></div>'+
+      '<div role="button" class="avatar" aria-label="ملف '+esc(dispName(id))+'">'+dispAvatar(id)+'</div>'+
       '<div role="button" class="nm'+nameStyleClass(dispNameStyle(id))+
       '" aria-label="ملف '+esc(dispName(id))+'">'+esc(dispName(id))+'</div></div>';
   }).join("");
@@ -9272,8 +9266,7 @@ function removeProfilePhoto(){
     "تمت إزالة صورتك، وعاد الحرف الأول من اسمك.");
 }
 function setConn(state){
-  /* no status line under the title anymore; connection state
-     already shows as the dot on each seat */
+  /* no status line under the title anymore */
 }
 
 /* ---------- messaging ---------- */
