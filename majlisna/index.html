@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612316000">
+<meta name="majlis-build" content="202612316500">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -329,44 +329,6 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .prof-seat-btn{padding:6px 10px;cursor:pointer;font-size:14px;font-weight:700;color:#fff;
   text-shadow:0 1px 6px rgba(3,16,44,.55);transition:transform .15s ease,opacity .15s ease}
 .prof-seat-btn:active{transform:scale(.95);opacity:.75}
-/* seat menu: tapping an occupied seat shows the two options
-   side by side in one horizontal capsule under that seat,
-   a small caret on its top edge pointing up at the seat
-   (--pop-ox is the seat's centre, set by openSheet):
-   ترك المقعد in pink with the exit icon on the right,
-   عرض الملف in white with the person icon on the left —
-   exactly the design he sent, and fully transparent as he
-   asked (أريدها شفافة): no fill, no backdrop blur, no
-   shadow — only the thin outlines and the words, so the
-   room background shows straight through */
-#seatMenuSheet .backdrop{background:transparent}
-#seatMenuSheet .sheet{display:flex;gap:6px;width:min(196px,calc(100vw - 20px));
-  padding:5px;border-radius:999px;overflow:visible;
-  background:transparent;
-  border:1px solid rgba(196,220,255,.55);
-  box-shadow:none;
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-#seatMenuSheet .sheet::before{content:"";position:absolute;top:-5px;left:var(--pop-ox,50%);
-  width:9px;height:9px;border-radius:2px;
-  transform:translateX(-50%) rotate(45deg);
-  background:transparent;
-  border-top:1px solid rgba(196,220,255,.55);border-left:1px solid rgba(196,220,255,.55)}
-.seat-menu-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;
-  min-height:30px;padding:3px;border-radius:999px;cursor:pointer;
-  font-size:12.5px;font-weight:700;white-space:nowrap;
-  text-shadow:0 1px 8px rgba(3,16,44,.80),0 0 3px rgba(3,16,44,.65);
-  transition:background .15s ease,transform .15s ease,opacity .15s ease}
-.seat-menu-btn svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;
-  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
-  filter:drop-shadow(0 1px 4px rgba(3,16,44,.70))}
-#seatMenuLeave{color:#ff93a4;background:transparent;
-  border:1px solid rgba(255,128,150,.72)}
-#seatMenuProfile{color:#fff;background:transparent;
-  border:1px solid rgba(255,255,255,.58)}
-.seat-menu-btn:active{transform:scale(.97)}
-#seatMenuLeave:active{background:rgba(255,92,122,.22)}
-#seatMenuProfile:active{background:rgba(255,255,255,.14)}
-.seat-menu-btn.off{opacity:.38}
 
 /* ---------- seats ---------- */
 #seats{display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,5vw,30px);padding:14px 12px 4px;text-shadow:var(--text-shadow)}
@@ -2704,12 +2666,6 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <div id="onlineList"></div>
 </div></div>
 
-<!-- seat menu: tap an occupied seat — ترك المقعد / عرض الملف -->
-<div class="sheet-wrap" id="seatMenuSheet"><div class="backdrop" data-close></div><div class="sheet" aria-label="خيارات المقعد">
-  <div role="button" class="seat-menu-btn" id="seatMenuLeave" aria-label="ترك المقعد"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>ترك المقعد</span></div>
-  <div role="button" class="seat-menu-btn" id="seatMenuProfile"><span>عرض الملف</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.3-3.3 3.9-5 7-5s5.7 1.7 7 5"/></svg></div>
-</div></div>
-
 <!-- private messages: two full pages in identity 1 (the
      settings glass background, gold hairlines — same
      formatting on both). The
@@ -2988,7 +2944,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612316000";
+var MAJLIS_BUILD = "202612316500";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -7521,7 +7477,7 @@ function setEntryMode(mode){
 }
 /* the إنشاء حساب form checks, shared by the form page (valid
    fields move on to رجل/امرأة والعمر) and the identity step's
-   confirm (which creates the account). quiet = check only */
+   confirmation step, which creates the account. quiet = check only */
 function createFieldsValid(quiet){
   var username = normUsername(fieldText(userInputEl));
   var password = fieldText(passInputEl);
@@ -8616,29 +8572,11 @@ $("seats").addEventListener("click", function(e){
   var occ = seatEl.getAttribute("data-account") || "";
   if(!occ){ moveToSeat(pos, ""); return; }
   /* any occupied seat — picture or name, mine or anyone's —
-     shows the two options under that seat: ترك المقعد
-     (I leave my seat, staying connected) and عرض الملف
-     (that person's profile card); the picture itself is
-     never opened as a photo */
-  openSeatMenu(occ, seatEl);
-});
-var seatMenuOf = "", seatMenuAnchor = null;
-function openSeatMenu(id, seatEl){
-  seatMenuOf = id; seatMenuAnchor = seatEl;
-  /* ترك المقعد is my own seat leaving: while I hold no seat
-     the option stays, dimmed, and tapping it says so */
-  $("seatMenuLeave").classList.toggle("off", mySeatPos < 0);
-  $("seatMenuProfile").setAttribute("aria-label", "عرض ملف " + dispName(id));
-  openSheet("seatMenuSheet", seatEl);
-}
-$("seatMenuLeave").addEventListener("click", function(){
-  if(mySeatPos < 0){ toast("أنت لست في مقعد الآن."); return; }
-  closeSheets();
-  leaveSeat();
-});
-$("seatMenuProfile").addEventListener("click", function(){
-  if(!seatMenuOf) return;
-  openProfile(seatMenuOf, seatMenuAnchor);
+     opens that person's profile directly; there are no seat
+     options. Leaving my seat lives only in my own profile
+     (مغادرة المقعد); the picture itself is never opened
+     as a photo */
+  openProfile(occ, seatEl);
 });
 
 /* ---------- profile card ---------- */
@@ -8766,7 +8704,7 @@ function fillProfile(id){
           if(lbl) lbl.textContent = open ? "إخفاء" : "عرض الكل";
         }
       }
-      else if(act === "seat-leave"){ leaveSeat(); fillProfile(me); }
+      else if(act === "seat-leave"){ leaveSeat(); closeSheets(); }
       else if(act === "seat-pick"){
         closeSheets();
         toast("اضغط + في أي مقعد فاضي للجلوس.");
