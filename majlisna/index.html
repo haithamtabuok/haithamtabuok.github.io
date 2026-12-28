@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612300500">
+<meta name="majlis-build" content="202612300700">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try{var _t=localStorage.getItem("majlis-theme");var _bars={"sea":"#091529","castle":"#0a1e4a","castle-night":"#060d24","rose-sea":"#04262f","kharj-palms":"#0a141f"};if(_bars[_t]){document.documentElement.dataset.theme=_t;document.querySelector('meta[name="theme-color"]').setAttribute("content",_bars[_t]);}}catch(e){}
 try{var _sa=navigator.standalone||(window.matchMedia&&(matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches));var _gap=window.screen?screen.height-window.innerHeight:0;var _fw=window.screen&&window.innerWidth>=screen.width-2;var _coarse=window.matchMedia&&matchMedia("(pointer: coarse)").matches;if(_gap>0&&_gap<=240&&_fw&&(_sa||(_coarse&&_gap<=96))){document.documentElement.style.setProperty("--full-h",screen.height+"px");document.documentElement.style.setProperty("--standalone-gap",_gap+"px");}}catch(e){}</script>
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script defer src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
 /* ---------- themes: بحر صلالة (default) / القلعة / ليل القلعة / بحر الورد / نخيل الخرج ---------- */
 :root{
@@ -236,6 +236,7 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
 @keyframes pulse{50%{opacity:.35}}
 .icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--top-glass);border:1px solid var(--top-border);box-shadow:var(--glass-hi);backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
 .icon-btn svg{width:19px;height:19px;stroke:var(--gold2);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#settingsBtn svg{width:20px;height:20px;stroke-width:1.7}
 
 /* ---------- seats ---------- */
 #seats{display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,5vw,30px);padding:14px 12px 4px;text-shadow:var(--text-shadow)}
@@ -314,8 +315,8 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
 .msg-row.msg-new,.gift-row.msg-new,.sys.msg-new{animation:msgIn .25s ease both}
 /* avatar/frame/gift pictures stay invisible until decoded (img-ok) and a
    failed one is hidden (img-bad): the iOS broken-image «؟» can never show */
-.avatar img,.msg-ava img,.gift-notice-ava img,.prof-ava img,.set-avatar img,.gorb img,.game-orb img,.gift-cut,.gift-notice-icon,#giftStage img.hero{opacity:0;color:transparent;font-size:0;transition:opacity .18s ease}
-.avatar img.img-ok,.msg-ava img.img-ok,.gift-notice-ava img.img-ok,.prof-ava img.img-ok,.set-avatar img.img-ok,.gorb img.img-ok,.game-orb img.img-ok,.gift-cut.img-ok,.gift-notice-icon.img-ok,#giftStage img.hero.img-ok{opacity:1}
+#splash img,.avatar img,.msg-ava img,.gift-notice-ava img,.prof-ava img,.set-avatar img,.gorb img,.game-orb img,.gift-cut,.gift-notice-icon,#giftStage img.hero{opacity:0;color:transparent;font-size:0;transition:opacity .18s ease}
+#splash img.img-ok,.avatar img.img-ok,.msg-ava img.img-ok,.gift-notice-ava img.img-ok,.prof-ava img.img-ok,.set-avatar img.img-ok,.gorb img.img-ok,.game-orb img.img-ok,.gift-cut.img-ok,.gift-notice-icon.img-ok,#giftStage img.hero.img-ok{opacity:1}
 img.img-bad{opacity:0!important;visibility:hidden!important}
 #giftStage .inner{transition:opacity .35s ease}
 #giftStage.video-on .inner{opacity:0}
@@ -936,6 +937,9 @@ html.game-typing #composer{display:none}
   max-width:38%;overflow:hidden;text-overflow:ellipsis}
 .set-row.danger .t b{color:var(--danger)}
 .set-row.danger .set-ic{color:var(--danger)}
+.update-bar{display:none;height:4px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:7px;overflow:hidden}
+.update-bar.on{display:block}
+.update-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s ease}
 .build-stamp{text-align:center;color:var(--muted);font-size:11px;margin-top:12px;
   letter-spacing:.4px;opacity:.85}
 
@@ -1261,15 +1265,13 @@ html.game-typing #composer{display:none}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 8px 22px rgba(2,10,24,.35),0 0 18px rgba(201,163,92,.22)}
 #profileSheet.peer .prof-round svg{width:23px;height:23px;stroke:#f3dfae}
 /* own profile (approved mockup): taller cover, name with the
-   mood as one small line under it, received-gifts box where the
-   big mood pill used to be, settings entry row at the bottom,
-   and a small gear badge overlapping the card's top corner.
-   The sheet itself lets the badge spill out; #profileBody does
-   the rounded clipping instead. */
+   mood as one small line under it, and the received-gifts box
+   where the big mood pill used to be. No settings gear here —
+   settings lives on the main page's top corner instead. */
 #profileBody{border-radius:24px;overflow:hidden;height:100%;
   display:flex;flex-direction:column}
 #profileBody .prof-body{flex:none}
-#profileSheet.own .sheet{width:min(68vw,312px);overflow:visible;
+#profileSheet.own .sheet{width:min(68vw,312px);
   background:linear-gradient(180deg,#10264c,#081a36 78%);border-color:rgba(236,211,160,.35);
   box-shadow:0 24px 60px rgba(2,10,24,.55),0 0 34px rgba(201,163,92,.14)}
 #profileSheet.own .prof-cover{height:auto;min-height:0;flex:1 1 auto}
@@ -1277,7 +1279,6 @@ html.game-typing #composer{display:none}
 #profileSheet.editing .sheet{height:auto;min-height:0}
 #profileSheet.editing .prof-cover{height:140px;min-height:140px;flex:none}
 #profileSheet.own .prof-cover::after{background:linear-gradient(180deg,rgba(4,14,34,.34) 0%,transparent 24%,transparent 46%,rgba(6,18,40,.52) 74%,#0a1e3e 100%)}
-#profileSheet.own .prof-top{padding-inline-start:36px}
 #profileSheet.own .prof-name{font-size:30px}
 #profileSheet.own .prof-body{padding:9px 12px 10px}
 .prof-mood-small{display:flex;align-items:center;gap:6px;margin-top:1px;cursor:pointer;
@@ -1286,16 +1287,6 @@ html.game-typing #composer{display:none}
 .prof-mood-small svg{width:15px;height:15px;stroke:#f3dfae;fill:none;stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round;flex:none}
 .prof-mood-small:active{opacity:.75}
-#profGear{display:none;position:absolute;top:-13px;inset-inline-start:-13px;z-index:5;
-  width:42px;height:42px;border-radius:50%;place-items:center;cursor:pointer;color:#f3dfae;
-  background:rgba(10,26,54,.72);border:1px solid rgba(236,211,160,.55);
-  box-shadow:0 10px 24px rgba(2,10,24,.45),inset 0 1px 0 rgba(255,255,255,.30);
-  backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
-  transition:transform .15s ease}
-#profileSheet.own #profGear{display:grid}
-#profGear:active{transform:scale(.92)}
-#profGear svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;
-  stroke-linecap:round;stroke-linejoin:round}
 .prof-gifts{padding:8px 12px 9px;border-radius:18px;text-align:start;
   background:rgba(255,255,255,.05);border:1px solid rgba(236,211,160,.22)}
 .prof-gifts-head{display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -1547,6 +1538,9 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
 </style>
 <script>
 (function(){
+/* STABLE asset stamp: chunk URLs keep this stamp across builds so the
+   phone cache survives updates (page asset refs use ?v=a1). Do NOT bump
+   with MAJLIS_BUILD; change only when an asset file itself changes. */
 var BUILD="202612300500";
 var MANIFEST={"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":28,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":17,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":43,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":3,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":2,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":4,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":2,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":3,"assets/gift-palace-icon.webp":2,"assets/gift-palace.mp4":52,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":2,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26};
 var cache={};
@@ -1637,7 +1631,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 <body>
 
 <div id="splash">
-  <div class="splash-moon"><span class="moon-disc"></span><img class="a1" src="assets/avatar-batman.webp?v=202612300500" alt="باتمان"><img class="a2" src="assets/avatar-batwoman.webp?v=202612300500" alt="باتمانه"></div>
+  <div class="splash-moon"><span class="moon-disc"></span><img class="a1" src="assets/avatar-batman.webp?v=a1" alt="باتمان"><img class="a2" src="assets/avatar-batwoman.webp?v=a1" alt="باتمانه"></div>
   <h1><span class="title-lockup"><span class="title-text">لمتنا الحلوة</span><svg class="title-wave" viewBox="0 0 170 26" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pwSplash" x1="0" y1="0" x2="1" y2="0"><stop class="s1" offset="0"/><stop class="s2" offset=".38"/><stop class="s3" offset=".68"/><stop class="s4" offset="1"/></linearGradient></defs><path d="M2 8C40 26 105 24 168 2C108 13 45 14 2 8Z" fill="url(#pwSplash)"/><path d="M66 25C110 21 148 12 165 6c4-1.4 6 1.2 4 3.6-1.6 1.9-5 1.1-5.4-1" fill="none" stroke="url(#pwSplash)" stroke-width="1.7" stroke-linecap="round"/></svg></span></h1>
 </div>
 
@@ -1670,7 +1664,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
       <span class="title-lockup"><span class="title">لمتنا الحلوة</span><svg class="title-wave" viewBox="0 0 170 26" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pwHeader" x1="0" y1="0" x2="1" y2="0"><stop class="s1" offset="0"/><stop class="s2" offset=".38"/><stop class="s3" offset=".68"/><stop class="s4" offset="1"/></linearGradient></defs><path d="M2 8C40 26 105 24 168 2C108 13 45 14 2 8Z" fill="url(#pwHeader)"/><path d="M66 25C110 21 148 12 165 6c4-1.4 6 1.2 4 3.6-1.6 1.9-5 1.1-5.4-1" fill="none" stroke="url(#pwHeader)" stroke-width="1.7" stroke-linecap="round"/></svg></span>
     </div>
     <div role="button" class="balance-pill" id="balancePill" aria-label="نقاطي">✦ 0</div>
-    <div role="button" class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></div>
+    <div role="button" class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></div>
   </header>
 
   <div id="seats"></div>
@@ -1742,7 +1736,6 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 <!-- profile sheet -->
 <div class="sheet-wrap" id="profileSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div id="profileBody"></div>
-  <div role="button" id="profGear" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></div>
 </div></div>
 
 <!-- theme sheet: small horizontal swipe cards above the composer -->
@@ -1786,7 +1779,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
   </div>
   <div class="set-group-label">التطبيق</div>
   <div class="set-group">
-    <div role="button" class="set-row" id="setUpdate"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg></span><span class="t"><b>تحديث التطبيق</b><span id="updateHint">يشيك إذا فيه نسخة أحدث</span></span><span class="val" id="updateVal">شيّك</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
+    <div role="button" class="set-row" id="setUpdate"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg></span><span class="t"><b>تحديث التطبيق</b><span id="updateHint">يشيك إذا فيه نسخة أحدث</span><span class="update-bar" id="updateBar"><i></i></span></span><span class="val" id="updateVal">شيّك</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div role="button" class="set-row" id="setInstall"><span class="set-ic"><svg viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.8 18.6h2.4"/></svg></span><span class="t"><b>تثبيت كتطبيق</b><span>أيقونة وفتح ملء الشاشة</span></span><span class="val" id="setInstallVal">الطريقة</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div role="button" class="set-row danger" id="setClear"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg></span><span class="t"><b>مسح المحادثة من جوالي</b><span>يمسح النسخة المحفوظة هنا بس</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div role="button" class="set-row danger" id="setLeave"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11"/></svg></span><span class="t"><b>الخروج من المجلس</b><span>يرجعك لشاشة الدخول</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
@@ -1795,7 +1788,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </div></div>
 
 <!-- account settings: a full page opened by tapping your name
-     in settings or the profile-card gear — الصورة والاسم /
+     in settings — الصورة والاسم /
      تزيين الحساب / الأمان / الحساب; the lone back chevron (or a
      right-to-left finger swipe) returns to settings -->
 <div class="sheet-wrap" id="accountSheet"><div class="backdrop"></div><div class="sheet">
@@ -1865,7 +1858,12 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612300500";
+var MAJLIS_BUILD = "202612300700";
+/* asset URLs carry a STABLE stamp (?v=a1), never the build number:
+   bumping it every update threw away the whole phone cache and
+   re-downloaded every picture/video after each update (the long
+   splash + broken «؟» icons). Change the stamp only when an
+   asset file itself changes. */
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
@@ -1906,29 +1904,29 @@ var MOODS = ["رايق","مشتاق","مبسوط","هادي","نعسان","مش�
 /* mood + game icons: external HQ asset files (never inlined,
    so the page stays light and the icons stay sharp) */
 var ICONS = {
-  "mood-rayeq":"assets/mood-rayeq.webp?v=202612300500",
-  "mood-mushtaq":"assets/mood-mushtaq.webp?v=202612300500",
-  "mood-mabsout":"assets/mood-mabsout.webp?v=202612300500",
-  "mood-hadi":"assets/mood-hadi.webp?v=202612300500",
-  "mood-none":"assets/mood-none.webp?v=202612300500",
-  "mood-hug":"assets/mood-hug.webp?v=202612300500",
-  "mood-thinking":"assets/mood-thinking.webp?v=202612300500",
-  "mood-busy":"assets/mood-busy.webp?v=202612300500",
-  "mood-sleepy":"assets/mood-sleepy.webp?v=202612300500",
-  "game-wyr":"assets/game-wyr.webp?v=202612300500",
-  "game-qa":"assets/game-qa.webp?v=202612300500",
-  "game-challenge":"assets/game-challenge.webp?v=202612300500"
+  "mood-rayeq":"assets/mood-rayeq.webp?v=a1",
+  "mood-mushtaq":"assets/mood-mushtaq.webp?v=a1",
+  "mood-mabsout":"assets/mood-mabsout.webp?v=a1",
+  "mood-hadi":"assets/mood-hadi.webp?v=a1",
+  "mood-none":"assets/mood-none.webp?v=a1",
+  "mood-hug":"assets/mood-hug.webp?v=a1",
+  "mood-thinking":"assets/mood-thinking.webp?v=a1",
+  "mood-busy":"assets/mood-busy.webp?v=a1",
+  "mood-sleepy":"assets/mood-sleepy.webp?v=a1",
+  "game-wyr":"assets/game-wyr.webp?v=a1",
+  "game-qa":"assets/game-qa.webp?v=a1",
+  "game-challenge":"assets/game-challenge.webp?v=a1"
 };
 var GIFTS = {
-  heart:{price:5, name:"قلب", phrase:"قلب ينبض لك", img:"assets/gift-heart.webp?v=202612300500", hero:"assets/gift-heart-icon.webp?v=202612300500", cut:"assets/gift-heart-icon.webp?v=202612300500", video:"assets/gift-heart-alpha.mp4?v=202612300500", alpha:1, softAlpha:1, dur:4300, fade:3650},
-  kiss:{price:10, name:"قبلة", phrase:"قبلة تليق بحلاوتك", img:"assets/gift-kiss.webp?v=202612300500", hero:"assets/gift-kiss-icon.webp?v=202612300500", cut:"assets/gift-kiss-icon.webp?v=202612300500", video:"assets/gift-kiss-alpha.mp4?v=202612300500", alpha:1, softAlpha:1, dur:4300, fade:3650},
-  rose:{price:10, name:"وردة", phrase:"وردة لأجمل وردة", img:"assets/gift-rose.webp?v=202612300500", hero:"assets/gift-rose-icon.webp?v=202612300500", cut:"assets/gift-rose-icon.webp?v=202612300500", video:"assets/gift-rose.mp4?v=202612300500"},
-  cat:{price:15, name:"قطوة", phrase:"قطوة لطيفة مثلك", img:"assets/gift-cat.webp?v=202612300500", hero:"assets/gift-cat-icon.webp?v=202612300500", cut:"assets/gift-cat-icon.webp?v=202612300500", video:"assets/gift-cat.mp4?v=202612300500"},
-  batman:{price:30, name:"باتمان", phrase:"بطلك دايمًا جنبك", img:"assets/gift-batman.webp?v=202612300500", cut:"assets/gift-batman-icon.webp?v=202612300500", video:"assets/gift-batman.mp4?v=202612300500"},
-  fireworks:{price:50, name:"ألعاب نارية", phrase:"سماء تلمع لعيونك", img:"assets/gift-fireworks.webp?v=202612300500", cut:"assets/gift-fireworks-icon.webp?v=202612300500"},
-  poop:{price:10, name:"زق", phrase:"مزحة تضحّكك غصب", cat:1, img:"assets/gift-poop.webp?v=202612300500", cut:"assets/gift-poop-icon.webp?v=202612300500", video:"assets/gift-poop-alpha.mp4?v=202612300500", alpha:1, dur:5300, fade:4550},
-  palace:{price:500, name:"قصر", phrase:"قصر يليق بملكتي", cat:2, img:"assets/gift-palace.webp?v=202612300500", hero:"assets/gift-palace-hero.webp?v=202612300500", cut:"assets/gift-palace-icon.webp?v=202612300500", video:"assets/gift-palace.mp4?v=202612300500", dur:5300, fade:4880},
-  bra:{price:100, name:"ستيان", phrase:"هدية خاصة لك", cat:2, img:"assets/gift-bra.webp?v=202612300500", hero:"assets/gift-bra-cut.webp?v=202612300500", cut:"assets/gift-bra-icon.webp?v=202612300500", video:"assets/gift-bra.mp4?v=202612300500", dur:4700, fade:3980}
+  heart:{price:5, name:"قلب", phrase:"قلب ينبض لك", img:"assets/gift-heart.webp?v=a1", hero:"assets/gift-heart-icon.webp?v=a1", cut:"assets/gift-heart-icon.webp?v=a1", video:"assets/gift-heart-alpha.mp4?v=a1", alpha:1, softAlpha:1, dur:4300, fade:3650},
+  kiss:{price:10, name:"قبلة", phrase:"قبلة تليق بحلاوتك", img:"assets/gift-kiss.webp?v=a1", hero:"assets/gift-kiss-icon.webp?v=a1", cut:"assets/gift-kiss-icon.webp?v=a1", video:"assets/gift-kiss-alpha.mp4?v=a1", alpha:1, softAlpha:1, dur:4300, fade:3650},
+  rose:{price:10, name:"وردة", phrase:"وردة لأجمل وردة", img:"assets/gift-rose.webp?v=a1", hero:"assets/gift-rose-icon.webp?v=a1", cut:"assets/gift-rose-icon.webp?v=a1", video:"assets/gift-rose.mp4?v=a1"},
+  cat:{price:15, name:"قطوة", phrase:"قطوة لطيفة مثلك", img:"assets/gift-cat.webp?v=a1", hero:"assets/gift-cat-icon.webp?v=a1", cut:"assets/gift-cat-icon.webp?v=a1", video:"assets/gift-cat.mp4?v=a1"},
+  batman:{price:30, name:"باتمان", phrase:"بطلك دايمًا جنبك", img:"assets/gift-batman.webp?v=a1", cut:"assets/gift-batman-icon.webp?v=a1", video:"assets/gift-batman.mp4?v=a1"},
+  fireworks:{price:50, name:"ألعاب نارية", phrase:"سماء تلمع لعيونك", img:"assets/gift-fireworks.webp?v=a1", cut:"assets/gift-fireworks-icon.webp?v=a1"},
+  poop:{price:10, name:"زق", phrase:"مزحة تضحّكك غصب", cat:1, img:"assets/gift-poop.webp?v=a1", cut:"assets/gift-poop-icon.webp?v=a1", video:"assets/gift-poop-alpha.mp4?v=a1", alpha:1, dur:5300, fade:4550},
+  palace:{price:500, name:"قصر", phrase:"قصر يليق بملكتي", cat:2, img:"assets/gift-palace.webp?v=a1", hero:"assets/gift-palace-hero.webp?v=a1", cut:"assets/gift-palace-icon.webp?v=a1", video:"assets/gift-palace.mp4?v=a1", dur:5300, fade:4880},
+  bra:{price:100, name:"ستيان", phrase:"هدية خاصة لك", cat:2, img:"assets/gift-bra.webp?v=a1", hero:"assets/gift-bra-cut.webp?v=a1", cut:"assets/gift-bra-icon.webp?v=a1", video:"assets/gift-bra.mp4?v=a1", dur:4700, fade:3980}
 };
 /* deleted gifts (رقصة، مطرقة): gone from the box and never played
    again; the names stay only so old chat cards still read right */
@@ -2185,7 +2183,7 @@ function photoTsOf(id){
 /* default avatars: Batman for Haitham, Batwoman for Farah — a photo
    either of them uploads still overrides, everywhere this is used
    (seats, profile card, message avatars, entry seat pick) */
-var DEFAULT_AVATAR = {haitham:"assets/avatar-batman.webp?v=202612300500", farah:"assets/avatar-batwoman.webp?v=202612300500"};
+var DEFAULT_AVATAR = {haitham:"assets/avatar-batman.webp?v=a1", farah:"assets/avatar-batwoman.webp?v=a1"};
 /* animated circular avatar frames: the six approved transparent
    loops, separate from the picture — each person picks their own
    in account settings (الحساب ← إطار الصورة); the choice persists
@@ -2205,12 +2203,12 @@ var DEFAULT_AVATAR = {haitham:"assets/avatar-batman.webp?v=202612300500", farah:
    alpha composites reliably there, so every notice/chat avatar
    resting on its poster is مفرغ with the picture visible inside */
 var FRAMES = {
-  pink:{name:"الوردي", anim:"assets/frame-pink-anim.webp?v=202612300500", poster:"assets/frame-pink.webp?v=202612300500", fs:1.16},
-  snow:{name:"الثلجي", anim:"assets/frame-snow-anim.webp?v=202612300500", poster:"assets/frame-snow.webp?v=202612300500", fs:1.40},
-  ice:{name:"الجليدي", anim:"assets/frame-ice-anim.webp?v=202612300500", poster:"assets/frame-ice.webp?v=202612300500", fs:1.44},
-  fire:{name:"النار", anim:"assets/frame-fire-real-anim.webp?v=202612300500", poster:"assets/frame-fire-real.webp?v=202612300500", fs:1.88, fm:1.04},
-  batman:{name:"باتمان", anim:"assets/frame-batman-anim.webp?v=202612300500", poster:"assets/frame-batman.webp?v=202612300500", fs:1.33},
-  batwoman:{name:"باتمانه", anim:"assets/frame-batwoman-anim.webp?v=202612300500", poster:"assets/frame-batwoman.webp?v=202612300500", fs:1.35}
+  pink:{name:"الوردي", anim:"assets/frame-pink-anim.webp?v=a1", poster:"assets/frame-pink.webp?v=a1", fs:1.16},
+  snow:{name:"الثلجي", anim:"assets/frame-snow-anim.webp?v=a1", poster:"assets/frame-snow.webp?v=a1", fs:1.40},
+  ice:{name:"الجليدي", anim:"assets/frame-ice-anim.webp?v=a1", poster:"assets/frame-ice.webp?v=a1", fs:1.44},
+  fire:{name:"النار", anim:"assets/frame-fire-real-anim.webp?v=a1", poster:"assets/frame-fire-real.webp?v=a1", fs:1.88, fm:1.04},
+  batman:{name:"باتمان", anim:"assets/frame-batman-anim.webp?v=a1", poster:"assets/frame-batman.webp?v=a1", fs:1.33},
+  batwoman:{name:"باتمانه", anim:"assets/frame-batwoman-anim.webp?v=a1", poster:"assets/frame-batwoman.webp?v=a1", fs:1.35}
 };
 var FRAME_ORDER = ["pink","snow","ice","fire","batman","batwoman"];
 function frameOf(id){
@@ -5071,7 +5069,6 @@ var MOOD_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d
 var PENCIL_ICON = '<svg viewBox="0 0 24 24"><path d="M16.5 4.5l3 3L8 19l-4 1 1-4L16.5 4.5z"/></svg>';
 var GAME_ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg>';
 function coverSrc(id){ return photoOf(id) || DEFAULT_AVATAR[id] || ""; }
-var GEAR_ICON = '<svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
 var CHEV_ICON = '<svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>';
 var GSTAT_GIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8c-3.6 0-4.8-1.8-4-3.4C8.7 3 12 3.9 12 8zm0 0c3.6 0 4.8-1.8 4-3.4C15.3 3 12 3.9 12 8z" fill="none" stroke="#e8a93d" stroke-width="1.8"/><rect x="3.5" y="8" width="17" height="3.6" rx="1" fill="#f2c14e"/><rect x="5" y="11.6" width="14" height="8.9" rx="1.2" fill="#e8a93d"/><rect x="11" y="8" width="2" height="12.5" fill="#c9820d"/></svg>';
 var GSTAT_GEM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10L21 9.5 12 20.5 3 9.5 7 3.5z" fill="#f0567a"/><path d="M3 9.5h18M7 3.5L12 20.5M17 3.5L12 20.5M7 3.5l2.2 6M17 3.5l-2.2 6" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1"/></svg>';
@@ -5219,11 +5216,6 @@ function openProfile(id, anchor){
   fillProfile(id);
   openSheet("profileSheet", anchor);
 }
-/* the gear on the short profile card goes straight to the full
-   account settings page, not the settings popover */
-$("profGear").addEventListener("click", function(){
-  if(me) openAccount(true);
-});
 function refreshProfileIfOpen(id){
   if(profileOf === id && $("profileSheet").classList.contains("show") &&
      !$("profileSheet").classList.contains("editing")) fillProfile(id);
@@ -8038,29 +8030,112 @@ $("setInstall").addEventListener("click", function(){
     "من سفاري: اضغط زر المشاركة، بعدين «إضافة إلى الشاشة الرئيسية». بيصير مجلسنا أيقونة ويفتح ملء الشاشة كأنه تطبيق. وبعدها سجّل دخولك بحسابك، بتلقى اسمك وصورتك ونقاطك نفسها.",
     "تمام", "إغلاق", function(){});
 });
-var updateReady = false;
+/* ---------- app update ----------
+   One tap does everything: check for a newer build, download its
+   pictures into the phone cache first (progress shown, app stays
+   usable), then reload once into the ready version. The reload
+   URL carries ?u=<build> so the HTML is guaranteed fresh while
+   the pictures — stable ?v= stamp — come straight from cache:
+   no long splash, no broken «؟» icons, no second tap. */
+var updateBusy = false, updateKnownBuild = "";
+function setUpdateBar(pct){
+  var bar = $("updateBar");
+  if(!bar) return;
+  if(pct == null){ bar.classList.remove("on"); return; }
+  bar.classList.add("on");
+  bar.firstChild.style.width = Math.max(0, Math.min(100, pct)) + "%";
+}
+function fetchLatestBuild(){
+  var url = location.pathname + "?chk=" + Date.now();
+  return fetch(url, {cache:"no-store"}).then(function(res){
+    if(!res.ok) throw new Error("chk " + res.status);
+    return res.text();
+  }).then(function(text){
+    var m = text.match(/majlis-build["']?\s+content=["'](\d{12})["']/) ||
+            text.match(/MAJLIS_BUILD\s*=\s*["'](\d{12})["']/);
+    return {build: m ? m[1] : "", html: text};
+  });
+}
+function warmUpdateAssets(html, onProgress){
+  /* in the publish-loader copy assets are blobs, not files: there
+     is nothing to warm and a plain fetch would 404 */
+  if(typeof window.__asset === "function") return Promise.resolve();
+  var seen = {}, urls = [];
+  var re = /assets\/[A-Za-z0-9._-]+\.(?:webp|png|jpg|jpeg|gif)(?:\?v=[A-Za-z0-9]+)?/g, m;
+  while((m = re.exec(html))){
+    if(!seen[m[0]]){ seen[m[0]] = 1; urls.push(m[0]); }
+  }
+  if(!urls.length) return Promise.resolve();
+  var done = 0, idx = 0;
+  onProgress(0);
+  function worker(){
+    if(idx >= urls.length) return Promise.resolve();
+    var u = urls[idx++];
+    var ctl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 9000) : null;
+    return fetch(u, {cache:"force-cache", signal: ctl ? ctl.signal : undefined})
+      .then(function(r){ return r && r.blob ? r.blob() : null; })
+      .catch(function(){ return null; })
+      .then(function(){
+        if(timer) clearTimeout(timer);
+        done++; onProgress(Math.round(done * 100 / urls.length));
+        return worker();
+      });
+  }
+  var lanes = [];
+  for(var i = 0; i < 4; i++) lanes.push(worker());
+  return Promise.all(lanes);
+}
 $("setUpdate").addEventListener("click", async function(){
-  if(updateReady){ location.reload(); return; }
+  if(updateBusy) return;
+  updateBusy = true;
   $("updateVal").textContent = "يشيّك…";
   try{
-    var res = await fetch(location.pathname + location.search, {cache:"no-store"});
-    var text = await res.text();
-    var m = text.match(/majlis-build["']?\s+content=["'](\d{12})["']/) || text.match(/MAJLIS_BUILD\s*=\s*["'](\d{12})["']/);
-    if(m && m[1] > MAJLIS_BUILD){
-      updateReady = true;
-      $("updateHint").textContent = "فيه نسخة أحدث: " + m[1];
-      $("updateVal").textContent = "حدّث الحين";
-      toast("فيه تحديث جديد، اضغط «حدّث الحين»");
-    }else{
+    var latest = await fetchLatestBuild();
+    if(!latest.build || latest.build <= MAJLIS_BUILD){
+      updateKnownBuild = "";
       $("updateHint").textContent = "أنت على أحدث نسخة (" + MAJLIS_BUILD + ")";
       $("updateVal").textContent = "شيّك";
+      updateBusy = false;
+      return;
     }
+    $("updateHint").textContent = "ينزّل النسخة الجديدة… خلك داخل التطبيق";
+    $("updateVal").textContent = "٠٪";
+    await warmUpdateAssets(latest.html, function(pct){
+      setUpdateBar(pct);
+      $("updateVal").textContent = pct + "٪";
+    });
+    setUpdateBar(100);
+    $("updateHint").textContent = "جاهز، يفتح النسخة الجديدة الحين";
+    $("updateVal").textContent = "١٠٠٪";
+    setTimeout(function(){
+      location.replace(location.pathname + "?u=" + latest.build);
+    }, 350);
   }catch(e){
-    $("updateHint").textContent = "ما قدرت أشيّك الحين، جرّب بعد شوي";
+    setUpdateBar(null);
+    $("updateHint").textContent = "ما قدرت أحدّث الحين، جرّب بعد شوي";
     $("updateVal").textContent = "شيّك";
+    updateBusy = false;
   }
 });
-
+/* quiet check shortly after entry: if a newer build exists the
+   settings row says so and one toast points at it — no hunting */
+var updateCheckScheduled = false;
+function scheduleUpdateCheck(){
+  if(updateCheckScheduled) return;
+  updateCheckScheduled = true;
+  setTimeout(function(){
+    if(updateBusy) return;
+    fetchLatestBuild().then(function(latest){
+      if(latest.build && latest.build > MAJLIS_BUILD){
+        updateKnownBuild = latest.build;
+        $("updateHint").textContent = "فيه نسخة أحدث: " + latest.build;
+        $("updateVal").textContent = "حدّث";
+        toast("فيه تحديث جديد — الإعدادات ← تحديث التطبيق");
+      }
+    }).catch(function(){});
+  }, 6000);
+}
 /* ---------- init ---------- */
 stripFocusable(document);
 sweepFormControls();
@@ -8074,7 +8149,14 @@ if(window.MutationObserver){
   }).observe(document.body, {childList:true, subtree:true});
 }
 buildGiftGrid();
-preloadGiftVideos();
+/* gift clips preload only once the app is in and idle: starting
+   them at boot starved the splash/entry of bandwidth after an
+   update, when the cache was cold */
+function scheduleGiftPreload(){
+  var go = function(){ preloadGiftVideos(); };
+  if(window.requestIdleCallback) requestIdleCallback(go, {timeout:6000});
+  else setTimeout(go, 3000);
+}
 /* no million grant at boot: it fires only after the retained
    profile restore on entry (finishProfileRestore), so a fresh
    browser copy adopts the unified balance instead of stamping a
@@ -8093,10 +8175,22 @@ function bootSplash(){
     try{ bypass = !!localStorage.getItem("majlis-no-account"); }catch(e){}
     if(me && roomCode && (accountUser || bypass)) startApp();
     else showEntry();
-  }, 1150);
+    scheduleGiftPreload();
+    scheduleUpdateCheck();
+  }, 650);
 }
-if(document.readyState === "complete") bootSplash();
-else window.addEventListener("load", bootSplash);
+/* boot on DOM-ready, never on window "load": load waits for every
+   picture, font and preloaded clip, which after an update (cold
+   cache) left the splash stuck for tens of seconds */
+if(document.readyState === "loading")
+  document.addEventListener("DOMContentLoaded", bootSplash);
+else bootSplash();
+/* an update reload lands on ?u=<build> (fresh HTML, warm assets);
+   tidy the address back so the next launch is the plain app URL */
+try{
+  if(/[?&]u=\d{12}/.test(location.search))
+    history.replaceState(null, "", location.pathname);
+}catch(e){}
 </script>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
