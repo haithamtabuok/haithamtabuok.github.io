@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612311000">
+<meta name="majlis-build" content="202612311500">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -283,19 +283,15 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
   filter:drop-shadow(0 1px 4px rgba(3,16,44,.55))}
 .online-pill .online-num{min-width:1ch;text-align:center}
 @media (max-width:360px){.online-pill{gap:4px;padding:0 2px;font-size:13px}.online-pill svg{width:16px;height:16px}}
-/* online list — design 2, single row, transparent: one slim
-   see-through capsule, no solid rectangle behind it. The first
-   row carries «المتصلون الآن» and the live count beside the
-   person (divider between), exactly as chosen; every other
-   person present is the same single compact row under it.
-   No seat badge and no repeated words: the small line under
-   the name says it once. A row tap opens that person's
-   profile, seated or not. Small and narrow on purpose: the
-   capsule never stretches across the screen — it sits under
-   the counter at about three quarters of the width, with the
-   row, avatar and type scaled down to match. */
+/* online list — single row per person, transparent: one slim
+   see-through capsule, no solid rectangle behind it, and no
+   title, count, divider or chevron inside it (deleted at his
+   request) — just each person present: photo, name, and the
+   small line under the name saying it once. A row tap opens
+   that person's profile, seated or not. Small and narrow on
+   purpose: the capsule never stretches across the screen. */
 #onlineSheet .backdrop{background:transparent}
-#onlineSheet .sheet{width:min(290px,calc(100vw - 84px));padding:4px 6px;border-radius:24px;
+#onlineSheet .sheet{width:min(224px,calc(100vw - 84px));padding:4px 6px;border-radius:24px;
   background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(10,28,58,.12));
   border:1px solid rgba(255,255,255,.30);
   box-shadow:0 14px 38px rgba(2,10,24,.28),inset 0 1px 0 rgba(255,255,255,.35);
@@ -320,23 +316,12 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
   text-shadow:0 1px 6px rgba(3,16,44,.55)}
 .online-status{display:block;font-size:9.5px;font-weight:600;line-height:1.3;color:rgba(234,242,255,.74);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 5px rgba(3,16,44,.55)}
-.online-title{flex:none;display:flex;align-items:center;gap:5px;white-space:nowrap;
-  padding-inline-start:7px;margin-inline-start:1px;border-inline-start:1px solid rgba(255,255,255,.20);
-  font-size:12.5px;font-weight:700;line-height:1;color:#fff;text-shadow:0 1px 6px rgba(3,16,44,.55)}
-.online-count{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border-radius:999px;
-  background:rgba(87,217,154,.12);border:1px solid rgba(87,217,154,.38);
-  color:#d9ffe9;font-size:10.5px;font-weight:800;line-height:1}
-.online-count i{width:5px;height:5px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px rgba(87,217,154,.9)}
-.online-chev{flex:none;width:13px;height:13px;stroke:rgba(255,255,255,.72);fill:none;stroke-width:2;
-  stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 4px rgba(3,16,44,.50))}
 .online-empty{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;
   font-size:12.5px;font-weight:700;color:#fff;text-shadow:0 1px 6px rgba(3,16,44,.55)}
 @media (max-width:360px){
   .online-row{gap:6px;min-height:42px;padding:4px 4px}
   .online-ava{width:32px;height:32px}
   .online-name{font-size:12.5px}
-  .online-title{gap:4px;padding-inline-start:6px;font-size:11.5px}
-  .online-count{padding:3px 6px;font-size:10px}
 }
 /* own profile seat row: the way out of a seat (and, while
    unseated, the way back to choosing one) */
@@ -2966,7 +2951,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612311000";
+var MAJLIS_BUILD = "202612311500";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -9036,13 +9021,8 @@ function paintOnline(force){
   }).join(",");
   if(sig === onlineSig) return;
   onlineSig = sig;
-  list.innerHTML = rows.length ? rows.map(function(x, i){
+  list.innerHTML = rows.length ? rows.map(function(x){
     var seated = x.pos >= 0 && x.pos < 4;
-    var head = i === 0
-      ? '<span class="online-title"><span>المتصلون الآن</span>' +
-        '<span class="online-count"><i aria-hidden="true"></i>' +
-        rows.length + '</span></span>'
-      : "";
     return '<div role="button" class="online-row" data-online-id="' +
       esc(x.id) + '" aria-label="ملف ' + esc(x.name) + '">' +
       '<span class="online-ava">' + x.avatar +
@@ -9052,11 +9032,8 @@ function paintOnline(force){
       '<span class="online-status">' +
       (x.self ? "أنت · متصل"
         : "متصل · " + (seated ? "في مقعد" : "بدون مقعد")) +
-      '</span></span>' + head +
-      '<svg class="online-chev" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<path d="M14.5 5.5 8 12l6.5 6.5"/></svg></div>';
-  }).join("") : '<div class="online-empty"><span>المتصلون الآن</span>' +
-    '<span class="online-count"><i aria-hidden="true"></i>0</span></div>';
+      '</span></span></div>';
+  }).join("") : '<div class="online-empty"><span>لا أحد متصل الآن</span></div>';
   sweepLoadedImgs(list);
   stripFocusable(list);
   list.querySelectorAll("[data-online-id]").forEach(function(row){
