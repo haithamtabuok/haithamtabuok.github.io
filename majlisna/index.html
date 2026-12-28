@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612304300">
+<meta name="majlis-build" content="202612304400">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2359,7 +2359,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612304300";
+var MAJLIS_BUILD = "202612304400";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3946,18 +3946,22 @@ function statusOf(id){
 }
 function pointsOf(id){ return (id === "haitham" || id === "farah") ? balances[id] : null; }
 function myBalance(){ return guest ? guest.points : (balances[me] || 0); }
-/* compact professional balance (approved 1.0M): exact under 10,000
-   (with thousands separator), then 10.0K / 1.0M / 1.0B — always one
-   decimal, truncated so the shown value never exceeds the real one.
-   Display only: balances, prices and sync keep the exact number. */
+/* Instagram-style compact numbers for every count in the app
+   (balances, prices, gift stats, package points, unread counts):
+   exact under 1,000, then 1K / 2.1K / 963.8K / 1M / 1.2M / 1B —
+   one decimal, truncated so the shown value never exceeds the
+   real one, and a trailing ".0" is dropped (1K, 1M). Integer
+   math only, so 2,900 is 2.9K, never 2.8K. Display only:
+   balances, prices and sync keep the exact number. */
 function fmtPoints(n){
   n = Math.max(0, Math.floor(Number(n) || 0));
-  if(n < 10000) return n.toLocaleString("en-US");
+  if(n < 1000) return String(n);
   var units = [[1e12,"T"],[1e9,"B"],[1e6,"M"],[1e3,"K"]];
   for(var i=0;i<units.length;i++){
     if(n >= units[i][0]){
-      var v = Math.floor(n / units[i][0] * 10) / 10;
-      return v.toFixed(1) + units[i][1];
+      var v10 = Math.floor(n * 10 / units[i][0]);
+      var frac = v10 % 10;
+      return Math.floor(v10 / 10) + (frac ? "." + frac : "") + units[i][1];
     }
   }
   return String(n);
@@ -4037,7 +4041,7 @@ function paintBalance(){
   paintStoreProgress();
   var el = $("balancePill");
   if(el){ var bn = el.querySelector(".bal-num"); if(bn) bn.textContent = fmtPoints(myBalance());
-    el.setAttribute("aria-label", "نقاطي ✦ " + myBalance() + " نقطة، اضغط لزيادة رصيدك"); }
+    el.setAttribute("aria-label", "نقاطي ✦ " + fmtPoints(myBalance()) + " نقطة، اضغط لزيادة رصيدك"); }
   var pt = $("setPoints");
   if(pt && me) pt.textContent = "✦ " + fmtPoints(myBalance()) + " نقطة";
 }
@@ -6789,7 +6793,7 @@ function msgHtml(m, cont){
       ' 1 <b>' + esc(g ? g.name : (RETIRED_GIFTS[m.gift] || "هدية")) + '</b></span>' + icon + '</div>'+
       ((g && g.phrase) ? '<div class="gift-card-phrase">'+esc(g.phrase)+'</div>' : '')+
       '<div class="gift-card-meta"><span class="t">'+fmtTime(m.ts)+'</span>'+
-      (g ? '<span class="price">✦ '+g.price+' نقطة</span>' : '')+
+      (g ? '<span class="price">✦ '+fmtPoints(g.price)+' نقطة</span>' : '')+
       '</div></div>'+reacts+'</div>';
   }
   var own = msgOwn(m);
@@ -7399,7 +7403,7 @@ function fillProfile(id){
       return '<div class="prof-gift-row">'+
         (g ? '<img src="'+giftCut(g)+'" alt="">' : '')+
         '<span class="nm">'+esc(g ? g.name : (RETIRED_GIFTS[k] || "هدية"))+'</span>'+
-        '<span class="ct">×'+row.count.toLocaleString("en-US")+'</span>'+
+        '<span class="ct">×'+fmtPoints(row.count)+'</span>'+
         '<span class="vl">✦ '+fmtPoints(row.value)+'</span></div>';
     }).join("");
     below =
@@ -7407,9 +7411,9 @@ function fillProfile(id){
         '<div class="prof-gifts-head"><b>'+GIFT_ICON+'الهدايا المستلمة</b>'+
           '<span role="button" class="prof-gifts-all" data-prof-act="gifts-all" aria-label="عرض كل الهدايا المستلمة"><span>عرض الكل</span>'+CHEV_ICON+'</span></div>'+
         '<div class="prof-gifts-stats">'+
-          '<div class="prof-gstat">'+GSTAT_GIFT+'<b>'+gs.count.toLocaleString("en-US")+'</b><span>هدية</span></div>'+
+          '<div class="prof-gstat">'+GSTAT_GIFT+'<b>'+fmtPoints(gs.count)+'</b><span>هدية</span></div>'+
           '<div class="prof-gstat">'+GSTAT_GEM+'<b>'+fmtPoints(gs.value)+'</b><span>قيمة الهدايا</span></div>'+
-          '<div class="prof-gstat">'+GSTAT_CROWN+'<b>'+gs.sent.toLocaleString("en-US")+'</b><span>مرات الإهداء</span></div>'+
+          '<div class="prof-gstat">'+GSTAT_CROWN+'<b>'+fmtPoints(gs.sent)+'</b><span>مرات الإهداء</span></div>'+
         '</div>'+
         '<div class="prof-gifts-list" id="profGiftsList">'+
           (giftRows || '<div class="prof-gifts-empty">ما وصلك هدايا بعد</div>')+
@@ -7418,11 +7422,11 @@ function fillProfile(id){
   }else{
     var pgs = giftStatsFor(id);
     below =
-      '<div class="prof-recv" aria-label="الهدايا المستلمة: '+pgs.count.toLocaleString("en-US")+' هدية، قيمتها '+fmtPoints(pgs.value)+' نقطة">'+
+      '<div class="prof-recv" aria-label="الهدايا المستلمة: '+fmtPoints(pgs.count)+' هدية، قيمتها '+fmtPoints(pgs.value)+' نقطة">'+
         '<span class="prof-recv-ic" aria-hidden="true">'+GIFT_ICON+'</span>'+
         '<span class="prof-recv-lbl">هدايا مستلمة</span>'+
         '<span class="prof-recv-stats">'+
-          '<span class="prof-recv-stat"><b>'+pgs.count.toLocaleString("en-US")+'</b><span>هدية</span></span>'+
+          '<span class="prof-recv-stat"><b>'+fmtPoints(pgs.count)+'</b><span>هدية</span></span>'+
           '<span class="prof-recv-div" aria-hidden="true"></span>'+
           '<span class="prof-recv-stat"><b>✦ '+fmtPoints(pgs.value)+'</b><span>قيمتها</span></span>'+
         '</span>'+
@@ -9297,7 +9301,7 @@ function paintDmBadge(){
   if(gear){ gear.style.display = n ? "" : "none"; gear.textContent = n > 99 ? "99+" : String(n); }
   var btn = $("setDm");
   if(btn) btn.setAttribute("aria-label",
-    "الرسائل الخاصة" + (n ? " — " + n + " غير مقروءة" : ""));
+    "الرسائل الخاصة" + (n ? " — " + fmtPoints(n) + " غير مقروءة" : ""));
 }
 function applyDmMessage(m){
   if(!m || !m.id || !validDmId(m.other)) return false;
@@ -9435,7 +9439,7 @@ function renderDm(){
     $("dmList").innerHTML = convs.length ? convs.map(function(c){
       return '<div role="button" class="dm-conv" data-dm-conv="' + esc(c.other) +
         '" aria-label="محادثة خاصة مع ' + esc(c.name) +
-        (c.unread ? "، " + c.unread + " غير مقروءة" : "") + '">' +
+        (c.unread ? "، " + fmtPoints(c.unread) + " غير مقروءة" : "") + '">' +
         dmAvatarHtml(c) +
         '<span class="who"><b class="' + nameStyleClass(c.style).trim() + '">' +
           esc(c.name) + '</b><span>' +
@@ -10311,9 +10315,9 @@ function buildGiftGrid(){
     }).map(function(k){
       var g = GIFTS[k], locked = bal < g.price;
       return '<div role="button" data-gift="'+k+'" class="'+(locked ? "locked" : "")+'" aria-disabled="'+locked+'" '+
-        'aria-label="'+g.name+' — ✦ '+g.price+(locked ? "، رصيدك لا يكفي" : "")+'">'+
+        'aria-label="'+g.name+' — ✦ '+fmtPoints(g.price)+(locked ? "، رصيدك لا يكفي" : "")+'">'+
         '<span class="gorb"><img src="'+g.img+'" alt="'+g.name+'" loading="lazy" decoding="async">'+(locked ? LOCK_ICON : "")+'</span>'+
-        '<span>'+g.name+'</span><span class="gprice">✦ '+g.price+'</span></div>';
+        '<span>'+g.name+'</span><span class="gprice">✦ '+fmtPoints(g.price)+'</span></div>';
     }).join("");
     stripFocusable(grid);
     grid.querySelectorAll('[role="button"]').forEach(function(b){
@@ -10325,7 +10329,7 @@ function buildGiftGrid(){
       var k = b.getAttribute("data-gift"), g = GIFTS[k];
       if(!profileReady && connected) return; /* restore is silent: no notice */
       if(myBalance() < g.price){
-        giftNotice("رصيدك غير كافٍ لإرسال " + g.name + ". تحتاج إلى ✦" + g.price + "، ورصيدك الحالي ✦" + fmtPoints(myBalance()) + ".");
+        giftNotice("رصيدك غير كافٍ لإرسال " + g.name + ". تحتاج إلى ✦" + fmtPoints(g.price) + "، ورصيدك الحالي ✦" + fmtPoints(myBalance()) + ".");
         return;
       }
       /* the recipient must still be in the room at the tap: if
@@ -10547,10 +10551,10 @@ function paintStoreProgress(){
   }
   var pkg = storePkg(storeState.pkg);
   var html = '<span>اكتب <b class="phrase">' + esc(storePhrase()) + '</b></span>' +
-    '<span class="sp-count">' + storeState.done + ' من ' + pkg.need + '</span>';
+    '<span class="sp-count">' + fmtPoints(storeState.done) + ' من ' + fmtPoints(pkg.need) + '</span>';
   if(html !== storePillHtml){ storePillHtml = html; el.innerHTML = html; stripFocusable(el); }
-  el.setAttribute("aria-label", "باقة +" + pkg.pts + " نقطة: كتبت " + storePhrase() + " " +
-    storeState.done + " من " + pkg.need);
+  el.setAttribute("aria-label", "باقة +" + fmtPoints(pkg.pts) + " نقطة: كتبت " + storePhrase() + " " +
+    fmtPoints(storeState.done) + " من " + fmtPoints(pkg.need));
   /* held hidden while the start notice counts; it appears the
      moment the notice is gone (pkgStartRelease repaints) */
   if(typeof pkgStartHeld !== "undefined" && pkgStartHeld) el.classList.remove("show");
@@ -10566,15 +10570,15 @@ function paintStore(){
     var isActive = storeState && storeState.pkg === pkg.id;
     var locked = storeState && !isActive;
     var cond = isActive
-      ? 'كتبت <span class="phrase">' + esc(storePhrase()) + '</span> ' + storeState.done + ' من ' + pkg.need + ' ' + timesWord(pkg.need)
-      : 'الشرط: اكتب <span class="phrase">' + esc(storePhrase()) + '</span><br><span class="cond-count">' + pkg.need + ' ' + timesWord(pkg.need) + ' بالمحادثة</span>';
+      ? 'كتبت <span class="phrase">' + esc(storePhrase()) + '</span> ' + fmtPoints(storeState.done) + ' من ' + fmtPoints(pkg.need) + ' ' + timesWord(pkg.need)
+      : 'الشرط: اكتب <span class="phrase">' + esc(storePhrase()) + '</span><br><span class="cond-count">' + fmtPoints(pkg.need) + ' ' + timesWord(pkg.need) + ' بالمحادثة</span>';
     var rank = '<span class="pkg-rank" aria-hidden="true">' +
       STORE_PKGS.map(function(_, i){ return '<i' + (i <= idx ? ' class="on"' : '') + '></i>'; }).join("") + '</span>';
     return '<div class="pkg' + (pkg.featured ? " featured" : "") + (isActive ? " active" : "") +
       (locked ? " locked" : "") + '">' +
       (pkg.badge && !isActive ? '<span class="pkg-badge">' + pkg.badge + '</span>' : "") +
       (isActive ? '<span class="pkg-badge">جارية الآن</span>' : "") +
-      '<div class="pkg-pts"><i>✦</i><b>+' + pkg.pts + '</b><span>نقطة</span></div>' +
+      '<div class="pkg-pts"><i>✦</i><b>+' + fmtPoints(pkg.pts) + '</b><span>نقطة</span></div>' +
       '<div class="pkg-info"><b class="pkg-name" aria-label="' + pkg.name + '">' +
       '<span class="pkg-kind">باقة</span><span class="pkg-tier">' + pkg.tier + '</span>' + rank +
       '</b><span class="cond">' + cond + '</span>' +
@@ -10629,7 +10633,7 @@ function cancelStorePkg(){
 }
 var storeDoneTimer = null;
 function showStoreDone(pkg, balanceAfter){
-  $("storeDoneGain").textContent = "✦ +" + pkg.pts + " نقطة";
+  $("storeDoneGain").textContent = "✦ +" + fmtPoints(pkg.pts) + " نقطة";
   $("storeDoneText").textContent = "تمت إضافة نقاط " + pkg.name + " إلى رصيدك. رصيدك الحالي ✦ " + fmtPoints(balanceAfter) + " نقطة.";
   var el = $("storeDone");
   el.classList.add("show");
@@ -10669,7 +10673,7 @@ function awardPoints(n, reason){
   savePoints(); queueRetained(me);
   if($("giftSheet").classList.contains("show")) buildGiftGrid();
   sendPresence();
-  if(reason) toast("+" + n + " نقطة — " + reason);
+  if(reason) toast("+" + fmtPoints(n) + " نقطة — " + reason);
 }
 function inviteGame(type){
   if(activeGame && !activeGame.done){ toast("توجد لعبة جارية حاليًا."); return; }
