@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612306700">
+<meta name="majlis-build" content="202612306800">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1600,21 +1600,22 @@ html.game-typing #composer{display:none}
    two headers — and, on the way back to settings, the
    hidden conversation page itself — into one frame */
 #dmSheet .sheet{left:0;top:0;width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;touch-action:pan-y;
-  background-color:var(--bg);background-image:var(--sheet-bg);backdrop-filter:none;-webkit-backdrop-filter:none;
+  background:var(--pop-bg);
+  backdrop-filter:blur(28px) saturate(1.45);-webkit-backdrop-filter:blur(28px) saturate(1.45);
   display:flex;flex-direction:column;overflow:hidden;
   padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,calc((100% - 560px)/2))
     calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + var(--dm-kb,0px));
   animation:none}
-/* ONE opaque stack, exactly ONE page visible in every frame:
-   the hidden page is visibility:hidden (not merely covered),
-   so it can never peek out during any transition, and no
-   page ever slides — every navigation in this stack is an
-   instant swap of the one visible page, so two headers, two
-   titles or a third page can never share a frame. The wrap
-   itself is opaque too, so settings/room never bleed through
-   while the private pages are up; they are revealed only by
-   the instant close, already painted beneath. */
-#dmSheet{background-color:var(--bg);background-image:var(--sheet-bg)}
+/* ONE stack, exactly ONE page visible in every frame: the
+   hidden page is visibility:hidden (not merely covered), so
+   it can never peek out during any transition, and no page
+   ever slides — every navigation in this stack is an instant
+   swap of the one visible page, so two headers, two titles
+   or a third page can never share a frame. The pages wear
+   the settings glass over the room (identity block below);
+   settings itself hides the moment they open, so its panel
+   never ghosts through the frosted background. */
+#dmSheet{background:transparent}
 #dmSheet .dm-inbox-page{z-index:1;animation:none}
 #dmSheet .dm-conv-page{z-index:0;pointer-events:none;visibility:hidden}
 #dmSheet.in-conv .dm-conv-page{z-index:2;pointer-events:auto;visibility:visible}
@@ -1629,15 +1630,15 @@ html.game-typing #composer{display:none}
 /* opaque full-page cover for the account page's slide-in:
    the wrap itself is an opaque themed page behind the sheet,
    so the strip the sheet has not covered yet shows page
-   background only. (The private pages need no cover: their
-   wrap is always opaque and they never slide.) */
+   background only. (The private pages need no cover: they
+   never slide.) */
 #accountSheet.page-cover{
   background-color:var(--bg);background-image:var(--sheet-bg)}
-/* both private headers are OPAQUE full-bleed bands: the band
-   bleeds over the sheet's top/inline padding to the screen
-   edges and paints the exact top slice of the page gradient,
-   the same colour as the page, so the settled look is one
-   plain page. Only one header is ever visible at a time —
+/* both private headers are full-bleed bands, transparent
+   over the page glass: the band bleeds over the sheet's
+   top/inline padding to the screen edges and the page colour
+   shows through it unchanged, so header and page are one
+   plain surface. Only one header is ever visible at a time —
    the other page is visibility:hidden, not just covered */
 .dm-head{display:flex;align-items:center;gap:10px;flex:none;
   position:relative;z-index:2;
@@ -1649,9 +1650,7 @@ html.game-typing #composer{display:none}
   margin-inline:calc(-1 * max(14px,calc((100vw - 560px)/2)));
   padding:calc(12px + env(safe-area-inset-top,0px))
     max(14px,calc((100vw - 560px)/2)) 11px;
-  background-color:var(--bg);background-image:var(--sheet-bg);
-  background-size:100% var(--full-h);background-position:50% 0;
-  background-repeat:no-repeat;
+  background:transparent;
   border-bottom:1px solid var(--border-soft)}
 /* neither header is ever faded or rewritten at navigation
    time: each page carries its own, painted at the fixed
@@ -1821,27 +1820,30 @@ html.game-typing #composer{display:none}
 #giftStage.dm-gift{z-index:73}
 @media (max-width:380px){.dm-btn{width:39px;height:39px}#dmSend{width:42px;height:42px}}
 /* ---------- private pages identity 1 (the chosen mockup) ----------
-   One identity, one formatting, both pages: deep navy glass,
-   thin gold hairlines, white names, muted blue-grey previews,
-   antique-gold own bubbles and send button, gold unread
-   counts. This block paints ONLY — every size, position and
-   the one-visible-page stack above stay exactly as settled,
-   so no header, name or page can overlap or lag because of
-   the new identity. The page background is fixed navy/gold
-   on both pages whatever room background is chosen, and the
-   header band paints the same image at the same slice, so
-   header and page stay one continuous surface */
+   One identity, one formatting, both pages: thin gold
+   hairlines, white names, antique-gold own bubbles and send
+   button, gold unread counts. This block paints ONLY — every
+   size, position and the one-visible-page stack above stay
+   exactly as settled, so no header, name or page can overlap
+   or lag because of the identity. The page background is the
+   SETTINGS background itself, layer for layer: the same
+   backdrop tint over the room, the same --pop-bg glass and
+   the same blur/saturate the settings sheet wears, so both
+   private pages carry the exact settings colour in every
+   theme. Settings itself is hidden the moment the private
+   pages open (openSheet), so nothing ghosts through the
+   frosted glass, and the header band is transparent over
+   the page glass — one continuous surface */
 #dmSheet{
-  --dm-page:radial-gradient(120% 52% at 50% -12%,rgba(201,163,92,.15),rgba(201,163,92,0) 55%),
-    radial-gradient(95% 46% at 88% -6%,rgba(46,90,160,.38),rgba(46,90,160,0) 62%),
-    linear-gradient(180deg,#0a1f3f 0%,#061630 44%,#04101f 100%);
   --dm-gold-line:rgba(201,163,92,.45);
   --dm-gold-soft:rgba(201,163,92,.18);
-  --dm-muted:#a9bcd6;
+  --dm-muted:var(--muted);
   --dm-glass:linear-gradient(155deg,rgba(52,88,142,.40),rgba(10,28,58,.58));
-  background-color:#04101f;background-image:var(--dm-page)}
-#dmSheet .sheet{background-color:#04101f;background-image:var(--dm-page)}
-#dmSheet .dm-head{background-color:#04101f;background-image:var(--dm-page);
+  background:transparent}
+#dmSheet .backdrop{display:block}
+#dmSheet .sheet{background:var(--pop-bg);
+  backdrop-filter:blur(28px) saturate(1.45);-webkit-backdrop-filter:blur(28px) saturate(1.45)}
+#dmSheet .dm-head{background:transparent;
   border-bottom:1px solid var(--dm-gold-soft)}
 #dmSheet .dm-back,#dmSheet .dm-btn{
   background:linear-gradient(155deg,rgba(38,70,122,.50),rgba(8,24,50,.62));
@@ -1943,18 +1945,9 @@ html.game-typing #composer{display:none}
 #dmSend svg{fill:#241a05}
 #dmRecBar{border-radius:16px;
   background:linear-gradient(155deg,rgba(38,70,122,.42),rgba(6,20,44,.76))}
-/* the in-app keyboard over the private pages wears the same
-   identity — deeper navy panel, gold-soft key borders.
-   Paint only: key sizes and the panel geometry never move */
-body:has(#dmSheet.show) #kb{
-  background:linear-gradient(180deg,rgba(8,24,50,.94),rgba(4,16,31,.97));
-  border-top:1px solid var(--dm-gold-soft,rgba(201,163,92,.18))}
-body:has(#dmSheet.show) .kb-key{
-  background:linear-gradient(160deg,rgba(52,88,142,.44),rgba(10,28,58,.60));
-  border-color:rgba(201,163,92,.30)}
-body:has(#dmSheet.show) .kb-key.fn{
-  background:linear-gradient(160deg,rgba(38,70,122,.34),rgba(8,24,50,.52))}
-body:has(#dmSheet.show) .kb-key.pressed{background:rgba(201,163,92,.42)}
+/* the in-app keyboard over the private pages is the room's
+   own keyboard, unchanged — the same glass it wears over
+   settings, so the whole stack stays one colour */
 #settingsBtn .red-dot{inset-inline-end:auto;inset-inline-start:2px}
 /* private-message notice (approved design 3): the latest unread
    sender's circular picture at the physical left, just above the
@@ -2543,8 +2536,9 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <div id="profileBody"></div>
 </div></div>
 
-<!-- private messages: two full pages in identity 1 (deep navy
-     glass, gold hairlines — same formatting on both). The
+<!-- private messages: two full pages in identity 1 (the
+     settings glass background, gold hairlines — same
+     formatting on both). The
      inbox page carries its static «الرسائل الخاصة» header
      plus the real unread-total pill; the conversation page
      is always rendered with its own header (picture +
@@ -2817,7 +2811,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612306700";
+var MAJLIS_BUILD = "202612306800";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -12765,12 +12759,15 @@ function openSheet(id, anchor){
     : {left:vw/2-22, right:vw/2+22, top:vh-70, bottom:vh-26, width:44, height:44};
   var w = sheet.offsetWidth, h = sheet.offsetHeight;
   if(id === "dmSheet"){
-    /* one opaque stack, one visible page, instant: clear any
-       stale inline motion from older builds and show the
-       wrap as-is — the top page (conversation when opened
+    /* one stack, one visible page, instant: clear any stale
+       inline motion from older builds and show the wrap
+       as-is — the top page (conversation when opened
        straight into it, else the inbox) is the only visible
-       page from the first frame, settings/room stay painted
-       beneath the opaque wrap until the instant close */
+       page from the first frame. The pages wear the settings
+       glass, so settings hides in this same frame: its panel
+       can never ghost through the frosted background, and
+       leaving the inbox lands on the room with settings
+       already gone */
     var inboxPage = wrap.querySelector(".dm-inbox-page");
     var convPage = $("dmConvPage");
     [inboxPage, convPage].forEach(function(pg){
@@ -12780,8 +12777,7 @@ function openSheet(id, anchor){
       pg.style.transition = ""; pg.style.boxShadow = "";
       pg.style.animation = "none";
     });
-    var underSet = $("settingsSheet").querySelector(".sheet");
-    if(underSet) underSet.style.animation = "none"; /* settled beneath */
+    $("settingsSheet").classList.remove("show", "page-cover");
     sheetRide = null;
     startKbTracking(900);
     return;
