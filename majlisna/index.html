@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612300900">
+<meta name="majlis-build" content="202612301000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1492,48 +1492,72 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
 @media (max-width:400px){.gift-notice-text{font-size:12px}
   .gift-notice-ava{width:24px;height:24px}
   .gift-notice-icon{width:27px;height:22px}}
-/* theme picker: small cards in one horizontal swipe row pinned
-   above the composer at the bottom (anchored to #composer in JS),
-   so the chat and the live background stay visible above it while
-   choosing — no tall list covering the screen. Each card is a
-   portrait wallpaper thumbnail with its name under it; the row
-   scrolls sideways with snap, the next card peeking in. */
-#themeSheet .sheet{width:min(560px,calc(100vw - 16px));padding:11px 12px 10px;border-radius:26px;
-  overflow:visible;max-height:none;touch-action:pan-x pan-y;
-  background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(16,40,80,.20));border-color:rgba(255,255,255,.38);
-  box-shadow:0 18px 48px rgba(2,10,24,.40),inset 0 1px 0 rgba(255,255,255,.45)}
-#themeSheet h2{margin:0 4px 9px;font-size:14.5px;font-weight:700;line-height:1.4;
-  text-shadow:0 1px 8px rgba(2,10,24,.6)}
-.theme-list{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;
-  scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;
-  scrollbar-width:none;padding:2px 2px 1px;margin:-2px}
-.theme-list::-webkit-scrollbar{display:none}
-.theme-list [role="button"]{position:relative;flex:0 0 70px;scroll-snap-align:center;
-  display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;
-  background:none;border:0;box-shadow:none;cursor:pointer;min-height:0;
-  touch-action:pan-x pan-y;transition:transform .15s ease}
-.theme-list [role="button"]:active{transform:scale(.96)}
-.theme-list .sw{position:relative;width:70px;height:94px;border-radius:15px;flex:none;
-  border:1.5px solid rgba(255,255,255,.35);
-  box-shadow:0 8px 20px rgba(2,10,24,.38),inset 0 1px 0 rgba(255,255,255,.35);
-  opacity:.92;transition:opacity .2s ease,border-color .2s ease,box-shadow .2s ease}
-.theme-list .sw.sea{background:var(--bg-salalah-sea) center 30%/cover}
-.theme-list .sw.castle{background:var(--bg-castle) center 30%/cover}
-.theme-list .sw.castle-night{background:var(--bg-castle-night) center 72%/cover}
-.theme-list .sw.rose-sea{background:var(--bg-rose-sea) center 30%/cover}
-.theme-list .sw.kharj-palms{background:var(--bg-kharj-palms) center 68%/cover}
-.theme-list b{font-size:11.5px;font-weight:600;line-height:1.35;text-align:center;white-space:nowrap;
-  color:rgba(255,255,255,.88);text-shadow:0 1px 8px rgba(2,10,24,.65)}
-.theme-list .check{position:absolute;top:6px;inset-inline-end:6px;z-index:1;
-  width:19px;height:19px;border-radius:50%;display:grid;place-items:center;
-  background:linear-gradient(150deg,var(--gold2),var(--gold));color:#241a05;
-  font-size:11.5px;font-weight:800;line-height:1;
-  box-shadow:0 3px 10px rgba(2,10,24,.45),inset 0 1px 0 rgba(255,255,255,.55);
+/* theme picker (approved mockup): a horizontal drum wheel, like
+   the manifest wheel in الراصد turned sideways — a full-width
+   dark glass band centred on the screen (middle of the height,
+   edge to edge in width), الخلفيات at its top right, and the
+   five wallpapers riding a cylinder: the centred card largest
+   with a gold ring and check, its neighbours smaller and angled
+   away, the far pair smaller still. Dragging sideways spins the
+   drum (it wraps around), the background previews live as each
+   card reaches the centre, and releasing settles on the nearest
+   card. Dots under the band track the centred card. */
+#themeSheet .backdrop{background:rgba(4,12,28,.24)}
+#themeSheet .sheet{width:100vw;padding:0;border:0;border-radius:0;overflow:visible;
+  max-height:none;background:transparent;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  animation:themeIn .38s cubic-bezier(.2,1.2,.32,1) both}
+@keyframes themeIn{from{transform:scale(.96) translateY(12px);opacity:0}
+  to{transform:scale(1) translateY(0);opacity:1}}
+.theme-panel{--tw:clamp(64px,min(20vw,14lvh),96px);
+  padding:14px 0 15px;border-radius:30px;
+  border-top:1px solid rgba(255,255,255,.30);border-bottom:1px solid rgba(255,255,255,.22);
+  background:linear-gradient(165deg,rgba(26,36,54,.66),rgba(9,18,36,.74) 58%,rgba(6,13,28,.78));
+  box-shadow:0 24px 60px rgba(2,10,24,.48),inset 0 1px 0 rgba(255,255,255,.34);
+  backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4)}
+#themeSheet h2{margin:0 20px 4px;font-size:16.5px;font-weight:700;line-height:1.45;
+  text-shadow:0 1px 8px rgba(2,10,24,.65)}
+.theme-wheel{position:relative;height:calc(var(--tw)*1.42 + 36px);
+  perspective:760px;touch-action:none;cursor:grab;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.theme-wheel.dragging{cursor:grabbing}
+.theme-wheel [role="button"]{position:absolute;left:50%;top:2px;width:var(--tw);
+  margin-left:calc(var(--tw)/-2);padding:0;background:none;border:0;box-shadow:none;
+  display:flex;flex-direction:column;align-items:center;gap:7px;min-height:0;
+  cursor:pointer;touch-action:none;will-change:transform,opacity;
+  transform-origin:50% 44%;backface-visibility:hidden}
+.theme-wheel .sw{position:relative;width:100%;height:calc(var(--tw)*1.42);border-radius:18px;flex:none;
+  border:1.5px solid rgba(255,255,255,.38);
+  box-shadow:0 10px 24px rgba(2,10,24,.44),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:border-color .2s ease,box-shadow .2s ease}
+.theme-wheel .sw.sea{background:var(--bg-salalah-sea) center 30%/cover}
+.theme-wheel .sw.castle{background:var(--bg-castle) center 30%/cover}
+.theme-wheel .sw.castle-night{background:var(--bg-castle-night) center 72%/cover}
+.theme-wheel .sw.rose-sea{background:var(--bg-rose-sea) center 30%/cover}
+.theme-wheel .sw.kharj-palms{background:var(--bg-kharj-palms) center 68%/cover}
+.theme-wheel b{font-size:12.5px;font-weight:600;line-height:1.35;text-align:center;white-space:nowrap;
+  color:rgba(255,255,255,.90);text-shadow:0 1px 8px rgba(2,10,24,.7)}
+.theme-wheel .check{position:absolute;top:8px;inset-inline-end:8px;z-index:1;
+  width:25px;height:25px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(150deg,#f6e3b4,var(--gold));color:#241a05;
+  font-size:14px;font-weight:800;line-height:1;
+  box-shadow:0 4px 12px rgba(2,10,24,.5),inset 0 1px 0 rgba(255,255,255,.6);
   opacity:0;transform:scale(.6);transition:opacity .2s ease,transform .2s ease}
-.theme-list [role="button"].sel .sw{opacity:1;border-color:var(--gold2);
-  box-shadow:0 0 0 1.5px rgba(236,211,160,.75),0 0 22px rgba(236,211,160,.5),0 10px 24px rgba(2,10,24,.42)}
-.theme-list [role="button"].sel b{color:var(--gold2);font-weight:700}
-.theme-list [role="button"].sel .check{opacity:1;transform:scale(1)}
+.theme-wheel [role="button"].sel .sw{border-color:var(--gold2);
+  box-shadow:0 0 0 2px rgba(236,211,160,.85),0 0 26px rgba(236,211,160,.55),0 12px 28px rgba(2,10,24,.46)}
+.theme-wheel [role="button"].sel b{color:var(--gold2);font-weight:700;font-size:13.5px}
+.theme-wheel [role="button"].sel .check{opacity:1;transform:scale(1)}
+/* dots + step chevrons under the band, over the live background */
+.theme-dots{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:13px;
+  direction:ltr}
+.theme-dots .tdot{width:6px;height:6px;border-radius:999px;background:rgba(255,255,255,.42);
+  box-shadow:0 1px 5px rgba(2,10,24,.6);transition:width .28s ease,background .28s ease}
+.theme-dots .tdot.on{width:22px;background:linear-gradient(90deg,var(--gold2),var(--gold));
+  box-shadow:0 0 12px rgba(236,211,160,.65)}
+.theme-dots .tchev{width:30px;height:22px;display:grid;place-items:center;cursor:pointer;
+  color:rgba(255,255,255,.75);font-size:17px;line-height:1;min-height:0;padding:0;
+  text-shadow:0 1px 7px rgba(2,10,24,.75);transition:color .2s ease,transform .15s ease}
+.theme-dots .tchev:active{color:var(--gold2);transform:scale(.88)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 <script>
@@ -1738,16 +1762,20 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
   <div id="profileBody"></div>
 </div></div>
 
-<!-- theme sheet: small horizontal swipe cards above the composer -->
+<!-- theme sheet: horizontal drum wheel centred on the screen,
+     full width (approved mockup) -->
 <div class="sheet-wrap" id="themeSheet"><div class="backdrop" data-close></div><div class="sheet" aria-label="الخلفيات">
+  <div class="theme-panel">
   <h2>الخلفيات</h2>
-  <div class="theme-list" id="themeList">
+  <div class="theme-wheel" id="themeList">
     <div role="button" data-theme="sea" aria-label="بحر صلالة — صورة البحر والنخل وقت الغروب" aria-pressed="false"><span class="sw sea"></span><span class="check">✓</span><b>بحر صلالة</b></div>
     <div role="button" data-theme="castle" aria-label="القلعة — قلعة زرقا وورد وثلج تحت النجوم" aria-pressed="false"><span class="sw castle"></span><span class="check">✓</span><b>القلعة</b></div>
     <div role="button" data-theme="castle-night" aria-label="ليل القلعة — قلعة تحت الهلال على ضفة البحيرة" aria-pressed="false"><span class="sw castle-night"></span><span class="check">✓</span><b>ليل القلعة</b></div>
     <div role="button" data-theme="rose-sea" aria-label="بحر الورد — ورد على زوايا أخضر بحري غامق" aria-pressed="false"><span class="sw rose-sea"></span><span class="check">✓</span><b>بحر الورد</b></div>
     <div role="button" data-theme="kharj-palms" aria-label="نخيل الخرج — نخيل الخرج وخزانها تحت هلال الليل" aria-pressed="false"><span class="sw kharj-palms"></span><span class="check">✓</span><b>نخيل الخرج</b></div>
   </div>
+  </div>
+  <div class="theme-dots" id="themeDots"></div>
 </div></div>
 
 <!-- frame sheet: animated circular frames over your own picture -->
@@ -1858,7 +1886,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612300900";
+var MAJLIS_BUILD = "202612301000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -7117,13 +7145,14 @@ function openSheet(id, anchor){
     startKbTracking(900);
     return;
   }
-  if(id === "profileSheet" || id === "storeSheet"){
-    /* profile card and points store: centered on screen,
-       background blurred behind them. The games box is NOT
-       here: like the gift box it anchors above its composer
-       button below. */
+  if(id === "profileSheet" || id === "storeSheet" || id === "themeSheet"){
+    /* profile card, points store and the backgrounds wheel:
+       centered on screen (the wheel band is full width, so its
+       centre is the screen centre in both directions). The
+       games box is NOT here: like the gift box it anchors
+       above its composer button below. */
     sheet.style.left = ((vw - w)/2 - wr.left) + "px";
-    sheet.style.top = (Math.max(12, (vh - h)/2) - wr.top) + "px";
+    sheet.style.top = (Math.max(8, (vh - h)/2) - wr.top) + "px";
     sheet.style.setProperty("--pop-origin", "50% 50%");
     sheet.style.setProperty("--pop-dy", "10px");
     sheetRide = null; /* centred boxes do not ride the composer */
@@ -7665,14 +7694,100 @@ $("frameBack").addEventListener("click", function(){
   openAccount();
 });
 
-/* ---------- themes ---------- */
+/* ---------- themes: horizontal drum wheel ----------
+   The five wallpapers ride a cylinder (approved mockup): the
+   centred card is the chosen background, neighbours angle away
+   smaller on both sides, and the drum wraps around so it spins
+   endlessly either way. Dragging follows the finger; as each
+   card reaches the centre the background previews live behind
+   the band, and releasing settles (with the flick's momentum)
+   on the nearest card and saves that choice. Tapping a side
+   card spins it to the centre; the chevrons step one card. */
 var THEMES = {"sea":{name:"بحر صلالة",bar:"#0a1a33",scheme:"dark"},
   "castle":{name:"القلعة",bar:"#0a1e4a",scheme:"dark"},
   "castle-night":{name:"ليل القلعة",bar:"#060d24",scheme:"dark"},
   "rose-sea":{name:"بحر الورد",bar:"#04262f",scheme:"dark"},
   "kharj-palms":{name:"نخيل الخرج",bar:"#0a141f",scheme:"dark"}};
+var THEME_KEYS = ["sea","castle","castle-night","rose-sea","kharj-palms"];
 var theme = localStorage.getItem("majlis-theme") || "sea";
 if(!THEMES[theme]) theme = "sea";
+var themeCards = Array.prototype.slice.call(
+  $("themeList").querySelectorAll('[role="button"]'));
+var themePos = Math.max(0, THEME_KEYS.indexOf(theme)); /* drum position, in cards */
+var themeBusy = false;   /* dragging or settling: applyTheme must not snap the drum */
+var themeAnim = 0;
+function themeCandidate(){
+  var n = THEME_KEYS.length;
+  return ((Math.round(themePos) % n) + n) % n;
+}
+function renderThemeWheel(){
+  var n = THEME_KEYS.length;
+  var w = themeCards[0] ? themeCards[0].offsetWidth : 80;
+  var R = w * 2.05;              /* cylinder radius: neighbours sit ~1.15 card-widths out */
+  var step = 34 * Math.PI / 180; /* angle between cards on the drum */
+  themeCards.forEach(function(card, i){
+    var off = i - themePos;
+    off = ((off % n) + n * 1.5) % n - n / 2;   /* wrap to [-n/2, n/2) */
+    var a = off * step, ao = Math.abs(off);
+    var x = Math.sin(a) * R;
+    var z = (Math.cos(a) - 1) * R;
+    var y = ao * ao * 3.2;
+    var sc = 1 - Math.min(ao, 2.5) * 0.055;
+    /* face angle gentler than the drum angle, as in the mockup:
+       side cards stay readable instead of turning edge-on */
+    card.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) +
+      "px," + z.toFixed(1) + "px) rotateY(" + (-off * 20).toFixed(1) +
+      "deg) scale(" + sc.toFixed(3) + ")";
+    card.style.opacity = String(1 - Math.min(ao, 2.5) * 0.17);
+    card.style.zIndex = String(20 - Math.round(ao * 4));
+    card.style.filter = "brightness(" + (1 - Math.min(ao, 2.5) * 0.12).toFixed(3) + ")";
+  });
+  var cand = themeCandidate();
+  themeDots.forEach(function(d, i){ d.classList.toggle("on", i === cand); });
+  /* live preview: the centred card is the background, saved on settle */
+  var key = THEME_KEYS[cand];
+  if(themeBusy && key !== theme) applyTheme(key);
+}
+/* dots + chevrons under the band */
+var themeDots = [];
+(function(){
+  var box = $("themeDots");
+  function chev(txt, dir, label){
+    var c = document.createElement("div");
+    c.setAttribute("role", "button"); c.className = "tchev";
+    c.setAttribute("aria-label", label); c.textContent = txt;
+    c.addEventListener("click", function(){ stepThemeWheel(dir); });
+    box.appendChild(c);
+  }
+  chev("‹", 1, "الخلفية التالية");
+  THEME_KEYS.forEach(function(){
+    var d = document.createElement("span"); d.className = "tdot";
+    box.appendChild(d); themeDots.push(d);
+  });
+  chev("›", -1, "الخلفية السابقة");
+})();
+function settleThemeWheel(target){
+  cancelAnimationFrame(themeAnim);
+  themeBusy = true;
+  var from = themePos, t0 = performance.now();
+  var dur = Math.min(520, 240 + Math.abs(target - from) * 170);
+  if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) dur = 0;
+  function frame(now){
+    var t = dur ? Math.min(1, (now - t0) / dur) : 1;
+    var e = 1 - Math.pow(1 - t, 3);
+    themePos = from + (target - from) * e;
+    renderThemeWheel();
+    if(t < 1){ themeAnim = requestAnimationFrame(frame); return; }
+    themePos = themeCandidate();
+    themeBusy = false;
+    renderThemeWheel();
+    applyTheme(THEME_KEYS[themePos], true);
+  }
+  themeAnim = requestAnimationFrame(frame);
+}
+function stepThemeWheel(dir){
+  settleThemeWheel(Math.round(themePos) + dir);
+}
 function applyTheme(t, userEdit){
   theme = THEMES[t] ? t : "sea";
   document.documentElement.dataset.theme = theme;
@@ -7683,22 +7798,69 @@ function applyTheme(t, userEdit){
   var cs = document.querySelector('meta[name="color-scheme"]');
   if(cs) cs.setAttribute("content", THEMES[theme].scheme);
   $("setThemeVal").textContent = THEMES[theme].name;
-  $("themeList").querySelectorAll('[role="button"]').forEach(function(b){
+  themeCards.forEach(function(b){
     var on = b.getAttribute("data-theme") === theme;
     b.classList.toggle("sel", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  if(!themeBusy){
+    themePos = Math.max(0, THEME_KEYS.indexOf(theme));
+    renderThemeWheel();
+  }
 }
 $("setTheme").addEventListener("click", function(){
+  themeBusy = false;
+  cancelAnimationFrame(themeAnim);
   applyTheme(theme);
-  /* small cards at the bottom: anchor above the composer, not the
-     top settings button, so the background previews live above */
+  /* the wheel band centres itself on the screen (openSheet) */
   openSheet("themeSheet", $("composer"));
-  var sel = $("themeList").querySelector('[role="button"].sel');
-  if(sel && sel.scrollIntoView) requestAnimationFrame(function(){ sel.scrollIntoView({block:"nearest", inline:"center"}); });
+  renderThemeWheel();
 });
-$("themeList").querySelectorAll('[role="button"]').forEach(function(b){
-  b.addEventListener("click", function(){ applyTheme(b.getAttribute("data-theme"), true); });
+/* drag the drum: cards follow the finger, flick keeps its momentum */
+(function(){
+  var wheel = $("themeList");
+  var drag = null;
+  wheel.addEventListener("pointerdown", function(e){
+    cancelAnimationFrame(themeAnim);
+    themeBusy = true;
+    wheel.classList.add("dragging");
+    var w = themeCards[0] ? themeCards[0].offsetWidth : 80;
+    drag = {id:e.pointerId, x0:e.clientX, pos0:themePos, step:w * 1.15,
+      lastX:e.clientX, lastT:performance.now(), vel:0, moved:false,
+      card:e.target.closest ? e.target.closest('[role="button"]') : null};
+    try{ wheel.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  wheel.addEventListener("pointermove", function(e){
+    if(!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x0;
+    if(Math.abs(dx) > 5) drag.moved = true;
+    var now = performance.now(), dt = now - drag.lastT;
+    if(dt > 0) drag.vel = 0.75 * drag.vel + 0.25 * ((e.clientX - drag.lastX) / dt);
+    drag.lastX = e.clientX; drag.lastT = now;
+    themePos = drag.pos0 - dx / drag.step;
+    renderThemeWheel();
+  });
+  function end(e){
+    if(!drag || e.pointerId !== drag.id) return;
+    var d = drag; drag = null;
+    wheel.classList.remove("dragging");
+    if(!d.moved && d.card){
+      /* tap a side card: spin it to the centre (shortest way round) */
+      var i = themeCards.indexOf(d.card), n = THEME_KEYS.length;
+      var delta = ((i - themePos) % n + n * 1.5) % n - n / 2;
+      if(Math.abs(delta) > 0.01){ settleThemeWheel(themePos + delta); return; }
+      themeBusy = false; renderThemeWheel();
+      applyTheme(THEME_KEYS[themeCandidate()], true);
+      return;
+    }
+    var projected = themePos - d.vel * 190 / d.step;
+    settleThemeWheel(Math.round(projected));
+  }
+  wheel.addEventListener("pointerup", end);
+  wheel.addEventListener("pointercancel", end);
+})();
+window.addEventListener("resize", function(){
+  if($("themeSheet").classList.contains("show")) renderThemeWheel();
 });
 applyTheme(theme);
 
