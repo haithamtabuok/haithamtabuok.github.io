@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612301600">
+<meta name="majlis-build" content="202612301700">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -570,10 +570,18 @@ html.game-typing #composer{display:none}
 @media (prefers-reduced-motion:reduce){.kb-preview{animation:none}}
 
 /* ---------- entry ---------- */
+/* registration/login/guest have their OWN dedicated background —
+   the golden crescent cradling the pearl over a calm sea — never
+   the room's chosen theme picture behind the form */
 #entry{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:80;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
   display:none;padding:calc(12lvh + env(safe-area-inset-top,0px)) 22px calc(40px + env(safe-area-inset-bottom,0px))}
+#entry::before{content:"";position:fixed;top:-25vh;top:-25lvh;left:0;right:0;
+  height:calc(100dvh + 50lvh);height:calc(var(--full-h) + 50lvh);z-index:0;
+  background:linear-gradient(180deg,rgba(4,14,34,.40) 0%,rgba(4,14,34,.16) 30%,rgba(4,14,34,.20) 58%,rgba(3,11,28,.52) 100%),
+    var(--bg-entry-bg) center/cover no-repeat;
+  background-color:#071633;pointer-events:none}
 #entry.show{display:block}
-#entry .wrap{max-width:340px;margin:0 auto;text-align:center}
+#entry .wrap{position:relative;z-index:1;max-width:340px;margin:0 auto;text-align:center}
 #codeInput{display:block;width:100%;height:50px;text-align:center;font-size:16.5px;letter-spacing:1px;background:var(--composer-bg);
   border:1px solid var(--composer-border);box-shadow:var(--glass-hi);
   backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
@@ -715,6 +723,31 @@ html.game-typing #composer{display:none}
 /* invisible tap expansion around the bare words — nothing drawn */
 .gift-tabs [role="button"]::before{content:"";position:absolute;inset:-8px -7px}
 .gift-tabs [role="button"].on{color:var(--gold2);font-weight:700}
+/* gift recipient: only people present in the room right now can
+   be chosen (plus yourself when alone) — a glass pill floating
+   above the gift box, so the box itself keeps its approved size */
+#giftTo{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);
+  z-index:5;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 8px;
+  width:max-content;max-width:calc(100vw - 16px);padding:6px 10px;border-radius:26px;
+  background:linear-gradient(150deg,rgba(255,255,255,.24),rgba(10,28,58,.58));
+  border:1px solid rgba(236,211,160,.55);
+  box-shadow:0 14px 36px rgba(2,10,24,.34),inset 0 1px 0 rgba(255,255,255,.50);
+  backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5)}
+.gift-to-label{font-size:12.5px;font-weight:700;color:var(--gold2);white-space:nowrap;
+  text-shadow:0 1px 3px rgba(2,10,24,.85)}
+#giftToList{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.gift-to-chip{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.30);background:rgba(10,28,58,.38);
+  color:rgba(255,255,255,.85);font-size:12.5px;font-weight:600;cursor:pointer;
+  text-shadow:0 1px 3px rgba(2,10,24,.8);transition:background .2s ease,color .2s ease}
+.gift-to-chip .ava{width:26px;height:26px;border-radius:50%;overflow:hidden;flex:none;
+  display:grid;place-items:center;background:var(--avatar-bg);
+  border:1px solid var(--seat-ring);position:relative}
+.gift-to-chip .ava img{width:100%;height:100%;object-fit:cover;display:block}
+.gift-to-chip .guest-ava-ic svg{height:88%}
+.gift-to-chip .nm{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gift-to-chip.sel{background:linear-gradient(150deg,#f3d488,#d9a94e);color:#10264a;
+  border-color:rgba(255,240,200,.95);font-weight:800;text-shadow:none}
 /* the three category pages slide sideways under the finger; the
    viewport's padding/negative-margin pair gives the gift shadows
    room to breathe without changing the box's outer size. The
@@ -734,7 +767,7 @@ html.game-typing #composer{display:none}
    playing gift video can never cover it; the glass carries a
    deeper tint so the words stay readable over a bright video
    showing through it. */
-#giftNotice{position:absolute;left:50%;bottom:calc(100% + 22px);z-index:5;width:max-content;
+#giftNotice{position:absolute;left:50%;bottom:calc(100% + 74px);z-index:5;width:max-content;
   max-width:min(calc(100vw - 28px),520px);padding:10px 18px;border-radius:999px;
   background:linear-gradient(150deg,rgba(255,255,255,.24),rgba(10,28,58,.58));
   border:1px solid rgba(236,211,160,.55);
@@ -1054,6 +1087,17 @@ html.game-typing #composer{display:none}
   max-width:38%;overflow:hidden;text-overflow:ellipsis}
 .set-row.danger .t b{color:var(--danger)}
 .set-row.danger .set-ic{color:var(--danger)}
+/* red notification: a guest who has not created a password yet
+   sees it on the settings gear, on his profile row in settings,
+   and on «إنشاء كلمة مرور للحساب» itself */
+.red-badge{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;
+  display:grid;place-items:center;background:#e0342f;color:#fff;font-size:12px;
+  font-weight:800;line-height:1;box-shadow:0 2px 8px rgba(224,52,47,.45)}
+.red-dot{position:absolute;top:2px;inset-inline-end:2px;width:10px;height:10px;
+  border-radius:50%;background:#e0342f;border:1.5px solid rgba(255,255,255,.92);z-index:2}
+#settingsBtn{position:relative}
+.set-profile{position:relative}
+#setProfileBadge{top:8px;inset-inline-end:8px}
 .update-bar{display:none;height:4px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:7px;overflow:hidden}
 .update-bar.on{display:block}
 .update-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s ease}
@@ -1754,7 +1798,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
       <span class="title-lockup"><span class="title">لمتنا الحلوة</span><svg class="title-wave" viewBox="0 0 170 26" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pwHeader" x1="0" y1="0" x2="1" y2="0"><stop class="s1" offset="0"/><stop class="s2" offset=".38"/><stop class="s3" offset=".68"/><stop class="s4" offset="1"/></linearGradient></defs><path d="M2 8C40 26 105 24 168 2C108 13 45 14 2 8Z" fill="url(#pwHeader)"/><path d="M66 25C110 21 148 12 165 6c4-1.4 6 1.2 4 3.6-1.6 1.9-5 1.1-5.4-1" fill="none" stroke="url(#pwHeader)" stroke-width="1.7" stroke-linecap="round"/></svg></span>
     </div>
     <div role="button" class="balance-pill" id="balancePill" aria-label="نقاطي، اضغط لزيادة رصيدك"><span class="bal-num">0</span><span class="bal-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
-    <div role="button" class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></div>
+    <div role="button" class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><span class="red-dot" id="settingsBadge" style="display:none" aria-hidden="true"></span><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></div>
   </header>
 
   <div id="seats"></div>
@@ -1788,6 +1832,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
 <!-- gifts sheet -->
 <div class="sheet-wrap" id="giftSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div id="giftNotice" role="status" aria-live="polite"></div>
+  <div id="giftTo"><span class="gift-to-label">إلى</span><div id="giftToList" role="listbox" aria-label="اختر من ترسل إليه الهدية من الموجودين في الغرفة"></div></div>
   <div class="gift-tabs" role="tablist" aria-label="أنواع الهدايا">
     <div role="button" data-gift-tab="0" class="on" aria-selected="true">هدية</div>
     <div role="button" data-gift-tab="1" aria-selected="false">جديد</div>
@@ -1860,6 +1905,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <div role="button" class="set-profile" id="setProfile" aria-label="إعدادات حسابي">
     <span class="set-avatar" id="setAvatar"></span>
     <span class="who"><b id="setName"></b><span id="setPoints"></span></span>
+    <span class="red-dot" id="setProfileBadge" style="display:none" aria-hidden="true"></span>
     <span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span>
   </div>
   <div class="set-group-label">المظهر</div>
@@ -1905,7 +1951,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
       <div class="acc-field" id="accNameField"></div>
       <div class="acc-row-btns"><div role="button" class="btn" id="accNameSave">حفظ الاسم</div><div role="button" class="btn ghost" id="accNameCancel">إلغاء</div></div>
     </div>
-    <div class="set-row" id="accGuestRow" style="display:none"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.6 3.6-5.4 7.5-5.4s6.7 1.8 7.5 5.4"/></svg></span><span class="t"><b>هوية الزائر</b><span>تظهر في الغرفة بأيقونة فقط، دون صورة</span></span><span class="val" id="accGuestVal"></span></div>
+    <div class="set-row" id="accGuestRow" style="display:none"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.6 3.6-5.4 7.5-5.4s6.7 1.8 7.5 5.4"/></svg></span><span class="t"><b id="accGuestTitle">هوية الزائر</b><span id="accGuestSub">تظهر في الغرفة بأيقونة فقط، دون صورة</span></span><span class="val" id="accGuestVal"></span></div>
     <div role="button" class="set-row" id="accUserRow"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.6a2.4 2.4 0 0 0 4.8 0V12a8.4 8.4 0 1 0-3.2 6.5"/></svg></span><span class="t"><b>اسم المستخدم</b><span>اسم دخولك من أي مكان</span></span><span class="val" id="accUserVal">بدون حساب</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
   </div>
   <div class="set-group-label">تزيين الحساب</div>
@@ -1915,7 +1961,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   </div>
   <div class="set-group-label">الأمان</div>
   <div class="set-group">
-    <div role="button" class="set-row" id="accPassRow"><span class="set-ic"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.5"/></svg></span><span class="t"><b>تغيير الرقم السري</b><span>كلمة سر دخولك، تنحفظ مشفرة</span></span><span class="val" id="accPassVal">تغيير</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
+    <div role="button" class="set-row" id="accPassRow"><span class="set-ic"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.5"/></svg></span><span class="t"><b id="accPassTitle">تغيير الرقم السري</b><span id="accPassSub">كلمة سر دخولك، تنحفظ مشفرة</span></span><span class="red-badge" id="accPassBadge" style="display:none" aria-label="تنبيه: لم تُنشأ كلمة مرور بعد">!</span><span class="val" id="accPassVal">تغيير</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div class="acc-edit" id="accPassEdit">
       <div class="acc-field" id="accPassCur"></div>
       <div class="acc-field" id="accPassNew"></div>
@@ -1964,7 +2010,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
    phone cache survives updates (page asset refs use ?v=a1). Do NOT bump
    with MAJLIS_BUILD; change only when an asset file itself changes. */
 var BUILD="202612300500";
-var MANIFEST={"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":28,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":17,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":43,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":3,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":2,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":4,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":2,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":3,"assets/gift-palace-icon.webp":2,"assets/gift-palace.mp4":52,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":2,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26};
+var MANIFEST={"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":28,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":17,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":43,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":3,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":2,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":4,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":2,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":3,"assets/gift-palace-icon.webp":2,"assets/gift-palace.mp4":52,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":2,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26,"assets/entry-bg.webp":5};
 var cache={};
 var TYPES={mp4:"video/mp4",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",json:"application/json",webmanifest:"application/manifest+json"};
 function typeOf(u){var e=(u.split(".").pop()||"").toLowerCase();return TYPES[e]||"application/octet-stream";}
@@ -2051,7 +2097,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612301600";
+var MAJLIS_BUILD = "202612301700";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -2224,12 +2270,16 @@ var restoreRetryTimers = [];
 var localNewerThanRetained = {haitham:false, farah:false};
 var pendingAwards = [];
 var peerLastSeen = 0, peerMood = "", peerTypingUntil = 0, sendQueue = [];
+/* last non-guest presence from the peer seat's owner — the only
+   proof that person themselves is in the room right now (a guest
+   on their seat, or their remembered seat, proves nothing) */
+var peerOwnerLastSeen = 0;
 /* seats are positions 0..3 (0 = first, rightmost); the two people
    move between them and the other two stay empty. My position
    travels in encrypted presence, so both phones always agree
    without extra sync. */
 var mySeatPos = 0, peerSeatPos = 1, peerSeatKnown = false, justMovedPos = -1;
-var giftTarget = "", giftTargetGuest = null, profileOf = "", lastMoodById = {}, peerTypingShown = false;
+var giftTarget = "", giftTargetGuest = null, giftTargetName = "", giftToKey = "", giftToSig = "", profileOf = "", lastMoodById = {}, peerTypingShown = false;
 /* guest identity: a guest is a person of their own — Guest#### name,
    chosen رجل/امرأة + age, icon only (never a photo), own balance,
    mood, frame, theme and seat position — kept in this separate
@@ -2589,6 +2639,13 @@ function validGuestSnap(raw){
 function peerGuestFresh(){
   return !!(peerGuest && Date.now() - (peerGuest.ts || 0) < 30000);
 }
+/* a guest starts with a random password only this device holds.
+   Creating a password of his own (الإعدادات ← حسابك ← الأمان)
+   re-encrypts the same account record under it: from then on the
+   account is permanent (secured) and he can log in with
+   @guest#### + his password from any device. Until then the red
+   badge shows, and logging out deletes the account for good. */
+function guestNeedsPassword(){ return !!(guest && !guest.secured); }
 /* the seat owner's own display name. A Guest#### name sitting in a
    seat key is pollution from the old guest build (it renamed the
    owner); it is never shown as the owner's name again — the real
@@ -2645,7 +2702,8 @@ function freshGuest(username, display, gender, age){
   return {username:username, name:display, gender:guestGender(gender),
     age:guestAge(age), points:0, pointsTs:now, claimed100:false,
     mood:"", moodTs:now, frame:"", frameTs:now, theme:"", themeTs:0,
-    seatPos:freeGuestSeatPos(), seatTs:now, nameTs:now, createdAt:now};
+    seatPos:freeGuestSeatPos(), seatTs:now, nameTs:now, createdAt:now,
+    secured:false};
 }
 function normalizeGuest(raw, username){
   if(!raw || typeof raw !== "object") return null;
@@ -2657,6 +2715,7 @@ function normalizeGuest(raw, username){
      build already received the 100 at creation, so a missing flag
      means claimed — never a second 100, never the popup again */
   g.claimed100 = raw.claimed100 !== false;
+  g.secured = raw.secured === true || raw.secured === 1;
   if(typeof raw.points === "number" && isFinite(raw.points))
     g.points = Math.max(0, Math.floor(raw.points));
   else g.points = g.claimed100 ? GUEST_START_POINTS : 0;
@@ -2894,7 +2953,16 @@ function paintBalance(){
    display name and points — repainted every time settings opens,
    and after a retained-profile restore / name edit / seat swap,
    so it never shows a stale name, photo or balance */
+function paintGuestBadge(){
+  var need = guestNeedsPassword();
+  var gb = $("settingsBadge"); if(gb) gb.style.display = need ? "" : "none";
+  var pb = $("setProfileBadge"); if(pb) pb.style.display = need ? "" : "none";
+  var btn = $("settingsBtn");
+  if(btn) btn.setAttribute("aria-label",
+    need ? "الإعدادات — تنبيه: أنشئ كلمة مرور لحسابك" : "الإعدادات");
+}
 function paintSettings(){
+  paintGuestBadge();
   if(!me) return;
   var av = $("setAvatar"); if(av) av.innerHTML = dispAvatar(me);
   var nm = $("setName"); if(nm) nm.textContent = dispName(me);
@@ -4315,6 +4383,7 @@ function resetProfileRestore(){
    only (like the room code already stored here), never the
    password itself. */
 var accountUser = "", accountKey = null, accountTopic = "";
+var accountDeleting = false;
 var accountSyncTimer = null, accountSyncBusy = false;
 var lastAccountHash = "", lastAccountPublish = 0;
 var entryMode = "login", entryBusy = false;
@@ -4378,7 +4447,7 @@ async function decodeWithKey(key, raw){
 }
 function accountCore(rec){
   return JSON.stringify([rec.username, rec.seat, rec.roomCode,
-    rec.guest ? 1 : 0, rec.gender || "", rec.age || "",
+    rec.guest ? 1 : 0, rec.secured ? 1 : 0, rec.gender || "", rec.age || "",
     rec.name, rec.nameTs, rec.photo ? rec.photo.length + ":" + rec.photo.slice(-24) : "",
     rec.photoTs, rec.mood, rec.moodTs, rec.points, rec.pointsTs,
     rec.millionGrant, rec.claimed100 ? 1 : 0,
@@ -4421,7 +4490,8 @@ async function buildAccountRecord(){
        photo), own balance/mood/frame/theme/seat. Nothing is read
        from the seat owner's profile. */
     return {t:"account", v:1, username:accountUser, seat:me, roomCode:roomCode,
-      guest:true, gender:guest.gender, age:guest.age,
+      guest:true, secured:guest.secured ? 1 : 0,
+      gender:guest.gender, age:guest.age,
       name:guest.name, nameTs:guest.nameTs, photo:"", photoTs:0,
       mood:guest.mood, moodTs:guest.moodTs,
       points:guest.points, pointsTs:guest.pointsTs, millionGrant:0,
@@ -4464,6 +4534,7 @@ function applyAccountRecord(rec, force){
     if(rec.claimed100 && !guest.claimed100){
       guest.claimed100 = true; gChanged = true; hideGuestClaim();
     }
+    if(rec.secured && !guest.secured){ guest.secured = true; gChanged = true; }
     if(rec.gender && guestGender(rec.gender) !== guest.gender){
       guest.gender = guestGender(rec.gender); gChanged = true;
     }
@@ -4618,6 +4689,12 @@ function queueAccountSync(){
   accountSyncTimer = setTimeout(flushAccountSync, 900);
 }
 async function flushAccountSync(){
+  if(accountDeleting) return;
+  if(typeof accPassBusy !== "undefined" && accPassBusy){
+    clearTimeout(accountSyncTimer);
+    accountSyncTimer = setTimeout(flushAccountSync, 1200);
+    return;
+  }
   if(!accountUser || !me) return;
   if(!accountKey || !accountTopic){
     /* remembered session still importing its key */
@@ -4758,6 +4835,7 @@ function accountCloseClients(clients){
   clients.forEach(function(c){ try{ c.end(true); }catch(e){} });
 }
 async function saveAccountSession(username, key, isGuest){
+  accountDeleting = false;
   try{
     var raw = await crypto.subtle.exportKey("raw", key);
     localStorage.setItem("majlis-account",
@@ -4771,6 +4849,7 @@ async function saveAccountSession(username, key, isGuest){
 }
 function clearAccountSession(){
   guest = null;
+  try{ localStorage.removeItem("majlis-guest-profile"); }catch(e){}
   accountUser = ""; accountKey = null; accountTopic = "";
   lastAccountHash = ""; lastAccountPublish = 0;
   clearTimeout(accountSyncTimer);
@@ -5143,6 +5222,8 @@ function logoutAccount(){
   try{ deviceTheme = localStorage.getItem("majlis-theme") || "sea"; }catch(e){}
   if(typeof THEMES !== "undefined" && THEMES[deviceTheme] && theme !== deviceTheme)
     applyTheme(deviceTheme);
+  accountDeleting = false;
+  paintGuestBadge();
   showEntry("login");
 }
 
@@ -5899,7 +5980,7 @@ function fillProfile(id){
           if(lbl) lbl.textContent = open ? "إخفاء" : "عرض الكل";
         }
       }
-      else if(act === "gift") openGiftsFor(id === "owner" ? me : id);
+      else if(act === "gift") openGiftsFor(id);
       else if(act === "game") openSheet("gameSheet", $("gameBtn"));
     });
   });
@@ -6214,14 +6295,77 @@ function preloadGiftVideos(){
     else setTimeout(startDeferredGiftPreload, 1200);
   });
 }
-function openGiftsFor(id){
-  if(id === "guest" && peerGuestFresh()){
-    giftTarget = peerGuest.seat;
-    giftTargetGuest = guestSnap(peerGuest);
-  }else{
-    giftTarget = id;
-    giftTargetGuest = null;
+/* who is actually in the room right now: the peer seat's owner
+   only while their own presence is fresh (never فرح — or anyone —
+   just because their seat exists), a guest seen on either seat,
+   the seat owner while I am the guest on their seat, and myself.
+   A gift can only go to one of these; alone, it goes to myself. */
+function presentPeople(){
+  var people = [], now = Date.now();
+  if(now - peerOwnerLastSeen < 22000){
+    people.push({key:"peer", name:seatDisplayName(peerId()),
+      avatar:avatarInner(peerId(), true),
+      target:peerId(), targetGuest:null, targetName:""});
   }
+  if(peerGuestFresh() && !(guest && peerGuest.name === guest.name)){
+    people.push({key:"guest:" + peerGuest.name, name:peerGuest.name,
+      avatar:guestAvatarHtml(peerGuest, true),
+      target:peerGuest.seat, targetGuest:guestSnap(peerGuest), targetName:""});
+  }
+  if(guest && now - ownerLastSeen < 22000){
+    people.push({key:"owner", name:seatDisplayName(me),
+      avatar:avatarInner(me, true),
+      target:me, targetGuest:null, targetName:seatDisplayName(me)});
+  }
+  people.push({key:"self", name:dispName(me), avatar:dispAvatar(me, true),
+    target:me, targetGuest:guest ? guestSnap(guest) : null, targetName:""});
+  return people;
+}
+function paintGiftRecipients(preferKey){
+  var list = $("giftToList");
+  if(!list || !me) return null;
+  var people = presentPeople();
+  var chosen = null, i;
+  var want = preferKey || giftToKey;
+  for(i = 0; i < people.length; i++)
+    if(people[i].key === want) chosen = people[i];
+  if(!chosen) chosen = people[0]; /* first present other, else myself */
+  giftToKey = chosen.key;
+  giftTarget = chosen.target;
+  giftTargetGuest = chosen.targetGuest;
+  giftTargetName = chosen.targetName;
+  var sig = people.map(function(x){ return x.key + "|" + x.name; }).join(",") +
+    ">" + chosen.key;
+  if(sig === giftToSig) return chosen;
+  giftToSig = sig;
+  list.innerHTML = people.map(function(x){
+    var on = x.key === chosen.key;
+    return '<div role="option" class="gift-to-chip' + (on ? " sel" : "") +
+      '" data-gift-to="' + esc(x.key) + '" aria-selected="' + on + '" ' +
+      'aria-label="إرسال الهدية إلى ' + esc(x.name) +
+      (x.key === "self" ? " (أنت)" : "") + '">' +
+      '<span class="ava">' + x.avatar + '</span>' +
+      '<span class="nm">' + esc(x.name) + (x.key === "self" ? " (أنت)" : "") +
+      '</span></div>';
+  }).join("");
+  stripFocusable(list);
+  list.querySelectorAll("[data-gift-to]").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      paintGiftRecipients(chip.getAttribute("data-gift-to"));
+    });
+  });
+  return chosen;
+}
+function openGiftsFor(id){
+  /* id is only a preference (the profile whose gift button was
+     tapped); the recipient is always chosen from the people
+     present in the room, shown in the picker above the box */
+  var prefer = id === "guest"
+      ? (peerGuestFresh() ? "guest:" + peerGuest.name : "")
+    : id === "owner" ? "owner"
+    : id === peerId() ? "peer"
+    : id === me ? "self" : "";
+  paintGiftRecipients(prefer);
   setGiftTab(0);
   buildGiftGrid();
   preloadGiftVideos();
@@ -6336,6 +6480,7 @@ function sendPresence(){
        marks the seat as a real account and never carries the
        owner's name, photo timestamp, frame or balance */
     publish({t:"presence", profileV:2, acct:0, guest:1,
+      secured:guest.secured ? 1 : 0,
       guestName:guest.name, gender:guest.gender, age:guest.age,
       mood:guest.mood, moodTs:guest.moodTs,
       points:guest.points, pointsV:2, pointsTs:guest.pointsTs,
@@ -6406,6 +6551,7 @@ async function onWire(raw, wireTopic, brokerI){
       if(obj.claimed100 && !guest.claimed100){
         guest.claimed100 = true; gChanged = true; hideGuestClaim();
       }
+      if(obj.secured && !guest.secured){ guest.secured = true; gChanged = true; }
       if(typeof obj.pointsTs === "number" && obj.pointsTs > guest.pointsTs){
         guest.points = gPoints; guest.pointsTs = obj.pointsTs; gChanged = true;
       }
@@ -6435,7 +6581,7 @@ async function onWire(raw, wireTopic, brokerI){
     return;
   }
   if(obj.t === "presence"){
-    if(!selfOther) peerLastSeen = Date.now();
+    if(!selfOther){ peerLastSeen = Date.now(); peerOwnerLastSeen = Date.now(); }
     if(guest && selfOther) ownerLastSeen = Date.now();
     if(peerGuest && peerGuest.seat === obj.from) peerGuest = null;
     /* her real account announcing itself: her seat appears now
@@ -6605,7 +6751,10 @@ function showTyping(){
   else el.classList.remove("show");
   if(typing !== peerTypingShown){ peerTypingShown = typing; renderSeats(); }
 }
-setInterval(function(){ showTyping(); renderSeats(); }, 5000);
+setInterval(function(){
+  showTyping(); renderSeats();
+  if($("giftSheet").classList.contains("show")) paintGiftRecipients();
+}, 5000);
 
 /* ---------- gifts: full-page interactive animation ----------
    Both phones run the same show from the existing gift message:
@@ -7416,15 +7565,25 @@ function buildGiftGrid(){
         giftNotice("رصيدك غير كافٍ لإرسال " + g.name + ". تحتاج إلى ✦" + g.price + "، ورصيدك الحالي ✦" + fmtPoints(myBalance()) + ".");
         return;
       }
+      /* the recipient must still be in the room at the tap: if
+         they just left, nothing is deducted and the picker is
+         repainted with whoever is present now */
+      var peopleNow = presentPeople(), chosenNow = null;
+      for(var pi = 0; pi < peopleNow.length; pi++)
+        if(peopleNow[pi].key === giftToKey) chosenNow = peopleNow[pi];
+      if(!chosenNow){
+        giftToSig = "";
+        paintGiftRecipients();
+        giftNotice("غادر الشخص المحدد الغرفة. اختر شخصًا موجودًا في الغرفة لإرسال الهدية إليه.");
+        return;
+      }
       setMyBalance(myBalance() - g.price, now);
       closeSheets();
-      var target = giftTarget || peerId();
-      var targetGuest = giftTargetGuest;
-      giftTarget = ""; giftTargetGuest = null;
+      var target = chosenNow.target;
+      var targetGuest = chosenNow.targetGuest;
       var ident = {guest:guest ? guestSnap(guest) : null,
         targetGuest:targetGuest,
-        targetName:(!targetGuest && target === me && guest)
-          ? seatDisplayName(me) : ""};
+        targetName:chosenNow.targetName || ""};
       /* the show starts in this same tap; chat + points sync
          follow right after, never before it */
       playGift(k, me, true, target, ident);
@@ -8246,6 +8405,7 @@ async function startApp(){
   if(myTheme && myTheme !== theme) applyTheme(myTheme);
   $("buildStamp").textContent = "build " + MAJLIS_BUILD;
   renderSeats(); chatRenderedOnce = false; renderChat(true); renderGame();
+  paintSettings();
   connect();
   showGuestClaimIfNeeded();
 }
@@ -8479,7 +8639,7 @@ $("imgBtn").addEventListener("click", function(){
 });
 /* gift/games stay tappable while our keyboard is open; their box
    opens exactly above it and the keyboard stays up */
-$("giftBtn").addEventListener("click", function(){ openGiftsFor(peerId()); });
+$("giftBtn").addEventListener("click", function(){ openGiftsFor(null); });
 $("gameBtn").addEventListener("click", function(){ openSheet("gameSheet", $("gameBtn")); });
 /* tapping the balance pill opens the points store */
 $("balancePill").addEventListener("click", openStore);
@@ -8766,17 +8926,39 @@ function paintAccount(){
   $("accFrameVal").textContent = FRAMES[dispFrame(me)] ? FRAMES[dispFrame(me)].name : "بدون إطار";
   $("accMoodVal").textContent = dispMood(me) || "بدون حالة";
   $("accGuestRow").style.display = guest ? "" : "none";
-  if(guest) $("accGuestVal").textContent = guestIdentityLabel(guest);
-  /* a guest is icon only: no photo rows, no password row (the
-     guest password is random and held by this device only) */
+  if(guest){
+    $("accGuestVal").textContent = guestIdentityLabel(guest);
+    $("accGuestTitle").textContent = guest.secured ? "هوية الحساب" : "هوية الزائر";
+    $("accGuestSub").textContent = guest.secured
+      ? "حساب ثابت ومحفوظ بكلمة مرور، يظهر بأيقونة فقط دون صورة"
+      : "تظهر في الغرفة بأيقونة فقط، دون صورة";
+  }
+  /* a guest is icon only: no photo rows. The password row is his
+     way to make the account permanent: until he creates a
+     password it carries the red badge; afterwards it is the
+     ordinary change-password row. */
   $("accPhoto").style.display = guest ? "none" : "";
   $("accPhotoRemove").style.display = (!guest && photoOf(me)) ? "" : "none";
-  $("accPassRow").style.display = guest ? "none" : "";
-  $("accPassVal").textContent = hasAcct ? "تغيير" : "إنشاء حساب";
+  $("accPassRow").style.display = "";
+  var needPass = guestNeedsPassword();
+  $("accPassBadge").style.display = needPass ? "" : "none";
+  $("accPassTitle").textContent = needPass ? "إنشاء كلمة مرور للحساب"
+    : guest ? "تغيير كلمة المرور" : "تغيير الرقم السري";
+  $("accPassSub").textContent = needPass
+    ? "ليصبح حسابك ثابتًا ومحفوظًا وتدخل به من أي جهاز"
+    : guest ? "كلمة مرور حسابك، تُحفظ مشفرة"
+    : "كلمة سر دخولك، تنحفظ مشفرة";
+  $("accPassVal").textContent = needPass ? "إنشاء" : hasAcct ? "تغيير" : "إنشاء حساب";
+  var passSave = $("accPassSave");
+  if(passSave && !accPassBusy)
+    passSave.textContent = needPass ? "إنشاء كلمة المرور" : "تغيير كلمة المرور";
+  paintGuestBadge();
   var sess = $("accSession");
   sess.querySelector(".t b").textContent = hasAcct ? "الخروج من الغرفة" : "إنشاء حسابي";
-  sess.querySelector(".t span").textContent = guest
-    ? "حساب الزائر مرتبط بهذا الجهاز فقط"
+  sess.querySelector(".t span").textContent = guestNeedsPassword()
+    ? "حساب زائر لم تُنشأ له كلمة مرور بعد"
+    : guest
+    ? "يمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي جهاز"
     : hasAcct
     ? "يمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي جهاز"
     : "سيبقى اسمك وصورتك ونقاطك كما هي من أي جهاز";
@@ -8847,46 +9029,64 @@ function goCreateAccount(){
   showEntry("create");
 }
 var accPassBusy = false;
+/* one flow, two doors: a guest who never had a password CREATES
+   one (no current password to ask — this device's session key
+   proves the account is his, and the same record is re-encrypted
+   under his new password, making the account permanent); everyone
+   else CHANGES theirs after the current one is verified. */
 async function changeAccountPassword(){
   if(accPassBusy) return;
   var msg = $("accPassMsg");
   function fail(t){ msg.className = "acc-msg"; msg.textContent = t; }
   if(!accountUser){ goCreateAccount(); return; }
+  var creating = guestNeedsPassword();
   var cur = fieldText($("accPassCur")), nw = fieldText($("accPassNew")),
       conf = fieldText($("accPassConf"));
-  if(!cur){ fail("أدخل كلمة المرور الحالية للمتابعة."); openKb($("accPassCur"), "pass"); return; }
-  if(nw.length < 6){ fail("كلمة المرور الجديدة قصيرة. اختر كلمة مرور من 6 أحرف على الأقل يصعب تخمينها."); openKb($("accPassNew"), "pass"); return; }
+  if(!creating && !cur){ fail("أدخل كلمة المرور الحالية للمتابعة."); openKb($("accPassCur"), "pass"); return; }
+  if(nw.length < 6){ fail(creating
+    ? "كلمة المرور قصيرة. اختر كلمة مرور من 6 أحرف على الأقل يصعب تخمينها."
+    : "كلمة المرور الجديدة قصيرة. اختر كلمة مرور من 6 أحرف على الأقل يصعب تخمينها."); openKb($("accPassNew"), "pass"); return; }
   if(nw !== conf){ fail("تأكيد كلمة المرور لا يطابق كلمة المرور الجديدة."); openKb($("accPassConf"), "pass"); return; }
-  if(nw === cur){ fail("كلمة المرور الجديدة مطابقة للحالية. اختر كلمة مرور مختلفة."); return; }
+  if(!creating && nw === cur){ fail("كلمة المرور الجديدة مطابقة للحالية. اختر كلمة مرور مختلفة."); return; }
   if(!(window.crypto && crypto.subtle)){ fail("هذا المتصفح لا يدعم التشفير."); return; }
+  if(creating && !accountKey){ fail("تعذر التحقق من حساب الزائر على هذا الجهاز. حاول مرة أخرى بعد قليل."); return; }
   accPassBusy = true;
-  var btn = $("accPassSave");
-  btn.classList.add("busy"); btn.textContent = "جارٍ التغيير…";
-  msg.className = "acc-msg ok"; msg.textContent = "جارٍ التحقق من كلمة المرور الحالية…";
+  var btn = $("accPassSave"), published = false;
+  btn.classList.add("busy"); btn.textContent = creating ? "جارٍ الإنشاء…" : "جارٍ التغيير…";
+  msg.className = "acc-msg ok";
+  msg.textContent = creating ? "جارٍ إنشاء كلمة المرور وحفظ حسابك…"
+    : "جارٍ التحقق من كلمة المرور الحالية…";
   closeKb();
   var clients = [];
   try{
     if(!await ensureMqtt()){ fail("تعذر تحميل مكوّن الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى."); return; }
     var topicName = accountTopic || await accountTopicFor(accountUser);
-    var curKey = await deriveAccountKey(accountUser, cur);
+    var curKey = creating ? accountKey
+      : await deriveAccountKey(accountUser, cur);
     var opened = await accountOpenClients(topicName);
     clients = opened.clients;
     if(!opened.connected){ fail("تعذر الاتصال بخادم الغرفة. تحقق من اتصالك بالإنترنت وحاول مرة أخرى."); return; }
     /* both brokers must take the new record: if one kept the
        old-password copy, the old password could still log in
        through it and heal itself back over the new one */
-    if(opened.connected < 2){ fail("تعذر الوصول إلى الخادم الثاني حاليًا. حاول تغيير كلمة المرور لاحقًا ليتم حفظها على جميع الخوادم."); return; }
-    if(!opened.raws.length){ fail("تعذر العثور على نسخة حسابك على الخادم. حاول مرة أخرى بعد قليل."); return; }
+    if(opened.connected < 2){ fail("تعذر الوصول إلى الخادم الثاني حاليًا. حاول مرة أخرى لاحقًا ليتم حفظ كلمة المرور على جميع الخوادم."); return; }
+    if(!opened.raws.length && !creating){ fail("تعذر العثور على نسخة حسابك على الخادم. حاول مرة أخرى بعد قليل."); return; }
     var verified = false;
     for(var i = 0; i < opened.raws.length; i++){
       var rec = await decodeWithKey(curKey, opened.raws[i]);
       if(rec && rec.t === "account" && rec.username === accountUser) verified = true;
     }
-    if(!verified){ fail("كلمة المرور الحالية غير صحيحة. تحقق منها وحاول مرة أخرى."); return; }
+    if(!verified && opened.raws.length){
+      fail(creating
+        ? "تعذر التحقق من حساب الزائر الحالي على الخادم. حاول مرة أخرى بعد قليل."
+        : "كلمة المرور الحالية غير صحيحة. تحقق منها وحاول مرة أخرى.");
+      return;
+    }
     /* verified: re-encrypt the same account record under the
        new password and replace the retained copy on both
        brokers — from here the old password opens nothing */
     var newKey = await deriveAccountKey(accountUser, nw);
+    if(creating){ guest.secured = true; saveGuestProfile(); }
     var fresh = await buildAccountRecord();
     var payload = await encodeWithKey(newKey, fresh);
     var ackedBoth = await new Promise(function(resolve){
@@ -8906,25 +9106,35 @@ async function changeAccountPassword(){
       });
     });
     if(!ackedBoth){
-      fail("تعذر تأكيد حفظ كلمة المرور الجديدة على جميع الخوادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+      if(creating){ guest.secured = false; saveGuestProfile(); }
+      fail("تعذر تأكيد حفظ كلمة المرور على جميع الخوادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
       return;
     }
+    published = true;
     accountKey = newKey; accountTopic = topicName;
     lastAccountHash = accountCore(fresh);
     lastAccountPublish = Date.now();
-    await saveAccountSession(accountUser, newKey);
+    await saveAccountSession(accountUser, newKey, !!guest);
     setFieldText($("accPassCur"), ""); setFieldText($("accPassNew"), "");
     setFieldText($("accPassConf"), "");
     msg.className = "acc-msg ok";
-    msg.textContent = "تم تغيير كلمة المرور بنجاح. استخدم كلمة المرور الجديدة عند تسجيل الدخول من أي جهاز آخر.";
-    toast("تم تغيير كلمة المرور بنجاح.");
-    setTimeout(function(){ $("accPassEdit").classList.remove("open"); msg.textContent = ""; }, 2600);
+    msg.textContent = creating
+      ? "تم إنشاء كلمة المرور بنجاح. أصبح حسابك ثابتًا ومحفوظًا في النظام، ويمكنك تسجيل الدخول باسم المستخدم @" + accountUser + " وكلمة المرور من أي جهاز."
+      : "تم تغيير كلمة المرور بنجاح. استخدم كلمة المرور الجديدة عند تسجيل الدخول من أي جهاز آخر.";
+    toast(creating ? "تم إنشاء كلمة المرور. حسابك الآن ثابت ومحفوظ."
+                   : "تم تغيير كلمة المرور بنجاح.");
+    paintAccount(); paintSettings(); sendPresence();
+    setTimeout(function(){ $("accPassEdit").classList.remove("open"); msg.textContent = ""; }, 3400);
   }catch(e){
-    fail("حدث خطأ غير متوقع. حاول مرة أخرى؛ كلمة المرور الحالية لم تتغير.");
+    if(creating && !published && guest){ guest.secured = false; saveGuestProfile(); }
+    fail(creating
+      ? "حدث خطأ غير متوقع. حاول مرة أخرى؛ لم تُنشأ كلمة مرور بعد."
+      : "حدث خطأ غير متوقع. حاول مرة أخرى؛ كلمة المرور الحالية لم تتغير.");
   }finally{
     accountCloseClients(clients);
     accPassBusy = false;
-    btn.classList.remove("busy"); btn.textContent = "تغيير كلمة المرور";
+    btn.classList.remove("busy");
+    btn.textContent = guestNeedsPassword() ? "إنشاء كلمة المرور" : "تغيير كلمة المرور";
   }
 }
 var accLeaving = false;
@@ -9027,7 +9237,11 @@ $("accUserRow").addEventListener("click", function(){
   if(!accountUser){ goCreateAccount(); return; }
   closeSheets();
   showModal("اسم المستخدم",
-    "اسم المستخدم الخاص بك هو @" + accountUser + "، وهو ثابت ليبقى حسابك كما هو من أي جهاز. يمكنك تغيير الاسم الظاهر في الغرفة من «الاسم الظاهر».",
+    "اسم المستخدم الخاص بك هو @" + accountUser + "، وهو ثابت ليبقى حسابك كما هو من أي جهاز." +
+    (guestNeedsPassword()
+      ? " أنشئ كلمة مرور من «الأمان» في هذه الصفحة ليصبح حسابك ثابتًا ومحفوظًا، وبعدها يمكنك تسجيل الدخول بهذا الاسم وكلمة المرور من أي جهاز."
+      : guest ? ""
+      : " يمكنك تغيير الاسم الظاهر في الغرفة من «الاسم الظاهر»."),
     "حسنًا", "إغلاق", function(){ openAccount(); },
     function(){ openAccount(); });
 });
@@ -9036,15 +9250,24 @@ $("accMood").addEventListener("click", function(){
   paintMoods();
   openSheet("moodSheet", $("settingsBtn"));
 });
+function setAccPlaceholder(el, text){
+  if(el && el._f){ el._f.placeholder = text; el.setAttribute("aria-label", text); renderField(el); }
+}
 $("accPassRow").addEventListener("click", function(){
   if(!accountUser){ goCreateAccount(); return; }
   ensureAccFields();
   var ed = $("accPassEdit");
   if(ed.classList.contains("open")){ closeAccEdits(); return; }
   $("accNameEdit").classList.remove("open");
+  /* creating a first password asks only for the new one and its
+     confirmation — there is no current password to enter */
+  var creating = guestNeedsPassword();
+  $("accPassCur").style.display = creating ? "none" : "";
+  setAccPlaceholder($("accPassNew"), creating ? "كلمة المرور" : "الرقم السري الجديد");
+  setAccPlaceholder($("accPassConf"), creating ? "تأكيد كلمة المرور" : "تأكيد الرقم السري الجديد");
   ed.classList.add("open");
   $("accPassMsg").textContent = "";
-  openKb($("accPassCur"), "pass");
+  openKb(creating ? $("accPassNew") : $("accPassCur"), "pass");
   accScrollTo($("accPassSave"));
 });
 $("accPassSave").addEventListener("click", changeAccountPassword);
@@ -9053,15 +9276,51 @@ $("accPassCancel").addEventListener("click", function(){
   setFieldText($("accPassConf"), ""); $("accPassMsg").textContent = "";
   closeAccEdits();
 });
-$("accSession").addEventListener("click", function(){
-  if(!accountUser){ goCreateAccount(); return; }
+function deleteGuestAccount(){
+  /* an empty retained message deletes the account record from a
+     broker; sent on every live connection (both profile brokers
+     + the room client) so no copy of the guest account survives */
+  accountDeleting = true;
+  clearTimeout(accountSyncTimer);
+  var targets = [];
+  profileClients.forEach(function(pc){ if(pc && pc.connected) targets.push(pc); });
+  if(client && connected && targets.indexOf(client) < 0) targets.push(client);
+  targets.forEach(function(c){
+    try{ c.publish(accountTopic, "", {qos:1, retain:true}); }catch(e){}
+  });
+  try{
+    localStorage.removeItem("majlis-guest-profile");
+    if(localStorage.getItem("majlis-last-user") === accountUser)
+      localStorage.removeItem("majlis-last-user");
+  }catch(e){}
+}
+function confirmLeave(onCancel){
   closeSheets();
+  if(guestNeedsPassword()){
+    showModal("الخروج من الغرفة",
+      "لم تنشئ كلمة مرور لحسابك بعد. إذا سجلت الخروج الآن فستفقد حساب الزائر @" + accountUser + " نهائيًا: سيُحذف الحساب من النظام مع اسمك ونقاطك، ولن تتمكن من العودة إليه. لإبقاء حسابك ثابتًا ومحفوظًا، أنشئ كلمة مرور من الإعدادات ← حسابك ← الأمان قبل الخروج.",
+      "خروج وحذف الحساب", "إلغاء",
+      function(){ deleteGuestAccount(); logoutAccount(); },
+      onCancel || function(){});
+    return;
+  }
   showModal("الخروج من الغرفة",
     guest
-      ? "هل تريد تسجيل الخروج من حساب الزائر @" + accountUser + "؟ حساب الزائر مرتبط بهذا الجهاز فقط، ولن تتمكن من العودة إليه بعد الخروج. سيتم إنشاء حساب زائر جديد عند الدخول كزائر مرة أخرى، وستُحذف محادثة الغرفة الحالية."
-      : "هل تريد تسجيل الخروج من حسابك @" + accountUser + " والعودة إلى شاشة الدخول؟ اسمك وصورتك ونقاطك محفوظة في حسابك، ويمكنك تسجيل الدخول بكلمة المرور من أي جهاز. ستُحذف محادثة الغرفة الحالية.",
-    "خروج", "إلغاء", function(){ logoutAccount(); },
-    function(){ openAccount(); });
+      ? "هل تريد تسجيل الخروج من حسابك @" + accountUser + " والعودة إلى شاشة الدخول؟ حسابك ثابت ومحفوظ، ويمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي جهاز. ستُحذف محادثة الغرفة الحالية."
+      : accountUser
+      ? "هل تريد تسجيل الخروج من حسابك @" + accountUser + " والعودة إلى شاشة الدخول؟ اسمك وصورتك ونقاطك محفوظة في حسابك، ويمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي جهاز. ستُحذف محادثة الغرفة الحالية."
+      : "هل تريد الخروج من الغرفة والعودة إلى شاشة الدخول؟ ستُحذف محادثة الغرفة الحالية.",
+    "خروج", "إلغاء", function(){
+      if(accountUser){ logoutAccount(); return; }
+      clearRoomChat();
+      if(client) try{client.end(true);}catch(e){}
+      endProfileBrokers();
+      connected = false; resetProfileRestore(); showEntry();
+    }, onCancel || function(){});
+}
+$("accSession").addEventListener("click", function(){
+  if(!accountUser){ goCreateAccount(); return; }
+  confirmLeave(function(){ openAccount(); });
 });
 
 /* ---------- settings ---------- */
@@ -9096,22 +9355,7 @@ $("setCode").addEventListener("click", function(){
   endProfileBrokers(); connected = false; resetProfileRestore();
   showEntry("create");
 });
-$("setLeave").addEventListener("click", function(){
-  closeSheets();
-  showModal("الخروج من الغرفة",
-    guest
-      ? "هل تريد تسجيل الخروج من حساب الزائر @" + accountUser + "؟ حساب الزائر مرتبط بهذا الجهاز فقط، ولن تتمكن من العودة إليه بعد الخروج. ستُحذف محادثة الغرفة الحالية."
-      : accountUser
-      ? "هل تريد تسجيل الخروج من حسابك @" + accountUser + " والعودة إلى شاشة الدخول؟ ستُحذف محادثة الغرفة الحالية، ويمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي جهاز."
-      : "هل تريد الخروج من الغرفة والعودة إلى شاشة الدخول؟ ستُحذف محادثة الغرفة الحالية.",
-    "خروج", "إلغاء", function(){
-      if(accountUser){ logoutAccount(); return; }
-      clearRoomChat();
-      if(client) try{client.end(true);}catch(e){}
-      endProfileBrokers();
-      connected = false; resetProfileRestore(); showEntry();
-    });
-});
+$("setLeave").addEventListener("click", function(){ confirmLeave(); });
 $("setClear").addEventListener("click", function(){
   closeSheets();
   showModal("حذف محادثة الغرفة",
@@ -9291,7 +9535,7 @@ try{
 </script>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
- ['salalah-sea','castle','castle-night','rose-sea','kharj-palms'].forEach(function(n){
+ ['salalah-sea','castle','castle-night','rose-sea','kharj-palms','entry-bg'].forEach(function(n){
   window.__asset('assets/'+n+'.webp').then(function(u){
    document.documentElement.style.setProperty('--bg-'+n,'url('+u+')');
    var el=document.createElement('style');el.textContent='[data-bg="'+n+'"],.bg-'+n+'{background-image:url('+u+')!important}';document.head.appendChild(el);
