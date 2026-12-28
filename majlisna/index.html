@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612305900">
+<meta name="majlis-build" content="202612306000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1535,13 +1535,28 @@ html.game-typing #composer{display:none}
 .seat .avatar img,.prof-ava img,.msg-ava img,.set-avatar img,.dm-ava img{pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 /* ---------- private messages (الرسائل الخاصة) ---------- */
 #dmSheet .backdrop{display:none}
+/* TWO real pages, never one page with a swapped header: the
+   inbox page (its «الرسائل الخاصة» header is static markup,
+   touched by no script) and the conversation page (its own
+   header: picture + account name). The conversation page is
+   ALWAYS in the DOM, fully rendered — header name and picture
+   painted long before any tap — resting BEHIND the opaque
+   inbox page at its final geometry, so iOS has its raster
+   ready. Opening a conversation only raises it and slides
+   that ready-made page in; no name or picture is written,
+   restyled or swapped during the slide, so the name is there
+   from the first frame, instant. Going back slides it out
+   over the inbox page that was beneath it the whole time */
 #dmSheet .sheet{left:0;top:0;width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;touch-action:pan-y;
   background-color:var(--bg);background-image:var(--sheet-bg);backdrop-filter:none;-webkit-backdrop-filter:none;
   display:flex;flex-direction:column;overflow:hidden;
   padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,calc((100% - 560px)/2))
     calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + var(--dm-kb,0px));
-  animation:accPageIn .34s cubic-bezier(.22,.9,.28,1) both}
-@media (prefers-reduced-motion:reduce){#dmSheet .sheet{animation:none}}
+  animation:none}
+#dmSheet .dm-inbox-page{z-index:1;animation:accPageIn .34s cubic-bezier(.22,.9,.28,1) both}
+#dmSheet .dm-conv-page{z-index:0;pointer-events:none;will-change:transform}
+#dmSheet.in-conv .dm-conv-page{z-index:2;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){#dmSheet .sheet{animation:none!important}}
 /* page stack, top to bottom: account page over settings,
    private page over settings, settings over the room. Explicit
    z-indexes (not DOM order) so a page always covers the one it
@@ -1558,20 +1573,6 @@ html.game-typing #composer{display:none}
    (inbox back to settings/room, account back to the room) */
 #dmSheet.page-cover,#accountSheet.page-cover{
   background-color:var(--bg);background-image:var(--sheet-bg)}
-/* the inbox as a real opaque page UNDER the conversation: while
-   the conversation slides back (finger or back button) or slides
-   in over the inbox, this layer is what shows beneath it — the
-   room and settings never bleed through between the two private
-   pages. Same opaque themed background and padding as the sheet
-   itself, so landing on the real inbox is seamless. It is only
-   shown during the slide; the conversation covers it otherwise */
-#dmUnder{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden;
-  background-color:var(--bg);background-image:var(--sheet-bg);
-  padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,calc((100% - 560px)/2))
-    calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  pointer-events:none}
-#dmUnder.show{display:flex}
-#dmUnder .dm-under-list{flex:1;min-height:0;overflow:hidden}
 /* the sliding page's right edge casts a shadow on the page
    beneath, so the two layers read as separate pages even where
    both backgrounds are the same dark gradient */
@@ -1599,18 +1600,17 @@ html.game-typing #composer{display:none}
   background-size:100% var(--full-h);background-position:50% 0;
   background-repeat:no-repeat;
   border-bottom:1px solid var(--border-soft)}
-/* the inbox header in the under-layer is NEVER hidden or
-   faded: it is a real page header, painted at the fixed large
-   size the whole time. The opaque conversation page covers it
-   as it slides in and uncovers it as it slides back out, so
-   «الرسائل الخاصة» is covered/revealed by the page motion
-   itself — it never blinks out at push-in, never pops back
-   in at landing, and the two titles can never overlap because
-   the conversation sheet is opaque wherever it sits. At rest
-   in a conversation the under-layer is display:none, so only
-   the conversation header exists on screen */
-#dmUnder .dm-head{opacity:1;visibility:visible;transition:none}
-#dmUnder .dm-title{font-size:18px;font-weight:800}
+/* neither header is ever hidden, faded or rewritten: each
+   page carries its own, painted at the fixed large size the
+   whole time. The opaque conversation page covers the inbox
+   header as it slides in and uncovers it as it slides back
+   out, so «الرسائل الخاصة» is covered/revealed by the page
+   motion itself — it never blinks, never pops, and the two
+   titles can never overlap. The conversation header is its
+   own composited layer, pre-rendered behind the inbox, so
+   its name and picture ride the slide ready-made */
+.dm-conv-page .dm-head{transform:translateZ(0)}
+.dm-head .dm-ava img{transition:none}
 .dm-back{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;
   background:var(--composer-btn);border:1px solid var(--composer-border);box-shadow:var(--glass-hi)}
 .dm-back svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -1618,12 +1618,14 @@ html.game-typing #composer{display:none}
 /* the title is fixed at the large size (18px) ALWAYS — inbox,
    conversation, and every frame of the slide between them.
    No smaller conversation size, no scale transform, no size
-   transition: the slide is translate-only. Scoped to the sheet
-   so the hidden under-layer clone keeps the inbox styling */
+   transition: the slide is translate-only. The conversation
+   name keeps the system name face at ALL times (not only
+   while open), so opening never restyles — and never
+   re-rasters — the pre-rendered name */
 .dm-title{flex:1;min-width:0;font-size:18px;line-height:1.35;font-weight:800;color:#fff;text-shadow:var(--text-shadow);
   text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   transform:none;transition:none}
-#dmSheet.in-conv .sheet .dm-title{font-family:var(--name-font);font-size:18px;font-weight:400}
+#dmSheet .dm-conv-page .dm-title{font-family:var(--name-font);font-size:18px;font-weight:400}
 .dm-head-ava{flex:none}
 .dm-ava{width:46px;height:46px;border-radius:50%;overflow:visible;position:relative;flex:none;
   display:grid;place-items:center;background:var(--avatar-bg);border:1.5px solid var(--seat-ring);
@@ -1678,11 +1680,12 @@ html.game-typing #composer{display:none}
 .dm-msg.peer{align-self:flex-end;border-end-end-radius:7px}
 .dm-msg .when{display:block;margin-top:2px;font-size:10.5px;color:var(--msg-meta);
   opacity:.75;text-align:end;line-height:1.4}
-#dmComposer{display:none;align-items:flex-end;gap:7px;padding-top:10px;flex:none;
+/* thread and composer live on the conversation page and are
+   rendered with it always (behind the inbox at rest); the
+   list lives on the inbox page. Nothing display-toggles on
+   open, so no part of either page is first painted mid-slide */
+#dmComposer{display:flex;align-items:flex-end;gap:7px;padding-top:10px;flex:none;
   border-top:1px solid var(--border-soft)}
-#dmSheet.in-conv #dmComposer{display:flex}
-#dmSheet.in-conv #dmList{display:none}
-#dmSheet:not(.in-conv) #dmThread{display:none}
 #dmField{flex:1;min-width:0;height:44px;display:flex;align-items:center;background:var(--composer-bg);
   border:1px solid var(--composer-border);box-shadow:var(--glass-hi);border-radius:999px;padding:0 18px;
   font-size:16px;outline:none;text-align:start;backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4)}
@@ -2350,16 +2353,26 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <div id="profileBody"></div>
 </div></div>
 
-<!-- private messages: inbox + one conversation, full page.
-     #dmUnder is the inbox layer that sits under the conversation
-     while it slides, so back never reveals the room between them -->
-<div class="sheet-wrap" id="dmSheet"><div class="backdrop"></div><div id="dmUnder" aria-hidden="true"></div><div class="sheet">
+<!-- private messages: two full pages. The inbox page carries
+     its static «الرسائل الخاصة» header; the conversation page
+     below it in the stack is always rendered with its own
+     header (picture + account name, pre-rendered by
+     paintDmHead long before any tap), so opening a
+     conversation slides a ready-made page over the inbox —
+     the name is never written or swapped during the slide -->
+<div class="sheet-wrap" id="dmSheet"><div class="backdrop"></div><div class="sheet dm-inbox-page">
+  <div class="dm-head">
+    <div role="button" class="dm-back" id="dmInboxBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>
+    <span class="dm-head-ava"></span>
+    <div class="dm-title">الرسائل الخاصة</div>
+  </div>
+  <div id="dmList"></div>
+</div><div class="sheet dm-conv-page" id="dmConvPage">
   <div class="dm-head">
     <div role="button" class="dm-back" id="dmBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>
     <span class="dm-head-ava" id="dmHeadAva"></span>
-    <div class="dm-title" id="dmTitle">الرسائل الخاصة</div>
+    <div class="dm-title" id="dmTitle"></div>
   </div>
-  <div id="dmList"></div>
   <div id="dmThread"></div>
   <div id="dmComposer">
     <div role="button" class="dm-btn" id="dmMediaBtn" aria-label="إرسال صورة أو فيديو بالخاص"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></div>
@@ -2611,7 +2624,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612305900";
+var MAJLIS_BUILD = "202612306000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -9976,6 +9989,12 @@ function paintDmBadge(){
   var btn = $("setDm");
   if(btn) btn.setAttribute("aria-label",
     "الرسائل الخاصة" + (n ? " — " + fmtPoints(n) + " غير مقروءة" : ""));
+  /* keep the conversation header pre-rendered for the
+     conversation a tap would open next (the notice's latest
+     unread, else the newest), so it is painted and ready
+     behind the inbox before any slide begins */
+  if(typeof preRenderDmHead === "function")
+    preRenderDmHead(dmLatestUnreadConv(convs) || convs[0]);
   paintDmNotice(convs, n);
 }
 /* a private gift counts in the very same ledger as a room
@@ -10661,9 +10680,49 @@ function dmMsgHtml(m){
   return '<div class="dm-row ' + (m.mine ? "own" : "peer") +
     '" data-dm-row="' + esc(m.id) + '">' + head + body + '</div>';
 }
-/* paint the inbox list only (no head changes), so it can also
-   refresh the hidden list — and the under-layer cloned from it —
-   while a conversation is open on top */
+/* the conversation header, pre-rendered ALWAYS: paintDmHead
+   writes the account name + picture into the conversation
+   page's own header while that page rests behind the inbox
+   (on every inbox paint, on every badge paint, and the
+   instant a finger lands on a row) — long before any slide.
+   It is signature-guarded, so opening the conversation whose
+   header is already painted writes nothing at all: the slide
+   moves a ready-made page and the name shows from the first
+   frame. Only a real identity change (rename, new picture or
+   frame while the conversation is open) ever repaints it,
+   at rest, never mid-slide */
+var dmHeadSig = "";
+function paintDmHead(conv){
+  if(!conv) return;
+  var live = dmLiveIdent(conv);
+  var name = live.name || conv.name || "";
+  var photo = live.photo || conv.photo || "";
+  var sig = [dmResolve(conv.other || ""), name, live.style || "",
+    live.frame || "", live.profile || conv.profile || "",
+    photo.length + ":" + photo.slice(-24),
+    live.guest ? live.guest.name : ""].join("|");
+  if(sig === dmHeadSig) return;
+  dmHeadSig = sig;
+  var t = $("dmTitle"), a = $("dmHeadAva");
+  if(!t || !a) return;
+  t.textContent = name;
+  t.className = "dm-title" + nameStyleClass(live.style);
+  a.innerHTML = dmIdentAvatarHtml({name:name, style:live.style,
+    profile:live.profile || conv.profile || "", frame:live.frame,
+    photo:photo, guest:live.guest || conv.guest || null}, true);
+  sweepLoadedImgs(a);
+}
+/* pre-render only while no conversation is open: the header
+   waits ready behind the inbox for the tap that opens it */
+function preRenderDmHead(conv){
+  if(!conv || dmOpenConv) return;
+  if($("dmSheet").classList.contains("in-conv")) return;
+  paintDmHead(conv);
+}
+/* paint the inbox list only (its header is static markup), so
+   it can also refresh the inbox page beneath an open
+   conversation; at rest it also pre-renders the newest
+   conversation's header behind the inbox */
 function paintDmList(){
   var convs = dmConversations();
   $("dmList").innerHTML = convs.length ? convs.map(function(c){
@@ -10682,16 +10741,30 @@ function paintDmList(){
     : '<div class="dm-empty"><b>ما وصلك رسايل خاصة بعد</b>' +
       'اضغط على صورة أي شخص في المقعد، ثم أيقونة الرسالة في ملفه، وابدأ محادثة بالخاص.</div>';
   $("dmList").querySelectorAll("[data-dm-conv]").forEach(function(el){
+    var key = el.getAttribute("data-dm-conv");
+    var conv = convs.find(function(c){ return c.other === key; });
+    /* the finger landing on the row pre-renders that exact
+       conversation's header behind the inbox, so by the time
+       the tap completes and the page slides, the name and
+       picture are already painted — no swap during the slide */
+    el.addEventListener("pointerdown", function(){
+      if(conv) preRenderDmHead(conv);
+    });
     el.addEventListener("click", function(){
-      var key = el.getAttribute("data-dm-conv");
-      var conv = dmConversations().find(function(c){ return c.other === key; });
-      if(conv) openDmConv(conv);
+      /* rows are uncovered progressively during a slide;
+         a tap mid-slide must not start a second navigation */
+      if(dmLeaving) return;
+      var fresh = dmConversations().find(function(c){
+        return c.other === key; });
+      if(fresh) openDmConv(fresh);
     });
   });
   stripFocusable($("dmList"));
+  if(convs.length) preRenderDmHead(convs[0]);
 }
-function renderDm(){
-  var sheet = $("dmSheet"), inConv = sheet.classList.contains("in-conv");
+function renderDm(forceConv){
+  var sheet = $("dmSheet");
+  var inConv = forceConv || sheet.classList.contains("in-conv");
   if(inConv && dmOpenConv){
     var live = dmLiveIdent(dmOpenConv);
     dmOpenConv.name = live.name || dmOpenConv.name;
@@ -10699,9 +10772,10 @@ function renderDm(){
     dmOpenConv.frame = live.frame;
     if(live.photo) dmOpenConv.photo = live.photo;
     if(live.guest) dmOpenConv.guest = live.guest;
-    $("dmTitle").textContent = dmOpenConv.name;
-    $("dmTitle").className = "dm-title" + nameStyleClass(dmOpenConv.style);
-    $("dmHeadAva").innerHTML = dmIdentAvatarHtml(dmOpenConv, true);
+    /* signature-guarded: when the header was pre-rendered
+       behind the inbox (the normal open path) this writes
+       nothing — no name swap during the slide, ever */
+    paintDmHead(dmOpenConv);
     var other = dmResolve(dmOpenConv.other);
     var msgs = dmMsgs.filter(function(m){ return dmResolve(m.other) === other; });
     var thread = $("dmThread");
@@ -10719,7 +10793,7 @@ function renderDm(){
       }).join(",");
     if(sig === dmThreadSig && thread.dataset.painted){
       sweepLoadedImgs(sheet);
-      return;
+      return false; /* ready-made page: nothing repainted */
     }
     dmThreadSig = sig;
     var nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 120;
@@ -10755,18 +10829,21 @@ function renderDm(){
        (msgs.length && msgs[msgs.length - 1].mine))
       requestAnimationFrame(function(){ thread.scrollTop = thread.scrollHeight; });
     thread.dataset.painted = "1";
-    /* the thread changed, so the inbox preview under it changed
-       too: refresh the under-layer now, while it is covered, so
-       a back-slide reveals the current inbox, never a stale one */
-    prepareDmUnder();
+    /* the thread changed, so the inbox preview beneath this
+       page changed too: refresh the inbox page now, while it
+       is covered, so a back-slide reveals the current inbox,
+       never a stale one */
+    paintDmList();
   }else{
-    $("dmTitle").textContent = "الرسائل الخاصة";
-    $("dmTitle").className = "dm-title";
-    $("dmHeadAva").innerHTML = "";
-    dmThreadSig = "";
+    /* inbox: its header is static markup and the conversation
+       header stays pre-rendered behind it — neither is ever
+       rewritten here. The painted thread and its signature
+       also stay, so reopening the same conversation is the
+       ready-made page sliding in, nothing repainted */
     paintDmList();
   }
   sweepLoadedImgs(sheet);
+  return true;
 }
 var dmSlideToken = 0;
 function openDmConv(conv){
@@ -10774,61 +10851,52 @@ function openDmConv(conv){
     style:conv.style || "", profile:conv.profile || "",
     frame:conv.frame || "", photo:conv.photo || "",
     guest:conv.guest || null};
-  var wrap = $("dmSheet"), sheet = wrap.querySelector(".sheet");
+  var wrap = $("dmSheet"), page = $("dmConvPage");
   var wasInbox = wrap.classList.contains("show") &&
     !wrap.classList.contains("in-conv");
   var slide = wasInbox && !dmReduceMotion();
+  /* everything is settled while the conversation page still
+     rests BEHIND the opaque inbox: read state, the thread,
+     the inbox list beneath — and the header, which was
+     pre-rendered there long before this tap (paintDmHead is
+     signature-guarded, so normally nothing is written here
+     at all). The slide that follows moves only the
+     ready-made page; the account name and picture are on it
+     from the first frame, with no swap during the slide */
+  markDmRead(dmOpenConv.other);
+  if(!renderDm(true)) paintDmList();
+  var thread = $("dmThread");
+  if(thread) thread.scrollTop = thread.scrollHeight;
   if(slide){
-    /* pushed from the inbox: park the conversation page fully
-       offscreen over the inbox layer BEFORE its header is
-       repainted. Swapping the header text/photo and starting
-       the slide in the same frame made iOS keep showing the
-       old inbox header raster until the slide ended, so the
-       account name and picture popped in ~300ms late. Parked
-       first, the new header is painted while offscreen and
-       enters with the page, same frame, no pop */
     dmLeaving = true;
     wrap.classList.add("page-cover");
-    showDmUnder(); /* inbox page + header beneath, covered by the slide */
-    sheet.style.animation = "none";
-    sheet.classList.add("dm-edge");
-    sheet.style.transition = "none";
-    sheet.style.transform = "translate3d(-100%,0,0)";
-  }
-  wrap.classList.add("in-conv");
-  delete $("dmThread").dataset.painted;
-  dmThreadSig = "";
-  /* read state settled before painting, so the inbox layer
-     cloned under this conversation is already current */
-  markDmRead(dmOpenConv.other);
-  renderDm(); /* header name + photo, thread, inbox under-layer */
-  if(!wrap.classList.contains("show")){
-    openSheet("dmSheet", $("settingsBtn"));
-  }else if(slide){
-    /* let the parked page paint its new header for two frames,
-       then slide it in over the inbox — the same direction it
-       will slide back out, one page over another */
-    void sheet.offsetWidth;
+    page.style.animation = "none";
+    page.classList.add("dm-edge");
+    page.style.transition = "none";
+    page.style.transform = "translate3d(-100%,0,0)";
+    wrap.classList.add("in-conv"); /* raises the ready page */
+    void page.offsetWidth;
     var token = ++dmSlideToken, started = false;
     var startSlide = function(){
       if(started || token !== dmSlideToken) return;
       started = true;
-      sheet.style.transition = "transform .3s cubic-bezier(.32,.72,.24,1)";
-      sheet.style.transform = "";
+      page.style.transition = "transform .3s cubic-bezier(.32,.72,.24,1)";
+      page.style.transform = "";
       setTimeout(function(){
         if(token !== dmSlideToken) return;
-        sheet.style.transition = ""; sheet.style.animation = "none";
-        sheet.classList.remove("dm-edge");
-        hideDmUnder();
+        page.style.transition = ""; page.style.animation = "none";
+        page.classList.remove("dm-edge");
         dmLeaving = false;
       }, 315);
     };
-    requestAnimationFrame(function(){
-      requestAnimationFrame(startSlide);
-    });
+    requestAnimationFrame(startSlide);
     /* if rAF stalls (page hidden mid-tap) the slide still runs
        and dmLeaving never sticks with the page parked */
-    setTimeout(startSlide, 120);
+    setTimeout(startSlide, 80);
+  }else{
+    wrap.classList.add("in-conv");
+    if(!wrap.classList.contains("show"))
+      openSheet("dmSheet", $("settingsBtn"));
   }
 }
 async function openDmInbox(){
@@ -10888,123 +10956,103 @@ $("dmRecCancel").addEventListener("click", function(){ stopDmRec(false); });
 $("dmRecSend").addEventListener("click", function(){ stopDmRec(true); });
 /* ---------- private-page stack & back ----------
    One stack, retraced one page at a time: room → settings →
-   inbox → conversation. The conversation slides over the inbox
-   layer (#dmUnder) beneath it; the inbox slides over settings
-   when it was opened from settings, otherwise over the room.
-   Every back — back button or right-to-left finger swipe —
-   slides only the top page out to the left, revealing exactly
-   the page beneath, opaque the whole way: no room ghost between
-   conversation and inbox, no page popping in after the slide. */
+   inbox → conversation. Two real pages: the conversation
+   page (pre-rendered header and all) slides over the inbox
+   page beneath it; the inbox slides over settings when it
+   was opened from settings, otherwise over the room. Every
+   back — back button or right-to-left finger swipe — slides
+   only the top page out to the left, revealing exactly the
+   page beneath, opaque the whole way: no room ghost between
+   conversation and inbox, no header rewritten at landing,
+   no page popping in after the slide. */
 var dmLeaving = false;
 function dmReduceMotion(){
   return !!(window.matchMedia &&
     matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
-/* paint the inbox under-layer from the (hidden) real list, ready
-   to be revealed; it stays hidden until a slide actually starts */
-function prepareDmUnder(){
-  var under = $("dmUnder");
-  if(!under || !$("dmSheet").classList.contains("in-conv")) return;
-  paintDmList();
-  var list = $("dmList");
-  under.innerHTML =
-    '<div class="dm-head"><div class="dm-back">' +
-    '<svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>' +
-    '<span class="dm-head-ava"></span>' +
-    '<div class="dm-title">الرسائل الخاصة</div></div>' +
-    '<div class="dm-under-list">' + list.innerHTML + '</div>';
-  var ul = under.querySelector(".dm-under-list");
-  if(ul) ul.scrollTop = list.scrollTop;
-}
-var dmUnderToken = 0;
-function showDmUnder(){
-  var under = $("dmUnder");
-  if(!under) return;
-  if(!under.innerHTML) prepareDmUnder();
-  dmUnderToken++;
-  under.classList.add("show");
-}
-function hideDmUnder(){
-  var under = $("dmUnder");
-  dmUnderToken++;
-  if(under) under.classList.remove("show");
+function dmTopPage(){
+  return $("dmSheet").classList.contains("in-conv")
+    ? $("dmConvPage")
+    : $("dmSheet").querySelector(".dm-inbox-page");
 }
 /* land on the page beneath once the top page has slid out (or
-   at once, with reduced motion) */
+   at once, with reduced motion). Landing only drops the
+   conversation page back behind the inbox (or closes the
+   private pages): no header is written, swapped or resized,
+   so the title neither blinks nor jumps */
 function dmBackLand(inConv){
   if(inConv){
     dmOpenConv = null;
     $("dmSheet").classList.remove("in-conv");
     renderDm();
   }else{
-    /* close only the private page: settings, kept shown beneath
-       it when the inbox was opened from there, is revealed with
-       fresh badges; otherwise the room is revealed */
+    /* close only the private pages: settings, kept shown
+       beneath them when the inbox was opened from there, is
+       revealed with fresh badges; otherwise the room is */
     $("dmSheet").classList.remove("show","page-cover");
     var n = $("giftNotice");
     if(n) n.classList.remove("show");
     if($("settingsSheet").classList.contains("show")) paintSettings();
   }
-  /* the under-layer's header and the real inbox header are the
-     same element geometry, text and size, and this swap happens
-     in the same frame the sheet transform clears — landing is
-     seamless, the title neither blinks nor jumps */
-  hideDmUnder();
 }
 function dmBackAction(){
   if(dmLeaving) return;
   if(kbOpen && kbKind === "dm") closeKb();
   if(dmRec) stopDmRec(false);
   if(dmGiftMode) closeDmGiftSheet();
-  var wrap = $("dmSheet"), sheet = wrap.querySelector(".sheet");
+  var wrap = $("dmSheet"), page = dmTopPage();
   var inConv = wrap.classList.contains("in-conv");
   if(dmReduceMotion() || !wrap.classList.contains("show")){
     dmBackLand(inConv);
+    page.style.transition = ""; page.style.transform = "";
+    page.classList.remove("dm-edge");
     return;
   }
   dmLeaving = true;
-  if(inConv){
-    /* inbox page beneath, header included: the slide uncovers
-       it progressively, so the title never pops in at landing */
-    wrap.classList.add("page-cover"); showDmUnder();
-  }else {
-    wrap.classList.remove("page-cover"); hideDmUnder();
-  }
-  sheet.style.animation = "none";
-  sheet.classList.add("dm-edge");
-  sheet.style.transition = "transform .28s cubic-bezier(.32,.72,.24,1)";
-  void sheet.offsetWidth;
-  sheet.style.transform = "translate3d(-100%,0,0)";
+  /* conversation back: the inbox page beneath, header
+     included, is uncovered progressively by the slide.
+     Inbox back: the cover comes off so settings/room shows */
+  if(inConv) wrap.classList.add("page-cover");
+  else wrap.classList.remove("page-cover");
+  page.style.animation = "none";
+  page.classList.add("dm-edge");
+  page.style.transition = "transform .28s cubic-bezier(.32,.72,.24,1)";
+  void page.offsetWidth;
+  page.style.transform = "translate3d(-100%,0,0)";
   setTimeout(function(){
-    dmBackLand(inConv); /* slide done: seamless header swap */
-    sheet.style.transition = ""; sheet.style.transform = "";
-    sheet.style.animation = "none"; sheet.style.willChange = "";
-    sheet.classList.remove("dm-edge");
+    dmBackLand(inConv); /* slide done: page drops behind */
+    page.style.transition = ""; page.style.transform = "";
+    page.style.animation = "none";
+    page.classList.remove("dm-edge");
     dmLeaving = false;
   }, 295);
 }
 $("dmBack").addEventListener("click", dmBackAction);
-/* swipe the private page with a finger from right to left to
-   go back: the page follows the finger the whole way over the
-   page beneath it, a clear leftward swipe (or a quick flick)
-   returns — conversation to the inbox, inbox to settings or
-   the room — anything less snaps back over the same layer.
-   The drag writes transform only, coalesced to one write per
-   animation frame, so it stays at a smooth 60fps.
-   Vertical scrolling is untouched (pan-y), the composer and
-   video controls never start a swipe, and the tap that ends
-   a swipe never lands on a row underneath. */
+$("dmInboxBack").addEventListener("click", dmBackAction);
+/* swipe the top private page with a finger from right to
+   left to go back: the page follows the finger the whole way
+   over the page beneath it, a clear leftward swipe (or a
+   quick flick) returns — conversation to the inbox, inbox
+   to settings or the room — anything less snaps back over
+   the same page beneath. The drag writes transform only,
+   coalesced to one write per animation frame, so it stays
+   at a smooth 60fps. Vertical scrolling is untouched
+   (pan-y), the composer and video controls never start a
+   swipe, and the tap that ends a swipe never lands on a
+   row underneath. */
 (function(){
-  var sheet = $("dmSheet").querySelector(".sheet");
-  if(!sheet) return;
+  var wrap = $("dmSheet");
+  if(!wrap) return;
   var sw = null, swipedAt = 0;
   var rafId = 0, pendingX = 0;
   function applyX(){
     rafId = 0;
-    /* translate only — never scale — so both titles keep their
-       exact fixed size for the whole drag; the opaque sheet
-       uncovers the inbox header as it moves, nothing fades */
-    sheet.style.transform =
+    if(!sw || !sw.page) return;
+    /* translate only — never scale — so both titles keep
+       their exact fixed size for the whole drag; the opaque
+       top page uncovers the header beneath as it moves,
+       nothing fades, nothing is rewritten */
+    sw.page.style.transform =
       "translate3d(" + Math.min(0, pendingX) + "px,0,0)";
   }
   function queueX(dx){
@@ -11014,54 +11062,50 @@ $("dmBack").addEventListener("click", dmBackAction);
   function stopRaf(){
     if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
   }
-  function clearDrag(){
+  function clearDrag(page){
     stopRaf();
-    $("dmSheet").classList.add("page-cover");
-    /* snapping back over the inbox: the sheet re-covers its
-       header by motion alone — no hide/show, no blink */
-    var token = dmUnderToken;
-    sheet.style.transition =
+    /* snapping back: the top page re-covers the page beneath
+       by motion alone — no hide/show, no blink */
+    page.style.transition =
       "transform .25s cubic-bezier(.22,.9,.28,1)";
-    sheet.style.transform = "";
+    page.style.transform = "";
     setTimeout(function(){
-      sheet.style.transition = ""; sheet.style.willChange = "";
-      sheet.style.animation = "none";
-      sheet.classList.remove("dm-edge");
-      /* hide the under-layer only if no newer slide claimed it */
-      if(token === dmUnderToken) hideDmUnder();
+      page.style.transition = "";
+      page.style.animation = "none";
+      page.classList.remove("dm-edge");
+      if(wrap.classList.contains("show"))
+        wrap.classList.add("page-cover");
     }, 270);
   }
-  sheet.addEventListener("pointerdown", function(e){
+  wrap.addEventListener("pointerdown", function(e){
     if(dmLeaving) return;
     if(e.pointerType === "mouse" && e.button !== 0) return;
     if(e.target.closest &&
        e.target.closest("#dmComposer,video,.dm-voice-btn")) return;
     sw = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0,
-      lock:false, t:Date.now()};
+      lock:false, t:Date.now(), page:null};
   });
-  sheet.addEventListener("pointermove", function(e){
+  wrap.addEventListener("pointermove", function(e){
     if(!sw || e.pointerId !== sw.id) return;
     var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
     if(!sw.lock){
       if(dx > -8 || -dx < Math.abs(dy) * 1.4) return;
       sw.lock = true;
+      sw.page = dmTopPage();
       /* reveal only the page beneath: the inbox under a
-         conversation, settings/room under the inbox. The gift
-         box and keyboard never float over the revealed page */
-      if($("dmSheet").classList.contains("in-conv")){
-        /* inbox page beneath, header included, uncovered by
-           the finger drag itself */
-        $("dmSheet").classList.add("page-cover"); showDmUnder();
-      }else{
-        $("dmSheet").classList.remove("page-cover"); hideDmUnder();
-      }
+         conversation, settings/room under the inbox. The
+         gift box and keyboard never float over it */
+      if(wrap.classList.contains("in-conv"))
+        wrap.classList.add("page-cover");
+      else
+        wrap.classList.remove("page-cover");
       if(dmGiftMode) closeDmGiftSheet();
       if(kbOpen && kbKind === "dm") closeKb();
-      sheet.style.animation = "none"; sheet.style.transition = "none";
-      sheet.classList.add("dm-edge");
-      sheet.style.willChange = "transform";
-      if(sheet.setPointerCapture){
-        try{ sheet.setPointerCapture(e.pointerId); }catch(err){}
+      sw.page.style.animation = "none";
+      sw.page.style.transition = "none";
+      sw.page.classList.add("dm-edge");
+      if(sw.page.setPointerCapture){
+        try{ sw.page.setPointerCapture(e.pointerId); }catch(err){}
       }
     }
     sw.dx = dx;
@@ -11070,22 +11114,25 @@ $("dmBack").addEventListener("click", dmBackAction);
   function swipeEnd(e){
     if(!sw || e.pointerId !== sw.id) return;
     var wasLock = sw.lock, dx = sw.dx, dt = Date.now() - sw.t;
+    var page = sw.page;
+    if(wasLock){
+      swipedAt = Date.now();
+      stopRaf();
+      pendingX = dx; applyX();
+    }
     sw = null;
     if(!wasLock) return;
-    swipedAt = Date.now();
-    stopRaf();
-    pendingX = dx; applyX();
     var dist = -dx;
     if(e.type === "pointerup" &&
        (dist >= 72 || (dist >= 42 && dt < 260))){
-      /* slide out from where the finger left it and land on the
-         page beneath — the same path as the back button */
+      /* slide out from where the finger left it and land on
+         the page beneath — the same path as the back button */
       dmBackAction();
-    }else clearDrag();
+    }else if(page) clearDrag(page);
   }
-  sheet.addEventListener("pointerup", swipeEnd);
-  sheet.addEventListener("pointercancel", swipeEnd);
-  sheet.addEventListener("click", function(e){
+  wrap.addEventListener("pointerup", swipeEnd);
+  wrap.addEventListener("pointercancel", swipeEnd);
+  wrap.addEventListener("click", function(e){
     if(Date.now() - swipedAt < 450){ e.preventDefault(); e.stopPropagation(); }
   }, true);
 })();
@@ -12625,16 +12672,31 @@ function openSheet(id, anchor){
     : {left:vw/2-22, right:vw/2+22, top:vh-70, bottom:vh-26, width:44, height:44};
   var w = sheet.offsetWidth, h = sheet.offsetHeight;
   if(id === "dmSheet"){
+    /* two pages: only the top one (conversation when opened
+       straight into it, else the inbox) slides in; the other
+       rests settled beneath it — the conversation page behind
+       the inbox, header pre-rendered, ready for its slide */
     wrap.classList.add("page-cover");
-    sheet.style.left = "0px"; sheet.style.top = "0px";
-    sheet.style.transform = ""; sheet.style.opacity = ""; sheet.style.transition = "";
-    sheet.style.boxShadow = "";
-    sheet.classList.remove("dm-edge");
-    hideDmUnder(); /* the inbox layer shows only during a slide */
+    var inboxPage = wrap.querySelector(".dm-inbox-page");
+    var convPage = $("dmConvPage");
+    [inboxPage, convPage].forEach(function(pg){
+      if(!pg) return;
+      pg.style.left = "0px"; pg.style.top = "0px";
+      pg.style.transform = ""; pg.style.opacity = "";
+      pg.style.transition = ""; pg.style.boxShadow = "";
+      pg.style.animation = "none";
+      pg.classList.remove("dm-edge");
+    });
     var underSet = $("settingsSheet").querySelector(".sheet");
     if(underSet) underSet.style.animation = "none"; /* settled beneath */
     sheetRide = null;
-    sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
+    var topPage = wrap.classList.contains("in-conv")
+      ? convPage : inboxPage;
+    if(topPage){
+      void topPage.offsetWidth;
+      topPage.style.animation =
+        "accPageIn .34s cubic-bezier(.22,.9,.28,1) both";
+    }
     startKbTracking(900);
     return;
   }
