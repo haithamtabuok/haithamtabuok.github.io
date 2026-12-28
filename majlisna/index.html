@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612306900">
+<meta name="majlis-build" content="202612307000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2809,7 +2809,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612306900";
+var MAJLIS_BUILD = "202612307000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -6260,7 +6260,7 @@ function accountRecordMaxTs(rec){
    photoTs (or when this device has none), so logging in on the
    home phone never downgrades its full picture to the record's
    smaller copy. */
-function applyAccountRecord(rec, force){
+function applyAccountRecord(rec, force, strict){
   if(!rec || rec.t !== "account" || rec.seat !== me) return false;
   if(rec.guest || guest){
     /* a guest record merges into the guest identity only — never
@@ -6407,11 +6407,22 @@ function applyAccountRecord(rec, force){
   });
   var photoTs = (typeof rec.photoTs === "number" && isFinite(rec.photoTs))
     ? rec.photoTs : 0;
-  if(photoTs > photoTsOf(me) || (force && !photoOf(me) && rec.photo)){
+  /* switching accounts (strict): the record's picture wins
+     whenever it is a DIFFERENT picture (different photoTs) —
+     including no picture at all, so the previous account's face
+     never stays on this one. The same photoTs means the same
+     picture, and this phone's full copy is kept over the
+     record's smaller one (quality never downgrades); a same-
+     account re-login also keeps a newer local picture the
+     record has not caught up with yet. */
+  var photoAdopt = photoTs > photoTsOf(me) ||
+    (strict && photoTs !== photoTsOf(me)) ||
+    (force && !photoOf(me) && rec.photo);
+  if(photoAdopt){
     var ph = safeImg(rec.photo);
     if(ph && ph.length >= 340000){
       downscaleAccountPhoto(ph, photoTs).then(function(d){
-        if(d && photoTsOf(me) <= photoTs){
+        if(d && (strict || photoTsOf(me) <= photoTs)){
           storePhoto(me, d, photoTs);
           renderSeats(); renderChat(false);
           refreshProfileIfOpen(me); paintSettings();
@@ -6419,22 +6430,39 @@ function applyAccountRecord(rec, force){
         }
       });
       changed = true;
-    }else if(ph || !rec.photo){
+    }else{
+      /* no usable picture in the record (none, or an invalid
+         value): clear the seat photo outright, so a switch to
+         a photo-less account never keeps the previous face */
       if(ph !== photoOf(me)) changed = true;
       storePhoto(me, ph, photoTs);
     }
   }
   /* gift ledger merges highest-total-wins even on a forced
      login, so gifts counted on this device since its last sync
-     are never erased by an older record */
-  if(rec.gifts){
+     are never erased by an older record — except on an account
+     switch (strict), where the seat keys still hold the
+     PREVIOUS account's stats: those belong to that account's
+     record alone and are replaced, never merged into this one */
+  if(strict){
+    storeGiftLedger(me, rec.gifts || emptyGiftLedger());
+    changed = true;
+  }else if(rec.gifts){
     var oMerged = mergeGiftLedger(giftLedgerOf(me), rec.gifts);
     if(oMerged.changed){
       storeGiftLedger(me, oMerged.l); changed = true;
     }
   }
-  /* running points package: newest timestamp wins */
-  if(typeof rec.storeTs === "number" && rec.storeTs > storeTsOf(me)){
+  /* running points package: newest timestamp wins; on an
+     account switch the record's package (or none) replaces the
+     previous account's outright */
+  if(strict){
+    storeStoreMirror(me, rec.store || null,
+      typeof rec.storeTs === "number" ? rec.storeTs : 0);
+    storeOwner = "";
+    if(typeof paintStoreProgress === "function") paintStoreProgress();
+    changed = true;
+  }else if(typeof rec.storeTs === "number" && rec.storeTs > storeTsOf(me)){
     storeStoreMirror(me, rec.store, rec.storeTs);
     storeOwner = "";
     if(typeof paintStoreProgress === "function") paintStoreProgress();
@@ -6670,7 +6698,8 @@ async function flushAllUrgent(){
 function accountOpenClients(topicName){
   return new Promise(function(resolve){
     var clients = [], raws = [], settled = [false, false],
-        connectedCount = 0, done = false, firstRawAt = 0, bothAt = 0;
+        connectedCount = 0, done = false, firstRawAt = 0, bothAt = 0,
+        subAt = [0, 0];
     var startedAt = Date.now();
     function finish(){
       if(done) return;
@@ -6691,7 +6720,16 @@ function accountOpenClients(topicName){
         connectedCount++;
         settled[i] = true;
         if(connectedCount >= 2 && !bothAt) bothAt = Date.now();
-        try{ c.subscribe(topicName, {qos:1}); }catch(e){}
+        /* the retained copy is only due AFTER the broker acks
+           the subscription; timing the "no account" grace from
+           connect alone once let a slow retained copy arrive
+           after a create had already overwritten the existing
+           account with the same username */
+        try{
+          c.subscribe(topicName, {qos:1}, function(err){
+            if(!err) subAt[i] = Date.now();
+          });
+        }catch(e){}
       });
       c.on("message", function(t, payload){
         if(t === topicName){
@@ -6706,9 +6744,13 @@ function accountOpenClients(topicName){
       var now = Date.now(), bothSettled = settled[0] && settled[1];
       if(raws.length && firstRawAt && now - firstRawAt > 1400 &&
          (bothSettled || now - startedAt > 6000)) finish();
-      /* both brokers connected and subscribed, retained copy had
-         its grace and none came: only now is "no account" true */
-      else if(bothAt && now - bothAt > 3500) finish();
+      /* both brokers acked the subscription and the retained
+         copy had its grace after that ack, and none came: only
+         now is "no account" true. The long connect-based
+         fallback only covers a broker that never acks. */
+      else if(subAt[0] && subAt[1] &&
+              now - Math.max(subAt[0], subAt[1]) > 2500) finish();
+      else if(bothAt && now - bothAt > 9000) finish();
       else if(bothSettled && connectedCount === 0) finish();
       /* one broker unreachable: wait longer for it before calling
          the lookup indeterminate, so a slow retained copy is
@@ -6756,7 +6798,16 @@ async function saveAccountSession(username, key, isGuest){
     localStorage.setItem("majlis-account-made", "1");
     localStorage.removeItem("majlis-no-account");
     if(isGuest) localStorage.setItem("majlis-guest", username);
-    else localStorage.removeItem("majlis-guest");
+    else{
+      localStorage.removeItem("majlis-guest");
+      /* which account the seat profile keys on this device
+         belong to, so a later login by a different seat account
+         is recognised as a switch (strict isolation) even after
+         the remembered username is gone. Guest/official
+         sessions never touch it: the seat owner's profile and
+         its owner tag survive any number of other accounts. */
+      localStorage.setItem("majlis-seat-owner", username);
+    }
   }catch(e){}
 }
 function clearAccountSession(){
@@ -6800,6 +6851,25 @@ function storedLegacy(){
     var seat = localStorage.getItem("majlis-seat") || "";
     return (seat === "haitham" || seat === "farah") ? {seat:seat} : null;
   }catch(e){ return null; }
+}
+/* the ONLY case where creating an account may seed itself from
+   this phone's seat profile: the one-time migration of a legacy
+   phone that has never made an account (no account-made flag, no
+   remembered username) and still holds its owner's real profile.
+   Once any account exists on this device, «إنشاء حساب» is a NEW
+   person: it must start with a fresh isolated identity and never
+   inherit the previous account's name, photo, balance, bio,
+   frame or gift stats — the previous account stays untouched in
+   its own record, recoverable by logging back into it. */
+function legacyMigrationSeat(){
+  var made = false, lastUser = "";
+  try{
+    made = !!localStorage.getItem("majlis-account-made");
+    lastUser = localStorage.getItem("majlis-last-user") || "";
+  }catch(e){}
+  if(made || lastUser) return "";
+  var legacy = storedLegacy();
+  return (legacy && hasProfileData(legacy.seat)) ? legacy.seat : "";
 }
 function defaultEntryMode(){
   var made = false, lastUser = "";
@@ -6872,12 +6942,10 @@ function setEntryMode(mode){
   $("tabCreate").setAttribute("aria-selected", entryMode === "create");
   var create = entryMode === "create";
   paintEntryChrome();
-  var legacy = storedLegacy(), made = false;
-  try{ made = !!localStorage.getItem("majlis-account-made"); }catch(e){}
   $("entryHint").textContent = create
-    ? (legacy && !made
+    ? (legacyMigrationSeat()
       ? "أنشئ حسابك مرة واحدة من هذا الجهاز: سيُحفظ اسمك وصورتك ونقاطك الحالية في حسابك، وبعدها يمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي مكان. إذا كان لديك حساب بالفعل، سجّل الدخول بدل إنشاء حساب جديد."
-      : "اختر اسم مستخدم وكلمة مرور قوية، وسيخصص النظام مقعدك تلقائيًا في الغرفة العامة. أو اختر «الدخول كزائر» لإنشاء حساب زائر تلقائيًا بهوية مستقلة.")
+      : "الحساب الجديد يبدأ بهوية مستقلة تمامًا: اسم وصورة ونقاط خاصة فيه، ولا يرث شيئًا من أي حساب سابق على هذا الجهاز. حسابك السابق يبقى محفوظًا كما هو، وتقدر ترجع له بتسجيل الدخول.")
     : "سجّل الدخول باسم المستخدم وكلمة المرور، وستجد اسمك وصورتك ونقاطك كما هي من أي جهاز.";
   entryMsg("");
   setEntryBusy(false);
@@ -6889,6 +6957,10 @@ async function submitEntry(){
   var create = entryMode === "create";
   if(!validUsername(username)){
     entryMsg("يجب أن يتكون اسم المستخدم من 3 إلى 24 حرفًا أو رقمًا، دون مسافات.");
+    return;
+  }
+  if(create && /^guest\d{4}$/i.test(username)){
+    entryMsg("اسم المستخدم هذا محجوز لحسابات الزوار التلقائية. اختر اسمًا آخر.");
     return;
   }
   if(create && password.length < 6){
@@ -6942,14 +7014,38 @@ async function submitEntry(){
         entryMsg("تعذر التحقق من توفر اسم المستخدم حاليًا. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
         return;
       }
-      /* migration: seed the account with this phone's current
-         seat, profile and points exactly as they are */
-      me = pickedSeat; guest = null;
+      /* a NEW account never inherits the previous one. Only the
+         one-time legacy migration (this phone never made an
+         account and still holds its owner's profile) seeds the
+         account with that seat profile exactly as it is. Every
+         other creation — including right after logging out of
+         an existing account — starts as a fresh official
+         identity in its own isolated record: display name =
+         the new username, icon only until he adds his own
+         photo, no bio, no frame, no gift stats, and the free
+         100 waiting behind استلم like a guest's. The previous
+         account's record and seat profile are not touched, so
+         logging back into it restores it exactly. */
+      var migrateSeat = legacyMigrationSeat();
+      var prevUser = "", prevGuest = guest;
+      try{ prevUser = localStorage.getItem("majlis-last-user") || ""; }
+      catch(e){}
+      me = migrateSeat || pickedSeat;
+      if(migrateSeat){
+        guest = null;
+      }else{
+        guest = freshGuest(username, username, "man", "adult");
+        guest.secured = true;
+        guest.nameChanged = true;
+        guest.usernameChanged = true;
+        guest.official = true;
+      }
       accountUser = username; accountKey = key; accountTopic = topicName;
       var seed = await buildAccountRecord();
       var seedPayload = await encodeWithKey(key, seed);
       if(!await accountPublish(clients, topicName, seedPayload)){
         accountUser = ""; accountKey = null; accountTopic = "";
+        guest = prevGuest;
         entryMsg("تعذر حفظ الحساب. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
         return;
       }
@@ -6958,10 +7054,14 @@ async function submitEntry(){
       try{
         localStorage.setItem("majlis-seat", me);
       }catch(e){}
-      await saveAccountSession(username, key);
+      await saveAccountSession(username, key, !!guest);
+      if(guest) saveGuestProfile();
       setFieldText(passInputEl, "");
       startApp();
-      toast("تم إنشاء حسابك بنجاح. يمكنك الآن تسجيل الدخول من أي جهاز.");
+      toast(!migrateSeat && prevUser && prevUser !== username
+        ? "تم إنشاء حسابك الجديد بهوية مستقلة. حسابك السابق @" + prevUser +
+          " محفوظ كما هو، وتقدر ترجع له بتسجيل الدخول."
+        : "تم إنشاء حسابك بنجاح. يمكنك الآن تسجيل الدخول من أي جهاز.");
       return;
     }
     /* login: wrong password and missing account are distinct —
@@ -7001,8 +7101,19 @@ async function submitEntry(){
       : null;
     accountUser = username; accountKey = key; accountTopic = topicName;
     /* the account is authoritative on explicit login: this is
-       what makes name, photo and balance identical everywhere */
-    applyAccountRecord(best, true);
+       what makes name, photo and balance identical everywhere.
+       Switching to a DIFFERENT account than the one last used on
+       this device is strict: nothing of the previous account
+       (photo, gift stats, running package) may leak into this
+       one through the shared seat keys */
+    var lastUser = "", seatOwner = "";
+    try{
+      lastUser = localStorage.getItem("majlis-last-user") || "";
+      seatOwner = localStorage.getItem("majlis-seat-owner") || "";
+    }catch(e){}
+    applyAccountRecord(best, true,
+      !!((lastUser && lastUser !== username) ||
+         (!best.guest && seatOwner && seatOwner !== username)));
     try{
       localStorage.setItem("majlis-seat", me);
     }catch(e){}
