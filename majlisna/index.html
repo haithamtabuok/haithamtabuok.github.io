@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612302900">
+<meta name="majlis-build" content="202612303100">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -737,37 +737,58 @@ html.game-typing #composer{display:none}
 /* invisible tap expansion around the bare words — nothing drawn */
 .gift-tabs [role="button"]::before{content:"";position:absolute;inset:-8px -7px}
 .gift-tabs [role="button"].on{color:var(--gold2);font-weight:700}
-/* gift recipient: only people present in the room right now can
-   be chosen (plus yourself when alone) — a glass pill floating
-   above the gift box, so the box itself keeps its approved size */
+/* gift recipient (design 1): only people present in the room
+   right now can be chosen (plus yourself when alone) — one
+   horizontal row of avatars with names under them, floating
+   above the gift box so the box keeps its approved size. The
+   row never wraps: with more than five people it scrolls
+   sideways under the finger, and the chosen person carries a
+   gold ring and a check badge on their picture. */
 #giftTo{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);
-  z-index:5;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px 7px;
-  width:max-content;max-width:calc(100vw - 16px);padding:5px 8px;border-radius:999px;
+  z-index:5;display:flex;align-items:center;gap:2px;
+  width:min(560px,calc(100vw - 16px));padding:8px 6px 7px;border-radius:26px;
   background:rgba(10,28,58,.44);
   border:1px solid rgba(255,255,255,.26);
   box-shadow:0 10px 28px rgba(2,10,24,.28),inset 0 1px 0 rgba(255,255,255,.28);
   backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35)}
-.gift-to-label{font-size:12px;font-weight:600;color:rgba(255,255,255,.62);white-space:nowrap;
-  padding-inline-start:4px;text-shadow:0 1px 3px rgba(2,10,24,.8)}
-#giftToList{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
-.gift-to-chip{display:flex;align-items:center;gap:6px;padding:3px 4px 3px 9px;border-radius:999px;
-  border:1px solid transparent;background:rgba(255,255,255,.07);
-  color:rgba(255,255,255,.78);font-size:12.5px;font-weight:600;cursor:pointer;
+.gift-to-label{flex:none;font-size:12px;font-weight:600;color:rgba(255,255,255,.62);
+  white-space:nowrap;padding-inline:8px 4px;text-shadow:0 1px 3px rgba(2,10,24,.8)}
+#giftToList{position:relative;flex:1;min-width:0;display:flex;gap:2px;
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+  touch-action:pan-x;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  padding:2px 4px}
+#giftToList::-webkit-scrollbar{display:none}
+/* five or fewer sit centred; more than five start at the edge
+   and scroll, with soft fades hinting there is more to swipe */
+#giftToList.few{justify-content:center}
+#giftToList.many{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+.gift-to-chip{flex:0 0 60px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:2px 2px 1px;border-radius:18px;cursor:pointer;
+  color:rgba(255,255,255,.72);font-size:11.5px;font-weight:600;line-height:1.3;
   text-shadow:0 1px 3px rgba(2,10,24,.8);
-  transition:background .22s ease,color .22s ease,border-color .22s ease}
-.gift-to-chip .ava{width:26px;height:26px;border-radius:50%;overflow:hidden;flex:none;
+  transition:color .22s ease,background .22s ease}
+.gift-to-chip:active{background:rgba(255,255,255,.08)}
+.gift-to-chip .ava-wrap{position:relative;flex:none;width:44px;height:44px}
+.gift-to-chip .ava{width:44px;height:44px;border-radius:50%;overflow:hidden;
   display:grid;place-items:center;background:var(--avatar-bg);
-  border:1px solid var(--seat-ring);position:relative}
+  border:1.5px solid var(--seat-ring);position:relative;opacity:.85;
+  transition:opacity .22s ease,border-color .22s ease,box-shadow .22s ease}
 .gift-to-chip .ava img{width:100%;height:100%;object-fit:cover;display:block}
 .gift-to-chip .guest-ava-ic svg{height:88%}
-.gift-to-chip .nm{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gift-to-chip.sel{background:rgba(255,255,255,.15);color:#fff;
-  border-color:rgba(236,211,160,.60);font-weight:700}
-.gift-to-chip.sel .ava{border-color:rgba(236,211,160,.75)}
-.gift-to-chip .you{font-size:11px;font-weight:600;color:rgba(255,255,255,.55)}
-.gift-to-chip.sel::after{content:"✓";flex:none;width:16px;height:16px;border-radius:50%;
-  display:grid;place-items:center;font-size:10px;font-weight:700;line-height:1;
-  color:var(--gold2);border:1px solid rgba(236,211,160,.55);background:rgba(10,28,58,.35)}
+.gift-to-chip .nm{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  text-align:center}
+.gift-to-chip .you{font-size:10px;font-weight:600;color:rgba(255,255,255,.55)}
+.gift-to-chip.sel{color:#fff;font-weight:700}
+.gift-to-chip.sel .ava{opacity:1;border-color:rgba(236,211,160,.9);
+  box-shadow:0 0 0 2px rgba(236,211,160,.35),0 4px 14px rgba(2,10,24,.35)}
+.gift-to-chip.sel .ava-wrap::after{content:"✓";position:absolute;bottom:-2px;
+  inset-inline-end:-3px;width:17px;height:17px;border-radius:50%;z-index:2;
+  display:grid;place-items:center;font-size:10.5px;font-weight:800;line-height:1;
+  color:#231a05;background:linear-gradient(160deg,#f0dcab,#c9a35c);
+  border:1.5px solid rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(2,10,24,.4)}
+@media (prefers-reduced-motion:reduce){
+  .gift-to-chip,.gift-to-chip .ava{transition:none}}
 /* the three category pages slide sideways under the finger; the
    viewport's padding/negative-margin pair gives the gift shadows
    room to breathe without changing the box's outer size. The
@@ -787,7 +808,7 @@ html.game-typing #composer{display:none}
    playing gift video can never cover it; the glass carries a
    deeper tint so the words stay readable over a bright video
    showing through it. */
-#giftNotice{position:absolute;left:50%;bottom:calc(100% + 74px);z-index:5;width:max-content;
+#giftNotice{position:absolute;left:50%;bottom:calc(100% + 100px);z-index:5;width:max-content;
   max-width:min(calc(100vw - 28px),520px);padding:10px 18px;border-radius:999px;
   background:linear-gradient(150deg,rgba(255,255,255,.24),rgba(10,28,58,.58));
   border:1px solid rgba(236,211,160,.55);
@@ -1191,6 +1212,33 @@ html.game-typing #composer{display:none}
 @media (prefers-reduced-motion:reduce){.acc-msg.busy::before{animation:none}}
 .acc-msg .sub{display:block;font-size:12px;font-weight:500;line-height:1.7;
   color:rgba(255,255,255,.58)}
+/* room-name editor: the same quiet glass as account registration —
+   a centred field with a soft gold focus ring, small pill actions
+   instead of solid slabs, and feedback as one small line in place
+   (the acc-msg above), never a big toast */
+#roomNameEdit{padding:12px 14px 13px}
+#roomNameEdit.done{padding-top:7px;padding-bottom:7px}
+#roomNameField{height:48px;justify-content:center;text-align:center;
+  font-size:15.5px;margin-bottom:10px;
+  transition:border-color .25s ease,box-shadow .25s ease}
+#roomNameField.active{border-color:var(--gold);
+  box-shadow:var(--glass-hi),0 0 0 3px rgba(201,163,92,.16)}
+#roomNameEdit .acc-msg{justify-content:center;text-align:center;
+  padding:0 4px 9px}
+#roomNameEdit.done .acc-msg{padding-bottom:2px}
+#roomNameEdit .acc-row-btns{justify-content:center;gap:8px;margin-top:0}
+#roomNameEdit .acc-row-btns .btn{flex:none;padding:8px 28px;
+  font-size:13.5px;font-weight:600;
+  transition:background .2s ease,border-color .2s ease,transform .15s ease}
+#roomNameSave{background:rgba(201,163,92,.16);color:var(--gold2);
+  border:1px solid rgba(236,211,160,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+#roomNameSave:active{background:rgba(201,163,92,.28);transform:scale(.97)}
+#roomNameCancel{background:transparent;color:var(--muted);
+  border:1px solid transparent;padding-inline:18px}
+#roomNameCancel:active{background:var(--sel-bg);transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){
+  #roomNameField,#roomNameEdit .acc-row-btns .btn{transition:none}}
 /* animated circular avatar frames (the approved six): the frame is
    its own transparent loop laid OVER the picture — circular only,
    the picture underneath stays whatever its owner chose, frame and
@@ -1961,6 +2009,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
     <div role="button" class="set-row" id="setRoomName"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg></span><span class="t"><b>اسم الغرفة</b><span>يظهر أعلى الغرفة للجميع</span></span><span class="val" id="setRoomNameVal">لمتنا الحلوة</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div class="acc-edit" id="roomNameEdit">
       <div class="acc-field" id="roomNameField"></div>
+      <div class="acc-msg" id="roomNameMsg" role="status" aria-live="polite"></div>
       <div class="acc-row-btns"><div role="button" class="btn" id="roomNameSave">حفظ الاسم</div><div role="button" class="btn ghost" id="roomNameCancel">إلغاء</div></div>
     </div>
     <div role="button" class="set-row" id="setSeat"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M6 11V6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v5"/><path d="M4 13a2 2 0 0 1 4 0v1h8v-1a2 2 0 0 1 4 0v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3z"/><path d="M6 21v-3M18 21v-3"/></svg></span><span class="t"><b>مقعدي</b><span>مقعدك المربوط بحسابك</span></span><span class="val" id="setSeatVal"></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
@@ -2151,9 +2200,10 @@ new MutationObserver(function(ms){
 try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4");}catch(e){}
 })();
 </script>
+
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612302900";
+var MAJLIS_BUILD = "202612303100";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -2492,11 +2542,9 @@ function applyRoomName(obj, brokerI, live){
     roomBrokerTs[brokerI] = Math.max(roomBrokerTs[brokerI], ts);
   roomSeen = true;
   if(ts > roomNameTs){
-    var changed = name !== roomName;
     storeRoomName(name, ts);
+    /* the name pill at the top updates in place — no big toast */
     paintRoomName();
-    if(changed && live && me)
-      toast("تغيّر اسم الغرفة إلى: " + name + ".");
     /* a retained copy that only reached one broker heals the other */
     if(!live && (roomBrokerTs[0] < ts || roomBrokerTs[1] < ts))
       queueRoomName(2500);
@@ -6696,6 +6744,19 @@ function presentPeople(){
     target:me, targetGuest:guest ? guestSnap(guest) : null, targetName:""});
   return people;
 }
+/* keep the chosen recipient in view inside the scrolling row
+   without ever scrolling the page itself */
+function scrollGiftRecipient(){
+  var list = $("giftToList");
+  if(!list) return;
+  var chip = list.querySelector(".gift-to-chip.sel");
+  if(!chip) return;
+  var target = chip.offsetLeft - (list.clientWidth - chip.offsetWidth) / 2;
+  var reduce = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  try{ list.scrollTo({left:target, behavior:reduce ? "auto" : "smooth"}); }
+  catch(e){ list.scrollLeft = target; }
+}
 function paintGiftRecipients(preferKey){
   var list = $("giftToList");
   if(!list || !me) return null;
@@ -6713,15 +6774,19 @@ function paintGiftRecipients(preferKey){
     ">" + chosen.key;
   if(sig === giftToSig) return chosen;
   giftToSig = sig;
+  /* design 1: one scrolling row — five or fewer centred, more
+     than five scroll sideways; names sit under the pictures */
+  list.className = people.length > 5 ? "many" : "few";
   list.innerHTML = people.map(function(x){
     var on = x.key === chosen.key;
     return '<div role="option" class="gift-to-chip' + (on ? " sel" : "") +
       '" data-gift-to="' + esc(x.key) + '" aria-selected="' + on + '" ' +
       'aria-label="إرسال الهدية إلى ' + esc(x.name) +
       (x.key === "self" ? " (أنت)" : "") + '">' +
-      '<span class="ava">' + x.avatar + '</span>' +
-      '<span class="nm">' + esc(x.name) + '</span>' +
-      (x.key === "self" ? '<span class="you">أنت</span>' : "") + '</div>';
+      '<span class="ava-wrap"><span class="ava">' + x.avatar + '</span></span>' +
+      '<span class="nm">' + esc(x.name) +
+      (x.key === "self" ? ' <span class="you">أنت</span>' : "") +
+      '</span></div>';
   }).join("");
   stripFocusable(list);
   list.querySelectorAll("[data-gift-to]").forEach(function(chip){
@@ -6729,6 +6794,7 @@ function paintGiftRecipients(preferKey){
       paintGiftRecipients(chip.getAttribute("data-gift-to"));
     });
   });
+  scrollGiftRecipient();
   return chosen;
 }
 function openGiftsFor(id){
@@ -6741,6 +6807,7 @@ function openGiftsFor(id){
     : id === peerId() ? "peer"
     : id === me ? "self" : "";
   paintGiftRecipients(prefer);
+  scrollGiftRecipient();
   setGiftTab(0);
   buildGiftGrid();
   preloadGiftVideos();
@@ -10166,7 +10233,7 @@ function ensureRoomNameField(){
 }
 function closeRoomNameEdit(){
   var ed = $("roomNameEdit");
-  if(ed) ed.classList.remove("open");
+  if(ed) resetAccEdit(ed, $("roomNameMsg"));
   var sheet = $("settingsSheet") &&
     $("settingsSheet").querySelector(".sheet");
   if(sheet) sheet.style.paddingBottom = "";
@@ -10186,19 +10253,34 @@ function roomScrollToEditor(){
 }
 function saveRoomName(){
   var name = cleanRoomName(fieldText($("roomNameField")));
-  if(!name){ toast("أدخل اسم الغرفة أولًا."); return; }
+  var msg = $("roomNameMsg");
+  if(!name){
+    if(msg){ msg.className = "acc-msg";
+      msg.textContent = "أدخل اسم الغرفة أولًا."; }
+    roomScrollToEditor();
+    return;
+  }
   if(name === roomName){ closeRoomNameEdit(); return; }
   storeRoomName(name, Math.max(Date.now(), roomNameTs + 1));
   paintRoomName();
-  closeRoomNameEdit();
   publish({t:"room", name:roomName, roomTs:roomNameTs});
   queueRoomName();
-  toast("تم تغيير اسم الغرفة إلى: " + roomName + ".");
+  /* the form glides away and one small success line stays in its
+     place, exactly like a username/password change — no toast */
+  var sheet = $("settingsSheet") &&
+    $("settingsSheet").querySelector(".sheet");
+  if(sheet) sheet.style.paddingBottom = "";
+  if(kbOpen && kbKind === "name" && kbTarget === $("roomNameField"))
+    closeKb();
+  showAccSuccess($("roomNameEdit"), msg,
+    "<span>تم تغيير اسم الغرفة إلى «" + esc(roomName) + "»." +
+    '<span class="sub">يظهر الاسم الجديد أعلى الغرفة للجميع.</span></span>');
 }
 $("setRoomName").addEventListener("click", function(){
   ensureRoomNameField();
   var ed = $("roomNameEdit");
   if(ed.classList.contains("open")){ closeRoomNameEdit(); return; }
+  resetAccEdit(ed, $("roomNameMsg"));
   ed.classList.add("open");
   setFieldText($("roomNameField"), roomName);
   openKb($("roomNameField"), "name");
