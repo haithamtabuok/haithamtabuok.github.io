@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612304000">
+<meta name="majlis-build" content="202612304100">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2279,7 +2279,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612304000";
+var MAJLIS_BUILD = "202612304100";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -2515,6 +2515,14 @@ var topic = "", cryptoKey = null, clientId = "majlis-" + uid();
    so a fresh install's defaults can never overwrite them. */
 var profileTopics = {}, profileSeen = {haitham:false, farah:false};
 var roomTopic = "", roomBrokerTs = [0,0], roomPending = false, roomTimer = null, roomSeen = false;
+/* retained recent-history subtopic (see the catch-up block):
+   one encrypted retained copy of the room's last messages on
+   BOTH brokers, so a phone returning from another app catches
+   up even when the sender — and everyone who saw the messages —
+   has already left. Display stays entry-scoped: only messages
+   from this entry onward are ever shown. */
+var histTopic = "", histStore = {}, histBrokerFp = ["", ""];
+var histTimer = null, histPublishing = false;
 var profileReady = false, profileRestoreTimer = null, restoreGen = 0;
 var pendingRetained = {haitham:false, farah:false}, retainedTimers = {};
 var retainedSeededBy = {}, retainedFieldTs = {haitham:0, farah:0};
@@ -4840,7 +4848,7 @@ function b64(buf){ var s=""; var b=new Uint8Array(buf); for(var i=0;i<b.length;i
 function unb64(s){ var bin=atob(s), b=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return b; }
 async function setupCrypto(){
   var code = PUBLIC_ROOM;
-  topic = ""; cryptoKey = null; profileTopics = {}; roomTopic = "";
+  topic = ""; cryptoKey = null; profileTopics = {}; roomTopic = ""; histTopic = "";
   if(window.crypto && crypto.subtle){
     var enc = new TextEncoder();
     var hex = function(buf, n){
@@ -4861,6 +4869,9 @@ async function setupCrypto(){
     var rh = await crypto.subtle.digest("SHA-256",
       enc.encode("majlisna-room-name:" + code));
     roomTopic = topic + "/r/" + hex(rh, 24);
+    var hh = await crypto.subtle.digest("SHA-256",
+      enc.encode("majlisna-history:" + code));
+    histTopic = topic + "/h/" + hex(hh, 24);
     var base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveKey"]);
     cryptoKey = await crypto.subtle.deriveKey(
       {name:"PBKDF2", salt:enc.encode("majlisna-v1"), iterations:60000, hash:"SHA-256"},
@@ -4870,6 +4881,7 @@ async function setupCrypto(){
     topic = "majlisna/fallback-" + Math.abs(h).toString(16) + "-" + code.length;
     SEATS.forEach(function(s){ profileTopics[s.id] = topic + "/p/" + s.id; });
     roomTopic = topic + "/r/name";
+    histTopic = topic + "/h/recent";
   }
 }
 async function encodePayload(obj){
@@ -5170,6 +5182,7 @@ function finishProfileRestore(gen){
   });
   publish({t:"hello"});
   sendPresence(); sendPhoto(); requestSync(); flushOutbox();
+  queueHistPublish(); /* heal the retained history union */
   /* restore merged: heal the account record with the unified
      profile (a fresh account seeded with defaults adopts the
      real name/photo/points here) */
@@ -7490,9 +7503,34 @@ function setConn(state){
 
 /* ---------- messaging ---------- */
 function addMessage(m, render){
-  if(seenIds[m.id]) return false;
+  if(seenIds[m.id]){
+    /* a second copy (peer sync / retained history) can still
+       carry news for a message we already hold: newer reactions,
+       or the full image behind an earlier placeholder */
+    var cur = null;
+    for(var i = 0; i < messages.length; i++)
+      if(messages[i].id === m.id){ cur = messages[i]; break; }
+    if(!cur) return false;
+    var changed = false;
+    if((m.reactTs || 0) > (cur.reactTs || 0)){
+      cur.reactions = m.reactions || {}; cur.reactTs = m.reactTs;
+      changed = true;
+    }
+    if(m.img && !cur.img){
+      cur.img = m.img; cur.kind = "image"; cur.imgMissing = 0;
+      if(m.w) cur.w = m.w;
+      if(m.h) cur.h = m.h;
+      changed = true;
+    }
+    if(changed){
+      noteHist(cur);
+      if(render !== false) renderChat(false);
+    }
+    return false;
+  }
   seenIds[m.id] = true; messages.push(m);
   messages.sort(function(a,b){ return a.ts - b.ts; });
+  noteHist(m);
   saveHistory();
   if(render !== false) renderChat(true);
   return true;
@@ -7594,8 +7632,9 @@ function flushOutbox(){
   var now = Date.now(), owner = outboxOwner();
   outbox.slice().forEach(function(it){
     if(it.owner && it.owner !== owner) return;
-    if(now - (it.lastTry || 0) < 5000) return;
-    it.lastTry = now;
+    var wait = Math.min(60000, 5000 * Math.pow(2, it.tries || 0));
+    if(now - (it.lastTry || 0) < wait) return;
+    it.lastTry = now; it.tries = (it.tries || 0) + 1;
     targets.forEach(function(c){
       try{
         c.publish(topic, it.p, {qos:1}, function(err){
@@ -7654,25 +7693,37 @@ async function publish(obj){
    Only this entry's window is requested, so the room chat still
    starts empty on a fresh entry exactly as before. */
 var lastSyncReqAt = 0;
-function requestSync(){
+function requestSync(force){
   if(!me || !roomSinceAt || !profileReady) return;
   var now = Date.now();
-  if(now - lastSyncReqAt < 3000) return;
+  if(!force && now - lastSyncReqAt < 3000) return;
   lastSyncReqAt = now;
+  var rmap = {};
+  messages.forEach(function(m){
+    if(m.reactTs) rmap[m.id] = m.reactTs;
+  });
   publish({t:"sync-req", since:roomSinceAt,
-    have:messages.slice(-200).map(function(m){ return m.id; })});
+    have:messages.slice(-600).map(function(m){ return m.id; }),
+    rmap:rmap});
 }
 function respondSync(obj){
   if(!me || !profileReady) return;
   var since = (typeof obj.since === "number" && isFinite(obj.since))
     ? obj.since - 5000 : 0;
   var have = {};
-  if(Array.isArray(obj.have)) obj.have.slice(0, 400).forEach(function(id){
+  if(Array.isArray(obj.have)) obj.have.slice(0, 800).forEach(function(id){
     have[String(id)] = true;
   });
+  var rmap = (obj.rmap && typeof obj.rmap === "object") ? obj.rmap : {};
+  /* missing messages, plus held ones whose reactions moved on
+     while the requester was away; oldest first, one page per
+     request — the requester asks again while pages keep landing,
+     so a long absence catches up fully instead of keeping only
+     the newest hundred and losing the rest */
   var missing = messages.filter(function(m){
-    return m.kind !== "sys" && m.ts >= since && !have[m.id];
-  }).slice(-100);
+    return m.kind !== "sys" && m.ts >= since &&
+      (!have[m.id] || (m.reactTs || 0) > (rmap[m.id] || 0));
+  }).slice(0, 120);
   var chunk = [], size = 0;
   function sendChunk(){
     if(!chunk.length) return;
@@ -7687,6 +7738,11 @@ function respondSync(obj){
     chunk.push(copy); size += n;
   });
   sendChunk();
+  /* a game answer/invite sent while the requester was away:
+     hand over the live game state so the game can finish
+     instead of hanging on an answer that never arrived */
+  if(typeof activeGame !== "undefined" && activeGame && !activeGame.done)
+    publish({t:"sync-game", game:activeGame});
 }
 function cleanWireMsg(raw, publisherId){
   raw = raw || {};
@@ -7713,16 +7769,150 @@ function cleanWireMsg(raw, publisherId){
     targetGuest: validGuestSnap(raw.targetGuest),
     targetName: cleanName(raw.targetName),
     targetStyle: cleanNameStyle(raw.targetStyle),
-    reactions: {}
+    reactions: {},
+    reactTs: (typeof raw.reactTs === "number" && isFinite(raw.reactTs))
+      ? raw.reactTs : 0,
+    imgMissing: raw.imgMissing ? 1 : 0
   };
   if(raw.reactions && typeof raw.reactions === "object"){
-    ["haitham","farah"].forEach(function(id){
-      var r = raw.reactions[id];
-      if(typeof r === "string" && r) m.reactions[id] = r.slice(0, 16);
+    Object.keys(raw.reactions).slice(0, 12).forEach(function(k){
+      var r = raw.reactions[k];
+      if(typeof r === "string" && r &&
+         /^(haitham|farah|g:.{1,60})$/.test(k))
+        m.reactions[k] = r.slice(0, 16);
     });
   }
-  if(m.kind === "image" && !m.img) m.kind = "text";
+  if(m.kind === "image" && !m.img && !m.imgMissing) m.kind = "text";
   return m;
+}
+/* ---------- retained recent history ----------
+   Peer sync alone loses messages when the sender (and everyone
+   who saw them) leaves before a backgrounded phone returns:
+   clean MQTT sessions queue nothing, and nobody is left to
+   answer the sync request. So the room's recent messages also
+   live as ONE encrypted retained copy on BOTH brokers, merged
+   as a union by every phone that sees it: a stale publisher can
+   never erase newer messages, because whoever receives the
+   stale copy republishes the union and heals both brokers.
+   The copy is small and short-lived (last 50 messages, 3 hours,
+   ~160KB — a big image travels as a placeholder that peer sync
+   later upgrades), and it is display-scoped to this entry:
+   a fresh entry still starts with an empty chat exactly as
+   before; only messages sent during this entry (e.g. while
+   this phone was in Instagram/WhatsApp) are shown. */
+var HIST_MAX_MSGS = 50, HIST_MAX_AGE = 3 * 3600000, HIST_BUDGET = 160000;
+function histCopy(m){
+  var copy = Object.assign({}, m);
+  delete copy.seen;
+  return copy;
+}
+/* merge two copies field by field: the full image from
+   whichever copy carries it, reactions from the newer reactTs —
+   whole-record replacement could downgrade an image to a
+   placeholder or erase reactions, then republish the loss */
+function mergeHistCopy(cur, m){
+  if(!cur) return histCopy(m);
+  var out = histCopy(cur);
+  if(m.img && !out.img){
+    out.img = m.img; out.kind = "image"; out.imgMissing = 0;
+    if(m.w) out.w = m.w;
+    if(m.h) out.h = m.h;
+  }
+  if((m.reactTs || 0) > (out.reactTs || 0)){
+    out.reactions = Object.assign({}, m.reactions || {});
+    out.reactTs = m.reactTs;
+  }
+  return out;
+}
+function noteHist(m){
+  if(!m || m.kind === "sys" || !m.id) return;
+  histStore[m.id] = mergeHistCopy(histStore[m.id], m);
+  queueHistPublish();
+}
+function histSelection(){
+  var cutoff = Date.now() - HIST_MAX_AGE;
+  var all = Object.keys(histStore).map(function(id){ return histStore[id]; })
+    .filter(function(m){ return m.ts >= cutoff; })
+    .sort(function(a,b){ return a.ts - b.ts; });
+  Object.keys(histStore).forEach(function(id){
+    if(histStore[id].ts < cutoff) delete histStore[id];
+  });
+  var picked = [], size = 0;
+  for(var i = all.length - 1; i >= 0 && picked.length < HIST_MAX_MSGS; i--){
+    var copy = histCopy(all[i]);
+    var n = JSON.stringify(copy).length;
+    if(size + n > HIST_BUDGET && copy.img){
+      copy.img = ""; copy.imgMissing = 1;
+      n = JSON.stringify(copy).length;
+    }
+    if(size + n > HIST_BUDGET && picked.length) continue;
+    picked.unshift(copy); size += n;
+  }
+  return picked;
+}
+function histFingerprint(msgs){
+  return msgs.map(function(m){
+    return m.id + ":" + (m.reactTs || 0) + ":" + (m.img ? m.img.length : 0);
+  }).join(",");
+}
+function queueHistPublish(){
+  if(!me || !histTopic) return;
+  clearTimeout(histTimer);
+  histTimer = setTimeout(publishHistNow, 600);
+}
+async function publishHistNow(){
+  if(!me || !histTopic || !profileReady || histPublishing) return;
+  var msgs = histSelection();
+  if(!msgs.length) return;
+  var fp = histFingerprint(msgs);
+  if(histBrokerFp[0] === fp && histBrokerFp[1] === fp) return;
+  var payload = await encodePayload({t:"hist", v:1,
+    updatedAt:Date.now(), msgs:msgs});
+  if(!payload) return;
+  histPublishing = true;
+  var covered = [false, false], targets = [];
+  profileClients.forEach(function(pc, i){
+    if(pc && pc.connected){ targets.push({c:pc, i:i}); covered[i] = true; }
+  });
+  if(client && client.connected && !covered[brokerIdx])
+    targets.push({c:client, i:brokerIdx});
+  if(!targets.length){ histPublishing = false; queueHistPublish(); return; }
+  targets.forEach(function(t){
+    if(histBrokerFp[t.i] === fp) return;
+    try{
+      t.c.publish(histTopic, payload, {qos:1, retain:true}, function(err){
+        if(!err) histBrokerFp[t.i] = fp;
+      });
+    }catch(e){}
+  });
+  histPublishing = false;
+}
+function applyHist(obj, brokerI){
+  if(!obj || !Array.isArray(obj.msgs)) return;
+  var incoming = obj.msgs.slice(0, 80).map(function(rawM){
+    return cleanWireMsg(rawM,
+      (rawM && (rawM.from === "haitham" || rawM.from === "farah"))
+        ? rawM.from : peerId());
+  });
+  if(brokerI === 0 || brokerI === 1)
+    histBrokerFp[brokerI] = histFingerprint(incoming);
+  var added = 0, latest = 0;
+  incoming.forEach(function(sm){
+    histStore[sm.id] = mergeHistCopy(histStore[sm.id], sm);
+    if(roomSinceAt && sm.ts >= roomSinceAt - 5000){
+      if(addMessage(sm, false)){
+        added++;
+        if(sm.ts > latest) latest = sm.ts;
+      }
+    }
+  });
+  if(added){
+    renderChat(true); renderSeats();
+    if(latest) publish({t:"seen", upTo:latest});
+  }
+  /* heal: if our union holds more than this broker's copy,
+     republish so the next returning phone finds everything */
+  queueHistPublish();
 }
 function sendChat(partial){
   var m = Object.assign({id:uid(), from:me, ts:Date.now(), kind:"text", text:""}, partial);
@@ -7795,6 +7985,7 @@ function sendLeave(){
 function closeRoomConnection(){
   /* explicit exit only: leave goes to BOTH brokers, then every
      socket closes; the other phone drops my seat at once */
+  publishHistNow();
   var targets = roomClients();
   if(leavePayload && topic) targets.forEach(function(c){
     try{ c.publish(topic, leavePayload, {qos:1}); }catch(e){}
@@ -7802,18 +7993,18 @@ function closeRoomConnection(){
   var c = client, pcs = profileClients.slice();
   if(client === c) client = null;
   profileClients = [null, null]; profileBrokerTopic = "";
+  /* the leave signal is already out, so peers drop the seat at
+     once; sockets stay up a little longer so the final retained
+     history publish (async encryption + broker ack) lands too */
   setTimeout(function(){
     if(c){ try{ c.end(true); }catch(e){} }
     pcs.forEach(function(pc){ if(pc){ try{ pc.end(true); }catch(e){} } });
-  }, 350);
+  }, 1500);
   connected = false; disconnectedAt = 0; myEnteredAt = 0; roomSinceAt = 0;
-  /* an explicit exit abandons undelivered outgoing copies too,
-     so they cannot surface under the next account on this phone */
-  loadOutbox();
-  outbox = outbox.filter(function(it){
-    return it.owner && it.owner !== outboxOwner();
-  });
-  saveOutbox();
+  /* undelivered outgoing copies survive an explicit exit: the
+     sender pressed send, so the message must still reach the
+     room on their next entry. The owner tag keeps another
+     account on this phone from ever sending it. */
   resetProfileRestore();
   resetPresenceState();
   leavePayload = "";
@@ -7842,6 +8033,9 @@ async function onWire(raw, wireTopic, brokerI){
   if(wireTopic && wireTopic !== topic){
     if(roomTopic && wireTopic === roomTopic && obj.t === "room"){
       applyRoomName(obj, brokerI, false); return;
+    }
+    if(histTopic && wireTopic === histTopic && obj.t === "hist"){
+      applyHist(obj, brokerI); return;
     }
     var pid = profileTopics.haitham === wireTopic ? "haitham"
       : profileTopics.farah === wireTopic ? "farah" : "";
@@ -8117,8 +8311,43 @@ async function onWire(raw, wireTopic, brokerI){
     if(addedSync){
       renderChat(true); renderSeats();
       if(latestSync) publish({t:"seen", upTo:latestSync});
+      /* more pages may be waiting behind this one */
+      setTimeout(function(){ requestSync(true); }, 900);
     }
   }
+  else if(obj.t === "sync-game"){
+    var sg = obj.game || {};
+    if(typeof activeGame !== "undefined" && activeGame &&
+       sg.id === activeGame.id && !activeGame.done){
+      var gChanged = false;
+      if(sg.state === "playing" && activeGame.state === "waiting"){
+        activeGame.state = "playing";
+        activeGame.startedAt = sg.startedAt || Date.now();
+        gChanged = true;
+      }
+      ["haitham","farah"].forEach(function(id){
+        if(sg.answers && sg.answers[id] !== undefined &&
+           activeGame.answers[id] === undefined){
+          activeGame.answers[id] = sg.answers[id];
+          activeGame.answerTs = activeGame.answerTs || {};
+          if(sg.answerTs && sg.answerTs[id])
+            activeGame.answerTs[id] = sg.answerTs[id];
+          gChanged = true;
+        }
+      });
+      if(gChanged){ saveGame(); renderGame(); maybeFinishGame(); }
+    }else if(typeof activeGame !== "undefined" && !activeGame &&
+             sg.id && sg.state === "waiting" && sg.startedBy &&
+             sg.startedBy !== me && GAMES[sg.type] &&
+             window.__lastInviteId !== sg.id){
+      /* an invite sent while this phone was away, still waiting */
+      window.__lastInviteId = sg.id;
+      onGameEvent({t:"game", ev:"invite", gameId:sg.id,
+        type:sg.type, idx:sg.idx, guestName:sg.guestName || "",
+        guestGender:sg.guestGender || ""});
+    }
+  }
+  else if(obj.t === "ping"){ /* liveness probe; broker ack is the point */ }
   else if(obj.t === "photo-req"){ sendPhoto(); }
   else if(obj.t === "photo" && obj.guest){
     if(!selfOther) peerLastSeen = Date.now();
@@ -8209,7 +8438,17 @@ async function onWire(raw, wireTopic, brokerI){
   }
   else if(obj.t === "react"){
     var target = messages.find(function(x){ return x.id === obj.msgId; });
-    if(target){ target.reactions = target.reactions || {}; if(obj.reaction) target.reactions[obj.from]=obj.reaction; else delete target.reactions[obj.from]; saveHistory(); renderChat(false); }
+    if(target){
+      target.reactions = target.reactions || {};
+      var rKey = (typeof obj.reactKey === "string" &&
+        /^(haitham|farah|g:.{1,60})$/.test(obj.reactKey))
+        ? obj.reactKey : obj.from;
+      if(obj.reaction) target.reactions[rKey] = String(obj.reaction).slice(0, 16);
+      else delete target.reactions[rKey];
+      target.reactTs = Math.max(target.reactTs || 0, obj.reactTs || obj.ts || 0);
+      noteHist(target);
+      saveHistory(); renderChat(false);
+    }
   }
   else if(obj.t === "game"){ onGameEvent(obj); }
   else if(obj.t === "point"){ awardPoints(obj.amount || 0, obj.reason); }
@@ -9390,7 +9629,8 @@ function inviteGame(type){
   var prompts = GAMES[type].prompts;
   var idx = Math.floor(Math.random() * prompts.length);
   var gameId = uid();
-  activeGame = {id:gameId, type:type, idx:idx, state:"waiting", answers:{}, startedBy:me};
+  activeGame = {id:gameId, type:type, idx:idx, state:"waiting", answers:{}, startedBy:me,
+    guestName:guest ? guest.name : "", guestGender:guest ? guest.gender : ""};
   saveGame(); renderGame();
   publish({t:"game", ev:"invite", gameId:gameId, type:type, idx:idx,
     guestName:guest ? guest.name : "", guestGender:guest ? guest.gender : ""});
@@ -9574,7 +9814,9 @@ function openReact(el){
   reactTarget = el.getAttribute("data-id");
   var pop = $("reactPop");
   var cur = messages.find(function(x){ return x.id === reactTarget; });
-  var myReact = (cur && cur.reactions && cur.reactions[me]) || "";
+  var myReactKey = guest ? "g:" + guest.name : me;
+  var myReact = (cur && cur.reactions &&
+    (cur.reactions[myReactKey] || cur.reactions[me])) || "";
   pop.innerHTML = ["♥","😍","😂","👏","✨"].map(function(r){
       return '<div role="button" data-r="'+r+'"'+(r === myReact ? ' class="sel"' : '')+'>'+r+'</div>';
     }).join("") +
@@ -9595,10 +9837,15 @@ function openReact(el){
         startQuote(m);
       }else{
         m.reactions = m.reactions || {};
-        var next = m.reactions[me] === r ? "" : r;
-        if(next) m.reactions[me] = next; else delete m.reactions[me];
+        var rKey2 = guest ? "g:" + guest.name : me;
+        var next = (m.reactions[rKey2] || m.reactions[me]) === r ? "" : r;
+        if(next) m.reactions[rKey2] = next;
+        else { delete m.reactions[rKey2]; delete m.reactions[me]; }
+        m.reactTs = Date.now();
+        noteHist(m);
         saveHistory(); renderChat(false);
-        publish({t:"react", msgId:m.id, reaction:next});
+        publish({t:"react", msgId:m.id, reaction:next,
+          reactKey:rKey2, reactTs:m.reactTs});
       }
     });
   });
@@ -9721,7 +9968,7 @@ function subscribeProfiles(c){
      both retained profiles, room name, account record — so any
      single surviving broker keeps presence and messages flowing
      both ways; duplicates collapse in wireAlreadySeen */
-  var subs = [topic, profileTopics.haitham, profileTopics.farah, roomTopic,
+  var subs = [topic, profileTopics.haitham, profileTopics.farah, roomTopic, histTopic,
     (typeof accountTopic !== "undefined" ? accountTopic : "")]
     .filter(function(x){ return !!x; });
   if(c && c.connected && subs.length) c.subscribe(subs, {qos:1});
@@ -9739,7 +9986,7 @@ function onAnyBrokerUp(){
     prepareLeavePayload();
   }
   if(profileReady){
-    sendPresence(); flushOutbox(); requestSync();
+    sendPresence(); flushOutbox(); requestSync(); queueHistPublish();
   }
   renderSeats();
 }
@@ -9941,20 +10188,50 @@ function wakeRoom(){
   flushOutbox();
   requestSync();
   renderSeats();
-  if(awayMs > 8000 || !anyRoomConnected()){
-    /* prove a broker is really there; silence = zombie socket */
-    publish({t:"hello"}).then(function(acked){
+  if(awayMs > 3000 || !anyRoomConnected()){
+    /* prove a broker is really there; silence = zombie socket.
+       A bare ping, not hello: hello makes every peer resend its
+       photo and presence, which a quick app-switch does not need */
+    publish({t:"ping"}).then(function(acked){
       if(!acked && !document.hidden && me && myEnteredAt)
         forceReconnectAll();
     });
   }
 }
 document.addEventListener("visibilitychange", function(){
-  if(document.hidden){ lastHiddenAt = Date.now(); return; }
+  if(document.hidden){
+    lastHiddenAt = Date.now();
+    /* stepping out to another app: push the retained history and
+       any queued outgoing message out while the socket still
+       lives, so what was just said survives whoever leaves next */
+    publishHistNow(); flushOutbox();
+    return;
+  }
   wakeRoom();
 });
 window.addEventListener("online", wakeRoom);
 window.addEventListener("focus", wakeRoom);
+document.addEventListener("freeze", function(){
+  lastHiddenAt = Date.now(); publishHistNow(); flushOutbox();
+});
+document.addEventListener("resume", function(){ wakeRoom(); });
+window.addEventListener("pagehide", function(){
+  publishHistNow(); flushOutbox();
+});
+/* while the room is open and visible, prove the socket is alive
+   and re-ask for anything missed: a zombie socket (dead but
+   believed connected) otherwise silences the room until the
+   MQTT keepalive notices, and a sync request lost to a peer's
+   own dropout would never be retried */
+setInterval(function(){
+  if(!me || !myEnteredAt || document.hidden || !profileReady) return;
+  if(!anyRoomConnected()) return;
+  publish({t:"ping"}).then(function(acked){
+    if(!acked && !document.hidden && me && myEnteredAt)
+      forceReconnectAll();
+  });
+  requestSync();
+}, 25000);
 
 /* ---------- entry & boot ---------- */
 var pickedSeat = me || "";
@@ -10027,11 +10304,9 @@ async function startApp(){
   resetPresenceState();
   myEnteredAt = Date.now(); roomSinceAt = myEnteredAt;
   disconnectedAt = 0; lastDownAt = 0;
-  loadOutbox();
-  outbox = outbox.filter(function(it){
-    return !it.owner || it.owner === outboxOwner();
-  });
-  saveOutbox();
+  loadOutbox(); /* other accounts' undelivered copies stay queued
+     under their owner tag; only mine flush (see flushOutbox) */
+  histBrokerFp = ["", ""];
   await setupCrypto();
   await prepareLeavePayload();
   loadHistory();
