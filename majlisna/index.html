@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612304100">
+<meta name="majlis-build" content="202612304200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2279,7 +2279,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612304100";
+var MAJLIS_BUILD = "202612304200";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -2825,7 +2825,10 @@ function bootHadFor(id){
 function hasProfileData(id){
   if(nameTsOf(id) > 0 || photoTsOf(id) > 0 || moodTsOf(id) > 0 ||
      pointsTsOf(id) > 0 || seatTsOf(id) > 0 || themeTsOf(id) > 0 ||
-     frameTsOf(id) > 0) return true;
+     frameTsOf(id) > 0 || giftsTsOf(id) > 0 || storeTsOf(id) > 0)
+    return true;
+  if(giftLedgerTotal(giftLedgerOf(id)) > 0 || storedStoreOf(id))
+    return true;
   if(seatName(id) !== defaultName(id) || photoOf(id) || storedMood(id) || frameOf(id)) return true;
   if(balances[id] !== START_POINTS[id]) return true;
   if(storedPos(id) !== defaultSeatPos(id)) return true;
@@ -2838,7 +2841,9 @@ function hasProfileData(id){
 }
 function maxProfileTs(id){
   return Math.max(nameTsOf(id), photoTsOf(id), moodTsOf(id),
-    pointsTsOf(id), seatTsOf(id), themeTsOf(id), frameTsOf(id));
+    pointsTsOf(id), seatTsOf(id), themeTsOf(id), frameTsOf(id),
+    (typeof giftsTsOf === "function" ? giftsTsOf(id) : 0),
+    (typeof storeTsOf === "function" ? storeTsOf(id) : 0));
 }
 function loadMoods(){
   mood = guest ? (guest.mood || "") : storedMood(me);
@@ -3242,6 +3247,262 @@ function freeGuestSeatPos(){
   for(var i = 0; i < 4; i++) if(!taken[order[i]]) return order[i];
   return 2;
 }
+
+/* ---------- gift ledger: received/sent gifts belong to the
+   account, not to this entry's chat. The chat itself is cleared
+   on every entry (by design), so counting gifts from the visible
+   messages reset the profile stats to zero on every re-entry and
+   on every other device. Instead each account keeps a small
+   ledger — gifts received (count + value + per-gift), times
+   gifted, and the recent gift message ids already counted — in
+   its account record (guest/official) and, for هيثم/فرح, also in
+   the retained profile + a local mirror, so the same numbers
+   follow the account to any browser or device. Merging is
+   highest-total-wins with the counted ids unioned, so the same
+   gift seen on two copies of one account is counted once, and a
+   stale copy can never rewind the totals. */
+function emptyGiftLedger(){ return {sent:0, recv:0, value:0, by:{}, ids:[], ts:0, pruned:0}; }
+function cleanGiftLedger(raw){
+  var l = emptyGiftLedger();
+  if(!raw || typeof raw !== "object") return l;
+  function num(v, cap){
+    return (typeof v === "number" && isFinite(v))
+      ? Math.max(0, Math.min(cap, Math.floor(v))) : 0;
+  }
+  l.sent = num(raw.sent, 10000000);
+  l.recv = num(raw.recv, 10000000);
+  l.value = num(raw.value, 1000000000);
+  l.ts = (typeof raw.ts === "number" && isFinite(raw.ts)) ? raw.ts : 0;
+  if(raw.by && typeof raw.by === "object"){
+    Object.keys(raw.by).slice(0, 24).forEach(function(k){
+      if(!GIFTS[k] && !RETIRED_GIFTS[k]) return;
+      var v = raw.by[k], c = 0, val = 0;
+      if(Array.isArray(v)){ c = num(v[0], 10000000); val = num(v[1], 1000000000); }
+      else if(v && typeof v === "object"){
+        c = num(v.count, 10000000); val = num(v.value, 1000000000);
+      }
+      if(c) l.by[k] = [c, val];
+    });
+  }
+  l.pruned = (typeof raw.pruned === "number" && isFinite(raw.pruned))
+    ? raw.pruned : 0;
+  if(Array.isArray(raw.ids)){
+    /* each counted gift is remembered with its kind, price and
+       time — [tag, gift, price, ts] — so two copies that counted
+       different gifts before syncing can merge by adding the
+       non-overlapping increments instead of discarding one side */
+    var seen = {};
+    raw.ids.slice(-240).forEach(function(e){
+      var tag = "", gift = "", price = 0, ts = 0;
+      if(Array.isArray(e)){
+        tag = String(e[0] || "").slice(0, 48);
+        gift = (GIFTS[e[1]] || RETIRED_GIFTS[e[1]]) ? e[1] : "";
+        price = num(e[2], 1000000);
+        ts = (typeof e[3] === "number" && isFinite(e[3])) ? e[3] : 0;
+      }else tag = String(e || "").slice(0, 48);
+      if(tag && !seen[tag]){
+        seen[tag] = true;
+        l.ids.push([tag, gift, price, ts]);
+      }
+    });
+  }
+  return l;
+}
+function giftLedgerTotal(l){ return (l.sent || 0) + (l.recv || 0); }
+function mergeGiftLedger(local, incoming){
+  var a = cleanGiftLedger(local);
+  if(!incoming || typeof incoming !== "object")
+    return {l:a, changed:false};
+  var b = cleanGiftLedger(incoming);
+  var at = giftLedgerTotal(a), bt = giftLedgerTotal(b);
+  var winner = bt > at ? b : at > bt ? a : (b.ts > a.ts ? b : a);
+  var loser = winner === b ? a : b;
+  var out = {sent:winner.sent, recv:winner.recv, value:winner.value,
+    by:JSON.parse(JSON.stringify(winner.by)),
+    ids:winner.ids.slice(), ts:Math.max(a.ts, b.ts),
+    pruned:Math.max(a.pruned || 0, b.pruned || 0)};
+  var have = {};
+  out.ids.forEach(function(e){ have[e[0]] = true; });
+  /* gifts the losing copy counted that the winner never saw are
+     added, not discarded — unless they predate the winner's
+     pruned-id horizon, where absence only means the winner
+     already counted and forgot the id */
+  loser.ids.forEach(function(e){
+    if(have[e[0]]) return;
+    have[e[0]] = true;
+    out.ids.push(e);
+    var evTs = e[3] || 0;
+    if(evTs > (winner.pruned || 0) ||
+       (evTs === 0 && !(winner.pruned || 0))){
+      if(e[0].charAt(0) === "s") out.sent++;
+      else{
+        out.recv++; out.value += e[2] || 0;
+        if(e[1]){
+          if(!out.by[e[1]]) out.by[e[1]] = [0, 0];
+          out.by[e[1]][0]++; out.by[e[1]][1] += e[2] || 0;
+        }
+      }
+    }
+  });
+  if(out.ids.length > 240){
+    out.ids.slice(0, out.ids.length - 240).forEach(function(e){
+      out.pruned = Math.max(out.pruned, e[3] || 0);
+    });
+    out.ids = out.ids.slice(-240);
+  }
+  return {l:out, changed:JSON.stringify(out) !== JSON.stringify(a)};
+}
+var giftLedgerCache = {};
+function giftLedgerOf(id){
+  if(id !== "haitham" && id !== "farah") return emptyGiftLedger();
+  if(giftLedgerCache[id]) return giftLedgerCache[id];
+  var l = emptyGiftLedger();
+  try{
+    l = cleanGiftLedger(JSON.parse(
+      localStorage.getItem("majlis-gifts-" + id) || "null"));
+  }catch(e){}
+  giftLedgerCache[id] = l;
+  return l;
+}
+function storeGiftLedger(id, l){
+  l = cleanGiftLedger(l);
+  giftLedgerCache[id] = l;
+  try{ localStorage.setItem("majlis-gifts-" + id, JSON.stringify(l)); }
+  catch(e){}
+}
+function giftsTsOf(id){ return giftLedgerOf(id).ts || 0; }
+/* presence carries a summary (totals + the newest counted ids for
+   dedupe), never the whole ledger, on every heartbeat */
+function giftSummary(l){
+  l = cleanGiftLedger(l);
+  /* the summary carries only the newest counted ids, so its
+     pruned horizon must cover every omitted id: merging it can
+     then never recount an older gift already inside its totals.
+     The complete ledger (retained profile / account record)
+     remains the one that reconciles divergent increments. */
+  var kept = l.ids.slice(-20), horizon = l.pruned || 0;
+  l.ids.slice(0, Math.max(0, l.ids.length - 20)).forEach(function(e){
+    horizon = Math.max(horizon, e[3] || 0);
+  });
+  return {sent:l.sent, recv:l.recv, value:l.value, by:l.by,
+    ids:kept, ts:l.ts, pruned:horizon};
+}
+/* the running points package, mirrored per seat like the other
+   profile fields so it too survives a device/browser change
+   (the guest copy already travelled in the guest record) */
+var STORE_NEED = {p10:5, p25:10, p60:20};
+function cleanStoreState(v){
+  if(v && STORE_NEED[v.pkg] && typeof v.done === "number")
+    return {pkg:v.pkg,
+      done:Math.max(0, Math.min(STORE_NEED[v.pkg], Math.floor(v.done)))};
+  return null;
+}
+function storedStoreOf(id){
+  try{
+    return cleanStoreState(JSON.parse(
+      localStorage.getItem("majlis-store-" + id) || "null"));
+  }catch(e){ return null; }
+}
+function storeTsOf(id){ return fieldTs("majlis-store-ts-", id); }
+function storeStoreMirror(id, store, ts){
+  try{
+    var v = cleanStoreState(store);
+    if(v) localStorage.setItem("majlis-store-" + id, JSON.stringify(v));
+    else localStorage.removeItem("majlis-store-" + id);
+    localStorage.setItem("majlis-store-ts-" + id, String(ts || 0));
+  }catch(e){}
+}
+/* count one gift message into the ledgers it belongs to: the
+   sender's «مرات الإهداء» and the recipient's received count,
+   value and per-gift rows. هيثم/فرح mirrors are updated whoever
+   is viewing (and republished), so a gift to someone whose phone
+   never sees the message still lands in their stats; a guest's
+   own ledger is updated only on the guest's own device, where
+   their account record carries it. The message id is remembered
+   per side, so live delivery, peer sync and the retained
+   catch-up copy of the same gift count exactly once. */
+function noteGiftMessage(m){
+  if(!m || m.kind !== "gift" || !m.id || !me) return;
+  var price = (typeof m.price === "number" && isFinite(m.price))
+    ? Math.max(0, Math.floor(m.price))
+    : (GIFTS[m.gift] ? GIFTS[m.gift].price : 0);
+  var senderSeat = m.guest ? null
+    : (m.from === "haitham" || m.from === "farah") ? m.from : null;
+  var recipSeat = m.targetGuest ? null
+    : (m.target === "haitham" || m.target === "farah") ? m.target
+    : (m.from === "haitham" ? "farah" : "haitham");
+  var guestAlt = (guest && guest.username)
+    ? "Guest" + String(guest.username).slice(5) : "";
+  function isMyGuest(snap){
+    return !!(guest && snap && (snap.name === guest.name ||
+      (guestAlt && snap.name === guestAlt)));
+  }
+  function bump(l, dir){
+    var tag = dir + ":" + m.id;
+    for(var i = 0; i < l.ids.length; i++)
+      if(l.ids[i][0] === tag) return false;
+    l.ids.push([tag, dir === "r" ? (m.gift || "") : "",
+      dir === "r" ? price : 0, m.ts || Date.now()]);
+    if(l.ids.length > 240){
+      l.ids.slice(0, l.ids.length - 240).forEach(function(e){
+        l.pruned = Math.max(l.pruned || 0, e[3] || 0);
+      });
+      l.ids = l.ids.slice(-240);
+    }
+    if(dir === "s") l.sent++;
+    else{
+      l.recv++; l.value += price;
+      var k = m.gift || "";
+      if(k){
+        if(!l.by[k]) l.by[k] = [0, 0];
+        l.by[k][0]++; l.by[k][1] += price;
+      }
+    }
+    l.ts = Math.max(l.ts || 0, m.ts || Date.now());
+    return true;
+  }
+  var changed = false;
+  function bumpSeat(id, dir){
+    if(!id) return;
+    /* a peer mirror with no ledger yet is only seeded once the
+       retained restore has landed, so a fresh phone can never
+       publish a one-gift ledger over the real totals */
+    if(id !== me && !profileReady && !giftLedgerTotal(giftLedgerOf(id)))
+      return;
+    var l = giftLedgerOf(id);
+    if(bump(l, dir)){
+      storeGiftLedger(id, l); changed = true;
+      queueRetained(id);
+    }
+  }
+  function bumpGuest(dir){
+    if(!guest) return;
+    guest.gifts = cleanGiftLedger(guest.gifts);
+    if(bump(guest.gifts, dir)){
+      saveGuestProfile(); changed = true;
+      if(typeof queueAccountSync === "function") queueAccountSync();
+    }
+  }
+  if(senderSeat) bumpSeat(senderSeat, "s");
+  else if(isMyGuest(m.guest)) bumpGuest("s");
+  if(recipSeat) bumpSeat(recipSeat, "r");
+  else if(isMyGuest(m.targetGuest)) bumpGuest("r");
+  /* the peer guest's card counts live too; their own device is
+     the one that persists it */
+  if(peerGuest && ((m.guest && m.guest.name === peerGuest.name) ||
+     (m.targetGuest && m.targetGuest.name === peerGuest.name))){
+    var pg = cleanGiftLedger(peerGuest.gifts), pgChanged = false;
+    if(m.guest && m.guest.name === peerGuest.name && bump(pg, "s"))
+      pgChanged = true;
+    if(m.targetGuest && m.targetGuest.name === peerGuest.name &&
+       bump(pg, "r")) pgChanged = true;
+    if(pgChanged){ peerGuest.gifts = pg; changed = true; }
+  }
+  if(changed && profileOf &&
+     $("profileSheet").classList.contains("show"))
+    refreshProfileIfOpen(profileOf);
+}
+
 function freshGuest(username, display, gender, age){
   var now = Date.now();
   return {username:username, name:display, gender:guestGender(gender),
@@ -3249,7 +3510,8 @@ function freshGuest(username, display, gender, age){
     mood:"", moodTs:now, frame:"", frameTs:now, theme:"", themeTs:0,
     seatPos:freeGuestSeatPos(), seatTs:now, nameTs:now, nameStyle:"", createdAt:now,
     secured:false, nameChanged:false, usernameChanged:false,
-    official:false, photo:"", photoTs:0, store:null, storeTs:0};
+    official:false, photo:"", photoTs:0, store:null, storeTs:0,
+    gifts:emptyGiftLedger()};
 }
 function normalizeGuest(raw, username){
   if(!raw || typeof raw !== "object") return null;
@@ -3277,7 +3539,8 @@ function normalizeGuest(raw, username){
   });
   g.mood = cleanBio(raw.mood);
   g.photo = safeImg(raw.photo);
-  if(g.photo.length >= 340000) g.photo = "";
+  if(g.photo.length >= 2000000) g.photo = "";
+  g.gifts = cleanGiftLedger(raw.gifts);
   var storeNeed = {p10:5, p25:10, p60:20};
   g.store = (raw.store && storeNeed[raw.store.pkg] &&
     typeof raw.store.done === "number")
@@ -4919,6 +5182,8 @@ function profilePayload(id){
     theme:(id === me && typeof theme !== "undefined" ? theme : storedTheme(id)) || "",
     themeTs:themeTsOf(id),
     frame:frameOf(id), frameTs:frameTsOf(id),
+    gifts:giftLedgerOf(id), giftsTs:giftsTsOf(id),
+    store:storedStoreOf(id), storeTs:storeTsOf(id),
     updatedAt:Date.now()
   };
 }
@@ -4944,11 +5209,11 @@ function retryRetained(id){
   clearTimeout(retainedTimers[id]);
   retainedTimers[id] = setTimeout(function(){ flushRetained(id); }, 2500);
 }
-async function flushRetained(id){
+async function flushRetained(id, urgent){
   if(!pendingRetained[id] || !profileReady) return;
   /* encrypting + publishing the retained profile (photo included)
      waits out a playing gift video — the show keeps the thread */
-  if(typeof giftPlaying !== "undefined" && giftPlaying){
+  if(!urgent && typeof giftPlaying !== "undefined" && giftPlaying){
     clearTimeout(retainedTimers[id]);
     retainedTimers[id] = setTimeout(function(){ flushRetained(id); }, 900);
     return;
@@ -5005,21 +5270,30 @@ async function flushRetained(id){
   if(client && client.connected && !covered[brokerIdx]) targets.push(client);
   if(!targets.length){ retryRetained(id); return; }
   pendingRetained[id] = false;
-  var acked = false;
+  var acked = false, ackResolve = null;
+  var ackWait = urgent ? new Promise(function(r){
+    ackResolve = r;
+    setTimeout(r, 1600);
+  }) : null;
   targets.forEach(function(c){
     try{
       c.publish(profileTopics[id], payload, {qos:1, retain:true}, function(err){
         if(err){ if(!acked) retryRetained(id); }
-        else acked = true;
+        else{
+          acked = true;
+          if(ackResolve) ackResolve();
+        }
       });
     }catch(e){ if(!acked) retryRetained(id); }
   });
+  if(ackWait) await ackWait;
 }
 function applyRetained(id, obj, brokerI){
   if(obj.id && obj.id !== id) return;
   profileSeen[id] = true;
   var objMax = Math.max(obj.nameTs||0, obj.photoTs||0, obj.moodTs||0,
-    obj.pointsTs||0, obj.seatTs||0, obj.themeTs||0, obj.frameTs||0);
+    obj.pointsTs||0, obj.seatTs||0, obj.themeTs||0, obj.frameTs||0,
+    obj.giftsTs||0, obj.storeTs||0);
   if(brokerI === 0 || brokerI === 1)
     retainedBrokerTs[id][brokerI] = Math.max(retainedBrokerTs[id][brokerI], objMax);
   if(typeof obj.points === "number" && isFinite(obj.points) &&
@@ -5081,8 +5355,21 @@ function applyRetained(id, obj, brokerI){
   take("photo", photoTsOf(id), obj.photoTs, function(ts){
     if(obj.photo && !safeImg(obj.photo)) return false;
     var ph = safeImg(obj.photo);
-    if(ph && ph.length >= 340000) return false; /* older retained copies carry the full picture; accepting it heals the seat instead of rejecting it forever */
     var before = photoOf(id);
+    if(ph && ph.length >= 340000){
+      /* an older retained copy carries the full picture: adopt a
+         downscaled copy (and republish it small) instead of
+         rejecting the photo on every fresh device forever */
+      downscaleAccountPhoto(ph, ts).then(function(d){
+        if(d && photoTsOf(id) <= ts){
+          storePhoto(id, d, ts);
+          renderSeats(); renderChat(false);
+          refreshProfileIfOpen(id); paintSettings();
+          queueRetained(id);
+        }
+      });
+      return true;
+    }
     storePhoto(id, ph, ts);
     return photoOf(id) !== before;
   });
@@ -5118,6 +5405,26 @@ function applyRetained(id, obj, brokerI){
     storeFrame(id, v, ts);
     return v !== before;
   });
+  /* gift ledger: highest total wins, counted ids unioned — a
+     stale retained copy can never rewind received/sent totals */
+  if(obj.gifts){
+    var localLedger = giftLedgerOf(id);
+    if(giftLedgerTotal(localLedger) >
+       giftLedgerTotal(cleanGiftLedger(obj.gifts))) newer = true;
+    var mergedLedger = mergeGiftLedger(localLedger, obj.gifts);
+    if(mergedLedger.changed){
+      storeGiftLedger(id, mergedLedger.l); changed = true;
+    }
+  }
+  /* running points package: newest timestamp wins */
+  if(typeof obj.storeTs === "number" && obj.storeTs > storeTsOf(id)){
+    storeStoreMirror(id, obj.store, obj.storeTs);
+    changed = true;
+    if(id === me && !guest){
+      storeOwner = "";
+      if(typeof paintStoreProgress === "function") paintStoreProgress();
+    }
+  }else if(storeTsOf(id) > (obj.storeTs || 0)) newer = true;
   if(id === "haitham" && obj.millionGrant) provisionalGrant = false;
   localNewerThanRetained[id] = newer || localNewerThanRetained[id] && maxProfileTs(id) > retainedFieldTs[id];
   /* sync live variables + repaint everywhere the profile shows */
@@ -5237,6 +5544,16 @@ function resetProfileRestore(){
 var accountUser = "", accountKey = null, accountTopic = "";
 var accountDeleting = false;
 var accountSyncTimer = null, accountSyncBusy = false;
+/* stale-device guard: this copy must SEE the current account
+   record (or wait out a grace) before it may publish over it.
+   If the record on the brokers no longer decrypts with this
+   device's key, the password was changed elsewhere; if it is a
+   tombstone/empty, the account was deleted or its username
+   moved. Either way this copy stops publishing (publishing
+   would resurrect the old password/username over the new one)
+   and asks for a fresh login. */
+var accountRecordSeen = false, accountStale = false;
+var accountWaitStart = 0, accountStaleTimer = null;
 var lastAccountHash = "", lastAccountPublish = 0;
 var entryMode = "login", entryBusy = false;
 var mqttWaiters = null;
@@ -5306,7 +5623,10 @@ function accountCore(rec){
     rec.photoTs, rec.mood, rec.moodTs, rec.points, rec.pointsTs,
     rec.millionGrant, rec.claimed100 ? 1 : 0,
     rec.seatPos, rec.seatTs, rec.theme, rec.themeTs,
-    rec.frame, rec.frameTs]);
+    rec.frame, rec.frameTs,
+    rec.gifts ? [rec.gifts.sent, rec.gifts.recv, rec.gifts.value,
+      rec.gifts.ts, (rec.gifts.ids || []).length,
+      ((rec.gifts.ids || []).slice(-1)[0] || [])[0] || ""] : ""]);
 }
 var accountPhotoCache = {key:"", data:""};
 function accountPhoto(){
@@ -5366,6 +5686,7 @@ async function buildAccountRecord(){
       points:guest.points, pointsTs:guest.pointsTs, millionGrant:0,
       claimed100:!!guest.claimed100,
       store:guest.store || null, storeTs:guest.storeTs || 0,
+      gifts:cleanGiftLedger(guest.gifts),
       seatPos:guest.seatPos, seatTs:guest.seatTs,
       theme:guest.theme || "", themeTs:guest.themeTs,
       frame:guest.frame, frameTs:guest.frameTs,
@@ -5405,6 +5726,10 @@ function applyAccountRecord(rec, force){
       guest.claimed100 = true; gChanged = true; hideGuestClaim();
     }
     if(rec.secured && !guest.secured){ guest.secured = true; gChanged = true; }
+    if(rec.gifts){
+      var gMerged = mergeGiftLedger(guest.gifts, rec.gifts);
+      if(gMerged.changed){ guest.gifts = gMerged.l; gChanged = true; }
+    }
     if((rec.official === true || rec.official === 1) && !guest.official){
       guest.official = true; guest.secured = true;
       guest.nameChanged = true; guest.usernameChanged = true;
@@ -5469,7 +5794,17 @@ function applyAccountRecord(rec, force){
        (force && !guest.photo && rec.photo) ||
        (force && !rec.photo && recPhotoTs >= guest.photoTs && guest.photo)){
       var gph = safeImg(rec.photo);
-      if((gph && gph.length < 340000) || !rec.photo){
+      if(gph && gph.length >= 340000){
+        downscaleAccountPhoto(gph, recPhotoTs).then(function(d){
+          if(d && guest && recPhotoTs >= guest.photoTs){
+            guest.photo = d; guest.photoTs = recPhotoTs;
+            saveGuestProfile(); renderSeats(); renderChat(false);
+            refreshProfileIfOpen(me); paintSettings();
+            queueAccountSync();
+          }
+        });
+        gChanged = true;
+      }else if(gph || !rec.photo){
         if(gph !== guest.photo) gChanged = true;
         guest.photo = gph; guest.photoTs = recPhotoTs;
       }
@@ -5525,10 +5860,36 @@ function applyAccountRecord(rec, force){
     ? rec.photoTs : 0;
   if(photoTs > photoTsOf(me) || (force && !photoOf(me) && rec.photo)){
     var ph = safeImg(rec.photo);
-    if((ph && ph.length < 340000) || !rec.photo){
+    if(ph && ph.length >= 340000){
+      downscaleAccountPhoto(ph, photoTs).then(function(d){
+        if(d && photoTsOf(me) <= photoTs){
+          storePhoto(me, d, photoTs);
+          renderSeats(); renderChat(false);
+          refreshProfileIfOpen(me); paintSettings();
+          queueRetained(me);
+        }
+      });
+      changed = true;
+    }else if(ph || !rec.photo){
       if(ph !== photoOf(me)) changed = true;
       storePhoto(me, ph, photoTs);
     }
+  }
+  /* gift ledger merges highest-total-wins even on a forced
+     login, so gifts counted on this device since its last sync
+     are never erased by an older record */
+  if(rec.gifts){
+    var oMerged = mergeGiftLedger(giftLedgerOf(me), rec.gifts);
+    if(oMerged.changed){
+      storeGiftLedger(me, oMerged.l); changed = true;
+    }
+  }
+  /* running points package: newest timestamp wins */
+  if(typeof rec.storeTs === "number" && rec.storeTs > storeTsOf(me)){
+    storeStoreMirror(me, rec.store, rec.storeTs);
+    storeOwner = "";
+    if(typeof paintStoreProgress === "function") paintStoreProgress();
+    changed = true;
   }
   take("mood", rec.moodTs, moodTsOf(me), function(ts){
     var mv = cleanBio(rec.mood);
@@ -5595,10 +5956,49 @@ function applyAccountRecord(rec, force){
   }
   return changed;
 }
+function staleAccountLogout(msg){
+  if(accountStale) return;
+  accountStale = true;
+  clearTimeout(accountSyncTimer);
+  if(accountStaleTimer){ clearTimeout(accountStaleTimer); accountStaleTimer = null; }
+  logoutAccount(true);
+  entryMsg(msg);
+}
 async function handleAccountWire(raw){
   if(!accountKey || !accountUser) return;
+  var busy = (typeof accPassBusy !== "undefined" && accPassBusy) ||
+    (typeof accUserBusy !== "undefined" && accUserBusy);
+  if(!raw){
+    /* the record was deleted from the brokers (account deleted
+       or username moved on another device): never resurrect it */
+    if(!busy && !accountDeleting)
+      staleAccountLogout("تغيّر حسابك من جهاز آخر. سجّل الدخول من جديد.");
+    return;
+  }
   var rec = await decodeWithKey(accountKey, raw);
-  if(!rec || rec.username !== accountUser || rec.seat !== me) return;
+  if(!rec){
+    /* a record this device's key cannot open: the password was
+       changed elsewhere. A short grace lets a decryptable copy
+       from the other broker cancel this if it was only noise. */
+    if(!busy && !accountDeleting && !accountStaleTimer){
+      accountStaleTimer = setTimeout(function(){
+        accountStaleTimer = null;
+        staleAccountLogout("تغيّرت كلمة مرور حسابك من جهاز آخر. سجّل الدخول بكلمة المرور الجديدة.");
+      }, 3500);
+    }
+    return;
+  }
+  if(rec.username !== accountUser) return;
+  accountRecordSeen = true; accountWaitStart = 0;
+  if(accountStaleTimer){
+    clearTimeout(accountStaleTimer); accountStaleTimer = null;
+  }
+  if(rec.deleted){
+    if(!busy && !accountDeleting)
+      staleAccountLogout("حُذف هذا الحساب أو تغيّر اسم المستخدم من جهاز آخر. سجّل الدخول من جديد.");
+    return;
+  }
+  if(rec.seat !== me) return;
   if(rec.device === clientId){
     lastAccountHash = accountCore(rec);
     lastAccountPublish = Date.now();
@@ -5614,8 +6014,8 @@ function queueAccountSync(){
   clearTimeout(accountSyncTimer);
   accountSyncTimer = setTimeout(flushAccountSync, 900);
 }
-async function flushAccountSync(){
-  if(accountDeleting) return;
+async function flushAccountSync(urgent){
+  if(accountDeleting || accountStale) return;
   if((typeof accPassBusy !== "undefined" && accPassBusy) ||
      (typeof accUserBusy !== "undefined" && accUserBusy)){
     clearTimeout(accountSyncTimer);
@@ -5637,7 +6037,21 @@ async function flushAccountSync(){
     accountSyncTimer = setTimeout(flushAccountSync, 2500);
     return;
   }
-  if(typeof giftPlaying !== "undefined" && giftPlaying){
+  if(!accountRecordSeen){
+    /* never publish over an account record this copy has not
+       seen yet: it may carry a newer password/username (see the
+       stale-device guard). Wait for the retained copy to land;
+       only a long silence (record gone from both brokers) lets
+       this copy heal it back. */
+    if(urgent) return;
+    if(!accountWaitStart) accountWaitStart = Date.now();
+    if(Date.now() - accountWaitStart < 8000){
+      clearTimeout(accountSyncTimer);
+      accountSyncTimer = setTimeout(flushAccountSync, 1200);
+      return;
+    }
+  }
+  if(!urgent && typeof giftPlaying !== "undefined" && giftPlaying){
     clearTimeout(accountSyncTimer);
     accountSyncTimer = setTimeout(flushAccountSync, 900);
     return;
@@ -5659,7 +6073,11 @@ async function flushAccountSync(){
       accountSyncTimer = setTimeout(flushAccountSync, 4000);
       return;
     }
-    var acked = false;
+    var acked = false, ackResolve = null;
+    var ackWait = urgent ? new Promise(function(r){
+      ackResolve = r;
+      setTimeout(r, 1600);
+    }) : null;
     targets.forEach(function(c){
       try{
         c.publish(accountTopic, payload, {qos:1, retain:true}, function(err){
@@ -5667,6 +6085,7 @@ async function flushAccountSync(){
             acked = true;
             lastAccountHash = core;
             lastAccountPublish = Date.now();
+            if(ackResolve) ackResolve();
           }else if(err && !acked){
             clearTimeout(accountSyncTimer);
             accountSyncTimer = setTimeout(flushAccountSync, 4000);
@@ -5674,8 +6093,24 @@ async function flushAccountSync(){
         });
       }catch(e){}
     });
+    if(ackWait) await ackWait;
   }catch(e){}
   finally{ accountSyncBusy = false; }
+}
+/* push every pending save out NOW, bypassing the gift-video
+   deferral and the debounce timers: stepping out to another
+   app, closing the page, or logging out must not strand a
+   balance spend / profile edit / gift count on this device
+   only, where another device (or a deleted icon) would lose it */
+async function flushAllUrgent(){
+  var jobs = [];
+  ["haitham","farah"].forEach(function(id){
+    if(pendingRetained[id]) jobs.push(flushRetained(id, true));
+  });
+  if(accountUser) jobs.push(flushAccountSync(true));
+  if(!jobs.length) return;
+  await Promise.race([Promise.all(jobs),
+    new Promise(function(r){ setTimeout(r, 2500); })]);
 }
 /* open temporary clients to BOTH brokers, collect the retained
    account record from each, and keep them for the publish that
@@ -5763,6 +6198,7 @@ function accountCloseClients(clients){
 }
 async function saveAccountSession(username, key, isGuest){
   accountDeleting = false;
+  accountRecordSeen = true; accountStale = false; accountWaitStart = 0;
   try{
     var raw = await crypto.subtle.exportKey("raw", key);
     localStorage.setItem("majlis-account",
@@ -5779,6 +6215,8 @@ function clearAccountSession(){
   try{ localStorage.removeItem("majlis-guest-profile"); }catch(e){}
   accountUser = ""; accountKey = null; accountTopic = "";
   lastAccountHash = ""; lastAccountPublish = 0;
+  accountRecordSeen = false; accountStale = false; accountWaitStart = 0;
+  if(accountStaleTimer){ clearTimeout(accountStaleTimer); accountStaleTimer = null; }
   clearTimeout(accountSyncTimer);
   try{
     localStorage.removeItem("majlis-account");
@@ -5941,12 +6379,13 @@ async function submitEntry(){
         records.push(rec);
     }
     if(create){
-      if(opened.raws.length && records.length){
+      if(opened.raws.length &&
+         records.some(function(r){ return !r.deleted; })){
         setEntryMode("login");
         entryMsg("هذا الحساب موجود بالفعل. سجّل الدخول بكلمة المرور نفسها.");
         return;
       }
-      if(opened.raws.length){
+      if(opened.raws.length && !records.length){
         entryMsg("اسم المستخدم هذا مستخدم بالفعل. اختر اسمًا آخر.");
         return;
       }
@@ -5995,6 +6434,10 @@ async function submitEntry(){
       return (b.updatedAt || 0) - (a.updatedAt || 0);
     });
     var best = records[0];
+    if(best.deleted){
+      entryMsg("هذا الحساب حُذف أو تغيّر اسم المستخدم. تحقق من اسم المستخدم أو أنشئ حسابًا جديدًا.");
+      return;
+    }
     if(best.seat !== "haitham" && best.seat !== "farah"){
       entryMsg("بيانات الحساب غير مكتملة. حاول مرة أخرى.");
       return;
@@ -6119,7 +6562,11 @@ async function enterAsGuest(){
     setEntryBusy(false);
   }
 }
-function logoutAccount(){
+async function logoutAccount(skipFlush){
+  /* every pending save (balance, profile, gifts, package) is
+     pushed to the brokers before the session is cleared, so
+     logging out right after an edit never strands it here */
+  if(!skipFlush){ try{ await flushAllUrgent(); }catch(e){} }
   clearRoomChat();
   closeRoomConnection(); /* seat disappears for everyone at once */
   myEnteredAt = 0;
@@ -6833,43 +7280,25 @@ var GSTAT_GIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8c-3.
 var GSTAT_GEM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10L21 9.5 12 20.5 3 9.5 7 3.5z" fill="#f0567a"/><path d="M3 9.5h18M7 3.5L12 20.5M17 3.5L12 20.5M7 3.5l2.2 6M17 3.5l-2.2 6" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1"/></svg>';
 var GSTAT_CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5L4.6 8 9.5 12 12 5l2.5 7L19.4 8 21 17.5H3z" fill="#f2c14e" stroke="#c9820d" stroke-width="1" stroke-linejoin="round"/><rect x="3.5" y="18.6" width="17" height="2.2" rx="1" fill="#e8a93d"/></svg>';
 /* received-gifts info for a profile card (own or the other
-   person's), counted from the real gift messages in the room
-   chat — never invented numbers: how many gifts arrived, their
-   total value, and how many times this person has gifted. Old
-   gift messages carry no target; they always went to the other
-   person (same rule as giftLabel). A guest is matched by their
-   guest name, so a gift to a guest on a seat never counts for
-   that seat's owner, and the owner's gifts never count for the
+   person's) from the persisted gift ledger: how many gifts
+   arrived, their total value, and how many times this person
+   has gifted — the same numbers after exit/re-entry and on any
+   device, because the ledger travels with the account (see
+   noteGiftMessage). A gift to a guest never counts for that
+   seat's owner, and the owner's gifts never count for the
    guest sitting on their seat. */
 function giftStatsFor(id){
-  var st = {count:0, value:0, sent:0, byKey:{}};
-  var guestName = (id === me && guest) ? guest.name
-    : id === "guest" ? ((peerGuest || guestViewSnap || {}).name || "") : "";
-  /* gifts from before this guest replaced Guest#### with his own
-     name still carry the automatic name — they are his too */
-  var guestAlt = (id === me && guest && guest.username)
-    ? "Guest" + String(guest.username).slice(5) : "";
-  var seatId = id === "owner" ? me : id;
-  (messages || []).forEach(function(m){
-    if(!m || m.kind !== "gift") return;
-    if(guestName){
-      /* this guest's own gifts only — never the seat owner's */
-      if(m.guest && (m.guest.name === guestName ||
-         (guestAlt && m.guest.name === guestAlt && m.from === me))) st.sent++;
-      if(!m.targetGuest || (m.targetGuest.name !== guestName &&
-         !(guestAlt && m.targetGuest.name === guestAlt && m.target === me))) return;
-    }else{
-      if(m.from === seatId && !m.guest) st.sent++;
-      var recipient = (m.target === "haitham" || m.target === "farah") ? m.target
-        : (m.from === "haitham" ? "farah" : "haitham");
-      if(recipient !== seatId || m.targetGuest) return;
-    }
-    var price = (typeof m.price === "number" && isFinite(m.price)) ? m.price
-      : (GIFTS[m.gift] ? GIFTS[m.gift].price : 0);
-    st.count++; st.value += price;
-    var k = m.gift || "";
-    if(!st.byKey[k]) st.byKey[k] = {count:0, value:0};
-    st.byKey[k].count++; st.byKey[k].value += price;
+  /* the persisted account ledger (see noteGiftMessage), never
+     this entry's chat: the same totals on every entry, browser
+     and device. The peer guest's totals ride their presence. */
+  var l;
+  if(id === me && guest) l = cleanGiftLedger(guest.gifts);
+  else if(id === "guest")
+    l = cleanGiftLedger(peerGuest ? peerGuest.gifts : null);
+  else l = giftLedgerOf(id === "owner" ? me : id);
+  var st = {count:l.recv, value:l.value, sent:l.sent, byKey:{}};
+  Object.keys(l.by).forEach(function(k){
+    st.byKey[k] = {count:l.by[k][0], value:l.by[k][1]};
   });
   return st;
 }
@@ -7531,6 +7960,7 @@ function addMessage(m, render){
   seenIds[m.id] = true; messages.push(m);
   messages.sort(function(a,b){ return a.ts - b.ts; });
   noteHist(m);
+  if(m.kind === "gift") noteGiftMessage(m);
   saveHistory();
   if(render !== false) renderChat(true);
   return true;
@@ -7899,6 +8329,7 @@ function applyHist(obj, brokerI){
   var added = 0, latest = 0;
   incoming.forEach(function(sm){
     histStore[sm.id] = mergeHistCopy(histStore[sm.id], sm);
+    if(sm.kind === "gift") noteGiftMessage(sm);
     if(roomSinceAt && sm.ts >= roomSinceAt - 5000){
       if(addMessage(sm, false)){
         added++;
@@ -7942,7 +8373,8 @@ function sendPresence(){
       enteredAt:myEnteredAt,
       photoTs:guest.official ? guest.photoTs : 0,
       name:guest.name, nameTs:guest.nameTs, nameStyle:cleanNameStyle(guest.nameStyle),
-      frame:guest.frame, frameTs:guest.frameTs});
+      frame:guest.frame, frameTs:guest.frameTs,
+      gifts:giftSummary(guest.gifts)});
     return;
   }
   var hasRealAcct = (typeof accountUser !== "undefined" && accountUser) ? 1 : 0;
@@ -7953,7 +8385,8 @@ function sendPresence(){
     seat:mySeatPos, seatTs:seatTsOf(me), enteredAt:myEnteredAt,
     photoTs:photoTsOf(me), name:seatName(me), nameTs:nameTsOf(me),
     nameStyle:nameStyleOf(me),
-    frame:frameOf(me), frameTs:frameTsOf(me)});
+    frame:frameOf(me), frameTs:frameTsOf(me),
+    gifts:giftSummary(giftLedgerOf(me))});
 }
 /* The leave signal is encrypted ahead of time so an explicit
    logout / seat swap can publish it synchronously. It is NOT
@@ -8144,6 +8577,10 @@ async function onWire(raw, wireTopic, brokerI){
         guest.seatPos = gSeatPos; guest.seatTs = obj.seatTs;
         mySeatPos = gSeatPos; gChanged = true;
       }
+      if(obj.gifts){
+        var selfMerged = mergeGiftLedger(guest.gifts, obj.gifts);
+        if(selfMerged.changed){ guest.gifts = selfMerged.l; gChanged = true; }
+      }
       if(!guest.official &&
          guestReadyOfficial(guest, accountUser || guest.username)){
         guest.official = true; gChanged = true;
@@ -8166,6 +8603,9 @@ async function onWire(raw, wireTopic, brokerI){
     peerGuest = {name:gSnap.name, nameStyle:gSnap.style,
       gender:gSnap.gender, age:gSnap.age,
       mood:gMood, points:gPoints, frame:gFrame, seatPos:gSeatPos,
+      gifts:obj.gifts ? cleanGiftLedger(obj.gifts)
+        : (peerGuest && peerGuest.name === gSnap.name
+           ? cleanGiftLedger(peerGuest.gifts) : emptyGiftLedger()),
       official:obj.official ? 1 : 0,
       photo:peerPhotoTs > 0 ? prevPeerPhoto : "",
       photoTs:peerPhotoTs,
@@ -8277,6 +8717,12 @@ async function onWire(raw, wireTopic, brokerI){
       storeFrame(peer, frameIn, obj.frameTs);
       renderChat(false);
     }
+    if(obj.gifts){
+      var presMerged = mergeGiftLedger(giftLedgerOf(peer), obj.gifts);
+      if(presMerged.changed){
+        storeGiftLedger(peer, presMerged.l); mirrorChanged = true;
+      }
+    }
     if(mirrorChanged) queueRetained(peer); /* back up the mirror / heal retained */
     if(selfOther && mirrorChanged) paintSettings();
     if(presenceKind === "peer" || presenceKind === "owner"){
@@ -8354,7 +8800,22 @@ async function onWire(raw, wireTopic, brokerI){
     var pSnap = validGuestSnap(obj.guest);
     var pTs = typeof obj.photoTs === "number" ? obj.photoTs : 0;
     var pData = safeImg(obj.photo);
-    if(pSnap && (pData.length < 340000 || !obj.photo)){
+    if(pSnap && pData.length >= 340000){
+      downscaleAccountPhoto(pData, pTs).then(function(d){
+        if(!d) return;
+        if(guest && pSnap.name === guest.name && pTs > guest.photoTs){
+          guest.photo = d; guest.photoTs = pTs; saveGuestProfile();
+          renderSeats(); renderChat(false);
+          refreshProfileIfOpen(me); paintSettings(); queueAccountSync();
+        }else if(peerGuest && pSnap.name === peerGuest.name &&
+                 pTs >= (peerGuest.photoTs || 0)){
+          peerGuest.photo = d; peerGuest.photoTs = pTs;
+          peerGuest.ts = Date.now();
+          renderSeats(); renderChat(false); refreshProfileIfOpen("guest");
+        }
+      });
+    }
+    else if(pSnap && (pData || !obj.photo)){
       if(guest && pSnap.name === guest.name){
         if(pTs > guest.photoTs){
           guest.photo = pData; guest.photoTs = pTs;
@@ -8380,7 +8841,18 @@ async function onWire(raw, wireTopic, brokerI){
     var pts2 = typeof obj.photoTs === "number" ? obj.photoTs : 0;
     if(pts2 > photoTsOf(photoOfId)){
       var ph = safeImg(obj.photo);
-      if((ph && ph.length < 340000) || !obj.photo){
+      if(ph && ph.length >= 340000){
+        downscaleAccountPhoto(ph, pts2).then(function(d){
+          if(d && pts2 > photoTsOf(photoOfId)){
+            storePhoto(photoOfId, d, pts2);
+            renderSeats(); renderChat(false);
+            refreshProfileIfOpen(photoOfId);
+            if(selfOther) paintSettings();
+            queueRetained(photoOfId);
+          }
+        });
+      }
+      else if(ph || !obj.photo){
         storePhoto(photoOfId, ph, pts2);
         renderSeats(); renderChat(false); refreshProfileIfOpen(photoOfId);
         if(selfOther) paintSettings();
@@ -9455,6 +9927,13 @@ function saveStore(){
     guest.storeTs = Date.now();
     saveGuestProfile();
     if(typeof queueAccountSync === "function") queueAccountSync();
+  }else if(me && storeOwner === me){
+    /* the owner's package travels in the retained profile and
+       the account record, exactly like the guest's */
+    try{
+      localStorage.setItem("majlis-store-ts-" + me, String(Date.now()));
+    }catch(e){}
+    queueRetained(me);
   }
 }
 function storePhrase(){ return "أحبك " + seatDisplayName(peerId()); }
@@ -9974,6 +10453,8 @@ function subscribeProfiles(c){
   if(c && c.connected && subs.length) c.subscribe(subs, {qos:1});
 }
 function onAnyBrokerUp(){
+  if(typeof accountUser !== "undefined" && accountUser &&
+     !accountRecordSeen) accountWaitStart = Date.now();
   var wasDown = !!disconnectedAt;
   syncConnectedFlag();
   if(wasDown && disconnectedAt === 0 &&
@@ -10204,7 +10685,7 @@ document.addEventListener("visibilitychange", function(){
     /* stepping out to another app: push the retained history and
        any queued outgoing message out while the socket still
        lives, so what was just said survives whoever leaves next */
-    publishHistNow(); flushOutbox();
+    publishHistNow(); flushOutbox(); flushAllUrgent();
     return;
   }
   wakeRoom();
@@ -10213,10 +10694,11 @@ window.addEventListener("online", wakeRoom);
 window.addEventListener("focus", wakeRoom);
 document.addEventListener("freeze", function(){
   lastHiddenAt = Date.now(); publishHistNow(); flushOutbox();
+  flushAllUrgent();
 });
 document.addEventListener("resume", function(){ wakeRoom(); });
 window.addEventListener("pagehide", function(){
-  publishHistNow(); flushOutbox();
+  publishHistNow(); flushOutbox(); flushAllUrgent();
 });
 /* while the room is open and visible, prove the socket is alive
    and re-ask for anything missed: a zombie socket (dead but
@@ -11170,7 +11652,8 @@ async function changeGuestUsername(){
       var verified = false;
       for(var i = 0; i < openedOld.raws.length; i++){
         var rec0 = await decodeWithKey(checkKey, openedOld.raws[i]);
-        if(rec0 && rec0.t === "account" && rec0.username === prev.user) verified = true;
+        if(rec0 && rec0.t === "account" && !rec0.deleted &&
+           rec0.username === prev.user) verified = true;
       }
       if(!verified){ fail("كلمة المرور الحالية غير صحيحة. تحقق منها وحاول مرة أخرى."); return; }
       newKey = await deriveAccountKey(newUser, curPass);
@@ -11190,12 +11673,20 @@ async function changeGuestUsername(){
       return;
     }
     moved = true;
-    /* the old @guest#### record is deleted from both brokers,
-       so the automatic name no longer opens the account */
+    /* the old @guest#### record becomes a tombstone on both
+       brokers: the automatic name no longer opens the account,
+       and any other copy still logged in under it sees the
+       tombstone and stops instead of resurrecting the old name */
     var oldTopic2 = prev.topic || await accountTopicFor(prev.user);
-    if(!await publishBothBrokers(openedNew.clients, oldTopic2, "")){
+    var tombOld = await encodeWithKey(prev.key,
+      {t:"account", deleted:1, username:prev.user, seat:me,
+       updatedAt:Date.now()});
+    if(!await publishBothBrokers(openedNew.clients, oldTopic2, tombOld)){
       /* roll the move back rather than leave two live usernames */
-      await publishBothBrokers(openedNew.clients, newTopic, "");
+      var tombNew = await encodeWithKey(newKey,
+        {t:"account", deleted:1, username:newUser, seat:me,
+         updatedAt:Date.now()});
+      await publishBothBrokers(openedNew.clients, newTopic, tombNew);
       moved = false;
       fail("تعذر إتمام تغيير اسم المستخدم على جميع الخوادم. حاول مرة أخرى بعد قليل.");
       return;
@@ -11294,7 +11785,8 @@ async function changeAccountPassword(){
     var verified = false;
     for(var i = 0; i < opened.raws.length; i++){
       var rec = await decodeWithKey(curKey, opened.raws[i]);
-      if(rec && rec.t === "account" && rec.username === accountUser) verified = true;
+      if(rec && rec.t === "account" && !rec.deleted &&
+         rec.username === accountUser) verified = true;
     }
     if(!verified && opened.raws.length){
       fail(creating
@@ -11532,18 +12024,33 @@ $("accPassCancel").addEventListener("click", function(){
   setFieldText($("accPassConf"), ""); $("accPassMsg").textContent = "";
   closeAccEdits();
 });
-function deleteGuestAccount(){
-  /* an empty retained message deletes the account record from a
-     broker; sent on every live connection (both profile brokers
-     + the room client) so no copy of the guest account survives */
+async function deleteGuestAccount(){
+  /* a tombstone record replaces the account on both brokers:
+     the account is gone, and any other copy still logged in
+     sees the tombstone and stops instead of republishing
+     (resurrecting) the deleted account */
   accountDeleting = true;
   clearTimeout(accountSyncTimer);
+  var payload = "";
+  try{
+    if(accountKey) payload = await encodeWithKey(accountKey,
+      {t:"account", deleted:1, username:accountUser, seat:me,
+       updatedAt:Date.now()});
+  }catch(e){}
   var targets = [];
   profileClients.forEach(function(pc){ if(pc && pc.connected) targets.push(pc); });
   if(client && client.connected && targets.indexOf(client) < 0) targets.push(client);
-  targets.forEach(function(c){
-    try{ c.publish(accountTopic, "", {qos:1, retain:true}); }catch(e){}
-  });
+  await Promise.race([
+    Promise.all(targets.map(function(c){
+      return new Promise(function(r){
+        try{
+          c.publish(accountTopic, payload, {qos:1, retain:true},
+            function(){ r(); });
+        }catch(e){ r(); }
+      });
+    })),
+    new Promise(function(r){ setTimeout(r, 2000); })
+  ]);
   try{
     localStorage.removeItem("majlis-guest-profile");
     if(localStorage.getItem("majlis-last-user") === accountUser)
@@ -11556,7 +12063,10 @@ function confirmLeave(onCancel){
     showModal("الخروج من الغرفة",
       "لم تنشئ كلمة مرور بعد. إذا خرجت الآن سيُحذف حساب الزائر @" + accountUser + " نهائيًا مع نقاطك. أنشئ كلمة مرور من إعدادات حسابك ← الأمان لحفظه.",
       "خروج وحذف", "إلغاء",
-      function(){ deleteGuestAccount(); logoutAccount(); },
+      async function(){
+        await deleteGuestAccount();
+        logoutAccount(true);
+      },
       onCancel || function(){});
     return;
   }
