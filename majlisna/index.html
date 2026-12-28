@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612301300">
+<meta name="majlis-build" content="202612301400">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -609,11 +609,84 @@ html.game-typing #composer{display:none}
   backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
   border-radius:999px;padding:0 18px;outline:none;margin-bottom:10px}
 .entry-field.active{border-color:var(--gold)}
-#entryMsg{min-height:21px;margin:2px 0 0;font-size:13px;line-height:1.6;color:var(--danger);
-  text-shadow:var(--text-shadow)}
+/* entry notice: a clear, formal alert banner like the big apps —
+   dark glass, red edge, white bold text, never faint writing
+   lost over the background picture */
+#entryMsg{min-height:0;margin:0;padding:0 14px;border-width:0;display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:14px;font-weight:700;line-height:1.65;color:#fff;text-align:center;
+  background:linear-gradient(150deg,rgba(120,24,32,.72),rgba(40,10,24,.78));
+  border:1px solid rgba(255,150,150,.65);border-radius:16px;
+  box-shadow:0 10px 26px rgba(2,10,24,.45),inset 0 1px 0 rgba(255,255,255,.28);
+  backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+  opacity:0;transform:translateY(-3px);transition:opacity .22s ease,transform .22s ease;pointer-events:none;
+  visibility:hidden}
+#entryMsg.show{opacity:1;transform:none;visibility:visible;min-height:48px;margin:2px 0 10px;padding:10px 14px;border-width:1px}
+#entryMsg.show::before{content:"!";flex:none;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;
+  background:#e5484d;color:#fff;font-size:13px;font-weight:800;line-height:1;
+  box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #entryGuest{margin-top:16px;font-size:13px;color:var(--muted);text-shadow:var(--text-shadow);
   cursor:pointer;padding:6px}
 #entryGuest.busy{opacity:.5;pointer-events:none}
+/* guest identity picker (approved mockup): icon only, no photo —
+   رجل / امرأة line-icon cards, then the age circles
+   بالغ / طفل / رضيع, gold check on the chosen one, in the
+   room's own dark glass and gold */
+#guestPanel{display:none;margin:0 0 20px}
+#guestPanel.show{display:block}
+.guest-title{font-size:22px;font-weight:800;color:#fff;text-shadow:var(--text-shadow);line-height:1.4}
+.guest-sub{margin-top:3px;font-size:13px;color:var(--muted);text-shadow:var(--text-shadow);line-height:1.7}
+.guest-svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.guest-svg .gold{stroke:var(--gold2)}
+.guest-cards{display:flex;gap:12px;margin:16px 0 18px}
+.guest-card{flex:1;position:relative;padding:16px 8px 13px;border-radius:20px;cursor:pointer;
+  background:var(--composer-bg);border:1px solid var(--composer-border);box-shadow:var(--glass-hi);
+  backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
+  color:#fff;text-shadow:var(--text-shadow);transition:border-color .2s ease,box-shadow .2s ease}
+.guest-card.sel{border-color:var(--gold2);
+  box-shadow:0 0 0 1.5px var(--gold2),0 0 26px rgba(236,211,160,.35),0 14px 30px rgba(2,10,24,.4)}
+.guest-card .g-ic{height:78px;display:grid;place-items:center}
+.guest-card svg{height:78px;width:auto}
+.guest-card b{display:block;font-size:17px;font-weight:700;margin-top:8px;line-height:1.4}
+.guest-card>span:last-child{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.guest-check{position:absolute;top:9px;inset-inline-end:9px;width:22px;height:22px;border-radius:50%;
+  background:linear-gradient(150deg,#f6e3b4,var(--gold));color:#241a05;display:none;place-items:center;
+  font-size:13px;font-weight:800;line-height:1;box-shadow:0 3px 10px rgba(2,10,24,.4)}
+.guest-card.sel .guest-check,.guest-age.sel .guest-check{display:grid}
+.guest-age-label{display:flex;align-items:center;gap:12px;color:var(--gold2);
+  font-size:13px;font-weight:700;text-shadow:var(--text-shadow)}
+.guest-age-label::before,.guest-age-label::after{content:"";flex:1;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(236,211,160,.55),transparent)}
+.guest-ages{display:flex;justify-content:center;gap:16px;margin:14px 0 2px}
+.guest-age{width:88px;position:relative;cursor:pointer;color:#fff;text-shadow:var(--text-shadow)}
+.guest-age .g-orb{position:relative;width:76px;height:76px;margin:0 auto;border-radius:50%;
+  border:1px solid var(--composer-border);background:var(--composer-bg);box-shadow:var(--glass-hi);
+  backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
+  display:grid;place-items:center;transition:border-color .2s ease,box-shadow .2s ease}
+.guest-age.sel .g-orb{border-color:var(--gold2);
+  box-shadow:0 0 0 1.5px var(--gold2),0 0 24px rgba(236,211,160,.35),0 12px 26px rgba(2,10,24,.4)}
+.guest-age .guest-check{top:-2px;inset-inline-end:2px;z-index:2}
+.guest-age svg{height:48px;width:auto}
+.guest-age b{display:block;margin-top:8px;font-size:14.5px;font-weight:700;line-height:1.4}
+.guest-age>span:last-child{display:block;font-size:11px;color:var(--muted)}
+#guestConfirm{width:100%;margin-top:16px;padding:13px;font-size:16px;border-radius:999px;
+  box-shadow:0 12px 28px rgba(2,10,24,.32),inset 0 1px 0 rgba(255,255,255,.45)}
+#guestConfirm.busy{opacity:.65;pointer-events:none}
+#guestBack{margin-top:14px;font-size:13px;color:var(--muted);text-shadow:var(--text-shadow);
+  cursor:pointer;padding:6px}
+/* the guest's icon inside every avatar circle (seat, chat,
+   settings, gift notice, frame picker): line icon only,
+   never a photo */
+.guest-ava-ic{display:grid;place-items:center;width:100%;height:100%;color:var(--gold2)}
+.guest-ava-ic svg{height:80%;width:auto;max-width:84%}
+.msg-ava .guest-ava-ic svg,.gift-notice-ava .guest-ava-ic svg{height:88%}
+.frame-prev .guest-ava-ic{position:absolute;inset:0}
+.prof-cover.guest{background:radial-gradient(120% 90% at 50% 0%,rgba(236,211,160,.30),transparent 55%),
+  linear-gradient(180deg,#16305e,#0a1c3a 78%)}
+.prof-guest-ic{position:absolute;inset:0;display:grid;place-items:center;
+  color:rgba(255,255,255,.94);padding-bottom:74px}
+.prof-guest-ic svg{height:min(52%,168px);width:auto}
+.prof-guest-meta{font-size:13px;font-weight:600;color:#f3dfae;margin-top:2px;
+  text-shadow:0 1px 8px rgba(2,10,24,.85)}
 
 /* ---------- button popovers & modals ----------
    Every button panel (gift, games, mood, theme, settings) opens
@@ -1011,8 +1084,12 @@ html.game-typing #composer{display:none}
 .acc-row-btns{display:flex;gap:8px;margin-top:2px}
 .acc-row-btns .btn{flex:1;padding:11px;border-radius:999px;font-size:14.5px;text-align:center}
 .acc-row-btns .btn.busy{opacity:.55;pointer-events:none}
-.acc-msg{min-height:20px;font-size:12.5px;font-weight:600;line-height:1.6;
-  color:var(--danger);padding:0 4px}
+.acc-msg{min-height:0;font-size:13.5px;font-weight:700;line-height:1.65;
+  color:#fff;padding:0 4px;border-radius:14px}
+.acc-msg:not(:empty){padding:10px 14px;background:linear-gradient(150deg,rgba(120,24,32,.55),rgba(40,10,24,.6));
+  border:1px solid rgba(255,150,150,.55)}
+.acc-msg.ok:not(:empty){background:linear-gradient(150deg,rgba(24,70,44,.55),rgba(8,32,22,.6));
+  border-color:rgba(140,230,180,.5)}
 .acc-msg.ok{color:var(--gold2)}
 /* animated circular avatar frames (the approved six): the frame is
    its own transparent loop laid OVER the picture — circular only,
@@ -1114,9 +1191,13 @@ html.game-typing #composer{display:none}
 #imgView{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
 #imgView.show{display:grid}
 #imgView img{max-width:100%;max-height:92lvh;border-radius:14px}
-#toast{position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:88%;z-index:88;
-  background:var(--toast-bg);border:1px solid var(--line);color:var(--ink);padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease;text-align:center}
-#toast.show{opacity:1}
+#toast{position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:min(88%,420px);z-index:88;
+  background:linear-gradient(150deg,rgba(24,44,82,.92),rgba(8,20,44,.94));border:1px solid rgba(236,211,160,.55);
+  color:#fff;padding:12px 22px;border-radius:18px;font-size:14.5px;font-weight:700;line-height:1.65;
+  box-shadow:0 16px 38px rgba(2,10,24,.55),inset 0 1px 0 rgba(255,255,255,.25);
+  backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
+  opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .25s ease,transform .25s ease;text-align:center}
+#toast.show{opacity:1;transform:none}
 /* package-start notice (approved): frosted foggy pill in the
    exact centre of the screen, the package name in its own small
    gold pill sitting ABOVE it, outside it and overlapping its top
@@ -1578,97 +1659,6 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
 .theme-dots .tchev:active{color:var(--gold2);transform:scale(.88)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
-<script>
-(function(){
-/* STABLE asset stamp: chunk URLs keep this stamp across builds so the
-   phone cache survives updates (page asset refs use ?v=a1). Do NOT bump
-   with MAJLIS_BUILD; change only when an asset file itself changes. */
-var BUILD="202612300500";
-var MANIFEST={"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":28,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":17,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":43,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":3,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":2,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":4,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":2,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":3,"assets/gift-palace-icon.webp":2,"assets/gift-palace.mp4":52,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":2,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26};
-var cache={};
-var TYPES={mp4:"video/mp4",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",json:"application/json",webmanifest:"application/manifest+json"};
-function typeOf(u){var e=(u.split(".").pop()||"").toLowerCase();return TYPES[e]||"application/octet-stream";}
-function fetchText(url,tries){
- return fetch(url).then(function(r){
-  if(!r.ok) throw new Error("chunk "+r.status+" "+url);
-  return r.text();
- }).catch(function(e){
-  if(tries<=1) throw e;
-  return new Promise(function(res){setTimeout(res,400*(4-tries));}).then(function(){return fetchText(url,tries-1);});
- });
-}
-function pool(items,limit,fn){
- var out=new Array(items.length),i=0,active=0;
- return new Promise(function(resolve,reject){
-  function next(){
-   if(i>=items.length&&active===0){resolve(out);return;}
-   while(active<limit&&i<items.length){
-    (function(idx){
-     active++;
-     fn(items[idx],idx).then(function(v){out[idx]=v;active--;next();},reject);
-    })(i++);
-   }
-  }
-  next();
- });
-}
-window.__asset=function(u){
- var clean=String(u).split("?")[0];
- if(cache[clean]) return cache[clean];
- var count=MANIFEST[clean];
- var p;
- if(count===undefined){
-  /* unknown asset: single file, then numbered chunks, sequential fallback */
-  p=fetchText(clean+".b64?v="+BUILD,2).catch(function(){
-   var parts=[],i=0;
-   function step(){
-    return fetchText(clean+".b64."+i+"?v="+BUILD,2).then(function(t){parts.push(t);i++;return step();})
-     .catch(function(){if(!parts.length)throw new Error("asset missing "+clean);return parts;});
-   }
-   return step();
-  }).then(function(t){return Array.isArray(t)?t.join(""):t;});
- }else if(count<0){
-  p=fetchText(clean+".b64?v="+BUILD,3);
- }else{
-  var idx=[];for(var i=0;i<count;i++)idx.push(i);
-  p=pool(idx,8,function(i){return fetchText(clean+".b64."+i+"?v="+BUILD,3);})
-   .then(function(parts){return parts.join("");});
- }
- var result=p.then(function(t){
-  t=t.replace(/\s+/g,"");
-  var bin=atob(t),a=new Uint8Array(bin.length);
-  for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
-  return URL.createObjectURL(new Blob([a],{type:typeOf(clean)}));
- });
- cache[clean]=result;
- result.catch(function(){if(cache[clean]===result)delete cache[clean];});
- return result;
-};
-function fix(el){
- var src=el.getAttribute&&el.getAttribute("src");
- if(!src||src.indexOf("assets/")!==0) return;
- if(el.dataset.fixedSrc===src) return;
- el.dataset.fixedSrc=src;
- var clean=src.split("?")[0];
- window.__asset(clean).then(function(u){
-  if(el.getAttribute("src")===src) el.src=u;
- }).catch(function(){
-  if(el.dataset.fixedSrc===src) delete el.dataset.fixedSrc;
- });
-}
-new MutationObserver(function(ms){
- ms.forEach(function(m){
-  if(m.type==="attributes") fix(m.target);
-  m.addedNodes&&m.addedNodes.forEach(function(n){
-   if(n.querySelectorAll)n.querySelectorAll("img,video").forEach(fix);
-   if(n.tagName==="IMG"||n.tagName==="VIDEO")fix(n);
-  });
- });
-}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});
-/* largest gifts first, immediately — before app boot contention */
-try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4");}catch(e){}
-})();
-</script>
 </head>
 <body>
 
@@ -1687,6 +1677,40 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
     <div role="button" id="tabCreate" aria-selected="false">إنشاء حساب</div>
   </div>
   <p id="entryHint"></p>
+  <div id="guestPanel" aria-label="هوية الزائر">
+    <div class="guest-title">الدخول كزائر</div>
+    <div class="guest-sub">اختر هويتك في الغرفة. يظهر حسابك بأيقونة فقط، دون صورة.</div>
+    <div class="guest-cards">
+      <div role="button" class="guest-card sel" id="guestMan" aria-label="رجل" aria-pressed="true">
+        <span class="guest-check">✓</span>
+        <span class="g-ic"><svg class="guest-svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="14" r="9"/><path d="M13 57v-15c0-7.5 6.5-11.5 12-13.5l7 8 7-8c5.5 2 12 6 12 13.5v15"/><path class="gold" d="M25 28.5 32 36.5l7-8"/><path d="M32 36.5 29.6 41 32 52l2.4-11z"/></svg></span>
+        <b>رجل</b><span>زائر</span>
+      </div>
+      <div role="button" class="guest-card" id="guestWoman" aria-label="امرأة" aria-pressed="false">
+        <span class="guest-check">✓</span>
+        <span class="g-ic"><svg class="guest-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5c-9.5 0-15 7-15 17 0 5.5 1.6 9.5-.5 15 4.5-1.6 6-5 6-10V19c0-5 4-8.5 9.5-8.5S41.5 14 41.5 19v8c0 5 1.5 8.4 6 10-2.1-5.5-.5-9.5-.5-15C47 12 41.5 5 32 5z"/><path d="M16 57c0-9.5 6.5-15 16-15s16 5.5 16 15"/><path class="gold" d="M22.5 44.5q9.5 7.5 19 0"/></svg></span>
+        <b>امرأة</b><span>زائرة</span>
+      </div>
+    </div>
+    <div class="guest-age-label">العمر</div>
+    <div class="guest-ages">
+      <div role="button" class="guest-age sel" data-guest-age="adult" aria-label="بالغ، 18 سنة فأكثر" aria-pressed="true">
+        <span class="guest-check">✓</span>
+        <span class="g-orb"><svg class="guest-svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="17" r="10"/><path d="M14 57v-9c0-8 8-12.5 18-12.5S50 40 50 48v9"/></svg></span>
+        <b>بالغ</b><span>18+ سنة</span>
+      </div>
+      <div role="button" class="guest-age" data-guest-age="child" aria-label="طفل، من سنتين إلى 12 سنة" aria-pressed="false">
+        <span class="guest-check">✓</span>
+        <span class="g-orb"><svg class="guest-svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="21" r="11"/><path d="M21.5 19c1.5-6 6-9 10.5-9s9 3 10.5 9c-3-2.6-6.5-3.8-10.5-3.8S24.5 16.4 21.5 19z"/><path d="M17 57v-8c0-7 6.5-10.5 15-10.5S47 42 47 49v8"/><path class="gold" d="M25 40.5q7 4.5 14 0"/></svg></span>
+        <b>طفل</b><span>2 – 12 سنة</span>
+      </div>
+      <div role="button" class="guest-age" data-guest-age="infant" aria-label="رضيع، من الولادة إلى سنتين" aria-pressed="false">
+        <span class="guest-check">✓</span>
+        <span class="g-orb"><svg class="guest-svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="6" width="26" height="52" rx="13"/><circle cx="32" cy="19" r="7.5"/><path class="gold" d="M20.5 34q11.5 8 23 0M21.5 46q10.5 7 21 0"/></svg></span>
+        <b>رضيع</b><span>0 – 2 سنة</span>
+      </div>
+    </div>
+  </div>
   <div class="seat-pick" id="seatPick">
     <div role="button" id="pickHaitham" aria-label="المقعد الأول"><span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="nm">المقعد الأول</span></div>
     <div role="button" id="pickFarah" aria-label="المقعد الثاني"><span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="nm">المقعد الثاني</span></div>
@@ -1695,8 +1719,10 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
   <div id="passInput" class="entry-field"></div>
   <div id="codeInput"></div>
   <div id="entryMsg" role="status" aria-live="polite"></div>
-  <div role="button" id="enterBtn" class="btn">ادخل الغرفة</div>
+  <div role="button" id="enterBtn" class="btn">تسجيل الدخول</div>
+  <div role="button" id="guestConfirm" class="btn" style="display:none">الدخول كزائر</div>
   <div role="button" id="entryGuest">الدخول كزائر</div>
+  <div role="button" id="guestBack" style="display:none">العودة إلى تسجيل الدخول</div>
 </div></div>
 
 <!-- app -->
@@ -1825,7 +1851,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
   </div>
   <div class="set-group-label">التطبيق</div>
   <div class="set-group">
-    <div role="button" class="set-row" id="setUpdate"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg></span><span class="t"><b>تحديث التطبيق</b><span id="updateHint">يشيك إذا فيه نسخة أحدث</span><span class="update-bar" id="updateBar"><i></i></span></span><span class="val" id="updateVal">شيّك</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
+    <div role="button" class="set-row" id="setUpdate"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg></span><span class="t"><b>تحديث التطبيق</b><span id="updateHint">التحقق من توفر إصدار أحدث</span><span class="update-bar" id="updateBar"><i></i></span></span><span class="val" id="updateVal">التحقق</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div role="button" class="set-row" id="setInstall"><span class="set-ic"><svg viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.8 18.6h2.4"/></svg></span><span class="t"><b>تثبيت كتطبيق</b><span>أيقونة وفتح ملء الشاشة</span></span><span class="val" id="setInstallVal">الطريقة</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div role="button" class="set-row danger" id="setClear"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg></span><span class="t"><b>مسح المحادثة من جوالي</b><span>يمسح النسخة المحفوظة هنا بس</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div role="button" class="set-row danger" id="setLeave"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11"/></svg></span><span class="t"><b>الخروج من الغرفة</b><span>يرجعك لشاشة الدخول</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
@@ -1857,6 +1883,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
       <div class="acc-field" id="accNameField"></div>
       <div class="acc-row-btns"><div role="button" class="btn" id="accNameSave">حفظ الاسم</div><div role="button" class="btn ghost" id="accNameCancel">إلغاء</div></div>
     </div>
+    <div class="set-row" id="accGuestRow" style="display:none"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.6 3.6-5.4 7.5-5.4s6.7 1.8 7.5 5.4"/></svg></span><span class="t"><b>هوية الزائر</b><span>تظهر في الغرفة بأيقونة فقط، دون صورة</span></span><span class="val" id="accGuestVal"></span></div>
     <div role="button" class="set-row" id="accUserRow"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.6a2.4 2.4 0 0 0 4.8 0V12a8.4 8.4 0 1 0-3.2 6.5"/></svg></span><span class="t"><b>اسم المستخدم</b><span>اسم دخولك من أي مكان</span></span><span class="val" id="accUserVal">بدون حساب</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
   </div>
   <div class="set-group-label">تزيين الحساب</div>
@@ -1877,7 +1904,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
   </div>
   <div class="set-group-label">الحساب</div>
   <div class="set-group">
-    <div role="button" class="set-row danger" id="accSession"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11"/></svg></span><span class="t"><b>الخروج من الغرفة</b><span>ترجع باسمك ورقمك السري من أي مكان</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
+    <div role="button" class="set-row danger" id="accSession"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11"/></svg></span><span class="t"><b>الخروج من الغرفة</b><span>يمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي جهاز</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
   </div>
 </div></div>
 
@@ -1903,8 +1930,99 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 <div id="pkgNotice" role="status" aria-live="polite"></div>
 
 <script>
+(function(){
+/* STABLE asset stamp: chunk URLs keep this stamp across builds so the
+   phone cache survives updates (page asset refs use ?v=a1). Do NOT bump
+   with MAJLIS_BUILD; change only when an asset file itself changes. */
+var BUILD="202612300500";
+var MANIFEST={"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":28,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":17,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":43,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":3,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":2,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":4,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":2,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":3,"assets/gift-palace-icon.webp":2,"assets/gift-palace.mp4":52,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":2,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26};
+var cache={};
+var TYPES={mp4:"video/mp4",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",json:"application/json",webmanifest:"application/manifest+json"};
+function typeOf(u){var e=(u.split(".").pop()||"").toLowerCase();return TYPES[e]||"application/octet-stream";}
+function fetchText(url,tries){
+ return fetch(url).then(function(r){
+  if(!r.ok) throw new Error("chunk "+r.status+" "+url);
+  return r.text();
+ }).catch(function(e){
+  if(tries<=1) throw e;
+  return new Promise(function(res){setTimeout(res,400*(4-tries));}).then(function(){return fetchText(url,tries-1);});
+ });
+}
+function pool(items,limit,fn){
+ var out=new Array(items.length),i=0,active=0;
+ return new Promise(function(resolve,reject){
+  function next(){
+   if(i>=items.length&&active===0){resolve(out);return;}
+   while(active<limit&&i<items.length){
+    (function(idx){
+     active++;
+     fn(items[idx],idx).then(function(v){out[idx]=v;active--;next();},reject);
+    })(i++);
+   }
+  }
+  next();
+ });
+}
+window.__asset=function(u){
+ var clean=String(u).split("?")[0];
+ if(cache[clean]) return cache[clean];
+ var count=MANIFEST[clean];
+ var p;
+ if(count===undefined){
+  /* unknown asset: single file, then numbered chunks, sequential fallback */
+  p=fetchText(clean+".b64?v="+BUILD,2).catch(function(){
+   var parts=[],i=0;
+   function step(){
+    return fetchText(clean+".b64."+i+"?v="+BUILD,2).then(function(t){parts.push(t);i++;return step();})
+     .catch(function(){if(!parts.length)throw new Error("asset missing "+clean);return parts;});
+   }
+   return step();
+  }).then(function(t){return Array.isArray(t)?t.join(""):t;});
+ }else if(count<0){
+  p=fetchText(clean+".b64?v="+BUILD,3);
+ }else{
+  var idx=[];for(var i=0;i<count;i++)idx.push(i);
+  p=pool(idx,8,function(i){return fetchText(clean+".b64."+i+"?v="+BUILD,3);})
+   .then(function(parts){return parts.join("");});
+ }
+ var result=p.then(function(t){
+  t=t.replace(/\s+/g,"");
+  var bin=atob(t),a=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([a],{type:typeOf(clean)}));
+ });
+ cache[clean]=result;
+ result.catch(function(){if(cache[clean]===result)delete cache[clean];});
+ return result;
+};
+function fix(el){
+ var src=el.getAttribute&&el.getAttribute("src");
+ if(!src||src.indexOf("assets/")!==0) return;
+ if(el.dataset.fixedSrc===src) return;
+ el.dataset.fixedSrc=src;
+ var clean=src.split("?")[0];
+ window.__asset(clean).then(function(u){
+  if(el.getAttribute("src")===src) el.src=u;
+ }).catch(function(){
+  if(el.dataset.fixedSrc===src) delete el.dataset.fixedSrc;
+ });
+}
+new MutationObserver(function(ms){
+ ms.forEach(function(m){
+  if(m.type==="attributes") fix(m.target);
+  m.addedNodes&&m.addedNodes.forEach(function(n){
+   if(n.querySelectorAll)n.querySelectorAll("img,video").forEach(fix);
+   if(n.tagName==="IMG"||n.tagName==="VIDEO")fix(n);
+  });
+ });
+}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});
+/* largest gifts first, immediately — before app boot contention */
+try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4");}catch(e){}
+})();
+</script>
+<script>
 "use strict";
-var MAJLIS_BUILD = "202612301300";
+var MAJLIS_BUILD = "202612301400";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -2082,7 +2200,22 @@ var peerLastSeen = 0, peerMood = "", peerTypingUntil = 0, sendQueue = [];
    travels in encrypted presence, so both phones always agree
    without extra sync. */
 var mySeatPos = 0, peerSeatPos = 1, peerSeatKnown = false, justMovedPos = -1;
-var giftTarget = "", profileOf = "", lastMoodById = {}, peerTypingShown = false;
+var giftTarget = "", giftTargetGuest = null, profileOf = "", lastMoodById = {}, peerTypingShown = false;
+/* guest identity: a guest is a person of their own — Guest#### name,
+   chosen رجل/امرأة + age, icon only (never a photo), own balance,
+   mood, frame, theme and seat position — kept in this separate
+   state and in the guest account record, NEVER in the haitham/farah
+   seat profile keys. Entering as guest on a phone that holds a real
+   account therefore inherits nothing from that account: not the
+   photo, not the frame, not the balance. The internal seat only
+   routes messages/gifts; every display of the guest goes through
+   the disp* helpers below. peerGuest is the same identity seen
+   from the other phone (presence only, display only — it never
+   overwrites the seat owner's mirror profile). */
+var GUEST_START_POINTS = 100;
+var guest = null, peerGuest = null, guestViewSnap = null, ownerLastSeen = 0;
+var peerTypingName = "", peerTypingFemale = false;
+var guestPickGender = "man", guestPickAge = "adult", guestPanelOn = false;
 var activeGame = null, awarded = {};
 try{ awarded = JSON.parse(localStorage.getItem("majlis-awarded") || "{}"); }catch(e){}
 try{ activeGame = JSON.parse(localStorage.getItem("majlis-game") || "null"); }catch(e){}
@@ -2201,7 +2334,10 @@ function maxProfileTs(id){
   return Math.max(nameTsOf(id), photoTsOf(id), moodTsOf(id),
     pointsTsOf(id), seatTsOf(id), themeTsOf(id), frameTsOf(id));
 }
-function loadMoods(){ mood = storedMood(me); peerMood = storedMood(peerId()); }
+function loadMoods(){
+  mood = guest ? (guest.mood || "") : storedMood(me);
+  peerMood = storedMood(peerId());
+}
 function accountOf(id){ for(var i=0;i<SEATS.length;i++) if(SEATS[i].id===id) return SEATS[i]; return SEATS[0]; }
 function defaultSeatPos(id){ return id==="haitham" ? 0 : 1; }
 function storedPos(id){
@@ -2209,11 +2345,13 @@ function storedPos(id){
   return (v >= 0 && v < 4) ? v : defaultSeatPos(id);
 }
 function loadSeatPositions(){
-  mySeatPos = storedPos(me); peerSeatPos = storedPos(peerId()); peerSeatKnown = false;
+  mySeatPos = guest ? guest.seatPos : storedPos(me);
+  peerSeatPos = storedPos(peerId()); peerSeatKnown = false;
 }
 function persistSeatPositions(){
   try{
-    localStorage.setItem("majlis-seat-pos-" + me, String(mySeatPos));
+    if(guest){ guest.seatPos = mySeatPos; saveGuestProfile(); }
+    else localStorage.setItem("majlis-seat-pos-" + me, String(mySeatPos));
     localStorage.setItem("majlis-seat-pos-" + peerId(), String(peerSeatPos));
   }catch(e){}
 }
@@ -2365,6 +2503,192 @@ function resolveAssetUrl(path){
   return p;
 }
 function avatarInner(id, lazy){ return avatarBase(id) + frameHtml(id, null, lazy); }
+/* ---------- guest identity helpers ---------- */
+function guestGender(v){ return v === "woman" ? "woman" : "man"; }
+function guestAge(v){ return (v === "child" || v === "infant") ? v : "adult"; }
+function guestIdentityLabel(g){
+  if(!g) return "";
+  return (guestGender(g.gender) === "woman" ? "امرأة" : "رجل") + " · " +
+    (guestAge(g.age) === "child" ? "طفل 2 – 12 سنة" :
+     guestAge(g.age) === "infant" ? "رضيع 0 – 2 سنة" : "بالغ 18+ سنة");
+}
+/* the approved line icons: man in a suit, woman, child, infant —
+   icon only, no photo, gold accent like the mockup */
+function guestIconSvg(gender, age){
+  var inner;
+  if(guestAge(age) === "infant"){
+    inner = '<rect x="19" y="6" width="26" height="52" rx="13"/><circle cx="32" cy="19" r="7.5"/>' +
+      '<path class="gold" d="M20.5 34q11.5 8 23 0M21.5 46q10.5 7 21 0"/>';
+  }else if(guestAge(age) === "child"){
+    inner = '<circle cx="32" cy="21" r="11"/>' +
+      '<path d="M21.5 19c1.5-6 6-9 10.5-9s9 3 10.5 9c-3-2.6-6.5-3.8-10.5-3.8S24.5 16.4 21.5 19z"/>' +
+      (guestGender(gender) === "woman"
+        ? '<path d="M20 24c-.6 4 .4 7-1.4 10.5M44 24c.6 4-.4 7 1.4 10.5"/>' : "") +
+      '<path d="M17 57v-8c0-7 6.5-10.5 15-10.5S47 42 47 49v8"/>' +
+      '<path class="gold" d="M25 40.5q7 4.5 14 0"/>';
+  }else if(guestGender(gender) === "woman"){
+    inner = '<path d="M32 5c-9.5 0-15 7-15 17 0 5.5 1.6 9.5-.5 15 4.5-1.6 6-5 6-10V19c0-5 4-8.5 9.5-8.5S41.5 14 41.5 19v8c0 5 1.5 8.4 6 10-2.1-5.5-.5-9.5-.5-15C47 12 41.5 5 32 5z"/>' +
+      '<path d="M16 57c0-9.5 6.5-15 16-15s16 5.5 16 15"/>' +
+      '<path class="gold" d="M22.5 44.5q9.5 7.5 19 0"/>';
+  }else{
+    inner = '<circle cx="32" cy="14" r="9"/>' +
+      '<path d="M13 57v-15c0-7.5 6.5-11.5 12-13.5l7 8 7-8c5.5 2 12 6 12 13.5v15"/>' +
+      '<path class="gold" d="M25 28.5 32 36.5l7-8"/>' +
+      '<path d="M32 36.5 29.6 41 32 52l2.4-11z"/>';
+  }
+  return '<svg class="guest-svg" viewBox="0 0 64 64" aria-hidden="true">' + inner + '</svg>';
+}
+function guestAvatarHtml(g, lazy){
+  if(!g) g = {gender:"man", age:"adult", frame:""};
+  return '<span class="guest-ava-ic">' + guestIconSvg(g.gender, g.age) + '</span>' +
+    frameTag(FRAMES[g.frame] ? g.frame : "", null, lazy);
+}
+function guestSnap(g){
+  return g ? {name:cleanName(g.name) || "Guest", gender:guestGender(g.gender),
+    age:guestAge(g.age)} : null;
+}
+function validGuestSnap(raw){
+  if(!raw || typeof raw !== "object") return null;
+  var nm = cleanName(raw.name);
+  if(!nm) return null;
+  return {name:nm, gender:guestGender(raw.gender), age:guestAge(raw.age)};
+}
+function peerGuestFresh(){
+  return !!(peerGuest && Date.now() - (peerGuest.ts || 0) < 30000);
+}
+/* the seat owner's own display name. A Guest#### name sitting in a
+   seat key is pollution from the old guest build (it renamed the
+   owner); it is never shown as the owner's name again — the real
+   name returns on the owner's next login, and until then the
+   seat's own default name stands. */
+function seatDisplayName(id){
+  var nm = seatName(id);
+  if(/^guest\d{4}$/i.test(nm) && (guest || peerGuestFresh())) return defaultName(id);
+  return nm;
+}
+/* current-identity display for a seat occupant: "guest" is a guest
+   seen from this phone, "owner" is the seat owner while I am the
+   guest on their seat, my own seat shows the guest while I am one */
+function dispName(id){
+  if(id === "guest") return peerGuest ? peerGuest.name : "Guest";
+  if(id === "owner") return seatDisplayName(me);
+  if(id === me && guest) return guest.name;
+  return seatDisplayName(id);
+}
+function dispAvatar(id, lazy){
+  if(id === "guest") return guestAvatarHtml(peerGuest || guestViewSnap, lazy);
+  if(id === "owner") return avatarInner(me, lazy);
+  if(id === me && guest) return guestAvatarHtml(guest, lazy);
+  return avatarInner(id, lazy);
+}
+function dispFrame(id){
+  if(id === "guest") return peerGuest && FRAMES[peerGuest.frame] ? peerGuest.frame : "";
+  if(id === "owner") return frameOf(me);
+  if(id === me && guest) return FRAMES[guest.frame] ? guest.frame : "";
+  return frameOf(id);
+}
+function dispMood(id){
+  if(id === "guest") return peerGuest ? (peerGuest.mood || "") : "";
+  if(id === "owner") return storedMood(me);
+  if(id === me && guest) return guest.mood || "";
+  return storedMood(id);
+}
+function dispPoints(id){
+  if(id === "guest") return peerGuest ? peerGuest.points : null;
+  if(id === "owner") return balances[me];
+  if(id === me && guest) return guest.points;
+  return pointsOf(id);
+}
+function freeGuestSeatPos(){
+  var taken = {};
+  taken[storedPos(me)] = true;
+  if(peerSeatShown()) taken[storedPos(peerId())] = true;
+  var order = [2, 3, 0, 1];
+  for(var i = 0; i < 4; i++) if(!taken[order[i]]) return order[i];
+  return 2;
+}
+function freshGuest(username, display, gender, age){
+  var now = Date.now();
+  return {username:username, name:display, gender:guestGender(gender),
+    age:guestAge(age), points:GUEST_START_POINTS, pointsTs:now,
+    mood:"", moodTs:now, frame:"", frameTs:now, theme:"", themeTs:0,
+    seatPos:freeGuestSeatPos(), seatTs:now, nameTs:now, createdAt:now};
+}
+function normalizeGuest(raw, username){
+  if(!raw || typeof raw !== "object") return null;
+  var g = freshGuest(username,
+    cleanName(raw.name) || ("Guest" + String(username || "").slice(5)),
+    raw.gender, raw.age);
+  if(typeof raw.points === "number" && isFinite(raw.points))
+    g.points = Math.max(0, Math.floor(raw.points));
+  ["pointsTs","moodTs","frameTs","themeTs","seatTs","nameTs","createdAt"].forEach(function(k){
+    if(typeof raw[k] === "number" && isFinite(raw[k])) g[k] = raw[k];
+  });
+  g.mood = MOODS.indexOf(raw.mood) >= 0 ? raw.mood : "";
+  g.frame = FRAMES[raw.frame] ? raw.frame : "";
+  g.theme = (typeof THEMES !== "undefined" && THEMES[raw.theme]) ? raw.theme : "";
+  if(typeof raw.seatPos === "number" && raw.seatPos >= 0 && raw.seatPos < 4)
+    g.seatPos = Math.floor(raw.seatPos);
+  return g;
+}
+function saveGuestProfile(){
+  if(!guest) return;
+  try{ localStorage.setItem("majlis-guest-profile", JSON.stringify(guest)); }catch(e){}
+}
+function loadGuestProfile(username){
+  try{
+    var raw = JSON.parse(localStorage.getItem("majlis-guest-profile") || "null");
+    if(raw && raw.username === username) return normalizeGuest(raw, username);
+  }catch(e){}
+  return null;
+}
+/* remembered guest session on boot: restore the guest identity
+   from this device; a guest created by the old build (which had
+   inherited the owner's photo and balance) starts fresh here —
+   icon only, own balance — and its account record is healed on
+   the next account sync */
+function initGuestSession(){
+  guest = null;
+  var gu = "", saved = null;
+  try{
+    gu = localStorage.getItem("majlis-guest") || "";
+    saved = JSON.parse(localStorage.getItem("majlis-account") || "null");
+  }catch(e){}
+  if(!gu || !saved || saved.u !== gu) return;
+  guest = loadGuestProfile(gu) ||
+    freshGuest(gu, "Guest" + gu.slice(5), "man", "adult");
+  saveGuestProfile();
+}
+function setMyBalance(v, ts){
+  v = Math.max(0, Math.floor(v));
+  if(guest){
+    guest.points = v; guest.pointsTs = ts || Date.now();
+    saveGuestProfile();
+    if(typeof queueAccountSync === "function") queueAccountSync();
+  }else{
+    balances[me] = v; stampPoints(me, ts || Date.now());
+  }
+}
+/* message identity: a guest message carries its own snapshot, so
+   history always attributes it to the guest — and the owner's old
+   messages keep the owner's name and photo, whoever is viewing */
+function msgOwn(m){
+  if(!m || m.from !== me) return false;
+  return guest ? !!m.guest : !m.guest;
+}
+function msgSenderName(m){
+  return m.guest ? m.guest.name : seatDisplayName(m.from);
+}
+function msgSenderAvatar(m, lazy){
+  return m.guest ? guestAvatarHtml(m.guest, lazy) : avatarInner(m.from, lazy);
+}
+function msgRecipientName(m){
+  if(m.targetGuest) return m.targetGuest.name;
+  if(m.targetName) return m.targetName;
+  var recipient = (m.target === "haitham" || m.target === "farah") ? m.target
+    : (m.from === "haitham" ? "farah" : "haitham");
+  return seatDisplayName(recipient);
+}
 /* فرح has no seat — no picture, no name, just an empty plus
    circle — until she herself enters and creates a real account.
    Her old majlis-only registration (the seeded mirror profile)
@@ -2385,12 +2709,23 @@ function peerSeatShown(){
 }
 function seatOccupants(){
   var occ = ["","","",""];
-  occ[mySeatPos] = me;
-  if(peerSeatShown()){
-    var pp = peerSeatPos;
-    if(pp === mySeatPos){ for(var i=0;i<4;i++) if(i !== mySeatPos){ pp = i; break; } }
-    occ[pp] = peerId();
+  function place(id, pos){
+    if(!id) return;
+    if(pos < 0 || pos > 3 || occ[pos]){
+      pos = -1;
+      for(var i = 0; i < 4; i++) if(!occ[i]){ pos = i; break; }
+      if(pos < 0) return;
+    }
+    occ[pos] = id;
   }
+  place(me, mySeatPos);
+  if(peerSeatShown()) place(peerId(), peerSeatPos);
+  /* a guest seen from this phone sits in their own seat; the seat
+     owner keeps theirs — a guest never replaces anyone */
+  if(peerGuestFresh()) place("guest", peerGuest.seatPos);
+  /* while I am the guest, the seat owner keeps their own seat too */
+  if(guest && (me !== "farah" || realAcctKnown(me)))
+    place("owner", storedPos(me));
   return occ;
 }
 function posOfAccount(id){
@@ -2400,11 +2735,22 @@ function posOfAccount(id){
 }
 function statusOf(id){
   var peerOnline = Date.now() - peerLastSeen < 22000;
-  if(id === me) return {text: mood || "", on:connected, mood:mood};
+  if(id === "guest"){
+    var gm = peerGuest ? (peerGuest.mood || "") : "";
+    return {text:gm, on:peerGuestFresh(), mood:gm};
+  }
+  if(id === "owner"){
+    var om = storedMood(me);
+    return {text:om, on:Date.now() - ownerLastSeen < 22000, mood:om};
+  }
+  if(id === me){
+    var mm = guest ? (guest.mood || "") : (mood || "");
+    return {text:mm, on:connected, mood:mm};
+  }
   return {text: peerMood || "", on:peerOnline, mood:peerMood};
 }
 function pointsOf(id){ return (id === "haitham" || id === "farah") ? balances[id] : null; }
-function myBalance(){ return balances[me] || 0; }
+function myBalance(){ return guest ? guest.points : (balances[me] || 0); }
 /* compact professional balance (approved 1.0M): exact under 10,000
    (with thousands separator), then 10.0K / 1.0M / 1.0B — always one
    decimal, truncated so the shown value never exceeds the real one.
@@ -2506,15 +2852,15 @@ function paintBalance(){
    so it never shows a stale name, photo or balance */
 function paintSettings(){
   if(!me) return;
-  var av = $("setAvatar"); if(av) av.innerHTML = avatarInner(me);
-  var nm = $("setName"); if(nm) nm.textContent = seatName(me);
+  var av = $("setAvatar"); if(av) av.innerHTML = dispAvatar(me);
+  var nm = $("setName"); if(nm) nm.textContent = dispName(me);
   var hasAcct = (typeof accountUser !== "undefined" && accountUser);
   var pt = $("setPoints");
   if(pt) pt.textContent = (hasAcct ? "@" + accountUser + " · " : "") +
     "✦ " + fmtPoints(myBalance()) + " نقطة";
-  var sv = $("setSeatVal"); if(sv) sv.textContent = seatName(me);
+  var sv = $("setSeatVal"); if(sv) sv.textContent = dispName(me);
   var cdv = $("setCodeVal");
-  if(cdv) cdv.textContent = hasAcct ? "محفوظ" : "سوّي حساب";
+  if(cdv) cdv.textContent = hasAcct ? "محفوظ" : "إنشاء حساب";
   if($("accountSheet") && $("accountSheet").classList.contains("show"))
     paintAccount();
   var bs = $("buildStamp");
@@ -2547,7 +2893,7 @@ function markMillionGrant(){
   try{ localStorage.setItem("majlis-million-grant", "1"); }catch(e){}
 }
 function applyMillionGrant(){
-  if(me !== "haitham" || millionGrantDone()) return false;
+  if(guest || me !== "haitham" || millionGrantDone()) return false;
   /* granted before the retained copy landed (restore timed out):
      provisional — when the retained profile arrives it wins over
      this grant, so real spends after the grant are never reset */
@@ -2907,7 +3253,7 @@ async function clipCopy(){
   var ok = false;
   try{ await navigator.clipboard.writeText(text); ok = true; }catch(e){}
   clipPreferInternal = !ok;
-  toast("تم النسخ");
+  toast("تم نسخ النص.");
 }
 async function clipPaste(){
   var el = clipField || kbTarget;
@@ -2924,7 +3270,7 @@ async function clipPaste(){
     try{ text = await navigator.clipboard.readText(); }catch(e){}
   }
   if(!text) text = clipInternal;
-  if(!text){ toast("ما فيه شي ينلصق"); return; }
+  if(!text){ toast("لا يوجد نص متاح للصق."); return; }
   kbInsert(text.replace(/\s*\n\s*/g, " "));
 }
 (function(){
@@ -3003,7 +3349,12 @@ input.id = "input";
 makeField(input, {kind:"chat", placeholder:"أدخل نص هنا",
   onEnter:function(){ doSend(); },
   onInput:function(){
-    if(Date.now() - lastTypingSent > 2500){ lastTypingSent = Date.now(); publish({t:"typing"}); }
+    if(Date.now() - lastTypingSent > 2500){
+      lastTypingSent = Date.now();
+      publish(guest
+        ? {t:"typing", guest:1, guestName:guest.name, gender:guest.gender}
+        : {t:"typing"});
+    }
     updateTypingGlow();
   }});
 bindFieldTap(input, "chat");
@@ -3500,7 +3851,7 @@ document.addEventListener("pointerdown", function(e){
   var t = e.target;
   /* the gift/games box sits above the open keyboard: taps on it or
      its backdrop close the box only, the keyboard stays up */
-  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,.seat-pick,.acct-tabs,#entryGuest,.field,#clipMenu,#giftSheet,#gameSheet")) return;
+  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,#guestConfirm,#guestBack,#guestPanel,.seat-pick,.acct-tabs,#entryGuest,.field,#clipMenu,#giftSheet,#gameSheet")) return;
   kbHide();
 }, true);
 kbEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
@@ -3625,6 +3976,13 @@ function profilePayload(id){
 }
 function queueRetained(id){
   if(id !== "haitham" && id !== "farah") return;
+  /* a guest's edits belong to the guest account only; the seat
+     owner's retained profile is never published from a guest
+     session (the owner's own login heals it) */
+  if(guest && id === me){
+    if(typeof accountUser !== "undefined" && accountUser) queueAccountSync();
+    return;
+  }
   /* every own-profile edit also republishes the account record,
      so the account copy never lags the room copy */
   if(id === me && typeof accountUser !== "undefined" && accountUser) queueAccountSync();
@@ -3796,7 +4154,7 @@ function applyRetained(id, obj, brokerI){
     if(!obj.theme || typeof THEMES === "undefined" || !THEMES[obj.theme]) return false;
     var before = storedTheme(id);
     storeTheme(id, obj.theme, ts);
-    if(id === me && typeof theme !== "undefined" && theme !== obj.theme) applyTheme(obj.theme);
+    if(id === me && !guest && typeof theme !== "undefined" && theme !== obj.theme) applyTheme(obj.theme);
     return obj.theme !== before;
   });
   take("frame", frameTsOf(id), obj.frameTs, function(ts){
@@ -3808,8 +4166,11 @@ function applyRetained(id, obj, brokerI){
   if(id === "haitham" && obj.millionGrant) provisionalGrant = false;
   localNewerThanRetained[id] = newer || localNewerThanRetained[id] && maxProfileTs(id) > retainedFieldTs[id];
   /* sync live variables + repaint everywhere the profile shows */
-  if(me){ mood = storedMood(me); peerMood = storedMood(peerId()); }
-  if(me){ mySeatPos = storedPos(me); peerSeatPos = storedPos(peerId()); persistSeatPositions(); }
+  if(me){ mood = guest ? (guest.mood || "") : storedMood(me); peerMood = storedMood(peerId()); }
+  if(me){
+    mySeatPos = guest ? guest.seatPos : storedPos(me);
+    peerSeatPos = storedPos(peerId()); persistSeatPositions();
+  }
   savePoints(); paintBalance();
   if(me){ renderSeats(); renderChat(false); paintPick(); refreshProfileIfOpen(id); }
   if(id === me) paintSettings();
@@ -3973,6 +4334,7 @@ async function decodeWithKey(key, raw){
 }
 function accountCore(rec){
   return JSON.stringify([rec.username, rec.seat, rec.roomCode,
+    rec.guest ? 1 : 0, rec.gender || "", rec.age || "",
     rec.name, rec.nameTs, rec.photo ? rec.photo.length + ":" + rec.photo.slice(-24) : "",
     rec.photoTs, rec.mood, rec.moodTs, rec.points, rec.pointsTs,
     rec.millionGrant, rec.seatPos, rec.seatTs, rec.theme, rec.themeTs,
@@ -4009,14 +4371,25 @@ function accountPhoto(){
   });
 }
 async function buildAccountRecord(){
+  if(guest){
+    /* the guest account record: fresh identity only — icon (no
+       photo), own balance/mood/frame/theme/seat. Nothing is read
+       from the seat owner's profile. */
+    return {t:"account", v:1, username:accountUser, seat:me, roomCode:roomCode,
+      guest:true, gender:guest.gender, age:guest.age,
+      name:guest.name, nameTs:guest.nameTs, photo:"", photoTs:0,
+      mood:guest.mood, moodTs:guest.moodTs,
+      points:guest.points, pointsTs:guest.pointsTs, millionGrant:0,
+      seatPos:guest.seatPos, seatTs:guest.seatTs,
+      theme:guest.theme || "", themeTs:guest.themeTs,
+      frame:guest.frame, frameTs:guest.frameTs,
+      device:clientId, updatedAt:Date.now()};
+  }
   var rec = profilePayload(me);
   rec.t = "account"; rec.v = 1;
   rec.username = accountUser; rec.seat = me; rec.roomCode = roomCode;
   rec.seatPos = rec.seat; rec.seat = me;
   rec.photo = await accountPhoto();
-  try{
-    if(localStorage.getItem("majlis-guest") === accountUser) rec.guest = true;
-  }catch(e){}
   rec.device = clientId; rec.updatedAt = Date.now();
   return rec;
 }
@@ -4033,13 +4406,72 @@ function accountRecordMaxTs(rec){
    smaller copy. */
 function applyAccountRecord(rec, force){
   if(!rec || rec.t !== "account" || rec.seat !== me) return false;
-  var changed = false;
-  function take(recTs, localTs, apply){
+  if(rec.guest || guest){
+    /* a guest record merges into the guest identity only — never
+       into the seat owner's keys, photo or balance */
+    if(!guest) return false;
+    var gChanged = false;
+    function gTake(recTs, localTs, apply){
+      if(typeof recTs !== "number" || !isFinite(recTs)) recTs = 0;
+      if(force || recTs > localTs){ if(apply(recTs)) gChanged = true; }
+    }
+    if(rec.gender && guestGender(rec.gender) !== guest.gender){
+      guest.gender = guestGender(rec.gender); gChanged = true;
+    }
+    if(rec.age && guestAge(rec.age) !== guest.age){
+      guest.age = guestAge(rec.age); gChanged = true;
+    }
+    gTake(rec.nameTs, guest.nameTs, function(ts){
+      var nm = cleanName(rec.name);
+      if(!nm || nm === guest.name) return false;
+      guest.name = nm; guest.nameTs = ts; return true;
+    });
+    gTake(rec.moodTs, guest.moodTs, function(ts){
+      var mv = MOODS.indexOf(rec.mood) >= 0 ? rec.mood : "";
+      if(mv === guest.mood) return false;
+      guest.mood = mv; guest.moodTs = ts; mood = mv; return true;
+    });
+    if(typeof rec.points === "number" && isFinite(rec.points) &&
+       (force || (typeof rec.pointsTs === "number" && rec.pointsTs > guest.pointsTs))){
+      var gv = Math.max(0, Math.floor(rec.points));
+      if(gv !== guest.points) gChanged = true;
+      guest.points = gv;
+      guest.pointsTs = typeof rec.pointsTs === "number" ? rec.pointsTs : guest.pointsTs;
+    }
+    gTake(rec.seatTs, guest.seatTs, function(ts){
+      var pos = (typeof rec.seatPos === "number") ? rec.seatPos : -1;
+      if(pos < 0 || pos > 3 || pos === guest.seatPos) return false;
+      guest.seatPos = pos; guest.seatTs = ts; mySeatPos = pos; return true;
+    });
+    gTake(rec.themeTs, guest.themeTs, function(ts){
+      if(!rec.theme || typeof THEMES === "undefined" || !THEMES[rec.theme]) return false;
+      if(rec.theme === guest.theme) return false;
+      guest.theme = rec.theme; guest.themeTs = ts;
+      if(typeof theme !== "undefined" && theme !== rec.theme) applyTheme(rec.theme);
+      return true;
+    });
+    gTake(rec.frameTs, guest.frameTs, function(ts){
+      if(rec.frame === undefined) return false;
+      var v = FRAMES[rec.frame] ? rec.frame : "";
+      if(v === guest.frame) return false;
+      guest.frame = v; guest.frameTs = ts; return true;
+    });
+    if(gChanged) saveGuestProfile();
+    paintBalance(); paintSettings();
+    if($("app").style.display === "flex"){
+      renderSeats(); renderChat(false); refreshProfileIfOpen(me);
+    }
+    return gChanged;
+  }
+  var changed = false, changedFields = {};
+  function take(field, recTs, localTs, apply){
     if(typeof recTs !== "number" || !isFinite(recTs)) recTs = 0;
-    if(force || recTs > localTs){ if(apply(recTs)) changed = true; }
+    if(force || recTs > localTs){
+      if(apply(recTs)){ changed = true; changedFields[field] = true; }
+    }
   }
   if(me === "haitham" && rec.millionGrant) markMillionGrant();
-  take(rec.nameTs, nameTsOf(me), function(ts){
+  take("name", rec.nameTs, nameTsOf(me), function(ts){
     var nm = cleanName(rec.name), before = seatName(me);
     storeName(me, nm === defaultName(me) ? "" : nm, ts);
     return seatName(me) !== before;
@@ -4053,7 +4485,7 @@ function applyAccountRecord(rec, force){
       storePhoto(me, ph, photoTs);
     }
   }
-  take(rec.moodTs, moodTsOf(me), function(ts){
+  take("mood", rec.moodTs, moodTsOf(me), function(ts){
     var mv = MOODS.indexOf(rec.mood) >= 0 ? rec.mood : "";
     var before = storedMood(me);
     storeMood(me, mv, ts);
@@ -4066,12 +4498,12 @@ function applyAccountRecord(rec, force){
      (force || pointsYield ||
       (typeof rec.pointsTs === "number" && rec.pointsTs > pointsTsOf(me)))){
     var pv = Math.max(0, Math.floor(rec.points));
-    if(pv !== balances[me]) changed = true;
+    if(pv !== balances[me]){ changed = true; changedFields.points = true; }
     balances[me] = pv;
     stampPoints(me, typeof rec.pointsTs === "number" ? rec.pointsTs : 0);
     if(me === "haitham" && rec.millionGrant) provisionalGrant = false;
   }
-  take(rec.seatTs, seatTsOf(me), function(ts){
+  take("seat", rec.seatTs, seatTsOf(me), function(ts){
     var pos = (typeof rec.seatPos === "number") ? rec.seatPos : rec.seat;
     if(typeof pos !== "number" || pos < 0 || pos > 3) return false;
     var before = storedPos(me);
@@ -4079,7 +4511,7 @@ function applyAccountRecord(rec, force){
     stampSeat(me, ts);
     return pos !== before;
   });
-  take(rec.themeTs, themeTsOf(me), function(ts){
+  take("theme", rec.themeTs, themeTsOf(me), function(ts){
     if(!rec.theme || typeof THEMES === "undefined" || !THEMES[rec.theme])
       return false;
     var before = storedTheme(me);
@@ -4088,12 +4520,26 @@ function applyAccountRecord(rec, force){
       applyTheme(rec.theme);
     return rec.theme !== before;
   });
-  take(rec.frameTs, frameTsOf(me), function(ts){
+  take("frame", rec.frameTs, frameTsOf(me), function(ts){
     if(rec.frame === undefined) return false;
     var v = FRAMES[rec.frame] ? rec.frame : "", before = frameOf(me);
     storeFrame(me, v, ts);
     return v !== before;
   });
+  /* explicit login is authoritative: fields it changed are stamped
+     now, so the healed profile wins over any stale copy (including
+     a Guest#### name an old guest build left in the retained
+     profile) on this phone, the other phone and both brokers */
+  if(force && changed){
+    var healTs = Date.now();
+    if(changedFields.name) storeName(me,
+      seatName(me) === defaultName(me) ? "" : seatName(me), healTs);
+    if(changedFields.mood) storeMood(me, storedMood(me), healTs);
+    if(changedFields.points) stampPoints(me, healTs);
+    if(changedFields.seat) stampSeat(me, healTs);
+    if(changedFields.theme) storeTheme(me, storedTheme(me), healTs);
+    if(changedFields.frame) storeFrame(me, frameOf(me), healTs);
+  }
   loadMoods(); loadSeatPositions();
   savePoints(); paintBalance(); paintPick();
   if($("app").style.display === "flex"){
@@ -4187,7 +4633,7 @@ async function flushAccountSync(){
 function accountOpenClients(topicName){
   return new Promise(function(resolve){
     var clients = [], raws = [], settled = [false, false],
-        connectedCount = 0, done = false, firstRawAt = 0;
+        connectedCount = 0, done = false, firstRawAt = 0, bothAt = 0;
     var startedAt = Date.now();
     function finish(){
       if(done) return;
@@ -4207,6 +4653,7 @@ function accountOpenClients(topicName){
       c.on("connect", function(){
         connectedCount++;
         settled[i] = true;
+        if(connectedCount >= 2 && !bothAt) bothAt = Date.now();
         try{ c.subscribe(topicName, {qos:1}); }catch(e){}
       });
       c.on("message", function(t, payload){
@@ -4220,12 +4667,16 @@ function accountOpenClients(topicName){
     });
     var poll = setInterval(function(){
       var now = Date.now(), bothSettled = settled[0] && settled[1];
-      if(raws.length && firstRawAt && now - firstRawAt > 1600 &&
-         (bothSettled || now - startedAt > 5000)) finish();
-      else if(bothSettled && connectedCount > 0 &&
-              now - startedAt > 2600) finish();
+      if(raws.length && firstRawAt && now - firstRawAt > 1400 &&
+         (bothSettled || now - startedAt > 6000)) finish();
+      /* both brokers connected and subscribed, retained copy had
+         its grace and none came: only now is "no account" true */
+      else if(bothAt && now - bothAt > 3500) finish();
       else if(bothSettled && connectedCount === 0) finish();
-      else if(now - startedAt > 10000) finish();
+      /* one broker unreachable: wait longer for it before calling
+         the lookup indeterminate, so a slow retained copy is
+         never reported as a missing account */
+      else if(now - startedAt > 12000) finish();
     }, 200);
   });
 }
@@ -4270,6 +4721,7 @@ async function saveAccountSession(username, key, isGuest){
   }catch(e){}
 }
 function clearAccountSession(){
+  guest = null;
   accountUser = ""; accountKey = null; accountTopic = "";
   lastAccountHash = ""; lastAccountPublish = 0;
   clearTimeout(accountSyncTimer);
@@ -4300,6 +4752,7 @@ function restoreAccountSession(){
   })();
 }
 restoreAccountSession();
+initGuestSession();
 function storedLegacy(){
   try{
     var seat = localStorage.getItem("majlis-seat") || "";
@@ -4319,31 +4772,77 @@ function defaultEntryMode(){
     return "create";
   return "login";
 }
-function entryMsg(t){ $("entryMsg").textContent = t || ""; }
+function entryMsg(t){
+  var el = $("entryMsg");
+  el.textContent = t || "";
+  el.classList.toggle("show", !!t);
+}
 function setEntryBusy(on, label){
   entryBusy = on;
   var btn = $("enterBtn");
   btn.classList.toggle("busy", on);
   $("entryGuest").classList.toggle("busy", on);
-  btn.textContent = on ? (label || "لحظة…")
+  var gc = $("guestConfirm");
+  if(gc){
+    gc.classList.toggle("busy", on);
+    gc.textContent = on && guestPanelOn ? (label || "جارٍ الدخول…") : "الدخول كزائر";
+  }
+  btn.textContent = on ? (label || "جارٍ التحقق…")
     : (entryMode === "create" ? "إنشاء الحساب والدخول" : "تسجيل الدخول");
+}
+function paintGuestPick(){
+  var man = guestPickGender === "man";
+  $("guestMan").classList.toggle("sel", man);
+  $("guestWoman").classList.toggle("sel", !man);
+  $("guestMan").setAttribute("aria-pressed", man);
+  $("guestWoman").setAttribute("aria-pressed", !man);
+  document.querySelectorAll("[data-guest-age]").forEach(function(b){
+    var on = b.getAttribute("data-guest-age") === guestPickAge;
+    b.classList.toggle("sel", on);
+    b.setAttribute("aria-pressed", on);
+  });
+}
+function paintEntryChrome(){
+  var create = entryMode === "create";
+  document.querySelector(".acct-tabs").style.display = guestPanelOn ? "none" : "";
+  $("entryHint").style.display = guestPanelOn ? "none" : "";
+  $("guestPanel").classList.toggle("show", guestPanelOn);
+  $("seatPick").style.display = (create || guestPanelOn) ? "" : "none";
+  $("codeInput").style.display = (create || guestPanelOn) ? "" : "none";
+  $("userInput").style.display = guestPanelOn ? "none" : "";
+  $("passInput").style.display = guestPanelOn ? "none" : "";
+  $("enterBtn").style.display = guestPanelOn ? "none" : "";
+  $("guestConfirm").style.display = guestPanelOn ? "" : "none";
+  $("entryGuest").style.display = guestPanelOn ? "none" : "";
+  $("guestBack").style.display = guestPanelOn ? "" : "none";
+}
+function openGuestPanel(){
+  if(entryBusy) return;
+  closeKb();
+  entryMode = "create";
+  guestPanelOn = true;
+  paintEntryChrome();
+  paintGuestPick();
+  paintPick();
+  entryMsg("");
+  setEntryBusy(false);
 }
 function setEntryMode(mode){
   entryMode = mode === "create" ? "create" : "login";
+  guestPanelOn = false;
   $("tabLogin").classList.toggle("on", entryMode === "login");
   $("tabCreate").classList.toggle("on", entryMode === "create");
   $("tabLogin").setAttribute("aria-selected", entryMode === "login");
   $("tabCreate").setAttribute("aria-selected", entryMode === "create");
   var create = entryMode === "create";
-  $("seatPick").style.display = create ? "" : "none";
-  $("codeInput").style.display = create ? "" : "none";
+  paintEntryChrome();
   var legacy = storedLegacy(), made = false;
   try{ made = !!localStorage.getItem("majlis-account-made"); }catch(e){}
   $("entryHint").textContent = create
     ? (legacy && !made
-      ? "سوّي حسابك مرة وحدة من هذا الجوال: اسمك وصورتك ونقاطك الحالية تنحفظ في حسابك، وبعدها تدخل باسمك وكلمة سرك من أي مكان وتلقى كل شي نفسه. إذا سويت حسابك قبل، سجّل دخول ولا تسوّي ثاني."
-      : "اختر مقعدك واسم مستخدم وكلمة سر ما تنخمن، وحط رمز الغرفة المتفق عليه. بعدها تدخل بحسابك من أي مكان. أو اختر مقعدك وحط رمز الغرفة وادخل كزائر، وينشأ لك حساب تلقائيًا.")
-    : "ادخل باسمك وكلمة سرك، وتلقى اسمك وصورتك ونقاطك نفسها وين ما دخلت: الشاشة الرئيسية أو المتصفح.";
+      ? "أنشئ حسابك مرة واحدة من هذا الجهاز: سيُحفظ اسمك وصورتك ونقاطك الحالية في حسابك، وبعدها يمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي مكان. إذا كان لديك حساب بالفعل، سجّل الدخول بدل إنشاء حساب جديد."
+      : "اختر مقعدك واسم مستخدم وكلمة مرور قوية، ثم أدخل رمز الغرفة المتفق عليه. أو اختر «الدخول كزائر» لإنشاء حساب زائر تلقائيًا بهوية مستقلة.")
+    : "سجّل الدخول باسم المستخدم وكلمة المرور، وستجد اسمك وصورتك ونقاطك كما هي من أي جهاز.";
   entryMsg("");
   setEntryBusy(false);
   paintPick();
@@ -4354,36 +4853,36 @@ async function submitEntry(){
   var password = fieldText(passInputEl);
   var create = entryMode === "create";
   if(!validUsername(username)){
-    entryMsg("اسم المستخدم من ٣ إلى ٢٤ حرف أو رقم، بدون مسافات.");
+    entryMsg("يجب أن يتكون اسم المستخدم من 3 إلى 24 حرفًا أو رقمًا، دون مسافات.");
     return;
   }
   if(create && password.length < 6){
-    entryMsg("كلمة السر قصيرة، اختر ٦ أحرف أو أكثر ما تنخمن.");
+    entryMsg("كلمة المرور قصيرة. اختر كلمة مرور من 6 أحرف على الأقل يصعب تخمينها.");
     return;
   }
   if(!create && !password){
-    entryMsg("اكتب كلمة السر.");
+    entryMsg("أدخل كلمة المرور للمتابعة.");
     return;
   }
   var code = fieldText(codeInputEl).trim();
   if(create){
-    if(!pickedSeat){ entryMsg("اختر مقعدك أول."); return; }
+    if(!pickedSeat){ entryMsg("اختر مقعدك أولًا للمتابعة."); return; }
     if(code.length < 4){
-      entryMsg("رمز الغرفة قصير، اختر رمز أطول ما ينخمن.");
+      entryMsg("رمز الغرفة قصير. اختر رمزًا أطول يصعب تخمينه.");
       return;
     }
   }
   if(!(window.crypto && crypto.subtle)){
-    entryMsg("هذا المتصفح ما يدعم التشفير، افتح الغرفة من سفاري عبر رابط آمن.");
+    entryMsg("هذا المتصفح لا يدعم التشفير. افتح الغرفة عبر رابط آمن من متصفح سفاري.");
     return;
   }
   closeKb();
-  setEntryBusy(true, create ? "ينشئ حسابك…" : "يسجّل دخولك…");
+  setEntryBusy(true, create ? "جارٍ إنشاء الحساب…" : "جارٍ تسجيل الدخول…");
   entryMsg("");
   var clients = [];
   try{
     if(!await ensureMqtt()){
-      entryMsg("ما تحملت مكتبة الاتصال، شيّك على النت وجرّب مرة ثانية.");
+      entryMsg("تعذر تحميل مكوّن الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
       return;
     }
     var topicName = await accountTopicFor(username);
@@ -4391,7 +4890,7 @@ async function submitEntry(){
     var opened = await accountOpenClients(topicName);
     clients = opened.clients;
     if(!opened.connected){
-      entryMsg("ما قدرت أوصل لخادم الغرفة، شيّك على النت وجرّب مرة ثانية.");
+      entryMsg("تعذر الاتصال بخادم الغرفة. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
       return;
     }
     var records = [];
@@ -4403,22 +4902,26 @@ async function submitEntry(){
     if(create){
       if(opened.raws.length && records.length){
         setEntryMode("login");
-        entryMsg("هذا الحساب موجود أصلاً، سجّل دخولك فيه بنفس كلمة السر.");
+        entryMsg("هذا الحساب موجود بالفعل. سجّل الدخول بكلمة المرور نفسها.");
         return;
       }
       if(opened.raws.length){
-        entryMsg("اسم المستخدم هذا مأخوذ، اختر اسم ثاني.");
+        entryMsg("اسم المستخدم هذا مستخدم بالفعل. اختر اسمًا آخر.");
+        return;
+      }
+      if(opened.connected < 2){
+        entryMsg("تعذر التحقق من توفر اسم المستخدم حاليًا. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
         return;
       }
       /* migration: seed the account with this phone's current
          seat, room code, profile and points exactly as they are */
-      me = pickedSeat; roomCode = code;
+      me = pickedSeat; roomCode = code; guest = null;
       accountUser = username; accountKey = key; accountTopic = topicName;
       var seed = await buildAccountRecord();
       var seedPayload = await encodeWithKey(key, seed);
       if(!await accountPublish(clients, topicName, seedPayload)){
         accountUser = ""; accountKey = null; accountTopic = "";
-        entryMsg("ما انحفظ الحساب، شيّك على النت وجرّب مرة ثانية.");
+        entryMsg("تعذر حفظ الحساب. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
         return;
       }
       lastAccountHash = accountCore(seed);
@@ -4430,16 +4933,21 @@ async function submitEntry(){
       await saveAccountSession(username, key);
       setFieldText(passInputEl, "");
       startApp();
-      toast("تم إنشاء حسابك، الحين تدخل فيه من أي مكان");
+      toast("تم إنشاء حسابك بنجاح. يمكنك الآن تسجيل الدخول من أي جهاز.");
       return;
     }
-    /* login */
+    /* login: wrong password and missing account are distinct —
+       a record that will not decrypt is a wrong password; no
+       record from BOTH brokers is a missing account; a silent
+       broker is a connection problem, never a missing account */
     if(!opened.raws.length){
-      entryMsg("ما لقيت حساب بهذا الاسم، تأكد من اسم المستخدم أو سوّي حساب.");
+      entryMsg(opened.connected >= 2
+        ? "لا يوجد حساب بهذا الاسم. تحقق من اسم المستخدم أو أنشئ حسابًا جديدًا."
+        : "تعذر التحقق من الحساب حاليًا. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
       return;
     }
     if(!records.length){
-      entryMsg("كلمة السر غلط، جرّب مرة ثانية.");
+      entryMsg("كلمة المرور غير صحيحة. تحقق منها وحاول مرة أخرى.");
       setFieldText(passInputEl, "");
       return;
     }
@@ -4449,10 +4957,14 @@ async function submitEntry(){
     var best = records[0];
     if((best.seat !== "haitham" && best.seat !== "farah") ||
        typeof best.roomCode !== "string" || best.roomCode.length < 4){
-      entryMsg("بيانات الحساب ناقصة، جرّب مرة ثانية.");
+      entryMsg("بيانات الحساب غير مكتملة. حاول مرة أخرى.");
       return;
     }
     me = best.seat; roomCode = best.roomCode; pickedSeat = me;
+    guest = best.guest
+      ? (loadGuestProfile(username) ||
+         normalizeGuest(Object.assign({}, best, {username:username}), username))
+      : null;
     accountUser = username; accountKey = key; accountTopic = topicName;
     /* the account is authoritative on explicit login: this is
        what makes name, photo and balance identical everywhere */
@@ -4461,7 +4973,8 @@ async function submitEntry(){
       localStorage.setItem("majlis-seat", me);
       localStorage.setItem("majlis-code", roomCode);
     }catch(e){}
-    await saveAccountSession(username, key);
+    await saveAccountSession(username, key, !!best.guest);
+    if(guest) saveGuestProfile();
     setFieldText(passInputEl, "");
     /* heal both brokers with the unified record, then enter;
        the room restore afterwards republishes if it merges newer */
@@ -4473,7 +4986,7 @@ async function submitEntry(){
     }
     startApp();
   }catch(e){
-    entryMsg("صارت مشكلة، جرّب مرة ثانية.");
+    entryMsg("حدث خطأ غير متوقع. حاول مرة أخرى.");
   }finally{
     accountCloseClients(clients);
     setEntryBusy(false);
@@ -4482,10 +4995,12 @@ async function submitEntry(){
 /* الدخول كزائر: no username or password to invent — the system
    creates a real account automatically, named Guest + numbers
    (username guest####, display name Guest####), with a random
-   password only this device's saved session holds. It still
-   needs the picked seat + the room code, exactly like إنشاء
-   حساب, and seeds from this phone's profile for that seat. A
-   taken number just rolls a new one. */
+   password only this device's saved session holds. The guest
+   chooses رجل/امرأة and age first and gets a FRESH identity:
+   icon only (never a photo), own starting balance, no mood, no
+   frame. Nothing is seeded from this phone's seat profile, so a
+   guest on the owner's phone never wears the owner's photo or
+   balance. A taken number just rolls a new one. */
 function guestDisplayName(){
   var buf = new Uint32Array(1);
   crypto.getRandomValues(buf);
@@ -4495,25 +5010,24 @@ async function enterAsGuest(){
   if(entryBusy) return;
   var code = fieldText(codeInputEl).trim();
   if(!pickedSeat || code.length < 4){
-    if(entryMode !== "create") setEntryMode("create");
+    if(!guestPanelOn) openGuestPanel();
     entryMsg(!pickedSeat
-      ? "اختر مقعدك أول، وبعدها ادخل كزائر."
-      : "حط رمز الغرفة أول، وبعدها ادخل كزائر.");
+      ? "اختر مقعدك أولًا، ثم تابع الدخول كزائر."
+      : "أدخل رمز الغرفة أولًا، ثم تابع الدخول كزائر.");
     return;
   }
   if(!(window.crypto && crypto.subtle)){
-    entryMsg("هذا المتصفح ما يدعم التشفير، افتح الغرفة من سفاري عبر رابط آمن.");
+    entryMsg("هذا المتصفح لا يدعم التشفير. افتح الغرفة عبر رابط آمن من متصفح سفاري.");
     return;
   }
   closeKb();
-  setEntryBusy(true, "ينشئ حساب الزائر…");
+  setEntryBusy(true, "جارٍ إنشاء حساب الزائر…");
   entryMsg("");
   var clients = [];
-  var prevName = seatName(pickedSeat), prevNameTs = nameTsOf(pickedSeat);
-  var nameStored = false;
+  var prevGuest = guest;
   try{
     if(!await ensureMqtt()){
-      entryMsg("ما تحملت مكتبة الاتصال، شيّك على النت وجرّب مرة ثانية.");
+      entryMsg("تعذر تحميل مكوّن الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
       return;
     }
     for(var attempt = 0; attempt < 6; attempt++){
@@ -4523,27 +5037,29 @@ async function enterAsGuest(){
       var opened = await accountOpenClients(topicName);
       clients = opened.clients;
       if(!opened.connected){
-        entryMsg("ما قدرت أوصل لخادم الغرفة، شيّك على النت وجرّب مرة ثانية.");
+        entryMsg("تعذر الاتصال بخادم الغرفة. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
         return;
       }
       if(opened.raws.length){ /* that Guest number is taken */
         accountCloseClients(clients); clients = [];
         continue;
       }
+      if(opened.connected < 2){
+        entryMsg("تعذر التحقق من حساب الزائر حاليًا. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+        return;
+      }
       var passBuf = new Uint8Array(24);
       crypto.getRandomValues(passBuf);
       var key = await deriveAccountKey(username, b64(passBuf));
       me = pickedSeat; roomCode = code;
       accountUser = username; accountKey = key; accountTopic = topicName;
-      storeName(me, display, Date.now()); nameStored = true;
+      guest = freshGuest(username, display, guestPickGender, guestPickAge);
       var seed = await buildAccountRecord();
-      seed.guest = true;
       var seedPayload = await encodeWithKey(key, seed);
       if(!await accountPublish(clients, topicName, seedPayload)){
         accountUser = ""; accountKey = null; accountTopic = "";
-        storeName(me, prevName === defaultName(me) ? "" : prevName, prevNameTs);
-        nameStored = false;
-        entryMsg("ما انحفظ حساب الزائر، شيّك على النت وجرّب مرة ثانية.");
+        guest = prevGuest;
+        entryMsg("تعذر حفظ حساب الزائر. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
         return;
       }
       lastAccountHash = accountCore(seed);
@@ -4553,82 +5069,63 @@ async function enterAsGuest(){
         localStorage.setItem("majlis-code", roomCode);
       }catch(e){}
       await saveAccountSession(username, key, true);
+      saveGuestProfile();
       setFieldText(userInputEl, username);
       setFieldText(passInputEl, "");
+      guestPanelOn = false;
       startApp();
-      toast("دخلت كزائر باسم " + display);
+      toast("تم تسجيل دخولك كزائر باسم " + display + ".");
       return;
     }
-    entryMsg("ما قدرت أنشئ حساب زائر الحين، جرّب مرة ثانية.");
+    entryMsg("تعذر إنشاء حساب زائر حاليًا. حاول مرة أخرى.");
   }catch(e){
-    if(nameStored && pickedSeat)
-      storeName(pickedSeat,
-        prevName === defaultName(pickedSeat) ? "" : prevName, prevNameTs);
+    guest = prevGuest;
     accountUser = ""; accountKey = null; accountTopic = "";
-    entryMsg("صارت مشكلة، جرّب مرة ثانية.");
+    entryMsg("حدث خطأ غير متوقع. حاول مرة أخرى.");
   }finally{
     accountCloseClients(clients);
     setEntryBusy(false);
   }
 }
 function logoutAccount(){
+  clearRoomChat();
   if(client) try{ client.end(true); }catch(e){}
   endProfileBrokers();
   connected = false;
   resetProfileRestore();
   clearAccountSession();
+  /* the device background returns to its owner's choice */
+  var deviceTheme = "sea";
+  try{ deviceTheme = localStorage.getItem("majlis-theme") || "sea"; }catch(e){}
+  if(typeof THEMES !== "undefined" && THEMES[deviceTheme] && theme !== deviceTheme)
+    applyTheme(deviceTheme);
   showEntry("login");
 }
 
 /* ---------- history ---------- */
 function histKey(){ return "majlis-history-" + topic; }
-function loadHistory(){
+/* the public room chat is NOT saved: it lives only for this
+   entry and is cleared on exit and on every re-entry (including
+   any copy an older build stored on this device). A future
+   private-message (DM) chat will keep its own separate saved
+   history under its own keys — never this one. */
+function clearRoomChat(){
   messages = []; seenIds = {};
-  try{ messages = JSON.parse(localStorage.getItem(histKey()) || "[]"); }catch(e){ messages = []; }
-  /* old builds left «غير متصل / غير متصلة هنا» system lines in
-     saved history; they are gone for good — drop them on load so
-     they can never ghost behind the chat again */
-  messages = messages.filter(function(m){
-    return !(m && m.kind === "sys" && /غير متصل/.test(String(m.html || "")));
-  });
-  /* one node per message id in the incremental renderer: a
-     duplicated id in old saved history keeps only its first copy */
-  messages = messages.filter(function(m){
-    if(!m || !m.id || seenIds[m.id]) return false;
-    seenIds[m.id] = true;
-    return true;
-  });
+  try{
+    var dead = [];
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i);
+      if(k && k.indexOf("majlis-history-") === 0) dead.push(k);
+    }
+    dead.forEach(function(k){ localStorage.removeItem(k); });
+  }catch(e){}
 }
-/* History writes are immediate — except while a gift video is
-   playing: stringifying up to 300 messages (photos included) and
-   writing them to localStorage on the main thread mid-show is
-   exactly the hitch that froze قصر after a second. During the
-   few seconds of a gift the write waits; it flushes the moment
-   the show ends, and on pagehide/visibility-hidden regardless. */
-var saveHistPending = false, saveHistTimer = 0;
-function saveHistory(){
-  saveHistPending = true;
-  if(typeof giftPlaying !== "undefined" && giftPlaying){
-    clearTimeout(saveHistTimer);
-    saveHistTimer = setTimeout(saveHistory, 800);
-    return;
-  }
-  flushSaveHistory();
-}
-function flushSaveHistory(){
-  if(!saveHistPending) return;
-  saveHistPending = false;
-  clearTimeout(saveHistTimer);
-  var keep = messages.slice(-300);
-  try{ localStorage.setItem(histKey(), JSON.stringify(keep)); }
-  catch(e){ /* quota: drop images, then trim */
-    try{ localStorage.setItem(histKey(), JSON.stringify(keep.slice(-120).map(function(m){ var c=Object.assign({},m); if(c.img) c.img=""; return c; }))); }catch(e2){}
-  }
-}
-window.addEventListener("pagehide", flushSaveHistory);
-document.addEventListener("visibilitychange", function(){
-  if(document.visibilityState === "hidden") flushSaveHistory();
-});
+function loadHistory(){ clearRoomChat(); }
+/* room messages are never written to storage (see clearRoomChat);
+   saveHistory stays as the single call site so no path can
+   accidentally persist the public chat again */
+function saveHistory(){}
+function flushSaveHistory(){}
 
 /* ---------- rendering ---------- */
 function fmtTime(ts){ var d=new Date(ts); return d.toLocaleTimeString("ar",{hour:"numeric",minute:"2-digit"}); }
@@ -4682,10 +5179,20 @@ document.addEventListener("error", function(e){
    so the recipient is inferred from the sender. */
 function giftLabel(m){
   var g = GIFTS[m.gift];
-  var recipient = (m.target === "haitham" || m.target === "farah") ? m.target
-    : (m.from === "haitham" ? "farah" : "haitham");
-  return seatName(m.from) + (m.from === "farah" ? " أرسلت " : " أرسل ") +
-    (g ? g.name : (RETIRED_GIFTS[m.gift] || "هدية")) + " إلى " + seatName(recipient);
+  var female = m.guest ? m.guest.gender === "woman" : m.from === "farah";
+  return msgSenderName(m) + (female ? " أرسلت " : " أرسل ") +
+    (g ? g.name : (RETIRED_GIFTS[m.gift] || "هدية")) + " إلى " + msgRecipientName(m);
+}
+function msgSenderAccount(m){
+  if(m.guest) return (m.from === me && guest) ? me : "guest";
+  return m.from;
+}
+function msgSenderAttrs(m){
+  var a = ' data-account="' + esc(msgSenderAccount(m)) + '"';
+  if(m.guest) a += ' data-guest-name="' + esc(m.guest.name) +
+    '" data-guest-gender="' + esc(m.guest.gender) +
+    '" data-guest-age="' + esc(m.guest.age) + '"';
+  return a;
 }
 /* cont: this message continues the previous sender's group, so
    the sender row (picture + name, outside the bubble) is not
@@ -4701,8 +5208,6 @@ function msgHtml(m, cont){
   }
   if(m.kind === "gift"){
     var g = GIFTS[m.gift];
-    var recipient = (m.target === "haitham" || m.target === "farah") ? m.target
-      : (m.from === "haitham" ? "farah" : "haitham");
     var icon = g ? '<img class="gift-cut" src="'+giftCut(g)+'" alt="">' : "";
     var reacts = (m.reactions && Object.keys(m.reactions).length)
       ? '<span class="reacts">' + Object.keys(m.reactions).map(function(k){return "<span>"+esc(m.reactions[k])+"</span>";}).join("") + '</span>' : "";
@@ -4712,30 +5217,30 @@ function msgHtml(m, cont){
        hairline the time and the gift's own price */
     return '<div class="gift-row group-first'+(reacts?" has-reacts":"")+'">'+
       '<div class="msg-sender">'+
-      '<div role="button" class="msg-ava" data-account="'+esc(m.from)+'" aria-label="ملف '+esc(seatName(m.from))+'" title="'+esc(seatName(m.from))+'">'+avatarInner(m.from, true)+'</div>'+
-      '<span class="msg-name" data-account="'+esc(m.from)+'" title="'+esc(seatName(m.from))+'">'+esc(seatName(m.from))+'</span></div>'+
+      '<div role="button" class="msg-ava"'+msgSenderAttrs(m)+' aria-label="ملف '+esc(msgSenderName(m))+'" title="'+esc(msgSenderName(m))+'">'+msgSenderAvatar(m, true)+'</div>'+
+      '<span class="msg-name"'+msgSenderAttrs(m)+' title="'+esc(msgSenderName(m))+'">'+esc(msgSenderName(m))+'</span></div>'+
       '<div class="gift-note" data-id="'+esc(m.id)+'">'+
       '<div class="gift-card-main"><span class="gift-card-title">'+
-      (m.from === "farah" ? "أرسلت" : "أرسل") + ' إلى ' + esc(seatName(recipient)) +
+      ((m.guest ? m.guest.gender === "woman" : m.from === "farah") ? "أرسلت" : "أرسل") + ' إلى ' + esc(msgRecipientName(m)) +
       ' 1 <b>' + esc(g ? g.name : (RETIRED_GIFTS[m.gift] || "هدية")) + '</b></span>' + icon + '</div>'+
       ((g && g.phrase) ? '<div class="gift-card-phrase">'+esc(g.phrase)+'</div>' : '')+
       '<div class="gift-card-meta"><span class="t">'+fmtTime(m.ts)+'</span>'+
       (g ? '<span class="price">✦ '+g.price+' نقطة</span>' : '')+
       '</div></div>'+reacts+'</div>';
   }
-  var own = m.from === me;
+  var own = msgOwn(m);
   var isImg = (m.kind === "image" && safeImg(m.img));
   var hasReacts = !!(m.reactions && Object.keys(m.reactions).length);
   var h = '<div class="msg-row '+(own?"own":"peer")+(cont?" group-cont":" group-first")+(hasReacts?" has-reacts":"")+'">';
   if(!cont){
     h += '<div class="msg-sender">'+
-      '<div role="button" class="msg-ava" data-account="'+esc(m.from)+'" aria-label="ملف '+esc(seatName(m.from))+'" title="'+esc(seatName(m.from))+'">'+avatarInner(m.from, true)+'</div>'+
-      '<span class="msg-name" data-account="'+esc(m.from)+'" title="'+esc(seatName(m.from))+'">'+esc(seatName(m.from))+'</span></div>';
+      '<div role="button" class="msg-ava"'+msgSenderAttrs(m)+' aria-label="ملف '+esc(msgSenderName(m))+'" title="'+esc(msgSenderName(m))+'">'+msgSenderAvatar(m, true)+'</div>'+
+      '<span class="msg-name"'+msgSenderAttrs(m)+' title="'+esc(msgSenderName(m))+'">'+esc(msgSenderName(m))+'</span></div>';
   }
   h += '<div class="msg-wrap">'+
     '<span class="swipe-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 7V3l6 6-6 6v-4c-5 0-8 1.6-10 5 .8-5.4 3.8-9 10-9z"/></svg></span>'+
     '<div class="msg '+(own?"own":"peer")+(isImg?" has-media":"")+'" data-id="'+esc(m.id)+'">';
-  if(m.quote) h += '<div class="quote"><b>'+esc(seatName(m.quote.from))+'</b>'+esc(m.quote.text)+'</div>';
+  if(m.quote) h += '<div class="quote"><b>'+esc(m.quote.name || seatDisplayName(m.quote.from))+'</b>'+esc(m.quote.text)+'</div>';
   if(isImg){
     var ratio = (m.w > 0 && m.h > 0) ? (m.w / m.h) : 0;
     var phStyle = ratio ? ' style="aspect-ratio:' + m.w + '/' + m.h +
@@ -4773,11 +5278,18 @@ function avatarKey(id){
   var ph = photoOf(id);
   return ph ? "ph:" + photoTsOf(id) + ":" + ph.length : (DEFAULT_AVATAR[id] || "");
 }
+function msgAvatarKey(m){
+  return m.guest
+    ? "guest:" + m.guest.name + ":" + m.guest.gender + ":" + m.guest.age
+    : avatarKey(m.from) + "|" + frameOf(m.from);
+}
 function msgSig(m, cont){
   return [m.kind, m.from, m.ts, cont ? 1 : 0, m.text || "",
     m.img ? m.img.length + ":" + m.img.slice(-24) : "",
     m.gift || "", m.target || "", m.w || "", m.h || "",
-    m.quote ? m.quote.from + ":" + m.quote.text : ""].join("\u0001");
+    m.guest ? m.guest.name + ":" + m.guest.gender + ":" + m.guest.age : "",
+    m.targetGuest ? m.targetGuest.name : (m.targetName || ""),
+    m.quote ? m.quote.from + ":" + (m.quote.name || "") + ":" + m.quote.text : ""].join("\u0001");
 }
 function reactSig(m){
   if(!m.reactions) return "";
@@ -4790,14 +5302,14 @@ function patchMsgNode(node, m){
      transplanting the seat's already-decoded picture+frame —
      the row is never rebuilt, so nothing flashes «؟» or jumps */
   var nameEl = node.querySelector(".msg-name");
-  if(nameEl && nameEl.textContent !== seatName(m.from))
-    nameEl.textContent = seatName(m.from);
+  if(nameEl && nameEl.textContent !== msgSenderName(m))
+    nameEl.textContent = msgSenderName(m);
   var avaEl = node.querySelector(".msg-ava");
   if(avaEl){
-    var wantAva = avatarKey(m.from) + "|" + frameOf(m.from);
+    var wantAva = msgAvatarKey(m);
     if(node.dataset.avaKey !== wantAva){
       node.dataset.avaKey = wantAva;
-      var seatAva = document.querySelector(
+      var seatAva = m.guest ? null : document.querySelector(
         '.seat[data-account="' + m.from + '"] .avatar');
       avaEl.innerHTML = "";
       if(seatAva && seatAva.querySelector("img")){
@@ -4805,23 +5317,22 @@ function patchMsgNode(node, m){
           avaEl.appendChild(im.cloneNode(false));
         });
       }else{
-        avaEl.innerHTML = avatarInner(m.from, true);
+        avaEl.innerHTML = msgSenderAvatar(m, true);
       }
       sweepLoadedImgs(avaEl);
       observeFrames(node);
     }
   }
   var quoteB = node.querySelector(".quote b");
-  if(quoteB && m.quote && quoteB.textContent !== seatName(m.quote.from))
-    quoteB.textContent = seatName(m.quote.from);
+  if(quoteB && m.quote &&
+     quoteB.textContent !== (m.quote.name || seatDisplayName(m.quote.from)))
+    quoteB.textContent = m.quote.name || seatDisplayName(m.quote.from);
   if(m.kind === "gift"){
     var gt = node.querySelector(".gift-card-title");
     if(gt){
       var gg = GIFTS[m.gift];
-      var recip = (m.target === "haitham" || m.target === "farah") ? m.target
-        : (m.from === "haitham" ? "farah" : "haitham");
-      var wantTitle = (m.from === "farah" ? "أرسلت" : "أرسل") + ' إلى ' +
-        esc(seatName(recip)) + ' 1 <b>' +
+      var wantTitle = ((m.guest ? m.guest.gender === "woman" : m.from === "farah") ? "أرسلت" : "أرسل") + ' إلى ' +
+        esc(msgRecipientName(m)) + ' 1 <b>' +
         esc(gg ? gg.name : (RETIRED_GIFTS[m.gift] || "هدية")) + '</b>';
       if(gt.innerHTML !== wantTitle) gt.innerHTML = wantTitle;
     }
@@ -4874,6 +5385,7 @@ function transplantImgs(oldNode, newNode){
 /* a brand-new sender row clones the seat's already-decoded
    avatar bitmap instead of decoding the same picture again */
 function cloneSeatAvatar(node, fromId){
+  if(node.querySelector(".guest-ava-ic")) return;
   var seatAva = document.querySelector(
     '.seat[data-account="' + fromId + '"] .avatar');
   var mine = node.querySelector(".msg-ava");
@@ -4891,7 +5403,7 @@ function buildMsgNode(m, cont){
   node.dataset.mid = m.id;
   node.dataset.sig = msgSig(m, cont);
   node.dataset.reactSig = reactSig(m);
-  node.dataset.avaKey = avatarKey(m.from) + "|" + frameOf(m.from);
+  node.dataset.avaKey = msgAvatarKey(m);
   cloneSeatAvatar(node, m.from);
   sweepLoadedImgs(node);
   node.querySelectorAll("img.ph,img.gift-cut").forEach(function(im){
@@ -4970,7 +5482,9 @@ function renderChat(scroll){
     }
     var isChat = m.kind !== "sys" && m.kind !== "gift";
     var cont = !!(isChat && !newDay && prev && prev.kind !== "sys" && prev.kind !== "gift" &&
-      prev.from === m.from && m.ts - prev.ts >= 0 && m.ts - prev.ts <= 5 * 60 * 1000);
+      prev.from === m.from && !!prev.guest === !!m.guest &&
+      (!m.guest || prev.guest.name === m.guest.name) &&
+      m.ts - prev.ts >= 0 && m.ts - prev.ts <= 5 * 60 * 1000);
     var sig = msgSig(m, cont);
     var node = chatNodeById[m.id];
     if(node && node.dataset.sig !== sig){
@@ -5028,7 +5542,7 @@ function renderChat(scroll){
      exact place is preserved — appends never yank or slide */
   var last = messages[messages.length - 1];
   var pin = wasNearBottom || prevHeight <= prevClient + 2 ||
-    (scroll !== false && last && last.from === me);
+    (scroll !== false && last && msgOwn(last));
   if(pin){
     chat.scrollTop = chat.scrollHeight;
     requestAnimationFrame(function(){
@@ -5045,7 +5559,15 @@ function renderChat(scroll){
 }
 function bindMsgNode(node){
   node.querySelectorAll(".msg-ava,.msg-name").forEach(function(el){
-    el.addEventListener("click", function(){ openProfile(el.getAttribute("data-account"), el); });
+    el.addEventListener("click", function(){
+      var acct = el.getAttribute("data-account");
+      if(acct === "guest"){
+        guestViewSnap = validGuestSnap({name:el.getAttribute("data-guest-name"),
+          gender:el.getAttribute("data-guest-gender"),
+          age:el.getAttribute("data-guest-age")}) || guestViewSnap;
+      }
+      openProfile(acct, el);
+    });
   });
   node.querySelectorAll(".gift-note").forEach(function(el){
     var gt = null;
@@ -5142,7 +5664,7 @@ function renderSeats(){
         '<div role="button" class="avatar" aria-label="اجلس في المقعد الفاضي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>'+
         '<div class="nm" aria-hidden="true">&nbsp;</div><div class="st" aria-hidden="true"></div></div>';
     }
-    var s = accountOf(id), isMe = id === me, st = statusOf(id);
+    var isMe = id === me, st = statusOf(id);
     var moodChanged = (id in lastMoodById) && lastMoodById[id] !== st.mood;
     lastMoodById[id] = st.mood;
     var typing = (id === peerId() && Date.now() < peerTypingUntil) ||
@@ -5150,9 +5672,9 @@ function renderSeats(){
     return '<div class="seat'+(isMe?" me":"")+(pos===justMovedPos?" just-moved":"")+
       (st.mood?" has-mood":"")+(moodChanged?" mood-pop":"")+(typing?" typing-glow":"")+
       '" data-pos="'+pos+'" data-account="'+id+'">'+
-      '<div role="button" class="avatar" aria-label="ملف '+esc(seatName(id))+'">'+avatarInner(id)+
+      '<div role="button" class="avatar" aria-label="ملف '+esc(dispName(id))+'">'+dispAvatar(id)+
       '<span class="pres'+(st.on?" on":"")+'"></span></div>'+
-      '<div role="button" class="nm" aria-label="ملف '+esc(seatName(id))+'">'+esc(seatName(id))+'</div>'+
+      '<div role="button" class="nm" aria-label="ملف '+esc(dispName(id))+'">'+esc(dispName(id))+'</div>'+
       '<div class="st">'+esc(st.text || "")+'</div></div>';
   }).join("");
   /* only repaint when something actually changed: rebuilding the
@@ -5179,9 +5701,14 @@ function renderSeats(){
    circle) for the profile. The other person's seat cannot be taken. */
 function moveToSeat(pos, occupantId){
   if(pos === mySeatPos) return;
-  if(pos === peerSeatPos && peerSeatShown()){ toast("هذا مقعد " + seatName(peerId()) + "، ما ينأخذ"); return; }
+  var occ = seatOccupants();
+  if(occ[pos]){
+    toast("هذا المقعد مشغول حاليًا بواسطة " + dispName(occ[pos]) + ".");
+    return;
+  }
   mySeatPos = pos; justMovedPos = pos;
-  stampSeat(me, Date.now());
+  if(guest){ guest.seatPos = pos; guest.seatTs = Date.now(); saveGuestProfile(); }
+  else stampSeat(me, Date.now());
   persistSeatPositions(); renderSeats(); sendPresence(); queueRetained(me);
   setTimeout(function(){ justMovedPos = -1; }, 700);
 }
@@ -5204,7 +5731,8 @@ $("seats").addEventListener("click", function(e){
   var occ = seatEl.getAttribute("data-account") || "";
   var onName = e.target.closest && e.target.closest(".nm,.st");
   if(!occ){ moveToSeat(pos, ""); return; }
-  if(onName || occ === me || occ === peerId()) openProfile(occ, seatEl);
+  if(onName || occ === me || occ === peerId() || occ === "guest" || occ === "owner")
+    openProfile(occ, seatEl);
   else moveToSeat(pos, occ);
 });
 
@@ -5226,12 +5754,19 @@ var GSTAT_CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5L
    always went to the other person (same rule as giftLabel). */
 function giftStatsFor(id){
   var st = {count:0, value:0, sent:0, byKey:{}};
+  var asGuest = id === me && guest;
   (messages || []).forEach(function(m){
     if(!m || m.kind !== "gift") return;
-    if(m.from === id) st.sent++;
-    var recipient = (m.target === "haitham" || m.target === "farah") ? m.target
-      : (m.from === "haitham" ? "farah" : "haitham");
-    if(recipient !== id) return;
+    if(asGuest){
+      /* the guest's own gifts only — never the seat owner's */
+      if(m.guest && m.from === id) st.sent++;
+      if(!m.targetGuest || m.target !== id) return;
+    }else{
+      if(m.from === id && !m.guest) st.sent++;
+      var recipient = (m.target === "haitham" || m.target === "farah") ? m.target
+        : (m.from === "haitham" ? "farah" : "haitham");
+      if(recipient !== id || m.targetGuest) return;
+    }
     var price = (typeof m.price === "number" && isFinite(m.price)) ? m.price
       : (GIFTS[m.gift] ? GIFTS[m.gift].price : 0);
     st.count++; st.value += price;
@@ -5243,7 +5778,9 @@ function giftStatsFor(id){
 }
 function fillProfile(id){
   profileOf = id;
-  var isMe = id === me, st = statusOf(id), name = seatName(id);
+  var isMe = id === me, st = statusOf(id), name = dispName(id);
+  var guestCard = (id === me && guest) ? guest
+    : id === "guest" ? (peerGuestFresh() ? peerGuest : guestViewSnap) : null;
   var moodText = st.mood || "بدون حالة";
   var below = "";
   if(isMe){
@@ -5281,15 +5818,19 @@ function fillProfile(id){
   $("profileSheet").classList.toggle("peer", !isMe);
   $("profileSheet").classList.toggle("own", isMe);
   $("profileBody").innerHTML =
-    '<div class="prof-cover">'+
-      (coverSrc(id) ? '<img class="cover" src="'+coverSrc(id)+'" alt="صورة '+esc(name)+'">' : '')+
+    '<div class="prof-cover'+(guestCard ? " guest" : "")+'">'+
+      (guestCard
+        ? '<div class="prof-guest-ic" aria-hidden="true">'+guestIconSvg(guestCard.gender, guestCard.age)+'</div>'
+        : (coverSrc(id === "owner" ? me : id)
+            ? '<img class="cover" src="'+coverSrc(id === "owner" ? me : id)+'" alt="صورة '+esc(name)+'">' : ''))+
       '<div class="prof-top">'+
         '<span class="prof-pill"><span class="pres'+(st.on?" on":"")+'"></span>'+(st.on ? "متصل" : "غير متصل")+'</span>'+
-        '<span class="prof-pill points">✦ '+fmtPoints(pointsOf(id))+' نقطة</span>'+
+        '<span class="prof-pill points">✦ '+fmtPoints(dispPoints(id))+' نقطة</span>'+
       '</div>'+
       '<div class="prof-name-wrap">'+
-        (frameOf(id) ? '<span class="prof-ava" aria-hidden="true">'+avatarInner(id)+'</span>' : '')+
+        (dispFrame(id) ? '<span class="prof-ava" aria-hidden="true">'+dispAvatar(id)+'</span>' : '')+
         '<div class="prof-name">'+esc(name)+'</div>'+
+        (guestCard ? '<div class="prof-guest-meta">'+esc(guestIdentityLabel(guestCard))+' · حساب زائر</div>' : '')+
         (isMe
           ? '<div role="button" class="prof-mood-small" data-prof-act="mood" aria-label="غيّر حالتي"><span>حالي '+esc(moodText)+'</span>'+MOOD_ICON+'</div>'
           : '<div class="prof-mood-line" aria-label="حالة '+esc(name)+'"><span class="rule"></span><span>'+esc(moodText)+'</span><span class="rule"></span></div>')+'</div>'+
@@ -5314,7 +5855,7 @@ function fillProfile(id){
           if(lbl) lbl.textContent = open ? "إخفاء" : "عرض الكل";
         }
       }
-      else if(act === "gift") openGiftsFor(id);
+      else if(act === "gift") openGiftsFor(id === "owner" ? me : id);
       else if(act === "game") openSheet("gameSheet", $("gameBtn"));
     });
   });
@@ -5334,7 +5875,7 @@ function startNameEdit(){
       onEnter:function(){ saveMyName(); }});
     bindFieldTap(profNameFieldEl, "name");
   }
-  setFieldText(profNameFieldEl, seatName(me));
+  setFieldText(profNameFieldEl, dispName(me));
   openKb(profNameFieldEl, "name");
 }
 function endNameEdit(){
@@ -5346,15 +5887,16 @@ function endNameEdit(){
 function cancelNameEdit(){ endNameEdit(); }
 function saveMyName(){
   if(profileOf !== me || !profNameFieldEl) return;
+  if(guest){ toast("اسم حساب الزائر ثابت ولا يمكن تغييره."); endNameEdit(); return; }
   var name = cleanName(fieldText(profNameFieldEl));
-  if(!name){ toast("اكتب اسم أول"); return; }
+  if(!name){ toast("أدخل الاسم أولًا."); return; }
   storeName(me, name === defaultName(me) ? "" : name, Date.now());
   renderSeats(); renderChat(false); paintPick();
   paintSettings();
   fillProfile(me);
   endNameEdit();
   sendPresence(); queueRetained(me);
-  toast("صار اسمك: " + seatName(me));
+  toast("تم تحديث الاسم الظاهر إلى: " + seatName(me) + ".");
 }
 function openProfile(id, anchor){
   if(!id) return;
@@ -5629,7 +6171,13 @@ function preloadGiftVideos(){
   });
 }
 function openGiftsFor(id){
-  giftTarget = id;
+  if(id === "guest" && peerGuestFresh()){
+    giftTarget = peerGuest.seat;
+    giftTargetGuest = guestSnap(peerGuest);
+  }else{
+    giftTarget = id;
+    giftTargetGuest = null;
+  }
   setGiftTab(0);
   buildGiftGrid();
   preloadGiftVideos();
@@ -5647,10 +6195,11 @@ function openGiftsFor(id){
 
 /* ---------- profile photo: pick, compress, store, sync ---------- */
 function sendPhoto(){
-  if(!profileReady) return; /* never send the fresh-install default photo */
+  if(!profileReady || guest) return; /* a guest has no photo to send */
   publish({t:"photo", photo:photoOf(me), photoTs:photoTsOf(me)});
 }
 function pickProfilePhoto(){
+  if(guest){ toast("حساب الزائر يظهر بأيقونة فقط، ولا يمكن إضافة صورة."); return; }
   var picker = document.createElement("input");
   picker.type = "file"; picker.accept = "image/*"; picker.hidden = true;
   picker.setAttribute("aria-hidden","true");
@@ -5680,19 +6229,20 @@ function pickProfilePhoto(){
       try{
         localStorage.setItem("majlis-photo-" + me, data);
         localStorage.setItem("majlis-photo-ts-" + me, String(Date.now()));
-      }catch(e){ toast("ما قدرت أحفظ الصورة، مساحة الجوال ممتلئة"); return; }
+      }catch(e){ toast("تعذر حفظ الصورة. مساحة التخزين على الجهاز ممتلئة."); return; }
       renderSeats(); renderChat(false); refreshProfileIfOpen(me); paintPick();
       paintSettings();
       sendPhoto(); queueRetained(me);
-      toast("انحطت صورتك في الغرفة");
+      toast("تم تحديث صورتك في الغرفة.");
     };
-    img.onerror = function(){ toast("ما قدرت أقرأ الصورة"); };
+    img.onerror = function(){ toast("تعذر قراءة الصورة. اختر صورة أخرى."); };
     img.src = url;
   });
   document.body.appendChild(picker);
   picker.click();
 }
 function removeProfilePhoto(){
+  if(guest){ toast("حساب الزائر يظهر بأيقونة فقط، ولا توجد صورة لإزالتها."); return; }
   try{
     localStorage.removeItem("majlis-photo-" + me);
     localStorage.setItem("majlis-photo-ts-" + me, String(Date.now()));
@@ -5700,7 +6250,7 @@ function removeProfilePhoto(){
   renderSeats(); renderChat(false); refreshProfileIfOpen(me); paintPick();
   paintSettings();
   sendPhoto(); queueRetained(me);
-  toast("شلت صورتك، رجع الحرف الأول");
+  toast("تمت إزالة صورتك، وعاد الحرف الأول من اسمك.");
 }
 function setConn(state){
   /* no status line under the title anymore; connection state
@@ -5722,12 +6272,13 @@ function sysMsg(html, id){
 async function publish(obj){
   obj.cid = clientId; obj.from = me; obj.ts = obj.ts || Date.now();
   var payload = await encodePayload(obj);
-  if(!payload){ toast("هذا المتصفح ما يدعم التشفير، افتح الغرفة من سفاري عبر رابط آمن"); return; }
+  if(!payload){ toast("هذا المتصفح لا يدعم التشفير. افتح الغرفة عبر رابط آمن من متصفح سفاري."); return; }
   if(client && connected){ client.publish(topic, payload, {qos:1}); }
   else if(obj.t === "msg" || obj.t === "game" || obj.t === "react"){ sendQueue.push(payload); }
 }
 function sendChat(partial){
   var m = Object.assign({id:uid(), from:me, ts:Date.now(), kind:"text", text:""}, partial);
+  if(guest) m.guest = guestSnap(guest);
   if(quoteOf && m.kind === "text"){ m.quote = quoteOf; clearQuote(); }
   addMessage(m);
   publish({t:"msg", msg:m});
@@ -5736,6 +6287,19 @@ function sendChat(partial){
 }
 function sendPresence(){
   if(!profileReady) return; /* defaults must not reach the peer before restore */
+  if(guest){
+    /* guest presence carries the guest identity only; it never
+       marks the seat as a real account and never carries the
+       owner's name, photo timestamp, frame or balance */
+    publish({t:"presence", profileV:2, acct:0, guest:1,
+      guestName:guest.name, gender:guest.gender, age:guest.age,
+      mood:guest.mood, moodTs:guest.moodTs,
+      points:guest.points, pointsV:2, pointsTs:guest.pointsTs,
+      millionGrant:0, seat:mySeatPos, seatTs:guest.seatTs,
+      photoTs:0, name:guest.name, nameTs:guest.nameTs,
+      frame:guest.frame, frameTs:guest.frameTs});
+    return;
+  }
   var hasRealAcct = (typeof accountUser !== "undefined" && accountUser) ? 1 : 0;
   if(hasRealAcct) markRealAcct(me);
   publish({t:"presence", profileV:2, acct:hasRealAcct, mood:mood, moodTs:moodTsOf(me),
@@ -5747,7 +6311,7 @@ function sendPresence(){
 }
 function markSeen(upTo){
   var changed = false;
-  messages.forEach(function(m){ if(m.from===me && m.ts<=upTo && !m.seen){ m.seen=true; changed=true; } });
+  messages.forEach(function(m){ if(msgOwn(m) && m.ts<=upTo && !m.seen){ m.seen=true; changed=true; } });
   if(changed){ saveHistory(); renderChat(false); }
 }
 
@@ -5774,8 +6338,58 @@ async function onWire(raw, wireTopic, brokerI){
      so both copies show the same profile and balance live */
   var selfOther = obj.from === me;
   if(selfOther && (obj.t === "typing" || obj.t === "game" || obj.t === "point")) return;
+  /* guest presence: display identity only. It never writes the
+     seat owner's mirror, never marks a real account, and never
+     queues the owner's retained profile. A Guest#### name is
+     treated as a guest even from the old build, whose guest
+     presence wrongly carried the owner's profile. */
+  if(obj.t === "presence" &&
+     (obj.guest || /^guest\d{4}$/i.test(String(obj.guestName || obj.name || "")))){
+    var gSnap = validGuestSnap({name:obj.guestName || obj.name,
+      gender:obj.gender, age:obj.age});
+    if(!gSnap) return;
+    var gMood = MOODS.indexOf(obj.mood) >= 0 ? obj.mood : "";
+    var gFrame = FRAMES[obj.frame] ? obj.frame : "";
+    var gPoints = (typeof obj.points === "number" && isFinite(obj.points))
+      ? Math.max(0, Math.floor(obj.points)) : GUEST_START_POINTS;
+    var gSeatPos = (typeof obj.seat === "number" && obj.seat >= 0 && obj.seat < 4)
+      ? Math.floor(obj.seat) : 2;
+    if(guest && gSnap.name === guest.name){
+      /* the same guest account open elsewhere: adopt its newest
+         guest fields, nothing of the owner's */
+      var gChanged = false;
+      if(typeof obj.pointsTs === "number" && obj.pointsTs > guest.pointsTs){
+        guest.points = gPoints; guest.pointsTs = obj.pointsTs; gChanged = true;
+      }
+      if(typeof obj.moodTs === "number" && obj.moodTs > guest.moodTs){
+        guest.mood = gMood; guest.moodTs = obj.moodTs; mood = gMood; gChanged = true;
+      }
+      if(typeof obj.frameTs === "number" && obj.frameTs > guest.frameTs){
+        guest.frame = gFrame; guest.frameTs = obj.frameTs; gChanged = true;
+      }
+      if(typeof obj.seatTs === "number" && obj.seatTs > guest.seatTs){
+        guest.seatPos = gSeatPos; guest.seatTs = obj.seatTs;
+        mySeatPos = gSeatPos; gChanged = true;
+      }
+      if(gChanged){
+        saveGuestProfile(); paintBalance(); paintSettings();
+        renderSeats(); renderChat(false); refreshProfileIfOpen(me);
+      }
+      return;
+    }
+    peerGuest = {name:gSnap.name, gender:gSnap.gender, age:gSnap.age,
+      mood:gMood, points:gPoints, frame:gFrame, seatPos:gSeatPos,
+      seat:(obj.from === "haitham" || obj.from === "farah") ? obj.from : peerId(),
+      ts:Date.now()};
+    guestViewSnap = gSnap;
+    if(!selfOther) peerLastSeen = Date.now();
+    renderSeats(); refreshProfileIfOpen("guest");
+    return;
+  }
   if(obj.t === "presence"){
     if(!selfOther) peerLastSeen = Date.now();
+    if(guest && selfOther) ownerLastSeen = Date.now();
+    if(peerGuest && peerGuest.seat === obj.from) peerGuest = null;
     /* her real account announcing itself: her seat appears now
        and is remembered on this phone from here on */
     if(!selfOther && obj.acct === 1 && !realAcctKnown(peerId()))
@@ -5797,7 +6411,7 @@ async function onWire(raw, wireTopic, brokerI){
     if(!freshLegacy && (legacy || moodTsIn > moodTsOf(peer) || fieldFresh(peer, "mood"))){
       var newMood = MOODS.indexOf(obj.mood) >= 0 ? obj.mood : "";
       if(newMood !== (selfOther ? mood : peerMood)) mirrorChanged = true;
-      if(selfOther) mood = newMood; else peerMood = newMood;
+      if(selfOther){ if(!guest) mood = newMood; } else peerMood = newMood;
       storeMood(peer, newMood, moodTsIn || 0);
     }
     var pointsTsIn = typeof obj.pointsTs === "number" ? obj.pointsTs : (legacy ? (obj.ts || 0) : 0);
@@ -5821,7 +6435,7 @@ async function onWire(raw, wireTopic, brokerI){
        ((!selfOther && legacy) || seatTsIn > seatTsOf(peer) || fieldFresh(peer, "seat"))){
       var seatChanged = !selfOther && peerSeatKnown && obj.seat !== peerSeatPos;
       if(obj.seat !== (selfOther ? mySeatPos : peerSeatPos)) mirrorChanged = true;
-      if(selfOther) mySeatPos = obj.seat;
+      if(selfOther){ if(!guest) mySeatPos = obj.seat; }
       else { peerSeatPos = obj.seat; peerSeatKnown = true; }
       stampSeat(peer, seatTsIn || 0); persistSeatPositions();
       if(!selfOther && peerSeatPos === mySeatPos && me === "farah"){
@@ -5830,11 +6444,11 @@ async function onWire(raw, wireTopic, brokerI){
         justMovedPos = mySeatPos; stampSeat(me, Date.now());
         persistSeatPositions(); sendPresence(); queueRetained(me);
         setTimeout(function(){ justMovedPos = -1; }, 700);
-        toast("المقعد انأخذ، جلست في مقعد ثاني");
+        toast("هذا المقعد أصبح مشغولًا، فتم نقلك إلى مقعد آخر.");
       }else if(seatChanged){
         justMovedPos = peerSeatPos;
         setTimeout(function(){ justMovedPos = -1; }, 700);
-        toast(seatName(peer) + (peer === "farah" ? " انتقلت" : " انتقل") + " لمقعد ثاني");
+        toast(seatDisplayName(peer) + (peer === "farah" ? " انتقلت" : " انتقل") + " إلى مقعد آخر.");
       }
     }
     if(typeof obj.photoTs === "number" && obj.photoTs > photoTsOf(peer)){
@@ -5866,7 +6480,11 @@ async function onWire(raw, wireTopic, brokerI){
       }
     }
   }
-  else if(obj.t === "typing"){ peerTypingUntil = Date.now() + 3500; showTyping(); setTimeout(showTyping, 3650); }
+  else if(obj.t === "typing"){
+    peerTypingName = cleanName(obj.guestName) || seatDisplayName(peerId());
+    peerTypingFemale = obj.guest ? obj.gender === "woman" : peerId() === "farah";
+    peerTypingUntil = Date.now() + 3500; showTyping(); setTimeout(showTyping, 3650);
+  }
   else if(obj.t === "seen"){ if(!selfOther) peerLastSeen = Date.now(); markSeen(obj.upTo || Date.now()); }
   else if(obj.t === "msg"){
     if(!selfOther) peerLastSeen = Date.now();
@@ -5884,23 +6502,40 @@ async function onWire(raw, wireTopic, brokerI){
       gift: (GIFTS[raw.gift] || RETIRED_GIFTS[raw.gift]) ? raw.gift : "",
       target: SEATS.some(function(x){ return x.id === raw.target; }) ? raw.target : me,
       quote: raw.quote ? {from: ["haitham","farah"].indexOf(raw.quote.from)>=0 ? raw.quote.from : senderId,
+                          name: cleanName(raw.quote.name),
                           text: String(raw.quote.text || "").slice(0,120)} : null,
+      guest: validGuestSnap(raw.guest),
+      targetGuest: validGuestSnap(raw.targetGuest),
+      targetName: cleanName(raw.targetName),
       reactions: {}
     };
     if(m.kind === "image" && !m.img) m.kind = "text";
-    if(m.kind === "gift" && typeof raw.pointsAfter === "number" && isFinite(raw.pointsAfter) &&
-       (m.ts >= pointsTsOf(senderId) ||
-        (balances[senderId] === START_POINTS[senderId] &&
-         Math.floor(raw.pointsAfter) !== START_POINTS[senderId]))){
+    if(m.kind === "gift" && typeof raw.pointsAfter === "number" && isFinite(raw.pointsAfter)){
       var gv = Math.max(0, Math.floor(raw.pointsAfter));
-      var giftBalChanged = gv !== balances[senderId];
-      balances[senderId] = gv; stampPoints(senderId, m.ts); savePoints();
-      if(giftBalChanged) queueRetained(senderId);
-      if($("giftSheet").classList.contains("show")) buildGiftGrid();
+      if(m.guest){
+        /* a guest's gift moves the guest balance only */
+        if(guest && m.guest.name === guest.name && m.ts >= guest.pointsTs){
+          guest.points = gv; guest.pointsTs = m.ts;
+          saveGuestProfile(); paintBalance();
+        }else if(peerGuest && m.guest.name === peerGuest.name){
+          peerGuest.points = gv; peerGuest.ts = Date.now();
+          refreshProfileIfOpen("guest");
+        }
+        if($("giftSheet").classList.contains("show")) buildGiftGrid();
+      }else if(m.ts >= pointsTsOf(senderId) ||
+        (balances[senderId] === START_POINTS[senderId] &&
+         gv !== START_POINTS[senderId])){
+        var giftBalChanged = gv !== balances[senderId];
+        balances[senderId] = gv; stampPoints(senderId, m.ts); savePoints();
+        if(giftBalChanged) queueRetained(senderId);
+        if($("giftSheet").classList.contains("show")) buildGiftGrid();
+      }
     }
     if(addMessage(m)){
       if(!selfOther) publish({t:"seen", upTo:m.ts});
-      if(m.kind === "gift") playGift(m.gift, m.from, false, m.target);
+      if(m.kind === "gift")
+        playGift(m.gift, m.from, false, m.target,
+          {guest:m.guest, targetGuest:m.targetGuest, targetName:m.targetName});
     }
     renderSeats();
   }
@@ -5914,7 +6549,11 @@ async function onWire(raw, wireTopic, brokerI){
 function showTyping(){
   var el = $("typing");
   var typing = Date.now() < peerTypingUntil;
-  if(typing){ el.textContent = seatName(peerId()) + " يكتب الحين…"; el.classList.add("show"); }
+  if(typing){
+    el.textContent = (peerTypingName || seatDisplayName(peerId())) +
+      (peerTypingFemale ? " تكتب الآن…" : " يكتب الآن…");
+    el.classList.add("show");
+  }
   else el.classList.remove("show");
   if(typing !== peerTypingShown){ peerTypingShown = typing; renderSeats(); }
 }
@@ -5934,14 +6573,15 @@ setInterval(function(){ showTyping(); renderSeats(); }, 5000);
 var giftAnimId = 0, giftRaf = 0, giftKeyRaf = 0, giftTimer = 0, giftWatch = 0, giftVideoTimer = 0;
 var giftPlayerEl = null; /* the video element playing the current gift */
 var giftQueue = [], giftPlaying = false;
-function playGift(key, fromId, instant, targetId){
+function playGift(key, fromId, instant, targetId, ident){
   if(!GIFTS[key]) return;
   if(instant){
     /* a tap never waits behind a playing or queued gift */
     giftQueue.length = 0;
     if(giftPlaying){ giftAnimId++; clearGiftStage(); giftPlaying = false; }
   }
-  if(giftQueue.length < 12) giftQueue.push({key:key, fromId:fromId, targetId:targetId});
+  if(giftQueue.length < 12)
+    giftQueue.push({key:key, fromId:fromId, targetId:targetId, ident:ident || null});
   pumpGiftQueue();
 }
 function pumpGiftQueue(){
@@ -5949,7 +6589,7 @@ function pumpGiftQueue(){
   var next = giftQueue.shift();
   if(!next) return;
   giftPlaying = true;
-  startGift(next.key, next.fromId, next.targetId);
+  startGift(next.key, next.fromId, next.targetId, next.ident);
 }
 function clearGiftStage(){
   var stage = $("giftStage"), inner = $("giftInner"), canvas = $("giftCanvas");
@@ -6091,7 +6731,7 @@ function finishGift(token){
   giftPlaying = false;
   pumpGiftQueue();
 }
-function startGift(key, fromId, targetId){
+function startGift(key, fromId, targetId, ident){
   var g = GIFTS[key];
   if(!g){ giftPlaying = false; pumpGiftQueue(); return; }
   /* no gift picture floats out of the sender's seat/name — the
@@ -6130,17 +6770,26 @@ function startGift(key, fromId, targetId){
      never covers the gift itself */
   var noticeEl = $("giftStageNotice");
   if(noticeEl){
-    var recipient = (targetId === "haitham" || targetId === "farah") && targetId !== fromId
+    var recipient = (targetId === "haitham" || targetId === "farah")
       ? targetId : (fromId === "haitham" ? "farah" : "haitham");
+    var senderGuest = ident && ident.guest ? ident.guest
+      : (fromId === me && guest ? guestSnap(guest) : null);
+    var senderName = senderGuest ? senderGuest.name : seatDisplayName(fromId);
+    var recipientName = ident && ident.targetGuest ? ident.targetGuest.name
+      : ident && ident.targetName ? ident.targetName
+      : recipient === me && guest ? seatDisplayName(me)
+      : seatDisplayName(recipient);
+    var female = senderGuest ? senderGuest.gender === "woman" : fromId === "farah";
     noticeEl.innerHTML =
-      '<div class="gift-notice-pill"><span class="gift-notice-ava">' + avatarInner(fromId, true) + '</span>' +
-      '<span class="gift-notice-text"><b>' + esc(seatName(fromId)) + '</b> ' +
-      (fromId === "farah" ? "أرسلت" : "أرسل") + ' <b>' + esc(g.name) + '</b> إلى ' +
-      esc(seatName(recipient)) + '</span>' +
+      '<div class="gift-notice-pill"><span class="gift-notice-ava">' +
+      (senderGuest ? guestAvatarHtml(senderGuest, true) : avatarInner(fromId, true)) + '</span>' +
+      '<span class="gift-notice-text"><b>' + esc(senderName) + '</b> ' +
+      (female ? "أرسلت" : "أرسل") + ' <b>' + esc(g.name) + '</b> إلى ' +
+      esc(recipientName) + '</span>' +
       '<img class="gift-notice-icon" src="' + giftCut(g) + '" alt=""></div>';
     /* clone the seat's already-decoded picture/frame into the
        pill — a fresh <img> of the same photo can flash «؟» */
-    var seatImgs = document.querySelectorAll(
+    var seatImgs = senderGuest ? [] : document.querySelectorAll(
       '.seat[data-account="' + fromId + '"] .avatar img');
     var pillImgs = noticeEl.querySelectorAll(".gift-notice-ava img");
     pillImgs.forEach(function(im, i){
@@ -6716,22 +7365,29 @@ function buildGiftGrid(){
       var k = b.getAttribute("data-gift"), g = GIFTS[k];
       if(!profileReady && connected) return; /* restore is silent: no notice */
       if(myBalance() < g.price){
-        giftNotice("رصيدك لا يكفي لإرسال " + g.name + "، تحتاج ✦" + g.price + " ورصيدك ✦" + fmtPoints(myBalance()));
+        giftNotice("رصيدك غير كافٍ لإرسال " + g.name + ". تحتاج إلى ✦" + g.price + "، ورصيدك الحالي ✦" + fmtPoints(myBalance()) + ".");
         return;
       }
-      balances[me] = myBalance() - g.price;
-      stampPoints(me, now);
+      setMyBalance(myBalance() - g.price, now);
       closeSheets();
       var target = giftTarget || peerId();
-      giftTarget = "";
+      var targetGuest = giftTargetGuest;
+      giftTarget = ""; giftTargetGuest = null;
+      var ident = {guest:guest ? guestSnap(guest) : null,
+        targetGuest:targetGuest,
+        targetName:(!targetGuest && target === me && guest)
+          ? seatDisplayName(me) : ""};
       /* the show starts in this same tap; chat + points sync
          follow right after, never before it */
-      playGift(k, me, true, target);
-      var price = g.price, after = balances[me];
+      playGift(k, me, true, target, ident);
+      var price = g.price, after = myBalance();
       setTimeout(function(){
         savePoints(); queueRetained(me);
-        sendChat({kind:"gift", gift:k, target:target, price:price, pointsAfter:after,
-          text: giftLabel({from:me, gift:k, target:target})});
+        sendChat({kind:"gift", gift:k, target:target, targetGuest:targetGuest,
+          targetName:ident.targetName, price:price, pointsAfter:after,
+          text: giftLabel({from:me, gift:k, target:target,
+            guest:ident.guest, targetGuest:targetGuest,
+            targetName:ident.targetName})});
         sendPresence();
       }, 0);
     }
@@ -6831,24 +7487,25 @@ var STORE_PKGS = [
   {id:"p60", pts:60, need:20, name:"باقة الغرام",  tier:"الغرام",  badge:"أفضل قيمة"}
 ];
 var storeState = null, storeOwner = "";
+function storeOwnerKey(){ return guest ? guest.username : me; }
 function storePkg(id){ for(var i=0;i<STORE_PKGS.length;i++) if(STORE_PKGS[i].id===id) return STORE_PKGS[i]; return null; }
 function loadStore(){
   if(!me){ storeState = null; storeOwner = ""; return; }
-  if(storeOwner === me) return;
-  storeOwner = me; storeState = null;
+  if(storeOwner === storeOwnerKey()) return;
+  storeOwner = storeOwnerKey(); storeState = null;
   try{
-    var v = JSON.parse(localStorage.getItem("majlis-store-" + me) || "null");
+    var v = JSON.parse(localStorage.getItem("majlis-store-" + storeOwner) || "null");
     if(v && storePkg(v.pkg) && typeof v.done === "number")
       storeState = {pkg:v.pkg, done:Math.max(0, Math.min(storePkg(v.pkg).need, Math.floor(v.done)))};
   }catch(e){}
 }
 function saveStore(){
   try{
-    if(storeState) localStorage.setItem("majlis-store-" + me, JSON.stringify(storeState));
-    else localStorage.removeItem("majlis-store-" + me);
+    if(storeState) localStorage.setItem("majlis-store-" + storeOwner, JSON.stringify(storeState));
+    else localStorage.removeItem("majlis-store-" + storeOwner);
   }catch(e){}
 }
-function storePhrase(){ return "أحبك " + seatName(peerId()); }
+function storePhrase(){ return "أحبك " + seatDisplayName(peerId()); }
 function normPhrase(s){
   return String(s || "").toLowerCase()
     .replace(/[ً-ٰٟـ]/g, "")
@@ -6858,7 +7515,7 @@ function normPhrase(s){
     .replace(/\s+/g, " ").trim();
 }
 function storeTargets(){
-  var names = [normPhrase(seatName(peerId())), normPhrase(defaultName(peerId()))];
+  var names = [normPhrase(seatDisplayName(peerId())), normPhrase(defaultName(peerId()))];
   var out = [];
   ["احبك", "بحبك"].forEach(function(verb){
     ["", "يا "].forEach(function(ya){
@@ -6904,8 +7561,8 @@ function paintStore(){
   loadStore();
   $("storeBal").textContent = "✦ " + fmtPoints(myBalance()) + " رصيدك";
   $("storeSub").textContent = storeState
-    ? "عندك باقة شغالة الحين، كمّل شرطها بالمحادثة وتنضاف نقاطها لرصيدك فورًا."
-    : "اختر باقة وابدأها، وكمّل شرطها بالمحادثة عشان تنضاف نقاطها لرصيدك.";
+    ? "لديك باقة جارية حاليًا. أكمل شرطها في المحادثة وستُضاف نقاطها إلى رصيدك فورًا."
+    : "اختر باقة وابدأها، ثم أكمل شرطها في المحادثة لتُضاف نقاطها إلى رصيدك.";
   $("storePkgs").innerHTML = STORE_PKGS.map(function(pkg, idx){
     var isActive = storeState && storeState.pkg === pkg.id;
     var locked = storeState && !isActive;
@@ -6948,7 +7605,7 @@ function startStorePkg(id){
   var pkg = storePkg(id); if(!pkg) return;
   if(storeState){
     if(storeState.pkg === id){ closeSheets(); return; }
-    toast("خلّص باقتك الحالية أول، بعدين اختر غيرها");
+    toast("أكمل باقتك الحالية أولًا، ثم اختر باقة أخرى.");
     return;
   }
   storeState = {pkg:id, done:0};
@@ -6974,7 +7631,7 @@ function cancelStorePkg(){
 var storeDoneTimer = null;
 function showStoreDone(pkg, balanceAfter){
   $("storeDoneGain").textContent = "✦ +" + pkg.pts + " نقطة";
-  $("storeDoneText").textContent = "انضافت نقاط " + pkg.name + " لرصيدك، وصار رصيدك ✦ " + fmtPoints(balanceAfter) + " نقطة.";
+  $("storeDoneText").textContent = "تمت إضافة نقاط " + pkg.name + " إلى رصيدك. رصيدك الحالي ✦ " + fmtPoints(balanceAfter) + " نقطة.";
   var el = $("storeDone");
   el.classList.add("show");
   var card = el.querySelector(".store-done-card");
@@ -7009,40 +7666,54 @@ function saveGame(){ try{ localStorage.setItem("majlis-game", JSON.stringify(act
 function awardPoints(n, reason){
   if(!n || !me) return;
   if(!profileReady && connected){ pendingAwards.push({n:n, reason:reason}); return; }
-  balances[me] = myBalance() + n;
-  stampPoints(me, Date.now()); savePoints(); queueRetained(me);
+  setMyBalance(myBalance() + n, Date.now());
+  savePoints(); queueRetained(me);
   if($("giftSheet").classList.contains("show")) buildGiftGrid();
   sendPresence();
   if(reason) toast("+" + n + " نقطة — " + reason);
 }
 function inviteGame(type){
-  if(activeGame && !activeGame.done){ toast("فيه لعبة شغالة الحين"); return; }
+  if(activeGame && !activeGame.done){ toast("توجد لعبة جارية حاليًا."); return; }
   var prompts = GAMES[type].prompts;
   var idx = Math.floor(Math.random() * prompts.length);
   var gameId = uid();
   activeGame = {id:gameId, type:type, idx:idx, state:"waiting", answers:{}, startedBy:me};
   saveGame(); renderGame();
-  publish({t:"game", ev:"invite", gameId:gameId, type:type, idx:idx});
+  publish({t:"game", ev:"invite", gameId:gameId, type:type, idx:idx,
+    guestName:guest ? guest.name : "", guestGender:guest ? guest.gender : ""});
 }
 function onGameEvent(obj){
   peerLastSeen = Date.now();
   if(obj.ev === "invite"){
-    showModal("دعوة لعبة", seatName(peerId()) + " يدعوك تلعب «" + GAMES[obj.type].title + "». تلعبون؟", "العب", "مو الحين",
+    showModal("دعوة إلى لعبة",
+      (obj.guestName || seatDisplayName(peerId())) +
+        (obj.guestGender === "woman" || (!obj.guestName && peerId() === "farah")
+          ? " تدعوك للعب «" : " يدعوك للعب «") +
+        GAMES[obj.type].title + "». هل تريد اللعب؟",
+      "العب الآن", "ليس الآن",
       function(){
         activeGame = {id:obj.gameId, type:obj.type, idx:obj.idx, state:"playing", answers:{}, startedBy:peerId(), startedAt:Date.now()};
         saveGame(); renderGame();
-        publish({t:"game", ev:"accept", gameId:obj.gameId, type:obj.type, idx:obj.idx});
+        publish({t:"game", ev:"accept", gameId:obj.gameId, type:obj.type, idx:obj.idx,
+          guestName:guest ? guest.name : "", guestGender:guest ? guest.gender : ""});
       },
-      function(){ publish({t:"game", ev:"decline", gameId:obj.gameId}); });
+      function(){
+      publish({t:"game", ev:"decline", gameId:obj.gameId,
+        guestName:guest ? guest.name : "", guestGender:guest ? guest.gender : ""});
+    });
   }
   else if(obj.ev === "accept"){
     if(activeGame && activeGame.id === obj.gameId){
       activeGame.state = "playing"; activeGame.startedAt = Date.now(); saveGame(); renderGame();
-      toast(seatName(peerId()) + " وافق، بدت اللعبة");
+      toast((obj.guestName || seatDisplayName(peerId())) +
+        (obj.guestGender === "woman" || (!obj.guestName && peerId() === "farah")
+          ? " وافقت، وبدأت اللعبة." : " وافق، وبدأت اللعبة."));
     }
   }
   else if(obj.ev === "decline"){
-    if(activeGame && activeGame.id === obj.gameId){ activeGame = null; saveGame(); renderGame(); toast(seatName(peerId()) + " ما يقدر يلعب الحين"); }
+    if(activeGame && activeGame.id === obj.gameId){ activeGame = null; saveGame(); renderGame();       toast((obj.guestName || seatDisplayName(peerId())) +
+        (obj.guestGender === "woman" || (!obj.guestName && peerId() === "farah")
+          ? " لا تستطيع اللعب حاليًا." : " لا يستطيع اللعب حاليًا.")); }
   }
   else if(obj.ev === "answer"){
     if(activeGame && activeGame.id === obj.gameId){
@@ -7052,7 +7723,7 @@ function onGameEvent(obj){
     }
   }
   else if(obj.ev === "cancel"){
-    if(activeGame && activeGame.id === obj.gameId){ activeGame = null; saveGame(); renderGame(); toast("انتهت اللعبة"); }
+    if(activeGame && activeGame.id === obj.gameId){ activeGame = null; saveGame(); renderGame(); toast("انتهت اللعبة."); }
   }
 }
 function submitAnswer(answer){
@@ -7074,18 +7745,18 @@ function maybeFinishGame(){
     var same = a === b;
     myGain = same ? 15 : 5;
     html = "<b>لو خيّروك</b><br>" + esc(prompt[0]) + " أو " + esc(prompt[1]) + "<br>" +
-      "أنت: " + esc(prompt[a]) + " · " + esc(seatName(peerId())) + ": " + esc(prompt[b]) + "<br>" +
-      (same ? "اتفقتوا! ✦ +15 لكل واحد" : "اختلفتوا، وكل واحد ذوقه ✦ +5");
+      "أنت: " + esc(prompt[a]) + " · " + esc(seatDisplayName(peerId())) + ": " + esc(prompt[b]) + "<br>" +
+      (same ? "اتفقتما! ✦ +15 لكل منكما" : "اختلفتما، ولكل منكما ذوقه ✦ +5");
   }else if(type === "qa"){
     myGain = 10;
     html = "<b>أسئلة عن بعض</b><br>" + esc(prompt) + "<br>أنت: " + esc(a) + "<br>" +
-      esc(seatName(peerId())) + ": " + esc(b) + "<br>✦ +10 لكل واحد";
+      esc(seatDisplayName(peerId())) + ": " + esc(b) + "<br>✦ +10 لكل منكما";
   }else{
     var myTs = (activeGame.answerTs||{})[me] || 0, peerTs = (activeGame.answerTs||{})[peerId()] || 0;
     var iFirst = myTs <= peerTs;
     myGain = iFirst ? 15 : 5;
     html = "<b>تحدي سريع</b><br>" + esc(prompt) + "<br>" +
-      (iFirst ? "أنت خلصت أول ✦ +15" : esc(seatName(peerId())) + " خلص أول، وأنت ✦ +5");
+      (iFirst ? "أنهيت أولًا ✦ +15" : esc(seatDisplayName(peerId())) + " أنهى أولًا، وأنت ✦ +5");
   }
   if(!awarded[activeGame.id]){
     awarded[activeGame.id] = true;
@@ -7109,7 +7780,7 @@ function renderGame(){
     h = '<div class="invite-name">' + GAMES[type].title + '</div>' +
       '<div class="invite-box">' +
       '<span class="game-orb invite-orb"><img src="' + ICONS["game-" + type] + '" alt=""></span>' +
-      '<div class="invite-wait">بانتظار موافقة ' + esc(seatName(peerId())) + '…</div>' +
+      '<div class="invite-wait">بانتظار موافقة ' + esc(seatDisplayName(peerId())) + '…</div>' +
       '<div role="button" class="btn ghost invite-cancel" id="gameCancel">إلغاء الدعوة</div></div>';
     card.innerHTML = h;
     gameAnswerEl = null;
@@ -7127,14 +7798,14 @@ function renderGame(){
       '<div role="button" class="choice'+(mine===1?" picked":"")+'" data-c="1">'+esc(prompt[1])+'</div></div>';
   }else if(type === "qa"){
     h += '<div class="gq">'+esc(prompt)+'</div>';
-    if(mine === undefined) h += '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div><div role="button" class="btn" id="gameSend">ارسل</div></div>';
+    if(mine === undefined) h += '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div><div role="button" class="btn" id="gameSend">إرسال</div></div>';
   }else{
     h += '<div class="gq">'+esc(prompt)+'</div>';
-    if(mine === undefined) h += '<div class="grow"><div role="button" class="btn" id="gameDone">خلصت ✓</div></div>';
+    if(mine === undefined) h += '<div class="grow"><div role="button" class="btn" id="gameDone">انتهيت ✓</div></div>';
   }
   if(mine !== undefined && theirs === undefined)
-    h += '<div class="gwait" style="margin-top:8px">وصلت إجابتك، بانتظار ' + esc(seatName(peerId())) + '…</div>';
-  if(activeGame.done) h += '<div class="gwait" style="margin-top:8px">انتهت اللعبة، النتيجة بالمحادثة تحت ✦</div>';
+    h += '<div class="gwait" style="margin-top:8px">تم استلام إجابتك، بانتظار ' + esc(seatDisplayName(peerId())) + '…</div>';
+  if(activeGame.done) h += '<div class="gwait" style="margin-top:8px">انتهت اللعبة، والنتيجة في المحادثة بالأسفل ✦</div>';
   card.innerHTML = h;
   card.querySelectorAll(".choice").forEach(function(b){
     b.addEventListener("click", function(){ if(activeGame.answers[me]===undefined) submitAnswer(parseInt(b.getAttribute("data-c"),10)); });
@@ -7169,8 +7840,9 @@ function renderGame(){
 var reactTarget = null;
 function startQuote(m){
   if(!m) return;
-  quoteOf = {from:m.from, text:(m.kind === "image" ? "صورة" : m.kind === "gift" ? giftLabel(m) : (m.text || "")).slice(0, 90)};
-  $("quoteText").textContent = "رد على " + seatName(m.from) + ": " + quoteOf.text;
+  quoteOf = {from:m.from, name:msgSenderName(m),
+    text:(m.kind === "image" ? "صورة" : m.kind === "gift" ? giftLabel(m) : (m.text || "")).slice(0, 90)};
+  $("quoteText").textContent = "الرد على " + msgSenderName(m) + ": " + quoteOf.text;
   $("quoteBar").classList.add("show");
   if(kbOpen && kbKind === "game") exitTypingNow();
   ensureComposerInput(); openKb(input, "chat");
@@ -7360,12 +8032,12 @@ function connectProfileBrokers(){
 function connect(){
   if(typeof mqtt === "undefined"){
     if(mqttFallbackTried){
-      setConn("off"); toast("ما تحملت مكتبة الاتصال، شيّك على النت وحدّث الصفحة"); return;
+      setConn("off"); toast("تعذر تحميل مكوّن الاتصال. تحقق من اتصالك بالإنترنت وحدّث الصفحة."); return;
     }
     mqttFallbackTried = true; setConn("wait");
     ensureMqtt().then(function(ok){
       if(ok) connect();
-      else { setConn("off"); toast("ما تحملت مكتبة الاتصال، شيّك على النت وحدّث الصفحة"); }
+      else { setConn("off"); toast("تعذر تحميل مكوّن الاتصال. تحقق من اتصالك بالإنترنت وحدّث الصفحة."); }
     });
     return;
   }
@@ -7463,9 +8135,25 @@ $("pickFarah").addEventListener("click", function(){ pickSeat("farah"); });
 $("tabLogin").addEventListener("click", function(){ closeKb(); setEntryMode("login"); });
 $("tabCreate").addEventListener("click", function(){ closeKb(); setEntryMode("create"); });
 $("enterBtn").addEventListener("click", submitEntry);
-/* الدخول كزائر: creates the Guest#### account automatically
-   (see enterAsGuest) — no more entering without an account */
-$("entryGuest").addEventListener("click", enterAsGuest);
+/* الدخول كزائر: choose رجل/امرأة and age first (approved
+   icon-only mockup), then the Guest#### account is created
+   automatically with that fresh identity (see enterAsGuest) */
+$("entryGuest").addEventListener("click", openGuestPanel);
+$("guestConfirm").addEventListener("click", enterAsGuest);
+$("guestBack").addEventListener("click", function(){
+  closeKb(); setEntryMode("login");
+});
+$("guestMan").addEventListener("click", function(){
+  guestPickGender = "man"; paintGuestPick();
+});
+$("guestWoman").addEventListener("click", function(){
+  guestPickGender = "woman"; paintGuestPick();
+});
+document.querySelectorAll("[data-guest-age]").forEach(function(b){
+  b.addEventListener("click", function(){
+    guestPickAge = b.getAttribute("data-guest-age"); paintGuestPick();
+  });
+});
 
 async function startApp(){
   resetProfileRestore();
@@ -7477,10 +8165,10 @@ async function startApp(){
   resetKeyboardVars();
   $("app").style.display = "flex";
   dockPad();
-  $("setSeatVal").textContent = seatName(me);
+  $("setSeatVal").textContent = dispName(me);
   loadMoods();
   loadSeatPositions();
-  var myTheme = storedTheme(me);
+  var myTheme = guest ? guest.theme : storedTheme(me);
   if(myTheme && myTheme !== theme) applyTheme(myTheme);
   $("buildStamp").textContent = "build " + MAJLIS_BUILD;
   renderSeats(); chatRenderedOnce = false; renderChat(true); renderGame();
@@ -7705,10 +8393,10 @@ $("imgBtn").addEventListener("click", function(){
     var data = canvas.toDataURL("image/jpeg", 0.85);
     if(data.length > 380000) data = canvas.toDataURL("image/jpeg", 0.68);
     if(data.length > 520000) data = canvas.toDataURL("image/jpeg", 0.52);
-    if(data.length > 700000){ toast("الصورة كبيرة مرة، جرّب صورة أصغر"); return; }
+    if(data.length > 700000){ toast("حجم الصورة كبير جدًا. اختر صورة أصغر."); return; }
     sendChat({kind:"image", img:data, text:"صورة", w:canvas.width, h:canvas.height});
   };
-  img.onerror = function(){ toast("ما قدرت أقرأ الصورة"); };
+  img.onerror = function(){ toast("تعذر قراءة الصورة. اختر صورة أخرى."); };
   img.src = url;
   });
   document.body.appendChild(picker);
@@ -7751,36 +8439,43 @@ function paintMoods(){
   $("moodGrid").querySelectorAll('[role="button"]').forEach(function(b){
     b.addEventListener("click", function(){
       mood = b.getAttribute("data-mood");
-      storeMood(me, mood, Date.now());
+      if(guest){
+        guest.mood = mood; guest.moodTs = Date.now(); saveGuestProfile();
+      }else storeMood(me, mood, Date.now());
       closeSheets(); renderSeats(); sendPresence(); queueRetained(me);
       if(moodFromAccount){ moodFromAccount = false; openAccount(); }
       else if(profileOf === me) openProfile(me, document.querySelector(".seat.me .avatar"));
-      toast(mood ? "حالتك: " + mood : "شلت الحالة");
+      toast(mood ? "تم تحديث حالتك إلى: " + mood + "." : "تمت إزالة الحالة.");
     });
   });
 }
 
 /* ---------- frame picker (الحساب ← إطار الصورة) ---------- */
 function paintFrames(){
-  var cur = frameOf(me);
+  var cur = dispFrame(me);
   var opts = [{key:"", name:"بدون إطار"}].concat(
     FRAME_ORDER.map(function(k){ return {key:k, name:FRAMES[k].name}; }));
   $("frameGrid").innerHTML = opts.map(function(o){
     return '<div role="button" class="frame-opt'+(cur === o.key ? " sel" : "")+
       '" data-frame="'+o.key+'" aria-label="إطار '+esc(o.name)+'">' +
-      '<span class="frame-prev">'+avatarBase(me)+(o.key ? frameTag(o.key) : "")+'</span>' +
+      '<span class="frame-prev">'+
+        (guest ? guestAvatarHtml({gender:guest.gender, age:guest.age, frame:""})
+               : avatarBase(me))+
+        (o.key ? frameTag(o.key) : "")+'</span>' +
       '<b>'+esc(o.name)+'</b></div>';
   }).join("");
   stripFocusable($("frameGrid"));
   $("frameGrid").querySelectorAll("[data-frame]").forEach(function(b){
     b.addEventListener("click", function(){
       var v = b.getAttribute("data-frame");
-      if(v === frameOf(me)) return;
-      storeFrame(me, v, Date.now());
+      if(v === dispFrame(me)) return;
+      if(guest){
+        guest.frame = v; guest.frameTs = Date.now(); saveGuestProfile();
+      }else storeFrame(me, v, Date.now());
       paintFrames(); paintSettings(); paintAccount();
       renderSeats(); renderChat(false); paintPick(); refreshProfileIfOpen(me);
       sendPresence(); queueRetained(me);
-      toast(v ? "إطارك: " + FRAMES[v].name : "شلت الإطار");
+      toast(v ? "تم تحديث الإطار إلى: " + FRAMES[v].name + "." : "تمت إزالة الإطار.");
     });
   });
 }
@@ -7893,8 +8588,17 @@ function stepThemeWheel(dir){
 function applyTheme(t, userEdit){
   theme = THEMES[t] ? t : "sea";
   document.documentElement.dataset.theme = theme;
-  localStorage.setItem("majlis-theme", theme);
-  if(userEdit && me){ storeTheme(me, theme, Date.now()); queueRetained(me); }
+  if(guest){
+    /* a guest background belongs to the guest account; the device
+       background (the owner's choice) is left untouched */
+    if(userEdit){
+      guest.theme = theme; guest.themeTs = Date.now();
+      saveGuestProfile(); queueAccountSync();
+    }
+  }else{
+    localStorage.setItem("majlis-theme", theme);
+    if(userEdit && me){ storeTheme(me, theme, Date.now()); queueRetained(me); }
+  }
   var mc = document.querySelector('meta[name="theme-color"]');
   if(mc) mc.setAttribute("content", THEMES[theme].bar);
   var cs = document.querySelector('meta[name="color-scheme"]');
@@ -7977,21 +8681,29 @@ applyTheme(theme);
 function paintAccount(){
   if(!me) return;
   var hasAcct = !!accountUser;
-  var av = $("accAvatar"); if(av) av.innerHTML = avatarInner(me);
-  $("accHeadName").textContent = seatName(me);
+  var av = $("accAvatar"); if(av) av.innerHTML = dispAvatar(me);
+  $("accHeadName").textContent = dispName(me);
   $("accHeadUser").textContent = hasAcct ? "@" + accountUser : "بدون حساب";
   $("accHeadPoints").textContent = "✦ " + fmtPoints(myBalance()) + " نقطة";
-  $("accNameVal").textContent = seatName(me);
-  $("accUserVal").textContent = hasAcct ? "@" + accountUser : "سوّي حساب";
-  $("accFrameVal").textContent = FRAMES[frameOf(me)] ? FRAMES[frameOf(me)].name : "بدون إطار";
-  $("accMoodVal").textContent = storedMood(me) || "بدون حالة";
-  $("accPhotoRemove").style.display = photoOf(me) ? "" : "none";
-  $("accPassVal").textContent = hasAcct ? "تغيير" : "سوّي حساب";
+  $("accNameVal").textContent = dispName(me);
+  $("accUserVal").textContent = hasAcct ? "@" + accountUser : "إنشاء حساب";
+  $("accFrameVal").textContent = FRAMES[dispFrame(me)] ? FRAMES[dispFrame(me)].name : "بدون إطار";
+  $("accMoodVal").textContent = dispMood(me) || "بدون حالة";
+  $("accGuestRow").style.display = guest ? "" : "none";
+  if(guest) $("accGuestVal").textContent = guestIdentityLabel(guest);
+  /* a guest is icon only: no photo rows, no password row (the
+     guest password is random and held by this device only) */
+  $("accPhoto").style.display = guest ? "none" : "";
+  $("accPhotoRemove").style.display = (!guest && photoOf(me)) ? "" : "none";
+  $("accPassRow").style.display = guest ? "none" : "";
+  $("accPassVal").textContent = hasAcct ? "تغيير" : "إنشاء حساب";
   var sess = $("accSession");
   sess.querySelector(".t b").textContent = hasAcct ? "الخروج من الغرفة" : "إنشاء حسابي";
-  sess.querySelector(".t span").textContent = hasAcct
-    ? "ترجع باسمك ورقمك السري من أي مكان"
-    : "اسمك وصورتك ونقاطك نفسها وين ما دخلت";
+  sess.querySelector(".t span").textContent = guest
+    ? "حساب الزائر مرتبط بهذا الجهاز فقط"
+    : hasAcct
+    ? "يمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي جهاز"
+    : "سيبقى اسمك وصورتك ونقاطك كما هي من أي جهاز";
   sess.classList.toggle("danger", hasAcct);
   sess.querySelector(".set-ic").innerHTML = hasAcct
     ? '<svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11"/></svg>'
@@ -8041,14 +8753,15 @@ function closeAccEdits(){
   if(kbOpen && (kbKind === "name" || kbKind === "pass")) closeKb();
 }
 function saveAccountName(){
+  if(guest){ toast("اسم حساب الزائر ثابت ولا يمكن تغييره."); closeAccEdits(); return; }
   var name = cleanName(fieldText($("accNameField")));
-  if(!name){ toast("اكتب اسم أول"); return; }
+  if(!name){ toast("أدخل الاسم أولًا."); return; }
   storeName(me, name === defaultName(me) ? "" : name, Date.now());
   renderSeats(); renderChat(false); paintPick();
   closeAccEdits();
   paintSettings(); paintAccount();
   sendPresence(); queueRetained(me);
-  toast("صار اسمك: " + seatName(me));
+  toast("تم تحديث الاسم الظاهر إلى: " + seatName(me) + ".");
 }
 function goCreateAccount(){
   closeSheets();
@@ -8065,35 +8778,35 @@ async function changeAccountPassword(){
   if(!accountUser){ goCreateAccount(); return; }
   var cur = fieldText($("accPassCur")), nw = fieldText($("accPassNew")),
       conf = fieldText($("accPassConf"));
-  if(!cur){ fail("اكتب رقمك السري الحالي."); openKb($("accPassCur"), "pass"); return; }
-  if(nw.length < 6){ fail("الرقم السري الجديد قصير، اختر ٦ أحرف أو أكثر ما تنخمن."); openKb($("accPassNew"), "pass"); return; }
-  if(nw !== conf){ fail("تأكيد الرقم السري ما يطابق الجديد."); openKb($("accPassConf"), "pass"); return; }
-  if(nw === cur){ fail("هذا نفس رقمك السري الحالي، اختر واحد ثاني."); return; }
-  if(!(window.crypto && crypto.subtle)){ fail("هذا المتصفح ما يدعم التشفير."); return; }
+  if(!cur){ fail("أدخل كلمة المرور الحالية للمتابعة."); openKb($("accPassCur"), "pass"); return; }
+  if(nw.length < 6){ fail("كلمة المرور الجديدة قصيرة. اختر كلمة مرور من 6 أحرف على الأقل يصعب تخمينها."); openKb($("accPassNew"), "pass"); return; }
+  if(nw !== conf){ fail("تأكيد كلمة المرور لا يطابق كلمة المرور الجديدة."); openKb($("accPassConf"), "pass"); return; }
+  if(nw === cur){ fail("كلمة المرور الجديدة مطابقة للحالية. اختر كلمة مرور مختلفة."); return; }
+  if(!(window.crypto && crypto.subtle)){ fail("هذا المتصفح لا يدعم التشفير."); return; }
   accPassBusy = true;
   var btn = $("accPassSave");
-  btn.classList.add("busy"); btn.textContent = "يغيّر…";
-  msg.className = "acc-msg ok"; msg.textContent = "يتأكد من رقمك الحالي…";
+  btn.classList.add("busy"); btn.textContent = "جارٍ التغيير…";
+  msg.className = "acc-msg ok"; msg.textContent = "جارٍ التحقق من كلمة المرور الحالية…";
   closeKb();
   var clients = [];
   try{
-    if(!await ensureMqtt()){ fail("ما تحملت مكتبة الاتصال، شيّك على النت وجرّب مرة ثانية."); return; }
+    if(!await ensureMqtt()){ fail("تعذر تحميل مكوّن الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى."); return; }
     var topicName = accountTopic || await accountTopicFor(accountUser);
     var curKey = await deriveAccountKey(accountUser, cur);
     var opened = await accountOpenClients(topicName);
     clients = opened.clients;
-    if(!opened.connected){ fail("ما قدرت أوصل لخادم الغرفة، شيّك على النت وجرّب مرة ثانية."); return; }
+    if(!opened.connected){ fail("تعذر الاتصال بخادم الغرفة. تحقق من اتصالك بالإنترنت وحاول مرة أخرى."); return; }
     /* both brokers must take the new record: if one kept the
        old-password copy, the old password could still log in
        through it and heal itself back over the new one */
-    if(opened.connected < 2){ fail("الخادم الثاني ما رد الحين، جرّب تغيير الرقم بعد شوي عشان ينحفظ بكل مكان."); return; }
-    if(!opened.raws.length){ fail("ما لقيت نسخة حسابك على الخادم، جرّب مرة ثانية بعد شوي."); return; }
+    if(opened.connected < 2){ fail("تعذر الوصول إلى الخادم الثاني حاليًا. حاول تغيير كلمة المرور لاحقًا ليتم حفظها على جميع الخوادم."); return; }
+    if(!opened.raws.length){ fail("تعذر العثور على نسخة حسابك على الخادم. حاول مرة أخرى بعد قليل."); return; }
     var verified = false;
     for(var i = 0; i < opened.raws.length; i++){
       var rec = await decodeWithKey(curKey, opened.raws[i]);
       if(rec && rec.t === "account" && rec.username === accountUser) verified = true;
     }
-    if(!verified){ fail("رقمك السري الحالي غلط، جرّب مرة ثانية."); return; }
+    if(!verified){ fail("كلمة المرور الحالية غير صحيحة. تحقق منها وحاول مرة أخرى."); return; }
     /* verified: re-encrypt the same account record under the
        new password and replace the retained copy on both
        brokers — from here the old password opens nothing */
@@ -8117,7 +8830,7 @@ async function changeAccountPassword(){
       });
     });
     if(!ackedBoth){
-      fail("ما تأكد حفظ الرقم الجديد بكل مكان، شيّك على النت وجرّب مرة ثانية.");
+      fail("تعذر تأكيد حفظ كلمة المرور الجديدة على جميع الخوادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
       return;
     }
     accountKey = newKey; accountTopic = topicName;
@@ -8127,15 +8840,15 @@ async function changeAccountPassword(){
     setFieldText($("accPassCur"), ""); setFieldText($("accPassNew"), "");
     setFieldText($("accPassConf"), "");
     msg.className = "acc-msg ok";
-    msg.textContent = "تم تغيير رقمك السري. سجّل دخولك بالجديد في أي جهاز ثاني.";
-    toast("تم تغيير رقمك السري");
+    msg.textContent = "تم تغيير كلمة المرور بنجاح. استخدم كلمة المرور الجديدة عند تسجيل الدخول من أي جهاز آخر.";
+    toast("تم تغيير كلمة المرور بنجاح.");
     setTimeout(function(){ $("accPassEdit").classList.remove("open"); msg.textContent = ""; }, 2600);
   }catch(e){
-    fail("صارت مشكلة، جرّب مرة ثانية. رقمك الحالي باقي مثل ما هو.");
+    fail("حدث خطأ غير متوقع. حاول مرة أخرى؛ كلمة المرور الحالية لم تتغير.");
   }finally{
     accountCloseClients(clients);
     accPassBusy = false;
-    btn.classList.remove("busy"); btn.textContent = "غيّر الرقم السري";
+    btn.classList.remove("busy"); btn.textContent = "تغيير كلمة المرور";
   }
 }
 var accLeaving = false;
@@ -8222,12 +8935,13 @@ $("accAvatarWrap").addEventListener("click", pickProfilePhoto);
 $("accPhoto").addEventListener("click", pickProfilePhoto);
 $("accPhotoRemove").addEventListener("click", removeProfilePhoto);
 $("accNameRow").addEventListener("click", function(){
+  if(guest){ toast("اسم حساب الزائر ثابت ولا يمكن تغييره."); return; }
   ensureAccFields();
   var ed = $("accNameEdit");
   if(ed.classList.contains("open")){ closeAccEdits(); return; }
   $("accPassEdit").classList.remove("open");
   ed.classList.add("open");
-  setFieldText($("accNameField"), seatName(me));
+  setFieldText($("accNameField"), dispName(me));
   openKb($("accNameField"), "name");
   accScrollTo($("accNameSave"));
 });
@@ -8237,8 +8951,8 @@ $("accUserRow").addEventListener("click", function(){
   if(!accountUser){ goCreateAccount(); return; }
   closeSheets();
   showModal("اسم المستخدم",
-    "اسم دخولك هو @" + accountUser + "، وهو ثابت عشان حسابك يبقى نفسه وين ما دخلت. الاسم اللي يظهر في الغرفة تقدر تغيّره من «الاسم الظاهر».",
-    "تمام", "إغلاق", function(){ openAccount(); },
+    "اسم المستخدم الخاص بك هو @" + accountUser + "، وهو ثابت ليبقى حسابك كما هو من أي جهاز. يمكنك تغيير الاسم الظاهر في الغرفة من «الاسم الظاهر».",
+    "حسنًا", "إغلاق", function(){ openAccount(); },
     function(){ openAccount(); });
 });
 $("accMood").addEventListener("click", function(){
@@ -8267,7 +8981,9 @@ $("accSession").addEventListener("click", function(){
   if(!accountUser){ goCreateAccount(); return; }
   closeSheets();
   showModal("الخروج من الغرفة",
-    "تسجّل خروجك من حسابك @" + accountUser + " وترجع لشاشة الدخول؟ اسمك وصورتك ونقاطك محفوظة في حسابك، وترجع برقمك السري من أي مكان.",
+    guest
+      ? "هل تريد تسجيل الخروج من حساب الزائر @" + accountUser + "؟ حساب الزائر مرتبط بهذا الجهاز فقط، ولن تتمكن من العودة إليه بعد الخروج. سيتم إنشاء حساب زائر جديد عند الدخول كزائر مرة أخرى، وستُحذف محادثة الغرفة الحالية."
+      : "هل تريد تسجيل الخروج من حسابك @" + accountUser + " والعودة إلى شاشة الدخول؟ اسمك وصورتك ونقاطك محفوظة في حسابك، ويمكنك تسجيل الدخول بكلمة المرور من أي جهاز. ستُحذف محادثة الغرفة الحالية.",
     "خروج", "إلغاء", function(){ logoutAccount(); },
     function(){ openAccount(); });
 });
@@ -8277,11 +8993,13 @@ $("setSeat").addEventListener("click", function(){
   closeSheets();
   if(accountUser){
     showModal("مقعدي",
-      "مقعدك مربوط بحسابك @" + accountUser + "، عشان اسمك وصورتك ونقاطك تبقى نفسها وين ما دخلت. للتبديل سجّل خروج وادخل بحساب ثاني.",
-      "تمام", "إغلاق", function(){});
+      "مقعدك مرتبط بحسابك @" + accountUser + "، ليبقى اسمك وصورتك ونقاطك كما هي من أي جهاز. للتبديل، سجّل الخروج ثم سجّل الدخول بحساب آخر.",
+      "حسنًا", "إغلاق", function(){});
     return;
   }
-  showModal("تغيير المقعد", "تبدّل مقعدك إلى " + seatName(peerId()) + "؟", "بدّل", "خلك", function(){
+  showModal("تغيير المقعد",
+    "هل تريد الانتقال إلى مقعد " + seatDisplayName(peerId()) + "؟",
+    "تغيير", "إلغاء", function(){
     me = peerId(); localStorage.setItem("majlis-seat", me);
     paintSettings();
     loadMoods(); loadSeatPositions();
@@ -8294,8 +9012,8 @@ $("setCode").addEventListener("click", function(){
   closeSheets();
   if(accountUser){
     showModal("رمز الغرفة",
-      "رمز الغرفة محفوظ في حسابك @" + accountUser + "، ما تحتاج تكتبه مرة ثانية: تدخل باسمك وكلمة سرك من أي مكان وتلقى غرفتك نفسها.",
-      "تمام", "إغلاق", function(){});
+      "رمز الغرفة محفوظ في حسابك @" + accountUser + "، ولن تحتاج إلى إدخاله مرة أخرى: سجّل الدخول باسم المستخدم وكلمة المرور من أي جهاز وستصل إلى غرفتك.",
+      "حسنًا", "إغلاق", function(){});
     return;
   }
   if(client) try{client.end(true);}catch(e){}
@@ -8305,11 +9023,14 @@ $("setCode").addEventListener("click", function(){
 $("setLeave").addEventListener("click", function(){
   closeSheets();
   showModal("الخروج من الغرفة",
-    accountUser
-      ? "تسجّل خروجك من حسابك @" + accountUser + " وترجع لشاشة الدخول؟ محادثتك المحفوظة تبقى على جوالك، وترجع باسمك وكلمة سرك."
-      : "تطلع من الغرفة وترجع لشاشة الدخول؟ محادثتك المحفوظة تبقى على جوالك.",
+    guest
+      ? "هل تريد تسجيل الخروج من حساب الزائر @" + accountUser + "؟ حساب الزائر مرتبط بهذا الجهاز فقط، ولن تتمكن من العودة إليه بعد الخروج. ستُحذف محادثة الغرفة الحالية."
+      : accountUser
+      ? "هل تريد تسجيل الخروج من حسابك @" + accountUser + " والعودة إلى شاشة الدخول؟ ستُحذف محادثة الغرفة الحالية، ويمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي جهاز."
+      : "هل تريد الخروج من الغرفة والعودة إلى شاشة الدخول؟ ستُحذف محادثة الغرفة الحالية.",
     "خروج", "إلغاء", function(){
       if(accountUser){ logoutAccount(); return; }
+      clearRoomChat();
       if(client) try{client.end(true);}catch(e){}
       endProfileBrokers();
       connected = false; resetProfileRestore(); showEntry();
@@ -8317,15 +9038,18 @@ $("setLeave").addEventListener("click", function(){
 });
 $("setClear").addEventListener("click", function(){
   closeSheets();
-  showModal("مسح المحادثة", "تمسح المحادثة المحفوظة على جوالك بس؟ ما تنمسح عند الطرف الثاني.", "امسح", "خلك", function(){
-    messages = []; seenIds = {}; saveHistory(); renderChat(true); toast("انمسحت المحادثة من جوالك");
-  });
+  showModal("حذف محادثة الغرفة",
+    "هل تريد حذف محادثة الغرفة الحالية من هذا الجهاز؟ محادثة الغرفة لا تُحفظ بعد الخروج، ولن يؤثر الحذف في الطرف الآخر.",
+    "حذف", "إلغاء", function(){
+      clearRoomChat(); renderChat(true);
+      toast("تم حذف محادثة الغرفة من هذا الجهاز.");
+    });
 });
 $("setInstall").addEventListener("click", function(){
   closeSheets();
   showModal("تثبيت كتطبيق",
-    "من سفاري: اضغط زر المشاركة، بعدين «إضافة إلى الشاشة الرئيسية». بتصير الغرفة أيقونة ويفتح ملء الشاشة كأنه تطبيق. وبعدها سجّل دخولك بحسابك، بتلقى اسمك وصورتك ونقاطك نفسها.",
-    "تمام", "إغلاق", function(){});
+    "من متصفح سفاري: اضغط زر المشاركة، ثم اختر «إضافة إلى الشاشة الرئيسية». ستظهر الغرفة كأيقونة وتفتح بملء الشاشة مثل التطبيق، وبعد تسجيل الدخول ستجد اسمك وصورتك ونقاطك كما هي.",
+    "حسنًا", "إغلاق", function(){});
 });
 /* ---------- app update ----------
    One tap does everything: check for a newer build, download its
@@ -8386,32 +9110,32 @@ function warmUpdateAssets(html, onProgress){
 $("setUpdate").addEventListener("click", async function(){
   if(updateBusy) return;
   updateBusy = true;
-  $("updateVal").textContent = "يشيّك…";
+  $("updateVal").textContent = "جارٍ التحقق…";
   try{
     var latest = await fetchLatestBuild();
     if(!latest.build || latest.build <= MAJLIS_BUILD){
       updateKnownBuild = "";
-      $("updateHint").textContent = "أنت على أحدث نسخة (" + MAJLIS_BUILD + ")";
-      $("updateVal").textContent = "شيّك";
+      $("updateHint").textContent = "أنت تستخدم أحدث إصدار (" + MAJLIS_BUILD + ").";
+      $("updateVal").textContent = "التحقق";
       updateBusy = false;
       return;
     }
-    $("updateHint").textContent = "ينزّل النسخة الجديدة… خلك داخل التطبيق";
+    $("updateHint").textContent = "جارٍ تنزيل الإصدار الجديد… ابقَ داخل التطبيق.";
     $("updateVal").textContent = "٠٪";
     await warmUpdateAssets(latest.html, function(pct){
       setUpdateBar(pct);
       $("updateVal").textContent = pct + "٪";
     });
     setUpdateBar(100);
-    $("updateHint").textContent = "جاهز، يفتح النسخة الجديدة الحين";
+    $("updateHint").textContent = "اكتمل التنزيل. جارٍ فتح الإصدار الجديد الآن.";
     $("updateVal").textContent = "١٠٠٪";
     setTimeout(function(){
       location.replace(location.pathname + "?u=" + latest.build);
     }, 350);
   }catch(e){
     setUpdateBar(null);
-    $("updateHint").textContent = "ما قدرت أحدّث الحين، جرّب بعد شوي";
-    $("updateVal").textContent = "شيّك";
+    $("updateHint").textContent = "تعذر إكمال التحديث حاليًا. حاول مرة أخرى بعد قليل.";
+    $("updateVal").textContent = "التحقق";
     updateBusy = false;
   }
 });
@@ -8426,9 +9150,9 @@ function scheduleUpdateCheck(){
     fetchLatestBuild().then(function(latest){
       if(latest.build && latest.build > MAJLIS_BUILD){
         updateKnownBuild = latest.build;
-        $("updateHint").textContent = "فيه نسخة أحدث: " + latest.build;
-        $("updateVal").textContent = "حدّث";
-        toast("فيه تحديث جديد — الإعدادات ← تحديث التطبيق");
+        $("updateHint").textContent = "يتوفر إصدار أحدث: " + latest.build + ".";
+        $("updateVal").textContent = "تحديث";
+        toast("يتوفر تحديث جديد. انتقل إلى الإعدادات ← تحديث التطبيق.");
       }
     }).catch(function(){});
   }, 6000);
