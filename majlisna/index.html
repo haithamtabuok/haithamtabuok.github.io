@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612305700">
+<meta name="majlis-build" content="202612305800">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1599,18 +1599,18 @@ html.game-typing #composer{display:none}
   background-size:100% var(--full-h);background-position:50% 0;
   background-repeat:no-repeat;
   border-bottom:1px solid var(--border-soft)}
-/* the inbox header in the under-layer is COMPLETELY hidden for
-   the whole time a conversation is open or sliding (push-in,
-   finger drag, back button, snap-back): no fade, so
-   «الرسائل الخاصة» can never share the band with the
-   conversation's name/avatar. visibility keeps the header's
-   geometry, so the inbox list does not jump when landing.
-   The restored class is added only after the back slide has
-   fully landed on the real inbox (dmBackLand), by which point
-   the under-layer itself is hidden and the real header shows;
-   showDmUnder strips it again before any new slide */
-#dmUnder .dm-head{opacity:0;visibility:hidden;transition:none}
-#dmSheet.dm-under-head-restored #dmUnder .dm-head{opacity:1;visibility:visible}
+/* the inbox header in the under-layer is NEVER hidden or
+   faded: it is a real page header, painted at the fixed large
+   size the whole time. The opaque conversation page covers it
+   as it slides in and uncovers it as it slides back out, so
+   «الرسائل الخاصة» is covered/revealed by the page motion
+   itself — it never blinks out at push-in, never pops back
+   in at landing, and the two titles can never overlap because
+   the conversation sheet is opaque wherever it sits. At rest
+   in a conversation the under-layer is display:none, so only
+   the conversation header exists on screen */
+#dmUnder .dm-head{opacity:1;visibility:visible;transition:none}
+#dmUnder .dm-title{font-size:18px;font-weight:800}
 .dm-back{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;
   background:var(--composer-btn);border:1px solid var(--composer-border);box-shadow:var(--glass-hi)}
 .dm-back svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -2611,7 +2611,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612305700";
+var MAJLIS_BUILD = "202612305800";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10793,7 +10793,7 @@ function openDmConv(conv){
     var sheet = wrap.querySelector(".sheet");
     dmLeaving = true;
     wrap.classList.add("page-cover");
-    showDmUnder(); /* under header stays fully hidden (CSS) */
+    showDmUnder(); /* inbox page + header beneath, covered by the slide */
     sheet.style.animation = "none";
     sheet.classList.add("dm-edge");
     sheet.style.transition = "none";
@@ -10883,9 +10883,6 @@ function dmReduceMotion(){
 function prepareDmUnder(){
   var under = $("dmUnder");
   if(!under || !$("dmSheet").classList.contains("in-conv")) return;
-  /* a conversation is open: the under header must be hidden,
-     whatever state a previous back landing left behind */
-  $("dmSheet").classList.remove("dm-under-head-restored");
   paintDmList();
   var list = $("dmList");
   under.innerHTML =
@@ -10902,9 +10899,6 @@ function showDmUnder(){
   var under = $("dmUnder");
   if(!under) return;
   if(!under.innerHTML) prepareDmUnder();
-  /* strip the restored flag BEFORE the layer becomes visible,
-     so no slide path can ever reveal the inbox header */
-  $("dmSheet").classList.remove("dm-under-head-restored");
   dmUnderToken++;
   under.classList.add("show");
 }
@@ -10912,19 +10906,6 @@ function hideDmUnder(){
   var under = $("dmUnder");
   dmUnderToken++;
   if(under) under.classList.remove("show");
-}
-/* restore the under-layer's inbox header — called ONLY from
-   dmBackLand, after the back slide has fully completed and the
-   real inbox (with its own header) is already rendered. The
-   guard refuses while a conversation is still open, and the
-   under-layer is hidden first, so the restored clone header
-   itself is never painted over anything; showDmUnder strips
-   the flag again before the next slide reveals the layer */
-function restoreDmUnderHeadAfterBack(){
-  var wrap = $("dmSheet"), under = $("dmUnder");
-  if(!wrap || wrap.classList.contains("in-conv")) return;
-  if(under) under.classList.remove("show");
-  wrap.classList.add("dm-under-head-restored");
 }
 /* land on the page beneath once the top page has slid out (or
    at once, with reduced motion) */
@@ -10942,10 +10923,11 @@ function dmBackLand(inConv){
     if(n) n.classList.remove("show");
     if($("settingsSheet").classList.contains("show")) paintSettings();
   }
+  /* the under-layer's header and the real inbox header are the
+     same element geometry, text and size, and this swap happens
+     in the same frame the sheet transform clears — landing is
+     seamless, the title neither blinks nor jumps */
   hideDmUnder();
-  /* back is complete and the real inbox header is rendered:
-     only now may the under header be restored */
-  if(inConv) restoreDmUnderHeadAfterBack();
 }
 function dmBackAction(){
   if(dmLeaving) return;
@@ -10955,13 +10937,13 @@ function dmBackAction(){
   var wrap = $("dmSheet"), sheet = wrap.querySelector(".sheet");
   var inConv = wrap.classList.contains("in-conv");
   if(dmReduceMotion() || !wrap.classList.contains("show")){
-    dmBackLand(inConv); /* restores the inbox header at landing */
+    dmBackLand(inConv);
     return;
   }
   dmLeaving = true;
   if(inConv){
-    /* inbox list revealed beneath, its header fully hidden for
-       the entire slide; restored only in dmBackLand */
+    /* inbox page beneath, header included: the slide uncovers
+       it progressively, so the title never pops in at landing */
     wrap.classList.add("page-cover"); showDmUnder();
   }else {
     wrap.classList.remove("page-cover"); hideDmUnder();
@@ -10972,7 +10954,7 @@ function dmBackAction(){
   void sheet.offsetWidth;
   sheet.style.transform = "translate3d(-100%,0,0)";
   setTimeout(function(){
-    dmBackLand(inConv); /* slide done: header restored here */
+    dmBackLand(inConv); /* slide done: seamless header swap */
     sheet.style.transition = ""; sheet.style.transform = "";
     sheet.style.animation = "none"; sheet.style.willChange = "";
     sheet.classList.remove("dm-edge");
@@ -10997,9 +10979,9 @@ $("dmBack").addEventListener("click", dmBackAction);
   var rafId = 0, pendingX = 0;
   function applyX(){
     rafId = 0;
-    /* translate only — never scale — so the conversation title
-       keeps its exact fixed size for the whole drag, and the
-       inbox header beneath stays completely hidden (CSS) */
+    /* translate only — never scale — so both titles keep their
+       exact fixed size for the whole drag; the opaque sheet
+       uncovers the inbox header as it moves, nothing fades */
     sheet.style.transform =
       "translate3d(" + Math.min(0, pendingX) + "px,0,0)";
   }
@@ -11013,9 +10995,8 @@ $("dmBack").addEventListener("click", dmBackAction);
   function clearDrag(){
     stopRaf();
     $("dmSheet").classList.add("page-cover");
-    /* snapping back over the inbox: its header stays fully
-       hidden for the whole snap-back, never colliding with
-       the conversation's */
+    /* snapping back over the inbox: the sheet re-covers its
+       header by motion alone — no hide/show, no blink */
     var token = dmUnderToken;
     sheet.style.transition =
       "transform .25s cubic-bezier(.22,.9,.28,1)";
@@ -11046,8 +11027,8 @@ $("dmBack").addEventListener("click", dmBackAction);
          conversation, settings/room under the inbox. The gift
          box and keyboard never float over the revealed page */
       if($("dmSheet").classList.contains("in-conv")){
-        /* inbox list beneath, its header completely hidden for
-           the entire finger drag (showDmUnder + CSS) */
+        /* inbox page beneath, header included, uncovered by
+           the finger drag itself */
         $("dmSheet").classList.add("page-cover"); showDmUnder();
       }else{
         $("dmSheet").classList.remove("page-cover"); hideDmUnder();
