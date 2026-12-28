@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612302500">
+<meta name="majlis-build" content="202612302600">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -32,6 +32,7 @@ try{var _sa=navigator.standalone||(window.matchMedia&&(matchMedia("(display-mode
   --pop-item:linear-gradient(150deg,rgba(255,255,255,.13),rgba(13,32,66,.18));--pop-shadow:0 18px 48px rgba(2,10,24,.42),inset 0 1px 0 rgba(255,255,255,.30);
   --ok:#57d99a;--off:#7d90a9;--danger:#f09a9a;
   --body-bg:linear-gradient(180deg,rgba(5,16,36,.66) 0%,rgba(5,16,36,.30) 26%,rgba(5,16,36,.22) 52%,rgba(4,14,32,.68) 100%),var(--bg-salalah-sea) center/cover no-repeat;
+  --room-thumb:var(--bg-salalah-sea);--room-thumb-pos:50% 32%;
   --sheet-bg:linear-gradient(180deg,rgba(16,38,74,.88),rgba(9,24,50,.94));
   --prof-bg:linear-gradient(180deg,#7d86a8 0%,#55648f 14%,#354d7c 30%,#1d3866 52%,#10264c 76%,#0a1e40 100%);
   --sheet-solid:#10264a;--toast-bg:rgba(16,40,78,.94);--backdrop:rgba(4,12,28,.55);
@@ -69,6 +70,7 @@ try{var _sa=navigator.standalone||(window.matchMedia&&(matchMedia("(display-mode
 html[data-theme="castle"]{
   --bg:#0a1e4a;--bg2:#12305e;--muted:#d9e7f6;
   --body-bg:linear-gradient(180deg,rgba(4,16,44,.64) 0%,rgba(4,16,44,.26) 26%,rgba(4,16,44,.18) 52%,rgba(3,13,38,.62) 100%),var(--bg-castle) center/cover no-repeat;
+  --room-thumb:var(--bg-castle);--room-thumb-pos:50% 38%;
   --prof-bg:linear-gradient(180deg,#5f7fb8 0%,#3d5f9c 16%,#274a82 34%,#17325e 56%,#0e2347 78%,#0a1c3a 100%);
   --seat-ring-empty:rgba(255,255,255,.65);
 }
@@ -93,6 +95,7 @@ html[data-theme="castle"] #splash{
 html[data-theme="castle-night"]{
   --bg:#060d24;--bg2:#0c1a3d;--muted:#c9d6ee;
   --body-bg:linear-gradient(180deg,rgba(3,8,24,.46) 0%,rgba(3,8,24,.16) 26%,rgba(3,8,24,.10) 52%,rgba(2,6,18,.48) 100%),var(--bg-castle-night) center/cover no-repeat;
+  --room-thumb:var(--bg-castle-night);--room-thumb-pos:50% 55%;
   --sheet-bg:linear-gradient(180deg,rgba(13,28,60,.90),rgba(6,14,34,.95));
   --prof-bg:linear-gradient(180deg,#46598c 0%,#2e4170 18%,#1c2c54 38%,#111f42 58%,#0a1730 80%,#060f24 100%);
   --sheet-solid:#0a1730;--toast-bg:rgba(13,30,64,.94);
@@ -103,6 +106,7 @@ html[data-theme="rose-sea"]{
   --glass:rgba(5,40,50,.44);--glass2:rgba(6,46,58,.54);
   --pop-bg:linear-gradient(160deg,rgba(20,84,96,.42),rgba(4,30,38,.50));
   --body-bg:linear-gradient(180deg,rgba(2,20,26,.56) 0%,rgba(2,20,26,.20) 26%,rgba(2,20,26,.14) 52%,rgba(2,16,22,.56) 100%),var(--bg-rose-sea) center/cover no-repeat;
+  --room-thumb:var(--bg-rose-sea);--room-thumb-pos:50% 35%;
   --sheet-bg:linear-gradient(180deg,rgba(9,52,64,.90),rgba(4,32,40,.95));
   --prof-bg:linear-gradient(180deg,#4d7d84 0%,#33626c 18%,#1d4a55 38%,#123a44 58%,#0a2b34 80%,#05202a 100%);
   --sheet-solid:#0a2f3a;--toast-bg:rgba(9,52,64,.94);--backdrop:rgba(2,16,22,.55);
@@ -113,6 +117,7 @@ html[data-theme="rose-sea"]{
 html[data-theme="kharj-palms"]{
   --bg:#0a141f;--bg2:#12202e;--muted:#d8e2d8;
   --body-bg:linear-gradient(180deg,rgba(5,12,18,.52) 0%,rgba(5,12,18,.20) 26%,rgba(5,12,18,.14) 52%,rgba(4,10,14,.58) 100%),var(--bg-kharj-palms) center/cover no-repeat;
+  --room-thumb:var(--bg-kharj-palms);--room-thumb-pos:50% 60%;
   --sheet-bg:linear-gradient(180deg,rgba(20,36,48,.90),rgba(10,20,28,.95));
   --prof-bg:linear-gradient(180deg,#5d6d78 0%,#42525e 18%,#2c3c48 38%,#1c2c38 58%,#12202c 80%,#0a161f 100%);
   --sheet-solid:#12222e;--toast-bg:rgba(20,38,50,.94);
@@ -202,31 +207,52 @@ body::before{content:"";position:absolute;top:-25vh;top:-25lvh;left:0;right:0;
 #app{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:1;max-width:580px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;
   padding-top:env(safe-area-inset-top,0px)}
 header,#seats,#typing{flex:none;position:relative;z-index:3}
-header{display:flex;align-items:center;gap:10px;padding:9px 6px 2px 16px;text-shadow:var(--text-shadow)}
+header{display:flex;align-items:center;gap:10px;padding:11px 14px 2px 16px;text-shadow:var(--text-shadow)}
 header .title-wrap{flex:1;min-width:0;text-align:right}
-header .title-lockup{position:fixed;z-index:4;
-  top:calc(9px + env(safe-area-inset-top,0px));
-  right:max(14px,calc((100vw - 580px)/2 + 14px))}
-/* لمتنا الحلوة — the approved calligraphy lockup: large
-   Amiri bold naskh (tall ascenders, diamond dots) stretched a
-   touch taller, over one sweeping tapered wave with a thin echo
-   line under its right half — header far right and splash.
-   Pure white, same shape. */
+/* Room name, top right — the circled design: a blue glass pill
+   holding, from the right, a circular picture of the room's own
+   background (taller than the pill, overlapping its right edge),
+   a thin divider, the room name, and a waveform at the left end.
+   No presence dot on the circle. The circle paints --room-thumb,
+   which every theme sets to its own background picture, so it
+   follows the background the moment it changes (live preview
+   included) with no JS. The pill is fit-content: a short name
+   shrinks it, a long name (the name will be editable in
+   settings) stretches it up to the space the header leaves it,
+   then the name ellipsizes instead of pushing the balance and
+   settings buttons or wrapping. */
+.room-title{display:inline-flex;align-items:center;gap:9px;max-width:100%;height:44px;
+  padding:0 0 0 15px;border-radius:999px;vertical-align:top;
+  background:linear-gradient(180deg,rgba(140,200,255,.40),rgba(38,96,190,.34) 52%,rgba(12,48,118,.44));
+  border:1.5px solid rgba(196,228,255,.88);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 16px rgba(8,36,96,.28),0 6px 20px rgba(2,12,32,.30),0 0 14px rgba(96,178,255,.28);
+  backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+.room-title-thumb{flex:none;width:54px;height:54px;margin-right:-8px;border-radius:50%;
+  background-image:var(--room-thumb);background-size:cover;background-position:var(--room-thumb-pos);background-repeat:no-repeat;
+  border:2px solid rgba(125,211,252,.95);
+  box-shadow:0 0 0 1.5px rgba(224,242,254,.75),inset 0 0 0 2px rgba(255,255,255,.55),0 4px 14px rgba(2,12,32,.38),0 0 12px rgba(96,178,255,.45)}
+.room-title-div{flex:none;width:1.5px;height:26px;border-radius:2px;background:rgba(255,255,255,.78);
+  box-shadow:0 0 6px rgba(255,255,255,.35)}
+.room-title-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:20px;font-weight:700;line-height:1.35;color:#ffffff;
+  text-shadow:0 1px 8px rgba(3,16,44,.55)}
+.room-title-wave{flex:none;width:24px;height:22px;stroke:#ffffff;fill:none;stroke-width:2.7;stroke-linecap:round;
+  filter:drop-shadow(0 1px 5px rgba(3,16,44,.50))}
+@media (max-width:360px){
+  .room-title{gap:7px;height:40px;padding-left:12px}
+  .room-title-thumb{width:48px;height:48px;margin-right:-7px}
+  .room-title-div{height:22px}
+  .room-title-text{font-size:17px}
+  .room-title-wave{width:20px;height:19px}
+}
+/* splash lockup: large Amiri bold naskh over one sweeping
+   tapered wave — pure white, unchanged */
 .title-lockup{display:inline-block;vertical-align:top;text-align:center}
-header .title,#splash .title-text{display:block;
+#splash .title-text{display:block;
   font-family:"Amiri","Aref Ruqaa",serif;font-weight:700;white-space:nowrap;
   transform:scaleY(1.15);transform-origin:50% 100%;
   color:#ffffff;-webkit-text-fill-color:#ffffff;
   filter:drop-shadow(0 1px 6px rgba(3,10,24,.68)) drop-shadow(0 0 12px rgba(255,255,255,.30))}
-/* inline padding gives the first letter (ل, at the right in RTL)
-   paint room inside the background-clip:text box — without it the
-   glyph overhang past the text box is clipped flat at the edge.
-   Size matched to the approved mockup: ~118px wide, ~44px tall
-   glyphs on a 402px phone, right edge 14px from the screen edge */
-header .title{font-size:clamp(34px,9.2vw,39px);line-height:1.25;text-align:right;padding-inline:6px}
-/* the wave runs wider than the words, reaching ~14px past the
-   last letter on the left, its right tip under the first letter */
-header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
 .title-wave{display:block;width:100%;height:20px;margin-top:-6px;overflow:visible;
   filter:drop-shadow(0 1px 4px rgba(3,10,24,.60)) drop-shadow(0 0 6px rgba(255,255,255,.38))}
 .title-wave stop.s1,.title-wave stop.s2,.title-wave stop.s3,.title-wave stop.s4{stop-color:#ffffff}
@@ -1806,7 +1832,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
 <div id="app" style="display:none">
   <header>
     <div class="title-wrap">
-      <span class="title-lockup"><span class="title">لمتنا الحلوة</span><svg class="title-wave" viewBox="0 0 170 26" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pwHeader" x1="0" y1="0" x2="1" y2="0"><stop class="s1" offset="0"/><stop class="s2" offset=".38"/><stop class="s3" offset=".68"/><stop class="s4" offset="1"/></linearGradient></defs><path d="M2 8C40 26 105 24 168 2C108 13 45 14 2 8Z" fill="url(#pwHeader)"/><path d="M66 25C110 21 148 12 165 6c4-1.4 6 1.2 4 3.6-1.6 1.9-5 1.1-5.4-1" fill="none" stroke="url(#pwHeader)" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+      <span class="room-title"><span class="room-title-thumb" aria-hidden="true"></span><span class="room-title-div" aria-hidden="true"></span><span class="room-title-text" id="roomTitleText">لمتنا الحلوة</span><svg class="room-title-wave" viewBox="0 0 26 24" aria-hidden="true"><path d="M2.5 9v6M7.5 5.5v13M12.5 2.5v19M17.5 5.5v13M22.5 9v6"/></svg></span>
     </div>
     <div role="button" class="balance-pill" id="balancePill" aria-label="نقاطي، اضغط لزيادة رصيدك"><span class="bal-num">0</span><span class="bal-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
     <div role="button" class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><span class="red-dot" id="settingsBadge" style="display:none" aria-hidden="true"></span><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></div>
@@ -2117,7 +2143,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612302500";
+var MAJLIS_BUILD = "202612302600";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
