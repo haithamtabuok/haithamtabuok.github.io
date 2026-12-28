@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612303700">
+<meta name="majlis-build" content="202612303800">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -807,54 +807,67 @@ html.game-typing #composer{display:none}
 /* invisible tap expansion around the bare words — nothing drawn */
 .gift-tabs [role="button"]::before{content:"";position:absolute;inset:-8px -7px}
 .gift-tabs [role="button"].on{color:var(--gold2);font-weight:700}
-/* gift recipient (design 1): only people present in the room
+/* gift recipient, small size: only people present in the room
    right now can be chosen (plus yourself when alone) — one
-   horizontal row of avatars with names under them, floating
+   compact row of small avatars with names under them, floating
    above the gift box so the box keeps its approved size. The
-   row never wraps: with more than five people it scrolls
-   sideways under the finger, and the chosen person carries a
-   gold ring and a check badge on their picture. */
-#giftTo{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);
-  z-index:5;display:flex;align-items:center;gap:2px;
-  width:min(560px,calc(100vw - 16px));padding:8px 6px 7px;border-radius:26px;
+   bar hugs its people (fit-content: «إلى» beside the faces, no
+   empty glass stretching across the screen); only with more
+   than five people does it take the full width and scroll
+   sideways under the finger. The chosen person carries a gold
+   ring and a check badge on their picture. A chosen frame rings
+   the picture from OUTSIDE, exactly like the seat — the avatar
+   never clips it (overflow visible, the photo itself is the
+   circle), and with five or fewer the list does not clip either,
+   so the frame decorations spill past the bar like they do
+   past the seat. */
+#giftTo{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);
+  z-index:5;display:flex;align-items:center;gap:0;
+  width:fit-content;max-width:min(560px,calc(100vw - 16px));
+  padding:3px 8px 4px;border-radius:24px;
   background:rgba(10,28,58,.44);
   border:1px solid rgba(255,255,255,.26);
   box-shadow:0 10px 28px rgba(2,10,24,.28),inset 0 1px 0 rgba(255,255,255,.28);
   backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35)}
-.gift-to-label{flex:none;font-size:12px;font-weight:600;color:rgba(255,255,255,.62);
-  white-space:nowrap;padding-inline:8px 4px;text-shadow:0 1px 3px rgba(2,10,24,.8)}
-#giftToList{position:relative;flex:1;min-width:0;display:flex;gap:2px;
+#giftTo:has(>#giftToList.many){width:min(560px,calc(100vw - 16px))}
+.gift-to-label{flex:none;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.62);
+  white-space:nowrap;padding-inline:6px 2px;text-shadow:0 1px 3px rgba(2,10,24,.8)}
+#giftToList{position:relative;flex:0 1 auto;min-width:0;display:flex;gap:0;
   overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
   touch-action:pan-x;-webkit-overflow-scrolling:touch;scrollbar-width:none;
-  padding:2px 4px}
+  padding:5px 4px 1px}
 #giftToList::-webkit-scrollbar{display:none}
-/* five or fewer sit centred; more than five start at the edge
-   and scroll, with soft fades hinting there is more to swipe */
-#giftToList.few{justify-content:center}
-#giftToList.many{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);
+/* five or fewer sit beside «إلى» in the hugging bar, frames
+   unclipped; more than five start at the edge and scroll (the
+   extra top padding gives the frames room inside the scroll
+   box), with soft fades hinting there is more to swipe */
+#giftToList.few{justify-content:center;overflow:visible}
+#giftToList.many{flex:1;padding-top:11px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);
   mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
-.gift-to-chip{flex:0 0 60px;display:flex;flex-direction:column;align-items:center;gap:4px;
-  padding:2px 2px 1px;border-radius:18px;cursor:pointer;
-  color:rgba(255,255,255,.72);font-size:11.5px;font-weight:600;line-height:1.3;
+.gift-to-chip{flex:0 0 52px;display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:1px 1px 0;border-radius:16px;cursor:pointer;
+  color:rgba(255,255,255,.72);font-size:11px;font-weight:600;line-height:1.3;
   text-shadow:0 1px 3px rgba(2,10,24,.8);
   transition:color .22s ease,background .22s ease}
 .gift-to-chip:active{background:rgba(255,255,255,.08)}
-.gift-to-chip .ava-wrap{position:relative;flex:none;width:44px;height:44px}
-.gift-to-chip .ava{width:44px;height:44px;border-radius:50%;overflow:hidden;
+.gift-to-chip .ava-wrap{position:relative;flex:none;width:36px;height:36px}
+.gift-to-chip .ava{width:36px;height:36px;border-radius:50%;overflow:visible;
   display:grid;place-items:center;background:var(--avatar-bg);
   border:1.5px solid var(--seat-ring);position:relative;opacity:.85;
   transition:opacity .22s ease,border-color .22s ease,box-shadow .22s ease}
-.gift-to-chip .ava img{width:100%;height:100%;object-fit:cover;display:block}
+.gift-to-chip .ava img.ava-photo{width:100%;height:100%;object-fit:cover;
+  display:block;border-radius:50%}
 .gift-to-chip .guest-ava-ic svg{height:88%}
-.gift-to-chip .nm{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:pre;unicode-bidi:isolate;
+.gift-to-chip .nm{max-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:pre;unicode-bidi:isolate;
   text-align:center}
-.gift-to-chip .you{font-size:10px;font-weight:600;color:rgba(255,255,255,.55)}
+.gift-to-chip .you{font-size:9.5px;font-weight:600;color:rgba(255,255,255,.55)}
 .gift-to-chip.sel{color:#fff;font-weight:700}
 .gift-to-chip.sel .ava{opacity:1;border-color:rgba(236,211,160,.9);
   box-shadow:0 0 0 2px rgba(236,211,160,.35),0 4px 14px rgba(2,10,24,.35)}
 .gift-to-chip.sel .ava-wrap::after{content:"✓";position:absolute;bottom:-2px;
-  inset-inline-end:-3px;width:17px;height:17px;border-radius:50%;z-index:2;
-  display:grid;place-items:center;font-size:10.5px;font-weight:800;line-height:1;
+  inset-inline-end:-3px;width:15px;height:15px;border-radius:50%;z-index:2;
+  display:grid;place-items:center;font-size:9.5px;font-weight:800;line-height:1;
   color:#231a05;background:linear-gradient(160deg,#f0dcab,#c9a35c);
   border:1.5px solid rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(2,10,24,.4)}
 @media (prefers-reduced-motion:reduce){
@@ -878,7 +891,7 @@ html.game-typing #composer{display:none}
    playing gift video can never cover it; the glass carries a
    deeper tint so the words stay readable over a bright video
    showing through it. */
-#giftNotice{position:absolute;left:50%;bottom:calc(100% + 100px);z-index:5;width:max-content;
+#giftNotice{position:absolute;left:50%;bottom:calc(100% + 84px);z-index:5;width:max-content;
   max-width:min(calc(100vw - 28px),520px);padding:10px 18px;border-radius:999px;
   background:linear-gradient(150deg,rgba(255,255,255,.24),rgba(10,28,58,.58));
   border:1px solid rgba(236,211,160,.55);
@@ -1334,10 +1347,12 @@ html.game-typing #composer{display:none}
    rules (.avatar img / .msg-ava img / .frame-prev>img fill the
    circle), it sits centred and larger than the picture like the
    video does, square corners, transparency intact */
-.avatar img.ava-frame,.msg-ava img.ava-frame,.frame-prev>img.ava-frame,.set-avatar img.ava-frame,.prof-ava img.ava-frame{
+.avatar img.ava-frame,.msg-ava img.ava-frame,.frame-prev>img.ava-frame,.set-avatar img.ava-frame,.prof-ava img.ava-frame,.gift-to-chip .ava img.ava-frame{
   inset:auto;left:50%;top:50%;width:calc(100% * var(--fs,1.32));height:auto;
   border-radius:0;object-fit:contain}
-.msg-ava img.ava-frame{width:calc(100% * var(--fs,1.32) * var(--fm,.92))}
+/* small avatars (chat sender, gift recipient) scale the frame a
+   touch down so its decorations stay in proportion */
+.msg-ava img.ava-frame,.gift-to-chip .ava img.ava-frame{width:calc(100% * var(--fs,1.32) * var(--fm,.92))}
 .set-avatar{position:relative;overflow:visible}
 .set-avatar img{border-radius:50%}
 /* profile card: the picture is ALWAYS the circular avatar above
@@ -2273,7 +2288,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612303700";
+var MAJLIS_BUILD = "202612303800";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
