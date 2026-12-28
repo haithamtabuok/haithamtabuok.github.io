@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612304400">
+<meta name="majlis-build" content="202612304600">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1540,43 +1540,71 @@ html.game-typing #composer{display:none}
     calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + var(--dm-kb,0px));
   animation:accPageIn .34s cubic-bezier(.22,.9,.28,1) both}
 @media (prefers-reduced-motion:reduce){#dmSheet .sheet{animation:none}}
-.dm-head{display:flex;align-items:center;gap:10px;padding:2px 0 10px;flex:none}
+.dm-head{display:flex;align-items:center;gap:10px;padding:2px 0 11px;flex:none;
+  border-bottom:1px solid var(--border-soft)}
 .dm-back{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;
   background:var(--composer-btn);border:1px solid var(--composer-border);box-shadow:var(--glass-hi)}
 .dm-back svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .dm-back:active{transform:scale(.94)}
 .dm-title{flex:1;min-width:0;font-size:18px;font-weight:800;color:#fff;text-shadow:var(--text-shadow);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dmSheet.in-conv .dm-title{font-family:var(--name-font);font-size:17px;font-weight:400}
 .dm-head-ava{flex:none}
-.dm-ava{width:46px;height:46px;border-radius:50%;overflow:hidden;position:relative;flex:none;
+.dm-ava{width:46px;height:46px;border-radius:50%;overflow:visible;position:relative;flex:none;
   display:grid;place-items:center;background:var(--avatar-bg);border:1.5px solid var(--seat-ring);
   font-size:18px;font-weight:700;color:var(--gold2)}
 .dm-ava img{width:100%;height:100%;object-fit:cover;display:block}
+.dm-ava>img.ava-photo{border-radius:50%}
+.dm-ava img.ava-frame{inset:auto;left:50%;top:50%;width:calc(100% * var(--fs,1.32) * .86);height:auto;border-radius:0;object-fit:contain}
+.dm-conv .dm-ava img.ava-frame,.dm-head .dm-ava img.ava-frame{width:calc(100% * var(--fs,1.32) * .78)}
 .dm-head .dm-ava{width:40px;height:40px}
 #dmList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.dm-conv{display:flex;align-items:center;gap:11px;padding:10px 8px;border-radius:18px;cursor:pointer;position:relative}
+/* inbox (approved design 1): one clean list, no cards — circular
+   picture, then name over a one-line preview aligned to the
+   picture, time and unread count at the far side, hairline
+   dividers only */
+.dm-conv{display:flex;align-items:center;gap:12px;min-height:68px;
+  padding:10px 6px;border-radius:18px;cursor:pointer;position:relative;
+  text-align:start}
 .dm-conv:active{background:var(--sel-bg)}
-.dm-conv + .dm-conv::before{content:"";position:absolute;top:0;inset-inline-start:65px;inset-inline-end:8px;height:1px;background:var(--border-soft)}
-.dm-conv .who{flex:1;min-width:0}
+.dm-conv + .dm-conv::before{content:"";position:absolute;top:0;inset-inline-start:66px;inset-inline-end:6px;height:1px;background:var(--border-soft)}
+.dm-conv .dm-ava{width:48px;height:48px}
+.dm-conv .who{flex:1;min-width:0;text-align:start}
 .dm-conv .who b{display:block;font-family:var(--name-font);font-size:16px;font-weight:400;color:#fff;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dm-conv .who span{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dm-conv .meta{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  line-height:1.45;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-conv .who span{display:block;margin-top:1px;color:var(--muted);font-size:13.5px;line-height:1.5;
+  text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-conv.unread .who span{color:rgba(255,255,255,.92);font-weight:600}
+.dm-conv .meta{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 .dm-conv .when{color:var(--muted);font-size:11.5px;white-space:nowrap}
+.dm-conv.unread .when{color:var(--gold2);font-weight:700}
 .dm-unread{min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;
   background:#e0342f;color:#fff;font-size:12px;font-weight:800;line-height:1;box-shadow:0 2px 8px rgba(224,52,47,.45)}
 .dm-empty{padding:56px 24px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.9}
 .dm-empty b{display:block;color:#fff;font-size:16.5px;margin-bottom:4px}
+/* conversation (approved design 1): clean bubbles on the plain
+   page — mine on the right in gold-tinted glass, theirs on the
+   left in neutral glass, a small day pill between days and the
+   time small inside each bubble */
 #dmThread{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-  display:flex;flex-direction:column;gap:7px;padding:6px 2px 10px}
-.dm-msg{max-width:min(78%,420px);padding:8px 13px 6px;border-radius:19px;font-size:15.5px;line-height:1.65;
+  display:flex;flex-direction:column;gap:8px;padding:14px 2px 12px}
+.dm-day{align-self:center;margin:4px 0 2px;padding:3px 13px;border-radius:999px;
+  background:var(--glass);border:1px solid var(--border-soft);
+  color:var(--muted);font-size:12px;font-weight:600;line-height:1.6;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.dm-msg{max-width:min(76%,420px);padding:8px 14px 6px;border-radius:20px;font-size:15.5px;line-height:1.65;
   color:var(--msg-ink);text-shadow:var(--msg-text-shadow);word-break:break-word;white-space:pre-wrap;unicode-bidi:isolate;
+  text-align:start;
   background:var(--glass2);border:1px solid var(--msg-border);box-shadow:var(--msg-shadow);
   backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35)}
-.dm-msg.own{align-self:flex-start;background:var(--own);border-end-start-radius:6px}
-.dm-msg.peer{align-self:flex-end;border-end-end-radius:6px}
-.dm-msg .when{display:block;margin-top:2px;font-size:10.5px;color:var(--msg-meta);text-align:end}
-#dmComposer{display:none;align-items:flex-end;gap:7px;padding-top:8px;flex:none}
+.dm-msg.own{align-self:flex-start;border-end-start-radius:7px;
+  background:linear-gradient(150deg,rgba(236,211,160,.26),rgba(201,163,92,.14));
+  border-color:rgba(236,211,160,.45)}
+.dm-msg.peer{align-self:flex-end;border-end-end-radius:7px}
+.dm-msg .when{display:block;margin-top:2px;font-size:10.5px;color:var(--msg-meta);
+  opacity:.75;text-align:end;line-height:1.4}
+#dmComposer{display:none;align-items:flex-end;gap:7px;padding-top:10px;flex:none;
+  border-top:1px solid var(--border-soft)}
 #dmSheet.in-conv #dmComposer{display:flex}
 #dmSheet.in-conv #dmList{display:none}
 #dmSheet:not(.in-conv) #dmThread{display:none}
@@ -1587,10 +1615,126 @@ html.game-typing #composer{display:none}
   background:var(--composer-btn);border:1px solid var(--composer-border);box-shadow:var(--glass-hi)}
 #dmSend svg{width:21px;height:21px;fill:var(--send-ink);transform:scaleX(-1)}
 #dmSend:active{transform:scale(.94)}
+/* every private reply carries its sender row — picture with its
+   frame when they wear one, and their name pill — mine on the
+   right, theirs on the left, exactly like the room chat */
+#dmThread,#dmList{touch-action:pan-y}
+.dm-row{display:flex;flex-direction:column;max-width:min(84%,440px)}
+.dm-row.own{align-self:flex-start;align-items:flex-start}
+.dm-row.peer{align-self:flex-end;align-items:flex-end}
+.dm-sender{display:flex;align-items:center;gap:7px;margin-bottom:3px;max-width:100%;min-height:30px}
+.dm-row.peer .dm-sender{flex-direction:row-reverse}
+.dm-sender .dm-ava{width:30px;height:30px;font-size:13px}
+.dm-sender .dm-ava img.ava-frame{width:calc(100% * var(--fs,1.32) * .92)}
+.dm-row.own .dm-msg{margin-inline-start:37px}
+.dm-row.peer .dm-msg{margin-inline-end:37px}
+.dm-msg{max-width:100%}
+.dm-msg.has-media{padding:4px}
+.dm-msg .ph{display:block;width:auto;height:auto;max-width:min(230px,58vw);max-height:280px;object-fit:cover;
+  border-radius:16px;cursor:pointer;background:var(--glass2);color:transparent;
+  border:1px solid rgba(255,255,255,.28);box-shadow:0 6px 18px rgba(2,10,24,.30)}
+.dm-msg video.dm-video{display:block;width:min(260px,62vw);max-height:320px;border-radius:16px;background:#04101f}
+.dm-msg .when{padding:0 6px}
+.dm-media-wait{display:flex;align-items:center;gap:8px;padding:8px 10px;color:var(--muted);font-size:13.5px}
+.dm-voice{display:flex;align-items:center;gap:9px;min-width:min(210px,52vw);padding:3px 2px}
+.dm-voice-btn{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:var(--composer-btn);border:1px solid var(--composer-border);box-shadow:var(--glass-hi)}
+.dm-voice-btn svg{width:16px;height:16px;fill:#fff}
+.dm-voice-btn:active{transform:scale(.93)}
+.dm-wave{position:relative;flex:1;min-width:0;height:30px;display:flex;align-items:center;gap:2px;direction:ltr}
+.dm-wave i{flex:1;min-width:2px;border-radius:2px;background:rgba(255,255,255,.38)}
+.dm-wave .fill{position:absolute;top:0;bottom:0;left:0;width:0;overflow:hidden;display:flex;align-items:center;gap:2px}
+.dm-wave .fill i{background:var(--gold2)}
+.dm-voice-dur{flex:none;font-size:12px;font-weight:700;color:var(--msg-meta);direction:ltr}
+.dm-gift-card{width:min(270px,68vw);padding:10px 13px 8px;border-radius:18px;cursor:pointer;
+  background:linear-gradient(155deg,rgba(255,255,255,.15),rgba(13,32,66,.24) 58%,rgba(10,28,58,.30));
+  border:1px solid rgba(236,211,160,.42);
+  box-shadow:0 12px 32px rgba(2,10,24,.30),inset 0 1px 0 rgba(255,255,255,.42);
+  backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);
+  color:#fff;text-shadow:var(--msg-text-shadow)}
+.dm-row.own .dm-gift-card{margin-inline-start:37px;border-end-start-radius:7px}
+.dm-row.peer .dm-gift-card{margin-inline-end:37px;border-end-end-radius:7px}
+.dm-gift-card .gift-cut{width:46px;height:40px}
+.dm-gift-card .gift-card-title{font-size:14.5px}
+.dm-gift-card .gift-card-phrase{font-size:12px}
+.dm-gift-card .gift-card-meta{font-size:11px}
+/* composer tools: صورة/فيديو، هدية، تسجيل صوت — same glass
+   circles as the room composer, beside the writing field */
+.dm-btn{width:43px;height:43px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:var(--composer-btn);border:1px solid var(--composer-border);box-shadow:var(--glass-hi)}
+.dm-btn svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dm-btn:active{transform:scale(.93)}
+#dmRecBar{display:none;flex:1;min-width:0;align-items:center;gap:10px;height:46px;padding:0 6px;
+  background:var(--composer-bg);border:1px solid rgba(224,52,47,.55);border-radius:999px;
+  box-shadow:var(--glass-hi);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4)}
+#dmComposer.recording #dmRecBar{display:flex}
+#dmComposer.recording #dmField,#dmComposer.recording #dmMediaBtn,
+#dmComposer.recording #dmGiftBtn,#dmComposer.recording #dmMicBtn,
+#dmComposer.recording #dmSend{display:none}
+.dm-rec-dot{width:11px;height:11px;flex:none;border-radius:50%;background:#e0342f;
+  box-shadow:0 0 0 0 rgba(224,52,47,.55);animation:dmRecPulse 1.2s ease infinite}
+@keyframes dmRecPulse{70%{box-shadow:0 0 0 8px rgba(224,52,47,0)}100%{box-shadow:0 0 0 0 rgba(224,52,47,0)}}
+@media (prefers-reduced-motion:reduce){.dm-rec-dot{animation:none}}
+#dmRecTime{font-size:15px;font-weight:800;color:#fff;direction:ltr;min-width:42px}
+.dm-rec-label{flex:1;min-width:0;color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-rec-x{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;font-size:16px}
+.dm-rec-send{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:linear-gradient(145deg,#d8b26e,#a9823f);box-shadow:var(--glass-hi)}
+.dm-rec-send svg{width:18px;height:18px;fill:#1a1206;transform:scaleX(-1)}
+/* the gift box over the private page: same box, no recipient
+   row (the conversation itself is the recipient), and the gift
+   show itself rides over the private page too */
+#giftSheet.dm-mode{z-index:74}
+#giftSheet.dm-mode #giftTo{display:none}
+#giftStage.dm-gift{z-index:73}
+@media (max-width:380px){.dm-btn{width:39px;height:39px}#dmSend{width:42px;height:42px}}
 #settingsBtn .red-dot{inset-inline-end:auto;inset-inline-start:2px}
 .dm-gear-badge{position:absolute;top:-4px;inset-inline-end:-4px;min-width:18px;height:18px;padding:0 5px;
   border-radius:999px;display:grid;place-items:center;background:#e0342f;color:#fff;font-size:11px;font-weight:800;
   line-height:1;border:1.5px solid rgba(255,255,255,.92);z-index:3}
+/* private-message notice (approved design 3): the latest unread
+   sender's circular picture at the physical left, just above the
+   composer — and therefore above the in-app keyboard whenever it
+   is open, because the dock (and this button with it) rides up
+   over the panel. A small gold envelope badge sits on the
+   picture's lower corner and the total unread count on its upper
+   corner; tapping it opens that sender's conversation directly.
+   It stays while anything is unread — no big toast for a DM.
+   Dragging moves it anywhere on the room screen; the dropped
+   spot is remembered for that account on this device, and a
+   short tap (no drag) still opens the conversation. */
+#dmNotice{position:absolute;left:12px;bottom:calc(100% + 8px);z-index:4;
+  width:48px;height:48px;border-radius:50%;display:none;cursor:grab;
+  touch-action:none;
+  -webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+  box-shadow:0 12px 28px rgba(2,10,24,.48),0 0 0 1px rgba(236,211,160,.42);
+  transition:transform .15s ease}
+#dmNotice.show{display:block}
+#dmNotice.placed{position:fixed;bottom:auto}
+#dmNotice.dragging{cursor:grabbing;transform:scale(1.07);transition:none;
+  box-shadow:0 18px 38px rgba(2,10,24,.58),0 0 0 1.5px rgba(236,211,160,.65)}
+#dmNotice:active{transform:scale(.93)}
+#dmNotice.dragging:active{transform:scale(1.07)}
+#dmNotice>*{pointer-events:none}
+#dmNoticeAva{display:block}
+#dmNoticeAva .dm-ava{width:48px;height:48px;border-width:1.5px;font-size:19px}
+.dm-notice-mail{position:absolute;right:-3px;bottom:-2px;width:22px;height:22px;
+  border-radius:50%;display:grid;place-items:center;color:#10264a;
+  background:radial-gradient(circle at 32% 26%,#fff3cf 0%,#f3d488 42%,#d9a94e 78%,#a97a2c 100%);
+  border:1.5px solid rgba(255,255,255,.92);
+  box-shadow:0 4px 12px rgba(2,10,24,.42),inset 0 1px 2px rgba(255,255,255,.8)}
+.dm-notice-mail svg{width:13px;height:13px;stroke:currentColor;fill:none;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dm-notice-count{position:absolute;right:-5px;top:-5px;min-width:20px;height:20px;
+  padding:0 5px;border-radius:999px;display:grid;place-items:center;
+  background:#e0342f;color:#fff;font-size:11.5px;font-weight:800;line-height:1;
+  border:1.5px solid rgba(255,255,255,.92);
+  box-shadow:0 3px 10px rgba(224,52,47,.5)}
+#dmNotice.pop{animation:dmNoticePop .48s cubic-bezier(.2,1.45,.32,1) both}
+@keyframes dmNoticePop{0%{opacity:0;transform:translateY(9px) scale(.78)}
+  62%{opacity:1;transform:translateY(-2px) scale(1.07)}
+  100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#dmNotice.pop{animation:none}}
 /* ---------- profile card ----------
    Small compact glass card centered on screen (the approved
    mockup), with everything behind it blurred + dimmed while it
@@ -2035,6 +2179,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <div id="chat"></div>
 
   <div id="dock">
+  <div role="button" id="dmNotice" aria-label="رسائل خاصة غير مقروءة"><span id="dmNoticeAva" aria-hidden="true"></span><span class="dm-notice-mail" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M4 7.5l8 6 8-6"/></svg></span><span class="dm-notice-count" id="dmNoticeCount" aria-hidden="true"></span></div>
   <div role="button" id="storeProgress" aria-label="تقدم باقة النقاط"></div>
   <div id="gameCard"></div>
 
@@ -2114,7 +2259,11 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <div id="dmList"></div>
   <div id="dmThread"></div>
   <div id="dmComposer">
+    <div role="button" class="dm-btn" id="dmMediaBtn" aria-label="إرسال صورة أو فيديو بالخاص"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></div>
+    <div role="button" class="dm-btn" id="dmGiftBtn" aria-label="إرسال هدية بالخاص"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></div>
+    <div role="button" class="dm-btn" id="dmMicBtn" aria-label="تسجيل صوت بالخاص"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></div>
     <div id="dmField"></div>
+    <div id="dmRecBar"><span class="dm-rec-dot" aria-hidden="true"></span><span id="dmRecTime">0:00</span><span class="dm-rec-label">جارٍ التسجيل…</span><div role="button" class="dm-rec-x" id="dmRecCancel" aria-label="إلغاء التسجيل">✕</div><div role="button" class="dm-rec-send" id="dmRecSend" aria-label="إرسال التسجيل"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></div></div>
     <div role="button" id="dmSend" aria-label="إرسال بالخاص"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></div>
   </div>
 </div></div>
@@ -2359,7 +2508,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612304400";
+var MAJLIS_BUILD = "202612304600";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -5129,7 +5278,7 @@ document.addEventListener("pointerdown", function(e){
   var t = e.target;
   /* the gift/games box sits above the open keyboard: taps on it or
      its backdrop close the box only, the keyboard stays up */
-  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,#guestConfirm,#guestBack,#guestPanel,.acct-tabs,#entryGuest,.field,#clipMenu,#giftSheet,#gameSheet,#dmComposer")) return;
+  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,#guestConfirm,#guestBack,#guestPanel,.acct-tabs,#entryGuest,.field,#clipMenu,#giftSheet,#gameSheet,#dmComposer,#dmNotice")) return;
   kbHide();
 }, true);
 kbEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
@@ -7886,6 +8035,8 @@ function paintGiftRecipients(preferKey){
   return chosen;
 }
 function openGiftsFor(id){
+  if(typeof dmGiftMode !== "undefined" && dmGiftMode)
+    closeDmGiftSheet();
   /* id is only a preference (the profile whose gift button was
      tapped); the recipient is always chosen from the people
      present in the room, shown in the picker above the box */
@@ -9041,6 +9192,9 @@ function showTyping(){
 setInterval(function(){
   showTyping(); renderSeats();
   if($("giftSheet").classList.contains("show")) paintGiftRecipients();
+  /* keep the DM notice's sender picture current as presence lands */
+  if($("dmNotice").classList.contains("show") &&
+     typeof paintDmBadge === "function") paintDmBadge();
 }, 5000);
 
 
@@ -9060,11 +9214,30 @@ setInterval(function(){
    there is one (guest accounts included), else the seat; the
    seat / guest-name forms stay subscribed as aliases so a
    message sent from a profile while its owner is offline still
-   reaches the same inbox. */
+   reaches the same inbox.
+   Inside a private conversation everything the room can send
+   can be sent too: a gift (same box, same prices, deducted
+   from the same balance, counted in the same gift ledger, and
+   the full-page show plays for sender and receiver), a voice
+   recording, a photo and a video. Media rides the same
+   encrypted retained inbox, split into small retained parts
+   (one topic per part) so no single publish is ever too big
+   for a broker and the whole file still waits offline for the
+   recipient. Every message carries its sender's identity
+   snapshot — name, name style, a small picture and the frame
+   they wear — so every reply in the thread stands under its
+   sender's own picture, frame and name, mine and theirs. */
 var dmPrimary = "", dmIds = [], dmBases = {}, dmBaseById = {};
 var dmMsgs = [], dmRead = {}, dmAliases = {}, dmKeyCache = {};
-var dmOpenConv = null, dmInitFor = "", dmLiveAt = 0, dmOutbox = [];
+var dmOpenConv = null, dmInitFor = "", dmOutbox = [];
+var dmNoticeSig = "", dmNoticeLastAt = 0, dmNoticePopTimer = 0;
+var dmNoticePosFor = "", dmNoticeDragging = false;
+var dmNoticeSuppressClickUntil = 0;
 var peerDm = "", ownerDm = "";
+var dmIdentCache = {}, dmParts = {}, dmMediaCache = {};
+var dmThumbCache = {}, dmThumbReady = {};
+var dmGiftMode = false, dmThreadSig = "";
+var DM_PART = 90000, DM_MAX_PARTS = 90, DM_MAX_MEDIA = 7500000;
 function validDmId(v){ return typeof v === "string" && /^[a-f0-9]{16,64}$/.test(v) ? v : ""; }
 async function dmHash(str){
   var enc = new TextEncoder();
@@ -9098,34 +9271,184 @@ function dmIdentityStrings(){
 function dmTopicSubs(){
   return Object.keys(dmBases).map(function(b){ return b + "/+"; });
 }
+/* ---------- sender identity snapshots ---------- */
+function cleanDmIdent(raw){
+  raw = raw || {};
+  var g = validGuestSnap(raw.guest);
+  if(g) g.frame = (raw.guest && FRAMES[raw.guest.frame]) ? raw.guest.frame : "";
+  var photo = safeImg(raw.photo);
+  if(photo.length > 60000) photo = "";
+  return {name:cleanName(raw.name), style:cleanNameStyle(raw.style),
+    profile:["haitham","farah","guest","owner"].indexOf(raw.profile) >= 0
+      ? raw.profile : "",
+    frame:FRAMES[raw.frame] ? raw.frame : "",
+    photo:photo, guest:g};
+}
+function dmIdentNoPhoto(ident){
+  var c = cleanDmIdent(ident); c.photo = ""; return c;
+}
+/* a small round picture for the snapshot: the full profile
+   photo would bloat every private message, a 160px thumb is
+   plenty inside a 30–48px circle and stays crisp there */
+function dmThumb(photo){
+  if(!safeImg(photo)) return Promise.resolve("");
+  if(photo.length <= 30000) return Promise.resolve(photo);
+  var key = photo.length + ":" + photo.slice(-24);
+  if(dmThumbReady[key]) return Promise.resolve(dmThumbReady[key]);
+  if(dmThumbCache[key]) return dmThumbCache[key];
+  var p = new Promise(function(res){
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var side = Math.min(img.width, img.height);
+        function encode(px, q){
+          var canvas = document.createElement("canvas");
+          canvas.width = px; canvas.height = px;
+          canvas.getContext("2d").drawImage(img,
+            (img.width - side) / 2, (img.height - side) / 2,
+            side, side, 0, 0, px, px);
+          return canvas.toDataURL("image/jpeg", q);
+        }
+        var data = encode(160, 0.68);
+        if(data.length > 30000) data = encode(112, 0.55);
+        dmThumbReady[key] = data;
+        res(data);
+      }catch(e){ res(""); }
+    };
+    img.onerror = function(){ res(""); };
+    img.src = photo;
+  });
+  dmThumbCache[key] = p;
+  return p;
+}
+function myDmPhoto(){
+  if(guest) return guest.official ? safeImg(guest.photo) : "";
+  return photoOf(me);
+}
+function myDmIdentSync(){
+  return {name:dispName(me), style:myNameStyle(),
+    profile:guest ? "guest" : me, frame:dispFrame(me),
+    photo:myDmPhoto(),
+    guest:guest ? {name:guest.name, gender:guest.gender,
+      age:guest.age, official:guest.official ? 1 : 0,
+      style:cleanNameStyle(guest.nameStyle),
+      frame:FRAMES[guest.frame] ? guest.frame : ""} : null};
+}
+async function myDmIdent(){
+  var ident = myDmIdentSync();
+  ident.photo = await dmThumb(ident.photo);
+  return ident;
+}
+/* the other person's identity as this phone knows it right
+   now: live presence wins over the snapshot, so a new picture
+   or frame shows in the list and header at once */
+function dmLiveIdent(ident){
+  ident = cleanDmIdent(ident);
+  if(ident.profile === "guest" && peerGuestFresh() &&
+     peerGuest.name === ident.name){
+    ident.photo = safeImg(peerGuest.photo) || ident.photo;
+    ident.frame = FRAMES[peerGuest.frame] ? peerGuest.frame : "";
+    ident.style = cleanNameStyle(peerGuest.nameStyle);
+    ident.guest = {name:peerGuest.name, gender:peerGuest.gender,
+      age:peerGuest.age, official:peerGuest.official ? 1 : 0,
+      style:ident.style, frame:ident.frame};
+  }else if((ident.profile === "haitham" || ident.profile === "farah") &&
+           ident.profile !== me){
+    if(peerOwnerPresent()){
+      ident.name = dispName(ident.profile);
+      ident.style = dispNameStyle(ident.profile);
+      ident.frame = frameOf(ident.profile);
+      ident.photo = photoOf(ident.profile) || ident.photo;
+    }
+  }else if(ident.profile === "owner" && ownerPresent()){
+    ident.name = seatDisplayName(me);
+    ident.style = nameStyleOf(me);
+    ident.frame = frameOf(me);
+    ident.photo = photoOf(me) || ident.photo;
+  }
+  return ident;
+}
+function dmIdentAvatarHtml(ident, lazy){
+  ident = ident || {};
+  var inner = "", photo = safeImg(ident.photo);
+  if(photo){
+    inner = '<img class="ava-photo" src="' + photo + '" alt="" decoding="sync">';
+  }else if(ident.profile === "guest" || ident.guest){
+    var g = ident.guest || {};
+    if(peerGuest && peerGuest.name === ident.name && safeImg(peerGuest.photo))
+      inner = '<img class="ava-photo" src="' + safeImg(peerGuest.photo) +
+        '" alt="" decoding="sync">';
+    else
+      inner = '<span class="guest-ava-ic">' +
+        guestIconSvg(g.gender, g.age) + '</span>';
+  }else if(ident.profile === "haitham" || ident.profile === "farah"){
+    inner = avatarBase(ident.profile);
+  }else if(ident.profile === "owner"){
+    inner = avatarBase(me);
+  }else if(peerGuest && peerGuest.name === ident.name){
+    inner = guestAvatarHtml(peerGuest, lazy);
+    return '<span class="dm-ava" aria-hidden="true">' + inner + '</span>';
+  }else{
+    var first = graphemeList(ident.name || "؟")[0] || "؟";
+    inner = esc(first);
+  }
+  var frame = ident.frame || (ident.guest && ident.guest.frame) || "";
+  return '<span class="dm-ava" aria-hidden="true">' + inner +
+    frameTag(FRAMES[frame] ? frame : "", null, lazy) + '</span>';
+}
+function dmAvatarHtml(conv){
+  return dmIdentAvatarHtml(dmLiveIdent(conv), true);
+}
 function dmLocalKey(){ return "majlis-dm-v1-" + dmPrimary; }
 function saveDmLocal(){
   if(!dmPrimary) return;
   try{
+    /* media bytes and snapshot pictures are never kept in
+       local storage — the retained inbox re-delivers them on
+       every entry; the thread keeps the words and the shape */
+    var msgs = dmMsgs.slice(-400).map(function(m){
+      var c = Object.assign({}, m);
+      delete c.media; delete c.img; delete c.photo;
+      if(c.sender) c.sender = dmIdentNoPhoto(c.sender);
+      if(c.peer) c.peer = dmIdentNoPhoto(c.peer);
+      return c;
+    });
     localStorage.setItem(dmLocalKey(), JSON.stringify(
-      {msgs:dmMsgs.slice(-400), read:dmRead, aliases:dmAliases}));
+      {msgs:msgs, read:dmRead, aliases:dmAliases}));
+    var idents = {}, keys = Object.keys(dmIdentCache).slice(-20);
+    keys.forEach(function(k){ idents[k] = dmIdentCache[k]; });
+    localStorage.setItem("majlis-dm-ident-v1-" + dmPrimary,
+      JSON.stringify(idents));
   }catch(e){}
 }
 function loadDmLocal(){
-  dmMsgs = []; dmRead = {}; dmAliases = {};
+  dmMsgs = []; dmRead = {}; dmAliases = {}; dmIdentCache = {};
   var seen = {};
   dmIds.forEach(function(id){
     try{
       var raw = JSON.parse(localStorage.getItem("majlis-dm-v1-" + id) || "null");
-      if(!raw || !Array.isArray(raw.msgs)) return;
-      raw.msgs.forEach(function(m){
-        if(m && m.id && validDmId(m.other) &&
-           typeof m.text === "string" && !seen[m.id]){
-          seen[m.id] = true; dmMsgs.push(m);
-        }
-      });
-      if(raw.read && typeof raw.read === "object")
-        Object.keys(raw.read).forEach(function(k){
-          dmRead[k] = Math.max(dmRead[k] || 0, raw.read[k] || 0);
+      if(raw && Array.isArray(raw.msgs)){
+        raw.msgs.forEach(function(m){
+          if(m && m.id && validDmId(m.other) &&
+             typeof m.text === "string" && !seen[m.id]){
+            seen[m.id] = true; dmMsgs.push(m);
+          }
         });
-      if(raw.aliases && typeof raw.aliases === "object")
-        Object.keys(raw.aliases).forEach(function(k){
-          if(!dmAliases[k]) dmAliases[k] = raw.aliases[k];
+        if(raw.read && typeof raw.read === "object")
+          Object.keys(raw.read).forEach(function(k){
+            dmRead[k] = Math.max(dmRead[k] || 0, raw.read[k] || 0);
+          });
+        if(raw.aliases && typeof raw.aliases === "object")
+          Object.keys(raw.aliases).forEach(function(k){
+            if(!dmAliases[k]) dmAliases[k] = raw.aliases[k];
+          });
+      }
+      var idents = JSON.parse(localStorage.getItem(
+        "majlis-dm-ident-v1-" + id) || "null");
+      if(idents && typeof idents === "object")
+        Object.keys(idents).forEach(function(k){
+          if(validDmId(k) && !dmIdentCache[k])
+            dmIdentCache[k] = cleanDmIdent(idents[k]);
         });
     }catch(e){}
   });
@@ -9147,7 +9470,11 @@ async function initDmIdentity(){
     var base = await dmBaseFor(ids[j]);
     dmBases[base] = ids[j];
   }
-  if(primaryChanged){ loadDmLocal(); dmLiveAt = Date.now() + 6000; }
+  if(primaryChanged){
+    loadDmLocal();
+    dmNoticeSig = ""; dmNoticeLastAt = 0;
+    dmThreadSig = "";
+  }
   subscribeProfiles(client);
   profileClients.forEach(subscribeProfiles);
   flushDmOutbox();
@@ -9264,29 +9591,153 @@ function dmLearnAliases(primary, alts){
       delete dmRead[k];
     }
   });
+  Object.keys(dmIdentCache).forEach(function(k){
+    var r = dmResolve(k);
+    if(r !== k && !dmIdentCache[r]){
+      dmIdentCache[r] = dmIdentCache[k];
+      delete dmIdentCache[k];
+    }
+  });
   if(dmOpenConv) dmOpenConv.other = dmResolve(dmOpenConv.other);
   saveDmLocal();
+}
+function dmFmtDur(sec){
+  sec = Math.max(0, Math.round(sec || 0));
+  return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+}
+function dmPreviewText(m){
+  if(m.kind === "gift")
+    return "هدية: " + (GIFTS[m.gift] ? GIFTS[m.gift].name : "هدية");
+  if(m.kind === "image") return "صورة";
+  if(m.kind === "video") return "فيديو";
+  if(m.kind === "voice")
+    return "تسجيل صوتي" + (m.dur ? " " + dmFmtDur(m.dur) : "");
+  return m.text || "";
 }
 function dmConversations(){
   var byOther = {};
   dmMsgs.forEach(function(m){
     var other = dmResolve(m.other);
     var c = byOther[other] || (byOther[other] =
-      {other:other, name:m.name || "", style:m.style || "",
-       profile:m.profile || "", last:null, unread:0});
+      {other:other, name:"", style:"", profile:"", frame:"",
+       photo:"", guest:null, last:null, unread:0, unreadLast:0});
     if(!c.last || m.ts >= c.last.ts){
       c.last = m;
-      if(m.name) c.name = m.name;
-      c.style = m.style || c.style;
-      if(m.profile) c.profile = m.profile;
+      var ident = m.peer || {name:m.name, style:m.style,
+        profile:m.profile, frame:m.frame, guest:m.guest};
+      if(ident.name) c.name = ident.name;
+      c.style = ident.style || c.style;
+      if(ident.profile) c.profile = ident.profile;
+      c.frame = ident.frame || "";
+      if(ident.guest) c.guest = ident.guest;
+      if(ident.photo) c.photo = ident.photo;
     }
-    if(!m.mine && m.ts > (dmRead[other] || 0)) c.unread++;
+    if(!m.mine && m.ts > (dmRead[other] || 0)){
+      c.unread++;
+      if(m.ts > c.unreadLast) c.unreadLast = m.ts;
+    }
   });
-  return Object.keys(byOther).map(function(k){ return byOther[k]; })
-    .sort(function(a, b){ return (b.last.ts || 0) - (a.last.ts || 0); });
+  return Object.keys(byOther).map(function(k){
+    var c = byOther[k], cached = dmIdentCache[k];
+    if(cached){
+      if(!c.name) c.name = cached.name;
+      if(!c.style) c.style = cached.style;
+      if(!c.profile) c.profile = cached.profile;
+      if(!c.frame) c.frame = cached.frame;
+      if(!c.guest) c.guest = cached.guest;
+      if(!c.photo) c.photo = cached.photo;
+    }
+    var live = dmLiveIdent(c);
+    c.name = live.name || c.name; c.style = live.style;
+    c.frame = live.frame; c.photo = live.photo || c.photo;
+    c.guest = live.guest || c.guest;
+    return c;
+  }).sort(function(a, b){ return (b.last.ts || 0) - (a.last.ts || 0); });
 }
-function dmUnreadTotal(){
-  return dmConversations().reduce(function(n, c){ return n + c.unread; }, 0);
+function dmLatestUnreadConv(convs){
+  var latest = null;
+  (convs || []).forEach(function(c){
+    if(c.unread > 0 && (!latest || c.unreadLast > latest.unreadLast))
+      latest = c;
+  });
+  return latest;
+}
+/* the notice's dropped spot, remembered per account on this
+   device only (localStorage, keyed by the account's hashed DM
+   identity); stored relative to the app column so it lands in
+   the same place whatever the screen width */
+function loadDmNoticePos(){
+  if(!dmPrimary) return null;
+  try{
+    var pos = JSON.parse(localStorage.getItem(
+      "majlis-dm-notice-pos-v1-" + dmPrimary) || "null");
+    if(pos && isFinite(pos.x) && isFinite(pos.y))
+      return {x:pos.x, y:pos.y};
+  }catch(e){}
+  return null;
+}
+function applyDmNoticePos(pos){
+  var el = $("dmNotice"), app = $("app");
+  if(!el || !app) return;
+  if(!pos){
+    el.classList.remove("placed");
+    el.style.left = ""; el.style.top = ""; el.style.bottom = "";
+    return;
+  }
+  var r = app.getBoundingClientRect();
+  if(r.width < 100 || r.height < 100) return;
+  var x = Math.min(Math.max(6, pos.x), Math.max(6, r.width - 54));
+  var y = Math.min(Math.max(6, pos.y), Math.max(6, r.height - 54));
+  el.classList.add("placed");
+  el.style.left = (r.left + x) + "px";
+  el.style.top = (r.top + y) + "px";
+  el.style.bottom = "auto";
+}
+function syncDmNoticePos(force){
+  if(dmNoticeDragging) return;
+  if(!force && dmNoticePosFor === dmPrimary) return;
+  var app = $("app");
+  if(!app || app.offsetWidth < 100) return;
+  dmNoticePosFor = dmPrimary;
+  applyDmNoticePos(loadDmNoticePos());
+}
+function paintDmNotice(convs, n){
+  var el = $("dmNotice");
+  if(!el) return;
+  syncDmNoticePos(false);
+  var conv = n ? dmLatestUnreadConv(convs) : null;
+  if(!conv){
+    el.classList.remove("show", "pop");
+    $("dmNoticeAva").innerHTML = "";
+    $("dmNoticeCount").textContent = "";
+    el.setAttribute("aria-label", "رسائل خاصة غير مقروءة");
+    dmNoticeSig = ""; dmNoticeLastAt = 0;
+    return;
+  }
+  var avatar = dmAvatarHtml(conv);
+  var sig = conv.other + "|" + n + "|" + avatar;
+  var fresh = conv.unreadLast > dmNoticeLastAt;
+  dmNoticeLastAt = conv.unreadLast;
+  if(sig !== dmNoticeSig){
+    dmNoticeSig = sig;
+    $("dmNoticeAva").innerHTML = avatar;
+    $("dmNoticeCount").textContent = n > 99 ? "99+" : String(n);
+    sweepLoadedImgs(el);
+    stripFocusable(el);
+  }
+  el.setAttribute("aria-label",
+    "رسالة خاصة من " + (conv.name || "شخص في الغرفة") + "، " +
+    fmtPoints(n) + " غير مقروءة، اضغط لفتح المحادثة");
+  el.classList.add("show");
+  if(fresh){
+    el.classList.remove("pop");
+    void el.offsetWidth;
+    el.classList.add("pop");
+    clearTimeout(dmNoticePopTimer);
+    dmNoticePopTimer = setTimeout(function(){
+      el.classList.remove("pop");
+    }, 520);
+  }
 }
 function paintDmBadge(){
   /* identity can change under us (username / guest name edit):
@@ -9295,33 +9746,128 @@ function paintDmBadge(){
     var sig = dmIdentityStrings().join("|");
     if(sig && sig !== dmInitFor) initDmIdentity();
   }
-  var n = dmPrimary ? dmUnreadTotal() : 0;
+  var convs = dmPrimary ? dmConversations() : [];
+  var n = convs.reduce(function(total, c){ return total + c.unread; }, 0);
   var row = $("setDmBadge"), gear = $("dmGearBadge");
   if(row){ row.style.display = n ? "" : "none"; row.textContent = n > 99 ? "99+" : String(n); }
   if(gear){ gear.style.display = n ? "" : "none"; gear.textContent = n > 99 ? "99+" : String(n); }
   var btn = $("setDm");
   if(btn) btn.setAttribute("aria-label",
     "الرسائل الخاصة" + (n ? " — " + fmtPoints(n) + " غير مقروءة" : ""));
+  paintDmNotice(convs, n);
+}
+/* a private gift counts in the very same ledger as a room
+   gift: sender's مرات الإهداء, recipient's received count,
+   value and per-gift rows, deduped by the message id */
+function dmNoteGift(m){
+  if(!m || m.kind !== "gift" || !GIFTS[m.gift]) return;
+  var mineIdent = {profile:guest ? "guest" : me,
+    guest:guest ? guestSnap(guest) : null};
+  var sender = m.mine ? mineIdent : (m.sender || {});
+  var recip = m.mine ? (m.peer || {}) : mineIdent;
+  function seatOf(ident){
+    return (ident.profile === "haitham" || ident.profile === "farah")
+      ? ident.profile : me;
+  }
+  noteGiftMessage({id:m.id, kind:"gift", gift:m.gift,
+    price:GIFTS[m.gift].price, ts:m.ts,
+    from:seatOf(sender),
+    guest:sender.profile === "guest"
+      ? (sender.guest || {name:sender.name, gender:"man", age:"adult"})
+      : null,
+    target:seatOf(recip),
+    targetGuest:recip.profile === "guest"
+      ? (recip.guest || {name:recip.name, gender:"man", age:"adult"})
+      : null});
 }
 function applyDmMessage(m){
   if(!m || !m.id || !validDmId(m.other)) return false;
   m.other = dmResolve(m.other);
-  for(var i = 0; i < dmMsgs.length; i++)
-    if(dmMsgs[i].id === m.id) return false;
+  for(var i = 0; i < dmMsgs.length; i++){
+    if(dmMsgs[i].id === m.id){
+      /* the retained copy can still carry what the local copy
+         stripped: the media bytes, the snapshot pictures */
+      var cur = dmMsgs[i], changed = false;
+      if(m.media && !cur.media){ cur.media = m.media; changed = true; }
+      if(m.sender && m.sender.photo && cur.sender && !cur.sender.photo){
+        cur.sender.photo = m.sender.photo; changed = true;
+      }
+      if(m.peer && m.peer.photo && cur.peer && !cur.peer.photo){
+        cur.peer.photo = m.peer.photo; changed = true;
+      }
+      if(changed && $("dmSheet").classList.contains("show")) renderDm();
+      return false;
+    }
+  }
+  if(!m.media && dmMediaCache[m.id] &&
+     dmValidMedia(dmMediaCache[m.id], m.mime))
+    m.media = dmMediaCache[m.id];
   dmMsgs.push(m);
   dmMsgs.sort(function(a, b){ return a.ts - b.ts; });
   if(dmMsgs.length > 600) dmMsgs = dmMsgs.slice(-600);
+  if(m.peer && (m.peer.name || m.peer.photo))
+    dmIdentCache[m.other] = cleanDmIdent(m.peer);
+  dmNoteGift(m);
   saveDmLocal();
   var inOpenConv = $("dmSheet").classList.contains("show") &&
     $("dmSheet").classList.contains("in-conv") &&
     dmOpenConv && dmResolve(dmOpenConv.other) === m.other;
   if(inOpenConv && !m.mine) markDmRead(m.other);
+  /* a new DM raises the small sender notice above the composer
+     (paintDmBadge) — never the big toast */
   paintDmBadge();
   if($("dmSheet").classList.contains("show")) renderDm();
-  if(!m.mine && !inOpenConv && Date.now() > dmLiveAt &&
-     Date.now() - m.ts < 90000)
-    toast("وصلك رسالة خاصة من " + (m.name || "شخص في الغرفة") + ".");
   return true;
+}
+var DM_MIMES = ["image/jpeg","image/png","image/webp","image/gif",
+  "video/mp4","video/quicktime","video/webm",
+  "audio/mp4","audio/x-m4a","audio/mpeg","audio/webm","audio/ogg",
+  "audio/aac","audio/wav"];
+function dmValidMedia(data, mime){
+  return typeof data === "string" && data.length <= DM_MAX_MEDIA &&
+    DM_MIMES.indexOf(mime) >= 0 &&
+    data.indexOf("data:" + mime + ";base64,") === 0 &&
+    /^[A-Za-z0-9+/=]+$/.test(data.slice(mime.length + 13));
+}
+function dmAttachMedia(id, data){
+  dmMediaCache[id] = data;
+  var keys = Object.keys(dmMediaCache), total = 0;
+  keys.forEach(function(k){ total += dmMediaCache[k].length; });
+  while(keys.length > 1 && (keys.length > 16 || total > 24000000)){
+    total -= dmMediaCache[keys[0]].length;
+    delete dmMediaCache[keys.shift()];
+  }
+  for(var i = 0; i < dmMsgs.length; i++){
+    if(dmMsgs[i].id === id && !dmMsgs[i].media){
+      if(dmValidMedia(data, dmMsgs[i].mime)){
+        dmMsgs[i].media = data;
+        if($("dmSheet").classList.contains("show")) renderDm();
+      }
+      return;
+    }
+  }
+}
+function dmHandlePart(obj){
+  var id = String(obj.id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+  var n = Math.floor(obj.n || 0), i = Math.floor(obj.i || 0);
+  var data = typeof obj.data === "string" ? obj.data : "";
+  if(!id || n < 1 || n > DM_MAX_PARTS || i < 0 || i >= n ||
+     !data || data.length > DM_PART + 1000) return;
+  if(dmMediaCache[id]) return;
+  var entry = dmParts[id];
+  if(!entry){
+    var keys = Object.keys(dmParts);
+    if(keys.length > 40) delete dmParts[keys[0]];
+    entry = dmParts[id] = {n:n, got:{}, count:0};
+  }
+  if(entry.n !== n || entry.got[i]) return;
+  entry.got[i] = data; entry.count++;
+  if(entry.count >= n){
+    var joined = "";
+    for(var j = 0; j < n; j++) joined += entry.got[j] || "";
+    delete dmParts[id];
+    if(joined.length <= DM_MAX_MEDIA) dmAttachMedia(id, joined);
+  }
 }
 async function handleDmWire(raw, wireTopic){
   var base = Object.keys(dmBases).find(function(b){
@@ -9339,24 +9885,59 @@ async function handleDmWire(raw, wireTopic){
     }
     return;
   }
+  if(obj.t === "dm-part"){ dmHandlePart(obj); return; }
   if(obj.t !== "dm") return;
   var fromDm = validDmId(obj.fromDm), toDm = validDmId(obj.toDm);
   if(!fromDm || !toDm) return;
   dmLearnAliases(fromDm, obj.fromAlt);
   var mine = dmIds.indexOf(fromDm) >= 0;
-  var text = exactText(obj.text || "", 1000, 4000);
-  if(!text.trim()) return;
-  applyDmMessage({
+  var kind = ["text","gift","image","video","voice"].indexOf(obj.kind) >= 0
+    ? obj.kind : "text";
+  var fromIdent = obj.fromIdent ? cleanDmIdent(obj.fromIdent)
+    : cleanDmIdent({name:obj.fromName, style:obj.fromStyle,
+        profile:obj.fromProfile});
+  var toIdent = obj.toIdent ? cleanDmIdent(obj.toIdent)
+    : cleanDmIdent({name:obj.toName, style:obj.toStyle,
+        profile:obj.toProfile});
+  var m = {
     id:String(obj.id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || uid(),
     ts:(typeof obj.ts === "number" && isFinite(obj.ts)) ? obj.ts : Date.now(),
-    text:text, mine:mine,
+    kind:kind, mine:mine,
     other:mine ? toDm : fromDm,
-    name:cleanName(mine ? obj.toName : obj.fromName),
-    style:cleanNameStyle(mine ? obj.toStyle : obj.fromStyle),
-    profile:["haitham","farah","guest","owner"].indexOf(
-      mine ? obj.toProfile : obj.fromProfile) >= 0
-      ? (mine ? obj.toProfile : obj.fromProfile) : ""
-  });
+    sender:fromIdent, peer:mine ? toIdent : fromIdent,
+    gift:(kind === "gift" && GIFTS[obj.gift]) ? obj.gift : "",
+    mime:DM_MIMES.indexOf(obj.mime) >= 0 ? obj.mime : "",
+    dur:(typeof obj.dur === "number" && isFinite(obj.dur))
+      ? Math.max(0, Math.min(3600, obj.dur)) : 0,
+    w:(typeof obj.w === "number" && obj.w > 0 && obj.w <= 10000)
+      ? Math.round(obj.w) : 0,
+    h:(typeof obj.h === "number" && obj.h > 0 && obj.h <= 10000)
+      ? Math.round(obj.h) : 0,
+    parts:(typeof obj.parts === "number" && obj.parts > 0)
+      ? Math.min(DM_MAX_PARTS, Math.floor(obj.parts)) : 0,
+    media:"", text:""
+  };
+  m.name = m.peer.name; m.style = m.peer.style;
+  m.profile = m.peer.profile; m.frame = m.peer.frame;
+  m.guest = m.peer.guest;
+  if(kind === "text"){
+    m.text = exactText(obj.text || "", 1000, 4000);
+    if(!m.text.trim()) return;
+  }else if(kind === "gift"){
+    if(!m.gift) return;
+    m.price = GIFTS[m.gift].price;
+    m.text = dmPreviewText(m);
+  }else{
+    if(!m.mime || !m.parts) return;
+    m.text = dmPreviewText(m);
+  }
+  var isNew = applyDmMessage(m);
+  /* a private gift that just landed plays its full-page show
+     for the receiver, exactly like a room gift; a retained
+     catch-up copy of an old gift never replays */
+  if(isNew && !mine && kind === "gift" && !document.hidden &&
+     Date.now() - m.ts < 180000)
+    playDmGift(m.gift, false, m);
 }
 function markDmRead(other){
   other = dmResolve(other);
@@ -9375,38 +9956,390 @@ function markDmRead(other){
       });
   }).catch(function(){});
 }
-async function sendDm(text){
-  if(!dmOpenConv || !text.trim()) return;
+async function sendDmPayload(partial){
+  if(!dmOpenConv) return null;
   await initDmIdentity();
-  if(!dmPrimary){ toast("تعذر تجهيز الرسائل الخاصة على هذا المتصفح."); return; }
+  if(!dmPrimary){ toast("تعذر تجهيز الرسائل الخاصة على هذا المتصفح."); return null; }
   var other = dmResolve(dmOpenConv.other);
-  var obj = {t:"dm", id:uid(), ts:Date.now(), text:text,
-    fromDm:dmPrimary, fromAlt:dmIds.slice(),
-    fromName:dispName(me), fromStyle:myNameStyle(),
-    fromProfile:guest ? "guest" : me,
-    toDm:other, toName:dmOpenConv.name, toStyle:dmOpenConv.style || "",
-    toProfile:dmOpenConv.profile || ""};
-  applyDmMessage({id:obj.id, ts:obj.ts, text:text, mine:true, other:other,
-    name:obj.toName, style:obj.toStyle, profile:obj.toProfile});
+  var fromIdent = await myDmIdent();
+  var toIdent = cleanDmIdent(dmOpenConv);
+  toIdent.photo = await dmThumb(toIdent.photo);
+  var media = partial.media || "";
+  var parts = media ? Math.ceil(media.length / DM_PART) : 0;
+  var obj = {t:"dm", id:uid(), ts:Date.now(),
+    kind:partial.kind || "text", text:partial.text || "",
+    gift:partial.gift || "", mime:partial.mime || "",
+    dur:partial.dur || 0, w:partial.w || 0, h:partial.h || 0,
+    parts:parts,
+    fromDm:dmPrimary, fromAlt:dmIds.slice(), fromIdent:fromIdent,
+    toDm:other, toIdent:toIdent,
+    fromName:fromIdent.name, fromStyle:fromIdent.style,
+    fromProfile:fromIdent.profile,
+    toName:toIdent.name, toStyle:toIdent.style,
+    toProfile:toIdent.profile};
+  var m = {id:obj.id, ts:obj.ts, kind:obj.kind, mine:true, other:other,
+    text:obj.kind === "text" ? obj.text : dmPreviewText(obj),
+    name:toIdent.name, style:toIdent.style, profile:toIdent.profile,
+    frame:toIdent.frame, guest:toIdent.guest,
+    sender:fromIdent, peer:toIdent,
+    gift:obj.gift, price:partial.price || 0, mime:obj.mime,
+    dur:obj.dur, w:obj.w, h:obj.h, parts:parts, media:media};
+  applyDmMessage(m);
+  dmIdentCache[other] = toIdent;
+  saveDmLocal();
   var recipBase = await dmBaseFor(other);
-  dmPublishRetained(recipBase + "/" + obj.id, await dmEncode(other, obj));
   var ownBase = await dmBaseFor(dmPrimary);
-  if(ownBase !== recipBase)
-    dmPublishRetained(ownBase + "/" + obj.id, await dmEncode(dmPrimary, obj));
-}
-function dmAvatarHtml(conv){
-  var inner = "";
-  if(conv.profile === "guest" && peerGuest && peerGuest.name === conv.name)
-    inner = dispAvatar("guest", true);
-  else if((conv.profile === "haitham" || conv.profile === "farah" ||
-           conv.profile === "owner") &&
-          dispName(conv.profile) === conv.name)
-    inner = dispAvatar(conv.profile, true);
-  if(!inner){
-    var first = graphemeList(conv.name || "؟")[0] || "؟";
-    inner = esc(first);
+  /* media parts first, then the message that points at them;
+     both inboxes, both brokers, all retained — the file waits
+     offline exactly like the words do */
+  for(var i = 0; i < parts; i++){
+    var part = {t:"dm-part", id:obj.id, i:i, n:parts,
+      data:media.slice(i * DM_PART, (i + 1) * DM_PART)};
+    dmPublishRetained(recipBase + "/" + obj.id + ".p" + i,
+      await dmEncode(other, part));
+    if(ownBase !== recipBase)
+      dmPublishRetained(ownBase + "/" + obj.id + ".p" + i,
+        await dmEncode(dmPrimary, part));
   }
-  return '<span class="dm-ava" aria-hidden="true">' + inner + '</span>';
+  dmPublishRetained(recipBase + "/" + obj.id, await dmEncode(other, obj));
+  if(ownBase !== recipBase)
+    dmPublishRetained(ownBase + "/" + obj.id,
+      await dmEncode(dmPrimary, obj));
+  return m;
+}
+function sendDm(text){
+  if(!text.trim()) return;
+  return sendDmPayload({kind:"text", text:text});
+}
+/* ---------- private gifts ---------- */
+function playDmGift(key, mine, m){
+  if(!GIFTS[key]) return;
+  var stage = $("giftStage");
+  if(stage) stage.classList.add("dm-gift");
+  var ident, fromId, targetId;
+  if(mine){
+    var peer = dmOpenConv || {};
+    ident = {guest:guest ? guestSnap(guest) : null,
+      targetGuest:peer.profile === "guest"
+        ? (peer.guest || {name:peer.name, gender:"man", age:"adult"})
+        : null,
+      targetName:peer.name || "", targetStyle:peer.style || ""};
+    fromId = me;
+    targetId = (peer.profile === "haitham" || peer.profile === "farah")
+      ? peer.profile : me;
+  }else{
+    var sender = (m && m.sender) || {};
+    ident = {guest:sender.profile === "guest"
+        ? (sender.guest || {name:sender.name, gender:"man", age:"adult"})
+        : null,
+      targetGuest:guest ? guestSnap(guest) : null,
+      targetName:dispName(me), targetStyle:myNameStyle()};
+    fromId = (sender.profile === "haitham" || sender.profile === "farah")
+      ? sender.profile : me;
+    targetId = me;
+  }
+  playGift(key, fromId, !!mine, targetId, ident);
+}
+async function sendDmGift(key){
+  var g = GIFTS[key];
+  if(!g || !dmOpenConv) return;
+  if(!profileReady && connected) return; /* restore is silent */
+  await initDmIdentity();
+  if(!dmPrimary){
+    giftNotice("تعذر تجهيز الرسائل الخاصة على هذا المتصفح.");
+    return;
+  }
+  if(myBalance() < g.price){
+    giftNotice("رصيدك غير كافٍ لإرسال " + g.name + ". تحتاج إلى ✦" +
+      fmtPoints(g.price) + "، ورصيدك الحالي ✦" +
+      fmtPoints(myBalance()) + ".");
+    return;
+  }
+  setMyBalance(myBalance() - g.price, Date.now());
+  closeDmGiftSheet();
+  paintBalance();
+  buildGiftGrid();
+  /* the show starts in this same tap, over the private page */
+  playDmGift(key, true, null);
+  var price = g.price;
+  setTimeout(function(){
+    savePoints(); queueRetained(me); sendPresence();
+  }, 0);
+  await sendDmPayload({kind:"gift", gift:key, price:price,
+    text:"هدية: " + g.name});
+}
+function closeDmGiftSheet(){
+  dmGiftMode = false;
+  $("giftSheet").classList.remove("dm-mode", "show");
+  var n = $("giftNotice");
+  if(n) n.classList.remove("show");
+}
+function openDmGifts(){
+  if(!dmOpenConv) return;
+  dmGiftMode = true;
+  $("giftSheet").classList.add("dm-mode");
+  setGiftTab(0);
+  buildGiftGrid();
+  preloadGiftVideos();
+  ["palace", "bra"].forEach(function(k){
+    if(giftPlaying && giftPlayerEl === giftVideoEls[k]) return;
+    try{ armGiftVideo(k, giftVideoEl(k), 12000); }catch(e){}
+  });
+  startDeferredGiftPreload();
+  openSheet("giftSheet", $("dmGiftBtn"));
+}
+/* ---------- private photo / video ---------- */
+function pickDmMedia(){
+  if(!dmOpenConv) return;
+  hideClipMenu();
+  var picker = document.createElement("input");
+  picker.type = "file"; picker.accept = "image/*,video/*";
+  picker.hidden = true;
+  picker.setAttribute("aria-hidden", "true");
+  function dropPicker(){
+    if(picker.parentNode) picker.parentNode.removeChild(picker);
+  }
+  picker.addEventListener("cancel", dropPicker);
+  window.addEventListener("focus", function onBack(){
+    window.removeEventListener("focus", onBack);
+    setTimeout(dropPicker, 600);
+  });
+  picker.addEventListener("change", function(){
+    var file = picker.files && picker.files[0];
+    picker.value = ""; dropPicker();
+    if(!file) return;
+    var type = file.type || "";
+    if(type.indexOf("video/") === 0 ||
+       /\.(mp4|mov|webm|m4v)$/i.test(file.name || "")){
+      sendDmVideoFile(file, type);
+    }else{
+      sendDmImageFile(file);
+    }
+  });
+  document.body.appendChild(picker);
+  picker.click();
+}
+function sendDmImageFile(file){
+  var img = new Image(), url = URL.createObjectURL(file);
+  img.onload = function(){
+    URL.revokeObjectURL(url);
+    var max = 1280,
+      scale = Math.min(1, max / Math.max(img.width, img.height));
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext("2d").drawImage(img, 0, 0,
+      canvas.width, canvas.height);
+    var data = canvas.toDataURL("image/jpeg", 0.85);
+    if(data.length > 380000) data = canvas.toDataURL("image/jpeg", 0.68);
+    if(data.length > 520000) data = canvas.toDataURL("image/jpeg", 0.52);
+    if(data.length > 700000){
+      toast("حجم الصورة كبير جدًا. اختر صورة أصغر."); return;
+    }
+    sendDmPayload({kind:"image", mime:"image/jpeg", media:data,
+      w:canvas.width, h:canvas.height});
+  };
+  img.onerror = function(){
+    URL.revokeObjectURL(url);
+    toast("تعذر قراءة الصورة. اختر صورة أخرى.");
+  };
+  img.src = url;
+}
+function sendDmVideoFile(file, type){
+  var mime = DM_MIMES.indexOf(type) >= 0 ? type
+    : /\.mov$/i.test(file.name || "") ? "video/quicktime"
+    : /\.webm$/i.test(file.name || "") ? "video/webm" : "video/mp4";
+  if(file.size > 5 * 1024 * 1024){
+    toast("الفيديو كبير جدًا. الحد الأقصى 5 ميجا — اختر مقطعًا أقصر.");
+    return;
+  }
+  var url = URL.createObjectURL(file);
+  var probe = document.createElement("video");
+  probe.muted = true; probe.playsInline = true; probe.preload = "metadata";
+  var settled = false;
+  function read(dur, w, h){
+    if(settled) return;
+    settled = true;
+    URL.revokeObjectURL(url);
+    var reader = new FileReader();
+    reader.onload = function(){
+      var data = String(reader.result || "");
+      var comma = data.indexOf(",");
+      if(comma < 0){ toast("تعذر قراءة الفيديو. اختر فيديو آخر."); return; }
+      data = "data:" + mime + ";base64," + data.slice(comma + 1);
+      if(data.length > DM_MAX_MEDIA){
+        toast("الفيديو كبير جدًا. اختر مقطعًا أقصر."); return;
+      }
+      sendDmPayload({kind:"video", mime:mime, media:data,
+        dur:dur || 0, w:w || 0, h:h || 0});
+    };
+    reader.onerror = function(){
+      toast("تعذر قراءة الفيديو. اختر فيديو آخر.");
+    };
+    reader.readAsDataURL(file);
+  }
+  probe.onloadedmetadata = function(){
+    read(isFinite(probe.duration) ? probe.duration : 0,
+      probe.videoWidth, probe.videoHeight);
+  };
+  probe.onerror = function(){ read(0, 0, 0); };
+  setTimeout(function(){ read(0, 0, 0); }, 4000);
+  probe.src = url;
+}
+/* ---------- private voice recording ---------- */
+var dmRec = null;
+async function startDmRec(){
+  if(dmRec || !dmOpenConv) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+     typeof MediaRecorder === "undefined"){
+    toast("تسجيل الصوت غير مدعوم على هذا المتصفح.");
+    return;
+  }
+  var stream;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+  }catch(e){
+    toast("اسمح بالميكروفون عشان تقدر تسجل صوت.");
+    return;
+  }
+  if(!$("dmSheet").classList.contains("in-conv")){
+    stream.getTracks().forEach(function(t){ t.stop(); });
+    return;
+  }
+  var mime = "";
+  ["audio/mp4", "audio/webm;codecs=opus", "audio/ogg;codecs=opus",
+   "audio/webm"].forEach(function(candidate){
+    if(!mime && MediaRecorder.isTypeSupported &&
+       MediaRecorder.isTypeSupported(candidate)) mime = candidate;
+  });
+  var rec;
+  try{
+    rec = new MediaRecorder(stream,
+      mime ? {mimeType:mime, audioBitsPerSecond:32000}
+           : {audioBitsPerSecond:32000});
+  }catch(e){
+    try{ rec = new MediaRecorder(stream); }
+    catch(err){
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      toast("تعذر بدء التسجيل على هذا الجهاز.");
+      return;
+    }
+  }
+  if(kbOpen && kbKind === "dm") closeKb();
+  var chunks = [], startedAt = Date.now();
+  dmRec = {rec:rec, stream:stream, chunks:chunks,
+    startedAt:startedAt, send:false, timer:0};
+  rec.ondataavailable = function(e){
+    if(e.data && e.data.size) chunks.push(e.data);
+  };
+  rec.onstop = function(){
+    var state = dmRec;
+    dmRec = null;
+    if(state) clearInterval(state.timer);
+    stream.getTracks().forEach(function(t){ t.stop(); });
+    $("dmComposer").classList.remove("recording");
+    if(!state || !state.send) return;
+    var dur = (Date.now() - startedAt) / 1000;
+    if(dur < 0.8){ toast("التسجيل قصير جدًا."); return; }
+    var baseMime = (rec.mimeType || mime || "audio/mp4").split(";")[0];
+    if(DM_MIMES.indexOf(baseMime) < 0) baseMime = "audio/mp4";
+    var blob = new Blob(chunks, {type:baseMime});
+    var reader = new FileReader();
+    reader.onload = function(){
+      var data = String(reader.result || "");
+      var comma = data.indexOf(",");
+      if(comma < 0){ toast("تعذر إرسال التسجيل."); return; }
+      data = "data:" + baseMime + ";base64," + data.slice(comma + 1);
+      if(data.length > DM_MAX_MEDIA){
+        toast("التسجيل طويل جدًا."); return;
+      }
+      sendDmPayload({kind:"voice", mime:baseMime, media:data,
+        dur:Math.round(dur)});
+    };
+    reader.readAsDataURL(blob);
+  };
+  $("dmComposer").classList.add("recording");
+  $("dmRecTime").textContent = "0:00";
+  dmRec.timer = setInterval(function(){
+    var sec = (Date.now() - startedAt) / 1000;
+    $("dmRecTime").textContent = dmFmtDur(sec);
+    if(sec >= 120) stopDmRec(true);
+  }, 250);
+  try{ rec.start(250); }
+  catch(e){
+    clearInterval(dmRec.timer);
+    dmRec = null;
+    stream.getTracks().forEach(function(t){ t.stop(); });
+    $("dmComposer").classList.remove("recording");
+    toast("تعذر بدء التسجيل على هذا الجهاز.");
+  }
+}
+function stopDmRec(send){
+  if(!dmRec) return;
+  dmRec.send = !!send;
+  try{ dmRec.rec.stop(); }
+  catch(e){
+    var state = dmRec;
+    dmRec = null;
+    clearInterval(state.timer);
+    state.stream.getTracks().forEach(function(t){ t.stop(); });
+    $("dmComposer").classList.remove("recording");
+  }
+}
+/* one voice player for the whole thread: tapping a recording
+   plays it, tapping again pauses, the wave fills as it goes */
+var dmVoiceAudio = null, dmVoiceId = "";
+function dmVoicePaint(){
+  document.querySelectorAll("[data-dm-voice]").forEach(function(btn){
+    var id = btn.getAttribute("data-dm-voice");
+    var playing = dmVoiceAudio && dmVoiceId === id && !dmVoiceAudio.paused;
+    btn.innerHTML = playing
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.4"/><rect x="14" y="5" width="4" height="14" rx="1.4"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+    btn.setAttribute("aria-label", playing ? "إيقاف التسجيل" : "تشغيل التسجيل");
+  });
+}
+function dmVoiceProgress(){
+  if(!dmVoiceAudio || !dmVoiceId) return;
+  var row = document.querySelector(
+    '[data-dm-row="' + dmVoiceId + '"] .dm-wave .fill');
+  var durEl = document.querySelector(
+    '[data-dm-row="' + dmVoiceId + '"] .dm-voice-dur');
+  var total = dmVoiceAudio.duration;
+  if(row && isFinite(total) && total > 0)
+    row.style.width = Math.min(100,
+      dmVoiceAudio.currentTime / total * 100) + "%";
+  if(durEl && isFinite(total) && total > 0)
+    durEl.textContent = dmFmtDur(
+      Math.max(0, total - dmVoiceAudio.currentTime));
+}
+function toggleDmVoice(m){
+  if(!m || !m.media) return;
+  if(dmVoiceAudio && dmVoiceId === m.id){
+    if(dmVoiceAudio.paused) dmVoiceAudio.play().catch(function(){});
+    else dmVoiceAudio.pause();
+    dmVoicePaint();
+    return;
+  }
+  if(dmVoiceAudio){ try{ dmVoiceAudio.pause(); }catch(e){} }
+  dmVoiceAudio = new Audio(m.media);
+  dmVoiceId = m.id;
+  dmVoiceAudio.addEventListener("timeupdate", dmVoiceProgress);
+  dmVoiceAudio.addEventListener("play", dmVoicePaint);
+  dmVoiceAudio.addEventListener("pause", dmVoicePaint);
+  dmVoiceAudio.addEventListener("ended", function(){
+    dmVoicePaint();
+    var row = document.querySelector(
+      '[data-dm-row="' + m.id + '"] .dm-wave .fill');
+    if(row) row.style.width = "0%";
+    var durEl = document.querySelector(
+      '[data-dm-row="' + m.id + '"] .dm-voice-dur');
+    if(durEl) durEl.textContent = dmFmtDur(m.dur);
+  });
+  dmVoiceAudio.play().catch(function(){
+    toast("تعذر تشغيل التسجيل.");
+  });
+  dmVoicePaint();
 }
 function dmWhen(ts){
   var d = new Date(ts), now = new Date();
@@ -9414,36 +10347,178 @@ function dmWhen(ts){
   return d.toLocaleDateString("ar", {day:"numeric", month:"numeric"}) +
     " · " + fmtTime(ts);
 }
+function dmDayLabel(ts){
+  var d = new Date(ts), now = new Date();
+  if(d.toDateString() === now.toDateString()) return "اليوم";
+  var yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if(d.toDateString() === yesterday.toDateString()) return "أمس";
+  return d.toLocaleDateString("ar",
+    {day:"numeric", month:"long", year:"numeric"});
+}
+function dmWaveHtml(m){
+  var bars = "", seed = 0;
+  for(var i = 0; i < m.id.length; i++)
+    seed = (seed * 31 + m.id.charCodeAt(i)) >>> 0;
+  for(var j = 0; j < 26; j++){
+    seed = (seed * 1103515245 + 12345) >>> 0;
+    var h = 6 + (seed % 20);
+    bars += '<i style="height:' + h + 'px"></i>';
+  }
+  return '<span class="dm-wave" aria-hidden="true">' + bars +
+    '<span class="fill">' + bars + '</span></span>';
+}
+function dmMsgHtml(m){
+  var ident;
+  if(m.mine){
+    ident = myDmIdentSync();
+    if(m.sender && m.sender.photo && !ident.photo)
+      ident.photo = m.sender.photo;
+  }else{
+    ident = m.sender || dmOpenConv || {};
+  }
+  var head = '<div class="dm-sender">' +
+    dmIdentAvatarHtml(ident, true) +
+    '<span class="msg-name' + nameStyleClass(ident.style) + '">' +
+    esc(ident.name || "") + '</span></div>';
+  var when = '<span class="when">' + esc(fmtTime(m.ts)) + '</span>';
+  var body = "";
+  if(m.kind === "gift" && GIFTS[m.gift]){
+    var g = GIFTS[m.gift];
+    var recipName = m.mine
+      ? ((m.peer && m.peer.name) || (dmOpenConv ? dmOpenConv.name : ""))
+      : dispName(me);
+    var recipStyle = m.mine
+      ? ((m.peer && m.peer.style) || (dmOpenConv ? dmOpenConv.style : ""))
+      : myNameStyle();
+    var female = ident.profile === "guest"
+      ? !!(ident.guest && ident.guest.gender === "woman")
+      : ident.profile === "farah";
+    body = '<div role="button" class="dm-gift-card" data-dm-gift="' +
+      esc(m.id) + '" aria-label="هدية ' + esc(g.name) +
+      '، اضغط لعرضها">' +
+      '<div class="gift-card-main"><span class="gift-card-title">' +
+      (female ? "أرسلت" : "أرسل") + ' إلى <span class="gift-recip' +
+      nameStyleClass(recipStyle) + '">' + esc(recipName) +
+      '</span> 1 <b>' + esc(g.name) + '</b></span>' +
+      '<img class="gift-cut" src="' + giftCut(g) + '" alt=""></div>' +
+      (g.phrase ? '<div class="gift-card-phrase">' + esc(g.phrase) +
+        '</div>' : '') +
+      '<div class="gift-card-meta"><span class="t">' +
+      esc(fmtTime(m.ts)) + '</span><span class="price">✦ ' +
+      fmtPoints(g.price) + ' نقطة</span></div></div>';
+  }else if(m.kind === "image"){
+    body = '<div class="dm-msg ' + (m.mine ? "own" : "peer") +
+      ' has-media">' + (m.media && dmValidMedia(m.media, m.mime)
+        ? '<img class="ph" data-dm-img="' + esc(m.id) + '" src="' +
+          m.media + '" alt="صورة — اضغط للتكبير">'
+        : '<span class="dm-media-wait">جارٍ تحميل الصورة…</span>') +
+      when + '</div>';
+  }else if(m.kind === "video"){
+    body = '<div class="dm-msg ' + (m.mine ? "own" : "peer") +
+      ' has-media">' + (m.media && dmValidMedia(m.media, m.mime)
+        ? '<video class="dm-video" controls playsinline ' +
+          'preload="metadata" src="' + m.media + '"></video>'
+        : '<span class="dm-media-wait">جارٍ تحميل الفيديو…</span>') +
+      when + '</div>';
+  }else if(m.kind === "voice"){
+    body = '<div class="dm-msg ' + (m.mine ? "own" : "peer") + '">' +
+      (m.media
+        ? '<span class="dm-voice"><span role="button" ' +
+          'class="dm-voice-btn" data-dm-voice="' + esc(m.id) +
+          '" aria-label="تشغيل التسجيل"><svg viewBox="0 0 24 24" ' +
+          'aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span>' +
+          dmWaveHtml(m) +
+          '<span class="dm-voice-dur">' + dmFmtDur(m.dur) +
+          '</span></span>'
+        : '<span class="dm-media-wait">جارٍ تحميل التسجيل…</span>') +
+      when + '</div>';
+  }else{
+    body = '<div class="dm-msg ' + (m.mine ? "own" : "peer") + '">' +
+      esc(m.text) + when + '</div>';
+  }
+  return '<div class="dm-row ' + (m.mine ? "own" : "peer") +
+    '" data-dm-row="' + esc(m.id) + '">' + head + body + '</div>';
+}
 function renderDm(){
   var sheet = $("dmSheet"), inConv = sheet.classList.contains("in-conv");
   if(inConv && dmOpenConv){
+    var live = dmLiveIdent(dmOpenConv);
+    dmOpenConv.name = live.name || dmOpenConv.name;
+    dmOpenConv.style = live.style;
+    dmOpenConv.frame = live.frame;
+    if(live.photo) dmOpenConv.photo = live.photo;
+    if(live.guest) dmOpenConv.guest = live.guest;
     $("dmTitle").textContent = dmOpenConv.name;
     $("dmTitle").className = "dm-title" + nameStyleClass(dmOpenConv.style);
-    $("dmHeadAva").innerHTML = dmAvatarHtml(dmOpenConv);
+    $("dmHeadAva").innerHTML = dmIdentAvatarHtml(dmOpenConv, true);
     var other = dmResolve(dmOpenConv.other);
     var msgs = dmMsgs.filter(function(m){ return dmResolve(m.other) === other; });
     var thread = $("dmThread");
+    /* rebuild only when something visible changed, so a playing
+       video or voice note is never torn down by a repaint */
+    var sig = other + "|" + dmOpenConv.name + "|" +
+      (dmOpenConv.frame || "") + "|" +
+      (dmOpenConv.photo ? dmOpenConv.photo.length : 0) + "|" +
+      dispName(me) + "|" + dispFrame(me) + "|" +
+      (myDmPhoto() ? myDmPhoto().length : 0) + "|" +
+      msgs.map(function(m){
+        return m.id + ":" + m.kind + ":" + (m.media ? 1 : 0) + ":" +
+          (m.sender ? m.sender.name + "/" + m.sender.frame + "/" +
+            (m.sender.photo ? m.sender.photo.length : 0) : "");
+      }).join(",");
+    if(sig === dmThreadSig && thread.dataset.painted){
+      sweepLoadedImgs(sheet);
+      return;
+    }
+    dmThreadSig = sig;
     var nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 120;
-    thread.innerHTML = msgs.length ? msgs.map(function(m){
-      return '<div class="dm-msg ' + (m.mine ? "own" : "peer") + '">' +
-        esc(m.text) + '<span class="when">' + esc(dmWhen(m.ts)) + '</span></div>';
-    }).join("") : '<div class="dm-empty"><b>بداية محادثتكم بالخاص</b>اكتب أول رسالة تحت.</div>';
-    if(nearBottom || !thread.dataset.painted)
+    thread.innerHTML = msgs.length ? msgs.map(function(m, i){
+      var day = (!i || new Date(msgs[i - 1].ts).toDateString() !==
+        new Date(m.ts).toDateString())
+        ? '<div class="dm-day">' + esc(dmDayLabel(m.ts)) + '</div>' : "";
+      return day + dmMsgHtml(m);
+    }).join("") : '<div class="dm-empty"><b>بداية محادثتكم بالخاص</b>اكتب أول رسالة تحت، أو أرسل هدية أو تسجيل صوت أو صورة أو فيديو.</div>';
+    thread.querySelectorAll("[data-dm-img]").forEach(function(el){
+      el.addEventListener("click", function(){
+        $("imgViewImg").src = el.getAttribute("src");
+        $("imgView").classList.add("show");
+      });
+    });
+    thread.querySelectorAll("[data-dm-voice]").forEach(function(el){
+      el.addEventListener("click", function(){
+        var id = el.getAttribute("data-dm-voice");
+        var msg = dmMsgs.find(function(x){ return x.id === id; });
+        toggleDmVoice(msg);
+      });
+    });
+    thread.querySelectorAll("[data-dm-gift]").forEach(function(el){
+      el.addEventListener("click", function(){
+        var id = el.getAttribute("data-dm-gift");
+        var msg = dmMsgs.find(function(x){ return x.id === id; });
+        if(msg) playDmGift(msg.gift, msg.mine, msg);
+      });
+    });
+    stripFocusable(thread);
+    dmVoicePaint();
+    if(nearBottom || !thread.dataset.painted ||
+       (msgs.length && msgs[msgs.length - 1].mine))
       requestAnimationFrame(function(){ thread.scrollTop = thread.scrollHeight; });
     thread.dataset.painted = "1";
   }else{
     $("dmTitle").textContent = "الرسائل الخاصة";
     $("dmTitle").className = "dm-title";
     $("dmHeadAva").innerHTML = "";
+    dmThreadSig = "";
     var convs = dmConversations();
     $("dmList").innerHTML = convs.length ? convs.map(function(c){
-      return '<div role="button" class="dm-conv" data-dm-conv="' + esc(c.other) +
+      return '<div role="button" class="dm-conv' + (c.unread ? " unread" : "") +
+        '" data-dm-conv="' + esc(c.other) +
         '" aria-label="محادثة خاصة مع ' + esc(c.name) +
         (c.unread ? "، " + fmtPoints(c.unread) + " غير مقروءة" : "") + '">' +
         dmAvatarHtml(c) +
         '<span class="who"><b class="' + nameStyleClass(c.style).trim() + '">' +
           esc(c.name) + '</b><span>' +
-          esc((c.last.mine ? "أنت: " : "") + c.last.text) + '</span></span>' +
+          esc((c.last.mine ? "أنت: " : "") + dmPreviewText(c.last)) + '</span></span>' +
         '<span class="meta"><span class="when">' + esc(dmWhen(c.last.ts)) + '</span>' +
         (c.unread ? '<span class="dm-unread">' + (c.unread > 99 ? "99+" : c.unread) + '</span>' : '') +
         '</span></div>';
@@ -9463,9 +10538,12 @@ function renderDm(){
 }
 function openDmConv(conv){
   dmOpenConv = {other:dmResolve(conv.other), name:conv.name,
-    style:conv.style || "", profile:conv.profile || ""};
+    style:conv.style || "", profile:conv.profile || "",
+    frame:conv.frame || "", photo:conv.photo || "",
+    guest:conv.guest || null};
   $("dmSheet").classList.add("in-conv");
   delete $("dmThread").dataset.painted;
+  dmThreadSig = "";
   renderDm();
   markDmRead(dmOpenConv.other);
   if(!$("dmSheet").classList.contains("show"))
@@ -9481,16 +10559,32 @@ async function openDmInbox(){
 async function openDmWith(profileId){
   if(!profileId || profileId === me) return;
   await initDmIdentity();
-  var other = "", name = dispName(profileId), style = dispNameStyle(profileId);
+  var other = "", ident;
   if(profileId === "guest"){
+    ident = {name:dispName("guest"), style:dispNameStyle("guest"),
+      profile:"guest", frame:dispFrame("guest"),
+      photo:peerGuest ? safeImg(peerGuest.photo) : "",
+      guest:peerGuest ? {name:peerGuest.name, gender:peerGuest.gender,
+        age:peerGuest.age, official:peerGuest.official ? 1 : 0,
+        style:cleanNameStyle(peerGuest.nameStyle),
+        frame:FRAMES[peerGuest.frame] ? peerGuest.frame : ""} : null};
     other = (peerGuest && validDmId(peerGuest.dm)) ||
-      await dmHash("guestname:" + name);
+      await dmHash("guestname:" + ident.name);
   }else if(profileId === "owner"){
+    ident = {name:seatDisplayName(me), style:nameStyleOf(me),
+      profile:"owner", frame:frameOf(me), photo:photoOf(me),
+      guest:null};
     other = validDmId(ownerDm) || await dmHash("seat:" + me);
   }else{
+    ident = {name:dispName(profileId), style:dispNameStyle(profileId),
+      profile:profileId, frame:frameOf(profileId),
+      photo:photoOf(profileId), guest:null};
     other = validDmId(peerDm) || await dmHash("seat:" + profileId);
   }
-  openDmConv({other:other, name:name, style:style, profile:profileId});
+  ident.photo = await dmThumb(ident.photo);
+  dmIdentCache[dmResolve(other)] = cleanDmIdent(ident);
+  saveDmLocal();
+  openDmConv(Object.assign({other:other}, ident));
 }
 var dmFieldEl = $("dmField");
 makeField(dmFieldEl, {kind:"dm", placeholder:"اكتب رسالتك الخاصة…",
@@ -9505,15 +10599,167 @@ function sendDmFromField(){
 }
 $("dmSend").addEventListener("pointerdown", function(e){ e.preventDefault(); });
 $("dmSend").addEventListener("click", sendDmFromField);
-$("dmBack").addEventListener("click", function(){
+$("dmMediaBtn").addEventListener("click", pickDmMedia);
+$("dmGiftBtn").addEventListener("click", openDmGifts);
+$("dmMicBtn").addEventListener("click", function(){ startDmRec(); });
+$("dmRecCancel").addEventListener("click", function(){ stopDmRec(false); });
+$("dmRecSend").addEventListener("click", function(){ stopDmRec(true); });
+function dmBackAction(){
   if(kbOpen && kbKind === "dm") closeKb();
+  if(dmRec) stopDmRec(false);
+  if(dmGiftMode) closeDmGiftSheet();
   if($("dmSheet").classList.contains("in-conv")){
     dmOpenConv = null;
     $("dmSheet").classList.remove("in-conv");
     renderDm();
   }else closeSheets();
-});
+}
+$("dmBack").addEventListener("click", dmBackAction);
+/* swipe the private page with a finger from left to right to
+   go back: the page follows the finger the whole way, a clear
+   rightward swipe (or a quick flick) returns — conversation
+   to the inbox, inbox to the room — anything less snaps back.
+   Vertical scrolling is untouched (pan-y), the composer and
+   video controls never start a swipe, and the tap that ends
+   a swipe never lands on a row underneath. */
+(function(){
+  var sheet = $("dmSheet").querySelector(".sheet");
+  if(!sheet) return;
+  var sw = null, swipedAt = 0, leaving = false;
+  function clearDrag(animate){
+    sheet.style.transition = animate ? "transform .25s ease" : "";
+    sheet.style.transform = ""; sheet.style.opacity = "";
+    sheet.style.boxShadow = "";
+    if(animate) setTimeout(function(){ sheet.style.transition = ""; }, 270);
+  }
+  sheet.addEventListener("pointerdown", function(e){
+    if(leaving) return;
+    if(e.pointerType === "mouse" && e.button !== 0) return;
+    if(e.target.closest &&
+       e.target.closest("#dmComposer,video,.dm-voice-btn")) return;
+    sw = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0,
+      lock:false, t:Date.now()};
+  });
+  sheet.addEventListener("pointermove", function(e){
+    if(!sw || e.pointerId !== sw.id) return;
+    var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if(!sw.lock){
+      if(dx < 14 || dx < Math.abs(dy) * 1.4) return;
+      sw.lock = true;
+      sheet.style.animation = "none"; sheet.style.transition = "none";
+    }
+    sw.dx = dx;
+    if(dx > 0){
+      sheet.style.transform = "translateX(" + dx + "px)";
+      sheet.style.boxShadow = "-18px 0 48px rgba(2,10,24,.45)";
+    }else{
+      sheet.style.transform = ""; sheet.style.boxShadow = "";
+    }
+  });
+  function swipeEnd(e){
+    if(!sw || e.pointerId !== sw.id) return;
+    var wasLock = sw.lock, dx = sw.dx, dt = Date.now() - sw.t;
+    sw = null;
+    if(!wasLock) return;
+    swipedAt = Date.now();
+    if(e.type === "pointerup" && (dx >= 72 || (dx >= 42 && dt < 260))){
+      var reduce = window.matchMedia &&
+        matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var wasConv = $("dmSheet").classList.contains("in-conv");
+      leaving = true;
+      sheet.style.transition = reduce ? "none" :
+        "transform .26s cubic-bezier(.22,.9,.28,1),opacity .26s ease";
+      sheet.style.transform = "translateX(100%)";
+      setTimeout(function(){
+        dmBackAction();
+        if(wasConv && $("dmSheet").classList.contains("show")){
+          /* the inbox settles in from the left, where the
+             conversation just left toward the right */
+          sheet.style.transition = "none";
+          sheet.style.transform = reduce ? "" : "translateX(-28px)";
+          sheet.style.opacity = reduce ? "" : ".35";
+          void sheet.offsetWidth;
+          sheet.style.transition = reduce ? "" :
+            "transform .3s cubic-bezier(.22,.9,.28,1),opacity .3s ease";
+          sheet.style.transform = ""; sheet.style.opacity = "";
+          sheet.style.boxShadow = "";
+          setTimeout(function(){
+            sheet.style.transition = ""; sheet.style.animation = "";
+            leaving = false;
+          }, reduce ? 0 : 320);
+        }else{
+          clearDrag(false);
+          sheet.style.animation = "";
+          leaving = false;
+        }
+      }, reduce ? 0 : 265);
+    }else clearDrag(true);
+  }
+  sheet.addEventListener("pointerup", swipeEnd);
+  sheet.addEventListener("pointercancel", swipeEnd);
+  sheet.addEventListener("click", function(e){
+    if(Date.now() - swipedAt < 450){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
+})();
 $("setDm").addEventListener("click", function(){ openDmInbox(); });
+$("dmNotice").addEventListener("click", function(){
+  if(Date.now() < dmNoticeSuppressClickUntil) return;
+  var conv = dmLatestUnreadConv(dmConversations());
+  if(conv) openDmConv(conv);
+  else paintDmBadge();
+});
+/* drag the notice anywhere on the room screen; a press that
+   barely moves stays a tap and opens the conversation, a real
+   drag drops it there and remembers the spot for this account
+   on this device */
+var dmNoticeDrag = null;
+$("dmNotice").addEventListener("pointerdown", function(e){
+  if(e.button !== undefined && e.button > 0) return;
+  var el = $("dmNotice"), r = el.getBoundingClientRect();
+  dmNoticeDrag = {id:e.pointerId, startX:e.clientX, startY:e.clientY,
+    left:r.left, top:r.top, curLeft:r.left, curTop:r.top, moved:false};
+  try{ el.setPointerCapture(e.pointerId); }catch(err){}
+});
+$("dmNotice").addEventListener("pointermove", function(e){
+  var drag = dmNoticeDrag;
+  if(!drag || e.pointerId !== drag.id) return;
+  var dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+  if(!drag.moved && Math.hypot(dx, dy) < 7) return;
+  var el = $("dmNotice"), r = $("app").getBoundingClientRect();
+  drag.moved = true;
+  dmNoticeDragging = true;
+  el.classList.remove("pop");
+  el.classList.add("placed", "dragging");
+  drag.curLeft = Math.min(Math.max(r.left + 6, drag.left + dx),
+    Math.max(r.left + 6, r.right - 54));
+  drag.curTop = Math.min(Math.max(r.top + 6, drag.top + dy),
+    Math.max(r.top + 6, r.bottom - 54));
+  el.style.left = drag.curLeft + "px";
+  el.style.top = drag.curTop + "px";
+  el.style.bottom = "auto";
+  e.preventDefault();
+});
+function endDmNoticeDrag(e){
+  var drag = dmNoticeDrag;
+  if(!drag || e.pointerId !== drag.id) return;
+  dmNoticeDrag = null;
+  dmNoticeDragging = false;
+  $("dmNotice").classList.remove("dragging");
+  if(!drag.moved) return;
+  dmNoticeSuppressClickUntil = Date.now() + 400;
+  dmNoticePosFor = dmPrimary;
+  if(dmPrimary){
+    var r = $("app").getBoundingClientRect();
+    try{
+      localStorage.setItem("majlis-dm-notice-pos-v1-" + dmPrimary,
+        JSON.stringify({x:drag.curLeft - r.left,
+                        y:drag.curTop - r.top}));
+    }catch(err){}
+  }
+}
+$("dmNotice").addEventListener("pointerup", endDmNoticeDrag);
+$("dmNotice").addEventListener("pointercancel", endDmNoticeDrag);
+window.addEventListener("resize", function(){ syncDmNoticePos(true); });
 
 /* ---------- gifts: full-page interactive animation ----------
    Both phones run the same show from the existing gift message:
@@ -9573,6 +10819,7 @@ function clearGiftStage(){
     if(giftGL){ giftGL.gl.clearColor(0,0,0,0); giftGL.gl.clear(giftGL.gl.COLOR_BUFFER_BIT); }
   }
   inner.innerHTML = "";
+  stage.classList.remove("dm-gift");
   var notice = $("giftStageNotice");
   if(notice){ notice.classList.remove("show"); notice.innerHTML = ""; }
   stage.classList.remove("show");
@@ -10327,6 +11574,10 @@ function buildGiftGrid(){
       if(now - firedAt < 700) return; /* pointerup + click = one send */
       firedAt = now;
       var k = b.getAttribute("data-gift"), g = GIFTS[k];
+      if(typeof dmGiftMode !== "undefined" && dmGiftMode){
+        sendDmGift(k);
+        return;
+      }
       if(!profileReady && connected) return; /* restore is silent: no notice */
       if(myBalance() < g.price){
         giftNotice("رصيدك غير كافٍ لإرسال " + g.name + ". تحتاج إلى ✦" + fmtPoints(g.price) + "، ورصيدك الحالي ✦" + fmtPoints(myBalance()) + ".");
@@ -10919,7 +12170,9 @@ function openSheet(id, anchor){
      Every other sheet still closes the keyboard as before, and
      its box rides down with the composer (sheetRide below). */
   var keepKb = (id === "giftSheet" || id === "gameSheet") &&
-    kbOpen && kbKind === "chat";
+    kbOpen && (kbKind === "chat" ||
+      (id === "giftSheet" && typeof dmGiftMode !== "undefined" &&
+       dmGiftMode && kbKind === "dm"));
   var kbDrop = ($("kbSpacer") && $("kbSpacer").offsetHeight) || 0;
   if(keepKb) hideClipMenu(); /* no لصق pill floating over the box */
   else exitTypingNow();
@@ -10932,7 +12185,9 @@ function openSheet(id, anchor){
     paintSettings(); openSheet("settingsSheet", $("settingsBtn"));
   }
   sweepFormControls();
-  closeSheets(id === "accountSheet" ? "settingsSheet" : null);
+  closeSheets(id === "accountSheet" ? "settingsSheet"
+    : (id === "giftSheet" && typeof dmGiftMode !== "undefined" &&
+       dmGiftMode) ? "dmSheet" : null);
   var wrap = $(id), sheet = wrap.querySelector(".sheet");
   wrap.classList.add("show");
   /* Anchor the popover to its button like the image-upload menu:
@@ -11002,6 +12257,11 @@ function openSheet(id, anchor){
 }
 function closeSheets(keepId){ sheetRide = null; document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(s.id !== keepId) s.classList.remove("show"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
 document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", function(){
+  if(el.closest && el.closest("#giftSheet") &&
+     typeof dmGiftMode !== "undefined" && dmGiftMode){
+    closeDmGiftSheet();
+    return;
+  }
   if(kbOpen && (kbKind === "name" || kbKind === "pass" || kbKind === "bio")) closeKb();
   closeRoomNameEdit();
   $("profileSheet").classList.remove("editing");
