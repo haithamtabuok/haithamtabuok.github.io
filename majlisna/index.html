@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612314500">
+<meta name="majlis-build" content="202612315000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2569,19 +2569,19 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
     <div role="button" id="tabCreate" aria-selected="false">إنشاء حساب</div>
   </div>
   <p id="entryHint"></p>
-  <div id="guestPanel" aria-label="هوية الزائر">
-    <div class="guest-title">الدخول كزائر</div>
-    <div class="guest-sub">اختر هويتك في الغرفة. يظهر حسابك بأيقونة فقط، دون صورة.</div>
+  <div id="guestPanel" aria-label="اختيار الهوية">
+    <div class="guest-title" id="guestTitle">الدخول كزائر</div>
+    <div class="guest-sub" id="guestSub">اختر هويتك في الغرفة. يظهر حسابك بأيقونة فقط، دون صورة.</div>
     <div class="guest-cards">
       <div role="button" class="guest-card sel" id="guestMan" aria-label="رجل" aria-pressed="true">
         <span class="guest-check">✓</span>
         <span class="g-ic"><svg class="guest-svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="14" r="9"/><path d="M13 57v-15c0-7.5 6.5-11.5 12-13.5l7 8 7-8c5.5 2 12 6 12 13.5v15"/><path class="gold" d="M25 28.5 32 36.5l7-8"/><path d="M32 36.5 29.6 41 32 52l2.4-11z"/></svg></span>
-        <b>رجل</b><span>زائر</span>
+        <b>رجل</b><span id="guestManSub">زائر</span>
       </div>
       <div role="button" class="guest-card" id="guestWoman" aria-label="امرأة" aria-pressed="false">
         <span class="guest-check">✓</span>
         <span class="g-ic"><svg class="guest-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5c-9.5 0-15 7-15 17 0 5.5 1.6 9.5-.5 15 4.5-1.6 6-5 6-10V19c0-5 4-8.5 9.5-8.5S41.5 14 41.5 19v8c0 5 1.5 8.4 6 10-2.1-5.5-.5-9.5-.5-15C47 12 41.5 5 32 5z"/><path d="M16 57c0-9.5 6.5-15 16-15s16 5.5 16 15"/><path class="gold" d="M22.5 44.5q9.5 7.5 19 0"/></svg></span>
-        <b>امرأة</b><span>زائرة</span>
+        <b>امرأة</b><span id="guestWomanSub">زائرة</span>
       </div>
     </div>
     <div class="guest-age-label">العمر</div>
@@ -2988,7 +2988,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612314500";
+var MAJLIS_BUILD = "202612315000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3305,7 +3305,8 @@ var GUEST_START_POINTS = 100;
 var guest = null, peerGuest = null, peerGuests = {},
   guestViewSnap = null, ownerLastSeen = 0;
 var peerTypingName = "", peerTypingFemale = false, peerTypingStyle = "";
-var guestPickGender = "man", guestPickAge = "adult", guestPanelOn = false;
+var guestPickGender = "man", guestPickAge = "adult", guestPanelOn = false,
+  identityStepFor = ""; /* "" | "guest" | "create" */
 var activeGame = null, awarded = {}, gameOwnerKey = "";
 function accountStorageKey(){
   return (typeof accountUser !== "undefined" && accountUser)
@@ -4623,10 +4624,12 @@ function presentOthers(){
   return list;
 }
 /* ---------- entry notice: real entries only ----------
-   Shown when someone else enters after me and was not already
-   here: never for people present when I arrived, never for a
-   second copy of an account already seated, and never for a
-   reconnect / quick reopen within a minute of last being seen. */
+   Shown for everyone who enters — including me: when I enter
+   I see my own notice too. For someone else it shows only
+   when they enter after me and were not already here: never
+   for people present when I arrived, never for a second copy
+   of an account already seated, and never for a reconnect /
+   quick reopen within a minute of last being seen. */
 function noteIdentityPresent(key){ lastPresentByIdentity[key] = Date.now(); }
 function hideEntryNotice(){
   entryNoticeTimers.forEach(clearTimeout); entryNoticeTimers = [];
@@ -4657,6 +4660,15 @@ function pumpEntryNotice(){
       pumpEntryNotice();
     }, 520));
   }, 3400));
+}
+/* my own entry notice, queued on every entry into the room
+   (startApp) with my current name, picture/icon, frame and
+   name style — the same notice everyone else gets for me */
+function showSelfEntryNotice(){
+  entryNoticeQueue.push({name:dispName(me), avatar:dispAvatar(me),
+    female:guest ? guest.gender === "woman" : me === "farah",
+    style:dispNameStyle(me)});
+  pumpEntryNotice();
 }
 function maybeEntryNotice(key, name, avatar, female, enteredAt, wasPresent, style){
   var now = Date.now(), lastPresent = lastPresentByIdentity[key] || 0;
@@ -5203,15 +5215,17 @@ function caretFromPoint(el, x, y){
    read with its own Paste prompt or a refusal, so gating لصق on
    a successful pre-check meant the pill simply never appeared —
    worst in an empty field, where there is no نسخ to show either.
-   So the clipboard is read when لصق itself is tapped (a real
-   click gesture; iOS may then show its Paste button, and tapping
-   it completes the paste), falling back to text copied inside
-   الغرفة when the system read is refused. The one silent
-   pre-check kept: where clipboard-read permission is already
-   granted, an empty clipboard still hides لصق. No native field
-   is ever focused, so the system keyboard still never appears. */
+   So the clipboard is read only when لصق itself is tapped (a
+   real click gesture; the pill hides first, then iOS may show
+   its own Paste button and tapping it completes the paste),
+   falling back to text copied inside الغرفة when the system
+   read is refused. The clipboard is NEVER read while the pill
+   is up: that put iOS's own لصق button beside the pill — لصق
+   twice on screen. No native field is ever focused, so the
+   system keyboard still never appears. */
 var clipField = null, clipInternal = "", clipPreferInternal = false;
-var clipToken = 0, clipPendingText = "", clipPasteShown = false;
+var clipToken = 0, clipPendingText = "", clipPasteShown = false,
+  clipReadInFlight = false;
 function positionClipMenu(){
   var menu = $("clipMenu");
   if(!clipField || !menu.classList.contains("show")) return;
@@ -5239,34 +5253,24 @@ function renderClipMenu(){
   }
   positionClipMenu();
 }
-/* Silent pre-check ONLY where it cannot prompt or be refused:
-   clipboard-read permission already granted. There, text found
-   is kept for the لصق tap and a truly empty clipboard hides
-   لصق. Everywhere else (iOS above all, where permissions.query
-   throws for clipboard-read and readText prompts/refuses) this
-   does nothing and لصق stays shown — the real read happens on
-   the لصق tap itself. A copy made inside الغرفة is already
-   known; the system clipboard is still left alone until then,
-   as it may hold something newer copied outside. */
-async function checkClipPaste(token){
-  if(clipInternal){
-    if(token === clipToken)
-      clipPendingText = clipPreferInternal ? clipInternal : "";
-    return;
-  }
-  try{
-    if(!navigator.permissions || !navigator.permissions.query ||
-       !navigator.clipboard || !navigator.clipboard.readText) return;
-    var st = await navigator.permissions.query({name:"clipboard-read"});
-    if(!st || st.state !== "granted" || token !== clipToken || !clipField) return;
-    var text = await navigator.clipboard.readText();
-    if(token !== clipToken || !clipField) return;
-    if(text) clipPendingText = text;
-    else { clipPasteShown = false; renderClipMenu(); }
-  }catch(e){ /* unknown clipboard: keep لصق, read on its tap */ }
+/* No system-clipboard read while the pill is up, ever: iOS
+   answers such a read with its own لصق button, so both pills
+   sat on screen together. Only a copy made inside الغرفة is
+   already known here; the system clipboard is read on the
+   لصق tap itself, after the pill has hidden. */
+function checkClipPaste(token){
+  if(clipInternal && token === clipToken)
+    clipPendingText = clipPreferInternal ? clipInternal : "";
 }
 function showClipMenu(el){
   if(!el || !el._f) return;
+  /* iOS's own Paste button is on screen for a read already in
+     flight: the pill must not come back beside it */
+  if(clipReadInFlight) return;
+  if(clipField === el && $("clipMenu").classList.contains("show")){
+    positionClipMenu();
+    return;
+  }
   clipField = el;
   clipPendingText = "";
   /* لصق shows straight away on the double tap / long press,
@@ -5316,6 +5320,7 @@ function pasteTextFor(el, text){
   return t.replace(/\r\n|\r|\n/g, " ");
 }
 async function clipPaste(){
+  if(clipReadInFlight) return;
   var el = clipField || kbTarget;
   if(!el || !el._f) return;
   /* text already confirmed by the silent pre-check (or a copy
@@ -5330,9 +5335,13 @@ async function clipPaste(){
   if(!text){
     /* this read runs on the لصق tap itself — a real gesture, so
        iOS allows it (its own Paste button may appear; tapping
-       that completes the read and the text lands here) */
+       that completes the read and the text lands here). The
+       pill already hid above, and clipReadInFlight keeps it
+       from returning beside iOS's button until this settles */
+    clipReadInFlight = true;
     try{ text = await navigator.clipboard.readText(); }
     catch(e){ refused = true; }
+    clipReadInFlight = false;
   }
   if(!text) text = clipInternal;
   if(!text){
@@ -7386,7 +7395,8 @@ function setEntryBusy(on, label){
   var gc = $("guestConfirm");
   if(gc){
     gc.classList.toggle("busy", on);
-    gc.textContent = on && guestPanelOn ? (label || "جارٍ الدخول…") : "الدخول كزائر";
+    gc.textContent = on && guestPanelOn ? (label || "جارٍ الدخول…")
+      : identityStepFor === "create" ? "إنشاء الحساب والدخول" : "الدخول كزائر";
   }
   btn.textContent = on ? (label || "جارٍ التحقق…")
     : (entryMode === "create" ? "إنشاء الحساب والدخول" : "تسجيل الدخول");
@@ -7415,20 +7425,73 @@ function paintEntryChrome(){
   $("guestConfirm").style.display = guestPanelOn ? "" : "none";
   $("entryGuest").style.display = guestPanelOn ? "none" : "";
   $("guestBack").style.display = guestPanelOn ? "" : "none";
+  /* one identity step, two flows: الدخول كزائر, and إنشاء حساب
+     (رجل/امرأة والعمر come after the username/password page) */
+  var forCreate = identityStepFor === "create";
+  $("guestTitle").textContent = forCreate ? "إنشاء حساب" : "الدخول كزائر";
+  $("guestSub").textContent = forCreate
+    ? "اختر رجل أو امرأة وحدّد العمر، ثم أكمل إنشاء حسابك."
+    : "اختر هويتك في الغرفة. يظهر حسابك بأيقونة فقط، دون صورة.";
+  $("guestManSub").style.visibility = forCreate ? "hidden" : "";
+  $("guestWomanSub").style.visibility = forCreate ? "hidden" : "";
+  if(!entryBusy)
+    $("guestConfirm").textContent =
+      forCreate ? "إنشاء الحساب والدخول" : "الدخول كزائر";
+  $("guestBack").textContent = forCreate
+    ? "العودة إلى بيانات الحساب" : "العودة إلى تسجيل الدخول";
 }
 function openGuestPanel(){
   if(entryBusy) return;
   closeKb();
   entryMode = "create";
+  identityStepFor = "guest";
   guestPanelOn = true;
   paintEntryChrome();
   paintGuestPick();
   entryMsg("");
   setEntryBusy(false);
+  $("entry").scrollTop = 0;
+}
+/* إنشاء حساب, step two: after اسم المستخدم وكلمة المرور the
+   رجل/امرأة والعمر choice, exactly like the guest step; the
+   account is only created from the confirm button here */
+function openCreateIdentityPanel(){
+  if(entryBusy) return;
+  closeKb();
+  entryMode = "create";
+  identityStepFor = "create";
+  guestPanelOn = true;
+  paintEntryChrome();
+  paintGuestPick();
+  entryMsg("");
+  setEntryBusy(false);
+  $("entry").scrollTop = 0;
+}
+function returnToCreateForm(msg){
+  guestPanelOn = false;
+  identityStepFor = "";
+  entryMode = "create";
+  $("tabLogin").classList.remove("on");
+  $("tabCreate").classList.add("on");
+  $("tabLogin").setAttribute("aria-selected", "false");
+  $("tabCreate").setAttribute("aria-selected", "true");
+  paintEntryChrome();
+  entryMsg(msg || "");
+  $("entry").scrollTop = 0;
+}
+/* a creation failure lands back on the form page, where the
+   username/password can be fixed, never stranded on the
+   identity step */
+function entryFail(msg){
+  if(!msg){ entryMsg(""); return; }
+  if(guestPanelOn && identityStepFor === "create")
+    returnToCreateForm(msg);
+  else entryMsg(msg);
 }
 function setEntryMode(mode){
   entryMode = mode === "create" ? "create" : "login";
   guestPanelOn = false;
+  identityStepFor = "";
   if(passConfirmEl) setFieldText(passConfirmEl, "");
   $("tabLogin").classList.toggle("on", entryMode === "login");
   $("tabCreate").classList.toggle("on", entryMode === "create");
@@ -7444,39 +7507,56 @@ function setEntryMode(mode){
   entryMsg("");
   setEntryBusy(false);
 }
+/* the إنشاء حساب form checks, shared by the form page (valid
+   fields move on to رجل/امرأة والعمر) and the identity step's
+   confirm (which creates the account). quiet = check only */
+function createFieldsValid(quiet){
+  var username = normUsername(fieldText(userInputEl));
+  var password = fieldText(passInputEl);
+  var passwordConfirm = fieldText(passConfirmEl);
+  var msg = "", kbField = null, kbMode = "", clearConfirm = false;
+  if(!validUsername(username)){
+    msg = "اسم المستخدم غير صالح. اختر 3 إلى 24 حرفًا أو رقمًا، ويمكنك استخدام النقطة والشرطة والشرطة السفلية، دون مسافات.";
+    kbField = userInputEl; kbMode = "user";
+  }else if(/^guest\d{4}$/i.test(username)){
+    msg = "اسم المستخدم هذا محجوز لحسابات الزوار التلقائية. اختر اسمًا آخر.";
+  }else if(password.length < 6){
+    msg = "كلمة المرور قصيرة. اختر كلمة مرور من 6 أحرف على الأقل يصعب تخمينها.";
+    kbField = passInputEl; kbMode = "pass";
+  }else if(password !== passwordConfirm){
+    msg = "تأكيد كلمة المرور لا يطابق كلمة المرور. تحقق منهما وحاول مرة أخرى.";
+    kbField = passConfirmEl; kbMode = "pass"; clearConfirm = true;
+  }
+  if(!msg) return true;
+  if(!quiet){
+    entryMsg(msg);
+    if(clearConfirm) setFieldText(passConfirmEl, "");
+    if(kbField) openKb(kbField, kbMode);
+  }
+  return false;
+}
 async function submitEntry(){
   if(entryBusy) return;
   var username = normUsername(fieldText(userInputEl));
   var password = fieldText(passInputEl);
-  var passwordConfirm = fieldText(passConfirmEl);
   var create = entryMode === "create";
-  if(!validUsername(username)){
-    entryMsg("اسم المستخدم غير صالح. اختر 3 إلى 24 حرفًا أو رقمًا، ويمكنك استخدام النقطة والشرطة والشرطة السفلية، دون مسافات.");
+  if(create){
+    if(!createFieldsValid(guestPanelOn)){
+      if(guestPanelOn){ returnToCreateForm(""); createFieldsValid(false); }
+      return;
+    }
+  }else if(!validUsername(username)){
+    entryFail("اسم المستخدم غير صالح. اختر 3 إلى 24 حرفًا أو رقمًا، ويمكنك استخدام النقطة والشرطة والشرطة السفلية، دون مسافات.");
     openKb(userInputEl, "user");
     return;
   }
-  if(create && /^guest\d{4}$/i.test(username)){
-    entryMsg("اسم المستخدم هذا محجوز لحسابات الزوار التلقائية. اختر اسمًا آخر.");
-    return;
-  }
-  if(create && password.length < 6){
-    entryMsg("كلمة المرور قصيرة. اختر كلمة مرور من 6 أحرف على الأقل يصعب تخمينها.");
-    openKb(passInputEl, "pass");
-    return;
-  }
-  if(create && password !== passwordConfirm){
-    entryMsg("تأكيد كلمة المرور لا يطابق كلمة المرور. تحقق منهما وحاول مرة أخرى.");
-    setFieldText(passConfirmEl, "");
-    openKb(passConfirmEl, "pass");
-    return;
-  }
   if(!create && !password){
-    entryMsg("أدخل كلمة المرور للمتابعة.");
+    entryFail("أدخل كلمة المرور للمتابعة.");
     return;
   }
   if(create) pickedSeat = autoSeat();
   if(!(window.crypto && crypto.subtle)){
-    entryMsg("هذا المتصفح لا يدعم التشفير. افتح الغرفة عبر رابط آمن من متصفح سفاري.");
+    entryFail("هذا المتصفح لا يدعم التشفير. افتح الغرفة عبر رابط آمن من متصفح سفاري.");
     return;
   }
   closeKb();
@@ -7485,7 +7565,7 @@ async function submitEntry(){
   var clients = [];
   try{
     if(!await ensureMqtt()){
-      entryMsg("تعذر تحميل مكوّن الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+      entryFail("تعذر تحميل مكوّن الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
       return;
     }
     var topicName = await accountTopicFor(username);
@@ -7493,7 +7573,7 @@ async function submitEntry(){
     var opened = await accountOpenClients(topicName);
     clients = opened.clients;
     if(!opened.connected){
-      entryMsg("تعذر الاتصال بخادم الغرفة. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+      entryFail("تعذر الاتصال بخادم الغرفة. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
       return;
     }
     var records = [];
@@ -7504,21 +7584,21 @@ async function submitEntry(){
     }
     if(create){
       if(records.some(function(r){ return r.deleted; })){
-        entryMsg("اسم المستخدم هذا غير متاح. اختر اسمًا آخر.");
+        entryFail("اسم المستخدم هذا غير متاح. اختر اسمًا آخر.");
         return;
       }
       if(opened.raws.length &&
          records.some(function(r){ return !r.deleted; })){
         setEntryMode("login");
-        entryMsg("هذا الحساب موجود بالفعل. سجّل الدخول بكلمة المرور نفسها.");
+        entryFail("هذا الحساب موجود بالفعل. سجّل الدخول بكلمة المرور نفسها.");
         return;
       }
       if(opened.raws.length && !records.length){
-        entryMsg("اسم المستخدم هذا مستخدم بالفعل. اختر اسمًا آخر.");
+        entryFail("اسم المستخدم هذا مستخدم بالفعل. اختر اسمًا آخر.");
         return;
       }
       if(opened.connected < 2){
-        entryMsg("تعذر التحقق من توفر اسم المستخدم حاليًا. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+        entryFail("تعذر التحقق من توفر اسم المستخدم حاليًا. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
         return;
       }
       /* a NEW account never inherits the previous one. Only the
@@ -7539,7 +7619,7 @@ async function submitEntry(){
       if(migrateSeat){
         guest = null;
       }else{
-        guest = freshGuest(username, username, "man", "adult");
+        guest = freshGuest(username, username, guestPickGender, guestPickAge);
         guest.secured = true;
         guest.nameChanged = true;
         guest.usernameChanged = true;
@@ -7560,7 +7640,7 @@ async function submitEntry(){
         }catch(e){}
         accountUser = ""; accountKey = null; accountTopic = "";
         guest = prevGuest;
-        entryMsg("تعذر حفظ الحساب على جميع الخوادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+        entryFail("تعذر حفظ الحساب على جميع الخوادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
         return;
       }
       lastAccountHash = accountCore(seed);
@@ -7582,6 +7662,7 @@ async function submitEntry(){
          after it leaves — never both together, and no notice
          about any other account. */
       welcomeSuccessPending = true;
+      guestPanelOn = false; identityStepFor = "";
       startApp();
       showAccountCreated();
       return;
@@ -7597,7 +7678,7 @@ async function submitEntry(){
       return;
     }
     if(!records.length){
-      entryMsg("كلمة المرور غير صحيحة. تحقق منها وحاول مرة أخرى.");
+      entryFail("كلمة المرور غير صحيحة. تحقق منها وحاول مرة أخرى.");
       setFieldText(passInputEl, "");
       return;
     }
@@ -7613,17 +7694,17 @@ async function submitEntry(){
       return accountEnvelopeTs(raw) > (best.updatedAt || 0) + 1000;
     });
     if(newerLocked){
-      entryMsg("كلمة المرور غير صحيحة أو تغيّرت من جهاز آخر. تحقق منها وحاول مرة أخرى.");
+      entryFail("كلمة المرور غير صحيحة أو تغيّرت من جهاز آخر. تحقق منها وحاول مرة أخرى.");
       setFieldText(passInputEl, "");
       setFieldText(passConfirmEl, "");
       return;
     }
     if(best.deleted){
-      entryMsg("هذا الحساب حُذف أو تغيّر اسم المستخدم. تحقق من اسم المستخدم أو أنشئ حسابًا جديدًا.");
+      entryFail("هذا الحساب حُذف أو تغيّر اسم المستخدم. تحقق من اسم المستخدم أو أنشئ حسابًا جديدًا.");
       return;
     }
     if(best.seat !== "haitham" && best.seat !== "farah"){
-      entryMsg("بيانات الحساب غير مكتملة. حاول مرة أخرى.");
+      entryFail("بيانات الحساب غير مكتملة. حاول مرة أخرى.");
       return;
     }
     /* any room code an old record carries is ignored: the account
@@ -7680,7 +7761,7 @@ async function submitEntry(){
         toast("تعذر حفظ جلستك على هذا الجهاز. قد تحتاج إلى تسجيل الدخول من جديد لاحقًا.");
       }, 600);
   }catch(e){
-    entryMsg("حدث خطأ غير متوقع. حاول مرة أخرى.");
+    entryFail("حدث خطأ غير متوقع. حاول مرة أخرى.");
   }finally{
     accountCloseClients(clients);
     setEntryBusy(false);
@@ -7770,7 +7851,7 @@ async function enterAsGuest(){
         }, 600);
       setFieldText(userInputEl, username);
       setFieldText(passInputEl, ""); setFieldText(passConfirmEl, "");
-      guestPanelOn = false;
+      guestPanelOn = false; identityStepFor = "";
       startApp();
       return;
     }
@@ -14063,23 +14144,42 @@ function autoSeat(){
 }
 $("tabLogin").addEventListener("click", function(){ closeKb(); setEntryMode("login"); });
 $("tabCreate").addEventListener("click", function(){ closeKb(); setEntryMode("create"); });
-$("enterBtn").addEventListener("click", submitEntry);
+/* إنشاء حساب: valid form fields move to the next page —
+   رجل/امرأة والعمر — and the account is created only from
+   that step's confirm. تسجيل دخول submits straight away. */
+$("enterBtn").addEventListener("click", function(){
+  if(entryBusy) return;
+  if(entryMode === "create" && !guestPanelOn){
+    if(createFieldsValid(false)) openCreateIdentityPanel();
+    return;
+  }
+  submitEntry();
+});
 /* الدخول كزائر: choose رجل/امرأة and age first (approved
    icon-only mockup), then the Guest#### account is created
    automatically with that fresh identity (see enterAsGuest) */
 $("entryGuest").addEventListener("click", openGuestPanel);
-$("guestConfirm").addEventListener("click", enterAsGuest);
+$("guestConfirm").addEventListener("click", function(){
+  if(identityStepFor === "create") submitEntry();
+  else enterAsGuest();
+});
 $("guestBack").addEventListener("click", function(){
-  closeKb(); setEntryMode("login");
+  if(entryBusy) return;
+  closeKb();
+  if(identityStepFor === "create") returnToCreateForm("");
+  else setEntryMode("login");
 });
 $("guestMan").addEventListener("click", function(){
+  if(entryBusy) return;
   guestPickGender = "man"; paintGuestPick();
 });
 $("guestWoman").addEventListener("click", function(){
+  if(entryBusy) return;
   guestPickGender = "woman"; paintGuestPick();
 });
 document.querySelectorAll("[data-guest-age]").forEach(function(b){
   b.addEventListener("click", function(){
+    if(entryBusy) return;
     guestPickAge = b.getAttribute("data-guest-age"); paintGuestPick();
   });
 });
@@ -14261,6 +14361,7 @@ async function startApp(){
   chatRenderedOnce = false; renderChat(true); renderGame();
   paintSettings();
   connect();
+  showSelfEntryNotice();
   showGuestClaimIfNeeded();
 }
 function showEntry(mode){
