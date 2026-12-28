@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612307100">
+<meta name="majlis-build" content="202612307200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1082,9 +1082,9 @@ html.game-typing #composer{display:none}
    golden claim bar — stacked star coins, استلم, a cream
    100 نقطة pill and a chevron circle; the whole bar is the
    button. The backdrop does not dismiss it: claimed once. */
-#guestClaim{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:87;display:none;place-items:center;padding:24px}
-#guestClaim.show{display:grid}
-#guestClaim .backdrop{background:rgba(4,12,28,.38);
+#guestClaim,#accountCreated{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:87;display:none;place-items:center;padding:24px}
+#guestClaim.show,#accountCreated.show{display:grid}
+#guestClaim .backdrop,#accountCreated .backdrop{background:rgba(4,12,28,.38);
   backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
   animation:profBlurIn .32s ease both}
 .guest-claim-bar{position:relative;width:100%;max-width:344px;min-height:106px;cursor:pointer;
@@ -1118,6 +1118,31 @@ html.game-typing #composer{display:none}
 .gc-spark.a{top:12px;inset-inline-end:74px}
 .gc-spark.b{bottom:14px;inset-inline-start:96px;font-size:10px}
 @media (prefers-reduced-motion:reduce){.guest-claim-bar{animation:none;transition:none}}
+/* account-created notice (design 1): the first of the pair —
+   same bar size, radius and centre spot as the golden claim
+   bar that follows it, in deep navy glass with a gold check
+   medallion, so the two notices read as one sequence:
+   «تم إنشاء حسابك بنجاح» first, then استلم 100 نقطة. */
+.account-created-bar{position:relative;width:100%;max-width:344px;min-height:106px;cursor:pointer;
+  display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:30px;
+  background:linear-gradient(150deg,rgba(24,52,102,.78),rgba(8,20,44,.84));
+  border:1px solid rgba(236,211,160,.60);
+  box-shadow:0 22px 48px rgba(2,10,24,.52),inset 0 1px 0 rgba(255,255,255,.35),
+    inset 0 -10px 18px rgba(2,10,24,.35);
+  backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);
+  animation:popIn .4s cubic-bezier(.2,1.35,.32,1) both;
+  transition:opacity .3s ease,transform .3s ease}
+.account-created-bar.leaving{opacity:0;transform:translateY(-8px) scale(.97)}
+.ac-check{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 26%,#fff3cf 0%,#f3d488 38%,#d9a94e 72%,#a97a2c 100%);
+  border:1.5px solid rgba(255,240,200,.9);
+  box-shadow:0 0 30px rgba(236,197,110,.45),0 12px 26px rgba(2,10,24,.42),
+    inset 0 2px 6px rgba(255,255,255,.75),inset 0 -10px 20px rgba(122,82,20,.45)}
+.ac-check svg{width:32px;height:32px;stroke:#6d4c12;fill:none;stroke-width:2.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.account-created-bar b{flex:1;min-width:0;color:#fff;font-size:21px;font-weight:700;
+  line-height:1.55;text-align:start;text-shadow:var(--text-shadow)}
+@media (prefers-reduced-motion:reduce){.account-created-bar{animation:none;transition:none}}
 
 .game-list{flex:1;min-width:0;display:flex;gap:12px;justify-content:space-between}
 .game-list [role="button"]{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;
@@ -2705,7 +2730,13 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <p id="storeDoneText"></p>
   <div role="button" class="btn" id="storeDoneOk">تمام</div>
 </div></div>
-<div id="guestClaim" role="dialog" aria-modal="true" aria-label="تمت إضافة 100 نقطة إلى رصيدك"><div class="backdrop"></div>
+<div id="accountCreated" role="status" aria-live="polite" aria-label="تم إنشاء حسابك بنجاح"><div class="backdrop"></div>
+<div class="account-created-bar" id="accountCreatedBar">
+  <span class="ac-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg></span>
+  <b>تم إنشاء حسابك بنجاح</b>
+  <span class="gc-spark a" aria-hidden="true">✦</span><span class="gc-spark b" aria-hidden="true">✦</span>
+</div></div>
+<div id="guestClaim" role="dialog" aria-modal="true" aria-label="استلم 100 نقطة"><div class="backdrop"></div>
 <div role="button" class="guest-claim-bar" id="guestClaimBtn" aria-label="استلم 100 نقطة">
   <span class="gc-coins" aria-hidden="true"><svg viewBox="0 0 80 80"><defs><radialGradient id="gcCoin" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></radialGradient></defs><circle cx="34" cy="50" r="24" fill="url(#gcCoin)" stroke="#b45309" stroke-width="2.5"/><circle cx="34" cy="50" r="18.5" fill="none" stroke="#fde68a" stroke-width="2"/><circle cx="44" cy="34" r="26" fill="url(#gcCoin)" stroke="#b45309" stroke-width="2.5"/><circle cx="44" cy="34" r="20" fill="none" stroke="#fef3c7" stroke-width="2.2"/><path d="M44 21l3.9 8.4 9.2 1.1-6.8 6.3 1.8 9.1-8.1-4.5-8.1 4.5 1.8-9.1-6.8-6.3 9.2-1.1z" fill="#fff7d6" stroke="#d97706" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
   <span class="gc-mid"><b>استلم</b><span class="gc-pill"><i aria-hidden="true"></i>100 نقطة</span></span>
@@ -2810,7 +2841,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612307100";
+var MAJLIS_BUILD = "202612307200";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -7354,15 +7385,16 @@ async function submitEntry(){
       if(guest) saveGuestProfile();
       if(!sessionSaved)
         setTimeout(function(){
-          toast("تم إنشاء حسابك، لكن تعذر حفظ جلستك على هذا الجهاز. سجّل الدخول باسم المستخدم وكلمة المرور عند الحاجة.");
-        }, 600);
+          toast("تعذر حفظ جلستك على هذا الجهاز. سجّل الدخول باسم المستخدم وكلمة المرور عند الحاجة.");
+        }, 3400);
       setFieldText(passInputEl, ""); setFieldText(passConfirmEl, "");
+      /* welcome sequence (design 1): «تم إنشاء حسابك بنجاح»
+         first, on its own; the استلم 100 bar follows only
+         after it leaves — never both together, and no notice
+         about any other account. */
+      welcomeSuccessPending = true;
       startApp();
-      /* a fresh account gets no notice about any other account:
-         the استلم bar is its only welcome. The one-time legacy
-         migration keeps its plain success notice. */
-      if(migrateSeat)
-        toast("تم إنشاء حسابك بنجاح. يمكنك الآن تسجيل الدخول من أي جهاز.");
+      showAccountCreated();
       return;
     }
     /* login: wrong password and missing account are distinct —
@@ -13760,7 +13792,33 @@ document.querySelectorAll("[data-guest-age]").forEach(function(b){
    travels in presence, so no re-entry, reload or second copy of
    the same guest can claim it twice or see the popup again */
 function hideGuestClaim(){ $("guestClaim").classList.remove("show"); }
+var welcomeSuccessPending = false, welcomeSuccessTimers = [];
+function showAccountCreated(){
+  welcomeSuccessTimers.forEach(function(t){ clearTimeout(t); });
+  welcomeSuccessTimers = [];
+  var wrap = $("accountCreated"), bar = $("accountCreatedBar");
+  bar.classList.remove("leaving");
+  welcomeSuccessTimers.push(setTimeout(function(){
+    wrap.classList.add("show");
+  }, 400));
+  welcomeSuccessTimers.push(setTimeout(dismissAccountCreated, 2600));
+}
+function dismissAccountCreated(){
+  if(!welcomeSuccessPending) return;
+  welcomeSuccessPending = false;
+  welcomeSuccessTimers.forEach(function(t){ clearTimeout(t); });
+  welcomeSuccessTimers = [];
+  var wrap = $("accountCreated"), bar = $("accountCreatedBar");
+  if(!wrap.classList.contains("show")){ showGuestClaimIfNeeded(); return; }
+  bar.classList.add("leaving");
+  setTimeout(function(){
+    wrap.classList.remove("show");
+    bar.classList.remove("leaving");
+    showGuestClaimIfNeeded();
+  }, 320);
+}
 function showGuestClaimIfNeeded(){
+  if(welcomeSuccessPending) return; /* success notice first */
   if(!guest || guest.claimed100 !== false) return;
   setTimeout(function(){
     if(guest && guest.claimed100 === false &&
@@ -14048,6 +14106,7 @@ $("balancePill").addEventListener("click", openStore);
 $("storeProgress").addEventListener("click", openStore);
 $("storeDoneOk").addEventListener("click", hideStoreDone);
 $("guestClaimBtn").addEventListener("click", claimGuest100);
+$("accountCreated").addEventListener("click", dismissAccountCreated);
 $("storeDoneBackdrop").addEventListener("click", hideStoreDone);
 $("settingsBtn").addEventListener("click", function(){
   closeRoomNameEdit(); paintSettings();
