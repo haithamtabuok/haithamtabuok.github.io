@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612305100">
+<meta name="majlis-build" content="202612305200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -213,29 +213,26 @@ body::before{content:"";position:absolute;top:-25vh;top:-25lvh;left:0;right:0;
 header,#seats,#typing{flex:none;position:relative;z-index:3}
 header{display:flex;align-items:center;gap:10px;padding:11px 14px 2px 16px;text-shadow:var(--text-shadow)}
 header .title-wrap{flex:1;min-width:0;text-align:right}
-/* Room name, top right — the circled design, small: a pill in
-   exactly the balance/settings pills' glass, border and height
-   (40px, --top-glass/--top-border), holding, from the right, a
-   clean circular crop of
-   the room's own background inset inside the glass (no border,
-   no ring, no edge), a hairline divider, the room name in the
-   plain modern face below, and a small waveform at the left end. No
-   presence dot on the circle. The circle paints --room-thumb,
-   which every theme sets to its own background picture, so it
-   follows the background the moment it changes (live preview
-   included) with no JS. The pill is fit-content: a short name
-   shrinks it, a long name (editable in settings) stretches it
-   up to the space the header leaves it, then the name
-   ellipsizes instead of pushing the balance and settings
-   buttons or wrapping. The name is set in the iPhone system
-   face at normal weight (--name-font), so a name copied from
-   a font site looks here exactly as it looked there. */
+/* Room name, top right — no capsule: the contents sit directly
+   on the background, fully transparent with no glass, border or
+   shading behind them, holding, from the right, a clean circular
+   crop of the room's own background (no border, no ring, no
+   edge), a hairline divider, the room name in the plain modern
+   face below, and a small waveform at the left end. No presence
+   dot on the circle. The circle paints --room-thumb, which every
+   theme sets to its own background picture, so it follows the
+   background the moment it changes (live preview included) with
+   no JS. The row is fit-content: a short name shrinks it, a long
+   name (editable in settings) stretches it up to the space the
+   header leaves it, then the name ellipsizes instead of pushing
+   the balance and settings buttons or wrapping. The name is set
+   in the iPhone system face at normal weight (--name-font), so a
+   name copied from a font site looks here exactly as it looked
+   there; its own text-shadow keeps it readable on the picture. */
 .room-title{display:inline-flex;align-items:center;gap:8px;max-width:100%;height:40px;
-  padding:0 3px 0 13px;border-radius:999px;vertical-align:top;
-  background:var(--top-glass);
-  border:1px solid var(--top-border);
-  box-shadow:none;
-  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
+  padding:0 3px 0 13px;vertical-align:top;
+  background:none;border:0;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
 .room-title-thumb{flex:none;width:34px;height:34px;border-radius:50%;border:0;
   background-image:var(--room-thumb);background-size:cover;background-position:var(--room-thumb-pos);background-repeat:no-repeat;
   box-shadow:none}
@@ -1544,6 +1541,30 @@ html.game-typing #composer{display:none}
     calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + var(--dm-kb,0px));
   animation:accPageIn .34s cubic-bezier(.22,.9,.28,1) both}
 @media (prefers-reduced-motion:reduce){#dmSheet .sheet{animation:none}}
+/* page stack, top to bottom: account page over settings,
+   private page over settings, settings over the room. Explicit
+   z-indexes (not DOM order) so a page always covers the one it
+   was pushed from and a back-slide reveals exactly that page */
+#dmSheet{z-index:71}
+#accountSheet{z-index:72}
+/* the inbox as a real opaque page UNDER the conversation: while
+   the conversation slides back (finger or back button) or slides
+   in over the inbox, this layer is what shows beneath it — the
+   room and settings never bleed through between the two private
+   pages. Same opaque themed background and padding as the sheet
+   itself, so landing on the real inbox is seamless. It is only
+   shown during the slide; the conversation covers it otherwise */
+#dmUnder{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden;
+  background-color:var(--bg);background-image:var(--sheet-bg);
+  padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,calc((100% - 560px)/2))
+    calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  pointer-events:none}
+#dmUnder.show{display:flex}
+#dmUnder .dm-under-list{flex:1;min-height:0;overflow:hidden}
+/* the sliding page's right edge casts a shadow on the page
+   beneath, so the two layers read as separate pages even where
+   both backgrounds are the same dark gradient */
+#dmSheet .sheet.dm-edge{box-shadow:16px 0 40px rgba(2,10,24,.5)}
 .dm-head{display:flex;align-items:center;gap:10px;padding:2px 0 11px;flex:none;
   border-bottom:1px solid var(--border-soft)}
 .dm-back{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;
@@ -2279,8 +2300,10 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   <div id="profileBody"></div>
 </div></div>
 
-<!-- private messages: inbox + one conversation, full page -->
-<div class="sheet-wrap" id="dmSheet"><div class="backdrop"></div><div class="sheet">
+<!-- private messages: inbox + one conversation, full page.
+     #dmUnder is the inbox layer that sits under the conversation
+     while it slides, so back never reveals the room between them -->
+<div class="sheet-wrap" id="dmSheet"><div class="backdrop"></div><div id="dmUnder" aria-hidden="true"></div><div class="sheet">
   <div class="dm-head">
     <div role="button" class="dm-back" id="dmBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>
     <span class="dm-head-ava" id="dmHeadAva"></span>
@@ -2538,7 +2561,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612305100";
+var MAJLIS_BUILD = "202612305200";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10588,6 +10611,35 @@ function dmMsgHtml(m){
   return '<div class="dm-row ' + (m.mine ? "own" : "peer") +
     '" data-dm-row="' + esc(m.id) + '">' + head + body + '</div>';
 }
+/* paint the inbox list only (no head changes), so it can also
+   refresh the hidden list — and the under-layer cloned from it —
+   while a conversation is open on top */
+function paintDmList(){
+  var convs = dmConversations();
+  $("dmList").innerHTML = convs.length ? convs.map(function(c){
+    return '<div role="button" class="dm-conv' + (c.unread ? " unread" : "") +
+      '" data-dm-conv="' + esc(c.other) +
+      '" aria-label="محادثة خاصة مع ' + esc(c.name) +
+      (c.unread ? "، " + fmtPoints(c.unread) + " غير مقروءة" : "") + '">' +
+      dmAvatarHtml(c) +
+      '<span class="who"><b class="' + nameStyleClass(c.style).trim() + '">' +
+        esc(c.name) + '</b><span>' +
+        esc((c.last.mine ? "أنت: " : "") + dmPreviewText(c.last)) + '</span></span>' +
+      '<span class="meta"><span class="when">' + esc(dmWhen(c.last.ts)) + '</span>' +
+      (c.unread ? '<span class="dm-unread">' + (c.unread > 99 ? "99+" : c.unread) + '</span>' : '') +
+      '</span></div>';
+  }).join("")
+    : '<div class="dm-empty"><b>ما وصلك رسايل خاصة بعد</b>' +
+      'اضغط على صورة أي شخص في المقعد، ثم أيقونة الرسالة في ملفه، وابدأ محادثة بالخاص.</div>';
+  $("dmList").querySelectorAll("[data-dm-conv]").forEach(function(el){
+    el.addEventListener("click", function(){
+      var key = el.getAttribute("data-dm-conv");
+      var conv = dmConversations().find(function(c){ return c.other === key; });
+      if(conv) openDmConv(conv);
+    });
+  });
+  stripFocusable($("dmList"));
+}
 function renderDm(){
   var sheet = $("dmSheet"), inConv = sheet.classList.contains("in-conv");
   if(inConv && dmOpenConv){
@@ -10653,35 +10705,16 @@ function renderDm(){
        (msgs.length && msgs[msgs.length - 1].mine))
       requestAnimationFrame(function(){ thread.scrollTop = thread.scrollHeight; });
     thread.dataset.painted = "1";
+    /* the thread changed, so the inbox preview under it changed
+       too: refresh the under-layer now, while it is covered, so
+       a back-slide reveals the current inbox, never a stale one */
+    prepareDmUnder();
   }else{
     $("dmTitle").textContent = "الرسائل الخاصة";
     $("dmTitle").className = "dm-title";
     $("dmHeadAva").innerHTML = "";
     dmThreadSig = "";
-    var convs = dmConversations();
-    $("dmList").innerHTML = convs.length ? convs.map(function(c){
-      return '<div role="button" class="dm-conv' + (c.unread ? " unread" : "") +
-        '" data-dm-conv="' + esc(c.other) +
-        '" aria-label="محادثة خاصة مع ' + esc(c.name) +
-        (c.unread ? "، " + fmtPoints(c.unread) + " غير مقروءة" : "") + '">' +
-        dmAvatarHtml(c) +
-        '<span class="who"><b class="' + nameStyleClass(c.style).trim() + '">' +
-          esc(c.name) + '</b><span>' +
-          esc((c.last.mine ? "أنت: " : "") + dmPreviewText(c.last)) + '</span></span>' +
-        '<span class="meta"><span class="when">' + esc(dmWhen(c.last.ts)) + '</span>' +
-        (c.unread ? '<span class="dm-unread">' + (c.unread > 99 ? "99+" : c.unread) + '</span>' : '') +
-        '</span></div>';
-    }).join("")
-      : '<div class="dm-empty"><b>ما وصلك رسايل خاصة بعد</b>' +
-        'اضغط على صورة أي شخص في المقعد، ثم أيقونة الرسالة في ملفه، وابدأ محادثة بالخاص.</div>';
-    $("dmList").querySelectorAll("[data-dm-conv]").forEach(function(el){
-      el.addEventListener("click", function(){
-        var key = el.getAttribute("data-dm-conv");
-        var conv = dmConversations().find(function(c){ return c.other === key; });
-        if(conv) openDmConv(conv);
-      });
-    });
-    stripFocusable($("dmList"));
+    paintDmList();
   }
   sweepLoadedImgs(sheet);
 }
@@ -10690,13 +10723,40 @@ function openDmConv(conv){
     style:conv.style || "", profile:conv.profile || "",
     frame:conv.frame || "", photo:conv.photo || "",
     guest:conv.guest || null};
-  $("dmSheet").classList.add("in-conv");
+  var wrap = $("dmSheet");
+  var wasInbox = wrap.classList.contains("show") &&
+    !wrap.classList.contains("in-conv");
+  wrap.classList.add("in-conv");
   delete $("dmThread").dataset.painted;
   dmThreadSig = "";
   renderDm();
   markDmRead(dmOpenConv.other);
-  if(!$("dmSheet").classList.contains("show"))
+  /* the inbox layer under this conversation, painted now (read
+     state settled) so the first back-slide reveals it ready */
+  prepareDmUnder();
+  if(!wrap.classList.contains("show")){
     openSheet("dmSheet", $("settingsBtn"));
+  }else if(wasInbox && !dmReduceMotion()){
+    /* pushed from the inbox: the conversation slides in over the
+       inbox layer beneath it, the same direction it will slide
+       back out — one page over another, nothing between them */
+    var sheet = wrap.querySelector(".sheet");
+    dmLeaving = true;
+    showDmUnder();
+    sheet.style.animation = "none";
+    sheet.classList.add("dm-edge");
+    sheet.style.transition = "none";
+    sheet.style.transform = "translate3d(-100%,0,0)";
+    void sheet.offsetWidth;
+    sheet.style.transition = "transform .3s cubic-bezier(.32,.72,.24,1)";
+    sheet.style.transform = "";
+    setTimeout(function(){
+      sheet.style.transition = ""; sheet.style.animation = "";
+      sheet.classList.remove("dm-edge");
+      hideDmUnder();
+      dmLeaving = false;
+    }, 315);
+  }
 }
 async function openDmInbox(){
   await initDmIdentity();
@@ -10753,31 +10813,108 @@ $("dmGiftBtn").addEventListener("click", openDmGifts);
 $("dmMicBtn").addEventListener("click", function(){ startDmRec(); });
 $("dmRecCancel").addEventListener("click", function(){ stopDmRec(false); });
 $("dmRecSend").addEventListener("click", function(){ stopDmRec(true); });
-function dmBackAction(){
-  if(kbOpen && kbKind === "dm") closeKb();
-  if(dmRec) stopDmRec(false);
-  if(dmGiftMode) closeDmGiftSheet();
-  if($("dmSheet").classList.contains("in-conv")){
+/* ---------- private-page stack & back ----------
+   One stack, retraced one page at a time: room → settings →
+   inbox → conversation. The conversation slides over the inbox
+   layer (#dmUnder) beneath it; the inbox slides over settings
+   when it was opened from settings, otherwise over the room.
+   Every back — back button or right-to-left finger swipe —
+   slides only the top page out to the left, revealing exactly
+   the page beneath, opaque the whole way: no room ghost between
+   conversation and inbox, no page popping in after the slide. */
+var dmLeaving = false;
+function dmReduceMotion(){
+  return !!(window.matchMedia &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+/* paint the inbox under-layer from the (hidden) real list, ready
+   to be revealed; it stays hidden until a slide actually starts */
+function prepareDmUnder(){
+  var under = $("dmUnder");
+  if(!under || !$("dmSheet").classList.contains("in-conv")) return;
+  paintDmList();
+  var list = $("dmList");
+  under.innerHTML =
+    '<div class="dm-head"><div class="dm-back">' +
+    '<svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>' +
+    '<span class="dm-head-ava"></span>' +
+    '<div class="dm-title">الرسائل الخاصة</div></div>' +
+    '<div class="dm-under-list">' + list.innerHTML + '</div>';
+  var ul = under.querySelector(".dm-under-list");
+  if(ul) ul.scrollTop = list.scrollTop;
+}
+var dmUnderToken = 0;
+function showDmUnder(){
+  var under = $("dmUnder");
+  if(!under) return;
+  if(!under.innerHTML) prepareDmUnder();
+  dmUnderToken++;
+  under.classList.add("show");
+}
+function hideDmUnder(){
+  var under = $("dmUnder");
+  dmUnderToken++;
+  if(under) under.classList.remove("show");
+}
+/* land on the page beneath once the top page has slid out (or
+   at once, with reduced motion) */
+function dmBackLand(inConv){
+  if(inConv){
     dmOpenConv = null;
     $("dmSheet").classList.remove("in-conv");
     renderDm();
-  }else closeSheets();
+  }else{
+    /* close only the private page: settings, kept shown beneath
+       it when the inbox was opened from there, is revealed with
+       fresh badges; otherwise the room is revealed */
+    $("dmSheet").classList.remove("show");
+    var n = $("giftNotice");
+    if(n) n.classList.remove("show");
+    if($("settingsSheet").classList.contains("show")) paintSettings();
+  }
+  hideDmUnder();
+}
+function dmBackAction(){
+  if(dmLeaving) return;
+  if(kbOpen && kbKind === "dm") closeKb();
+  if(dmRec) stopDmRec(false);
+  if(dmGiftMode) closeDmGiftSheet();
+  var wrap = $("dmSheet"), sheet = wrap.querySelector(".sheet");
+  var inConv = wrap.classList.contains("in-conv");
+  if(dmReduceMotion() || !wrap.classList.contains("show")){
+    dmBackLand(inConv);
+    return;
+  }
+  dmLeaving = true;
+  if(inConv) showDmUnder(); else hideDmUnder();
+  sheet.style.animation = "none";
+  sheet.classList.add("dm-edge");
+  sheet.style.transition = "transform .28s cubic-bezier(.32,.72,.24,1)";
+  void sheet.offsetWidth;
+  sheet.style.transform = "translate3d(-100%,0,0)";
+  setTimeout(function(){
+    dmBackLand(inConv);
+    sheet.style.transition = ""; sheet.style.transform = "";
+    sheet.style.animation = ""; sheet.style.willChange = "";
+    sheet.classList.remove("dm-edge");
+    dmLeaving = false;
+  }, 295);
 }
 $("dmBack").addEventListener("click", dmBackAction);
 /* swipe the private page with a finger from right to left to
-   go back: the page follows the finger the whole way, a clear
-   leftward swipe (or a quick flick) returns — conversation
-   to the inbox, inbox to the room — anything less snaps back.
+   go back: the page follows the finger the whole way over the
+   page beneath it, a clear leftward swipe (or a quick flick)
+   returns — conversation to the inbox, inbox to settings or
+   the room — anything less snaps back over the same layer.
    The drag writes transform only, coalesced to one write per
-   animation frame, so it stays at a smooth 60fps with no
-   shadow or opacity repaint while the finger moves.
+   animation frame, so it stays at a smooth 60fps.
    Vertical scrolling is untouched (pan-y), the composer and
    video controls never start a swipe, and the tap that ends
    a swipe never lands on a row underneath. */
 (function(){
   var sheet = $("dmSheet").querySelector(".sheet");
   if(!sheet) return;
-  var sw = null, swipedAt = 0, leaving = false;
+  var sw = null, swipedAt = 0;
   var rafId = 0, pendingX = 0;
   function applyX(){
     rafId = 0;
@@ -10791,18 +10928,22 @@ $("dmBack").addEventListener("click", dmBackAction);
   function stopRaf(){
     if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
   }
-  function clearDrag(animate){
+  function clearDrag(){
     stopRaf();
-    sheet.style.transition = animate ?
-      "transform .25s cubic-bezier(.22,.9,.28,1)" : "";
+    var token = dmUnderToken;
+    sheet.style.transition =
+      "transform .25s cubic-bezier(.22,.9,.28,1)";
     sheet.style.transform = "";
-    if(animate) setTimeout(function(){
+    setTimeout(function(){
       sheet.style.transition = ""; sheet.style.willChange = "";
+      sheet.style.animation = "";
+      sheet.classList.remove("dm-edge");
+      /* hide the under-layer only if no newer slide claimed it */
+      if(token === dmUnderToken) hideDmUnder();
     }, 270);
-    else sheet.style.willChange = "";
   }
   sheet.addEventListener("pointerdown", function(e){
-    if(leaving) return;
+    if(dmLeaving) return;
     if(e.pointerType === "mouse" && e.button !== 0) return;
     if(e.target.closest &&
        e.target.closest("#dmComposer,video,.dm-voice-btn")) return;
@@ -10815,7 +10956,15 @@ $("dmBack").addEventListener("click", dmBackAction);
     if(!sw.lock){
       if(dx > -8 || -dx < Math.abs(dy) * 1.4) return;
       sw.lock = true;
+      /* reveal only the page beneath: the inbox under a
+         conversation, settings/room under the inbox. The gift
+         box and keyboard never float over the revealed page */
+      if($("dmSheet").classList.contains("in-conv")) showDmUnder();
+      else hideDmUnder();
+      if(dmGiftMode) closeDmGiftSheet();
+      if(kbOpen && kbKind === "dm") closeKb();
       sheet.style.animation = "none"; sheet.style.transition = "none";
+      sheet.classList.add("dm-edge");
       sheet.style.willChange = "transform";
       if(sheet.setPointerCapture){
         try{ sheet.setPointerCapture(e.pointerId); }catch(err){}
@@ -10833,37 +10982,12 @@ $("dmBack").addEventListener("click", dmBackAction);
     stopRaf();
     pendingX = dx; applyX();
     var dist = -dx;
-    if(e.type === "pointerup" && (dist >= 72 || (dist >= 42 && dt < 260))){
-      var reduce = window.matchMedia &&
-        matchMedia("(prefers-reduced-motion: reduce)").matches;
-      var wasConv = $("dmSheet").classList.contains("in-conv");
-      leaving = true;
-      sheet.style.transition = reduce ? "none" :
-        "transform .26s cubic-bezier(.22,.9,.28,1)";
-      sheet.style.transform = "translate3d(-100%,0,0)";
-      setTimeout(function(){
-        dmBackAction();
-        if(wasConv && $("dmSheet").classList.contains("show")){
-          /* the inbox settles in from the right, where the
-             conversation just left toward the left */
-          sheet.style.transition = "none";
-          sheet.style.transform = reduce ? "" : "translate3d(28px,0,0)";
-          void sheet.offsetWidth;
-          sheet.style.transition = reduce ? "" :
-            "transform .3s cubic-bezier(.22,.9,.28,1)";
-          sheet.style.transform = "";
-          setTimeout(function(){
-            sheet.style.transition = ""; sheet.style.animation = "";
-            sheet.style.willChange = "";
-            leaving = false;
-          }, reduce ? 0 : 320);
-        }else{
-          clearDrag(false);
-          sheet.style.animation = "";
-          leaving = false;
-        }
-      }, reduce ? 0 : 265);
-    }else clearDrag(true);
+    if(e.type === "pointerup" &&
+       (dist >= 72 || (dist >= 42 && dt < 260))){
+      /* slide out from where the finger left it and land on the
+         page beneath — the same path as the back button */
+      dmBackAction();
+    }else clearDrag();
   }
   sheet.addEventListener("pointerup", swipeEnd);
   sheet.addEventListener("pointercancel", swipeEnd);
@@ -12381,9 +12505,21 @@ function openSheet(id, anchor){
     paintSettings(); openSheet("settingsSheet", $("settingsBtn"));
   }
   sweepFormControls();
-  closeSheets(id === "accountSheet" ? "settingsSheet"
-    : (id === "giftSheet" && typeof dmGiftMode !== "undefined" &&
-       dmGiftMode) ? "dmSheet" : null);
+  /* pages pushed over another page keep the one beneath shown,
+     so sliding back reveals it instead of the room: account over
+     settings, the private page over settings (when opened from
+     there), the gift box over the private page (and settings
+     beneath that) */
+  var keepSheets = null;
+  if(id === "accountSheet") keepSheets = ["settingsSheet"];
+  else if(id === "giftSheet" && typeof dmGiftMode !== "undefined" &&
+          dmGiftMode)
+    keepSheets = $("settingsSheet").classList.contains("show")
+      ? ["dmSheet", "settingsSheet"] : ["dmSheet"];
+  else if(id === "dmSheet" &&
+          $("settingsSheet").classList.contains("show"))
+    keepSheets = ["settingsSheet"];
+  closeSheets(keepSheets);
   var wrap = $(id), sheet = wrap.querySelector(".sheet");
   wrap.classList.add("show");
   /* Anchor the popover to its button like the image-upload menu:
@@ -12398,6 +12534,10 @@ function openSheet(id, anchor){
     sheet.style.left = "0px"; sheet.style.top = "0px";
     sheet.style.transform = ""; sheet.style.opacity = ""; sheet.style.transition = "";
     sheet.style.boxShadow = "";
+    sheet.classList.remove("dm-edge");
+    hideDmUnder(); /* the inbox layer shows only during a slide */
+    var underSet = $("settingsSheet").querySelector(".sheet");
+    if(underSet) underSet.style.animation = "none"; /* settled beneath */
     sheetRide = null;
     sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
     startKbTracking(900);
@@ -12451,7 +12591,7 @@ function openSheet(id, anchor){
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
   startKbTracking(900);
 }
-function closeSheets(keepId){ sheetRide = null; document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(s.id !== keepId) s.classList.remove("show"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
+function closeSheets(keepId){ sheetRide = null; var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
 document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", function(){
   if(el.closest && el.closest("#giftSheet") &&
      typeof dmGiftMode !== "undefined" && dmGiftMode){
