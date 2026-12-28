@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612301200">
+<meta name="majlis-build" content="202612301300">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -611,8 +611,9 @@ html.game-typing #composer{display:none}
 .entry-field.active{border-color:var(--gold)}
 #entryMsg{min-height:21px;margin:2px 0 0;font-size:13px;line-height:1.6;color:var(--danger);
   text-shadow:var(--text-shadow)}
-#entryBypass{margin-top:16px;font-size:13px;color:var(--muted);text-shadow:var(--text-shadow);
+#entryGuest{margin-top:16px;font-size:13px;color:var(--muted);text-shadow:var(--text-shadow);
   cursor:pointer;padding:6px}
+#entryGuest.busy{opacity:.5;pointer-events:none}
 
 /* ---------- button popovers & modals ----------
    Every button panel (gift, games, mood, theme, settings) opens
@@ -1695,7 +1696,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
   <div id="codeInput"></div>
   <div id="entryMsg" role="status" aria-live="polite"></div>
   <div role="button" id="enterBtn" class="btn">ادخل الغرفة</div>
-  <div role="button" id="entryBypass" style="display:none">أكمل بدون حساب الحين</div>
+  <div role="button" id="entryGuest">الدخول كزائر</div>
 </div></div>
 
 <!-- app -->
@@ -1903,7 +1904,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612301200";
+var MAJLIS_BUILD = "202612301300";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3499,7 +3500,7 @@ document.addEventListener("pointerdown", function(e){
   var t = e.target;
   /* the gift/games box sits above the open keyboard: taps on it or
      its backdrop close the box only, the keyboard stays up */
-  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,.seat-pick,.acct-tabs,#entryBypass,.field,#clipMenu,#giftSheet,#gameSheet")) return;
+  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,.seat-pick,.acct-tabs,#entryGuest,.field,#clipMenu,#giftSheet,#gameSheet")) return;
   kbHide();
 }, true);
 kbEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
@@ -4013,6 +4014,9 @@ async function buildAccountRecord(){
   rec.username = accountUser; rec.seat = me; rec.roomCode = roomCode;
   rec.seatPos = rec.seat; rec.seat = me;
   rec.photo = await accountPhoto();
+  try{
+    if(localStorage.getItem("majlis-guest") === accountUser) rec.guest = true;
+  }catch(e){}
   rec.device = clientId; rec.updatedAt = Date.now();
   return rec;
 }
@@ -4253,7 +4257,7 @@ function accountPublish(clients, topicName, payload){
 function accountCloseClients(clients){
   clients.forEach(function(c){ try{ c.end(true); }catch(e){} });
 }
-async function saveAccountSession(username, key){
+async function saveAccountSession(username, key, isGuest){
   try{
     var raw = await crypto.subtle.exportKey("raw", key);
     localStorage.setItem("majlis-account",
@@ -4261,6 +4265,8 @@ async function saveAccountSession(username, key){
     localStorage.setItem("majlis-last-user", username);
     localStorage.setItem("majlis-account-made", "1");
     localStorage.removeItem("majlis-no-account");
+    if(isGuest) localStorage.setItem("majlis-guest", username);
+    else localStorage.removeItem("majlis-guest");
   }catch(e){}
 }
 function clearAccountSession(){
@@ -4270,6 +4276,7 @@ function clearAccountSession(){
   try{
     localStorage.removeItem("majlis-account");
     localStorage.removeItem("majlis-no-account");
+    localStorage.removeItem("majlis-guest");
   }catch(e){}
 }
 function restoreAccountSession(){
@@ -4317,6 +4324,7 @@ function setEntryBusy(on, label){
   entryBusy = on;
   var btn = $("enterBtn");
   btn.classList.toggle("busy", on);
+  $("entryGuest").classList.toggle("busy", on);
   btn.textContent = on ? (label || "لحظة…")
     : (entryMode === "create" ? "إنشاء الحساب والدخول" : "تسجيل الدخول");
 }
@@ -4334,9 +4342,8 @@ function setEntryMode(mode){
   $("entryHint").textContent = create
     ? (legacy && !made
       ? "سوّي حسابك مرة وحدة من هذا الجوال: اسمك وصورتك ونقاطك الحالية تنحفظ في حسابك، وبعدها تدخل باسمك وكلمة سرك من أي مكان وتلقى كل شي نفسه. إذا سويت حسابك قبل، سجّل دخول ولا تسوّي ثاني."
-      : "اختر مقعدك واسم مستخدم وكلمة سر ما تنخمن، وحط رمز الغرفة المتفق عليه. بعدها تدخل بحسابك من أي مكان.")
+      : "اختر مقعدك واسم مستخدم وكلمة سر ما تنخمن، وحط رمز الغرفة المتفق عليه. بعدها تدخل بحسابك من أي مكان. أو اختر مقعدك وحط رمز الغرفة وادخل كزائر، وينشأ لك حساب تلقائيًا.")
     : "ادخل باسمك وكلمة سرك، وتلقى اسمك وصورتك ونقاطك نفسها وين ما دخلت: الشاشة الرئيسية أو المتصفح.";
-  $("entryBypass").style.display = (create && legacy) ? "" : "none";
   entryMsg("");
   setEntryBusy(false);
   paintPick();
@@ -4466,6 +4473,98 @@ async function submitEntry(){
     }
     startApp();
   }catch(e){
+    entryMsg("صارت مشكلة، جرّب مرة ثانية.");
+  }finally{
+    accountCloseClients(clients);
+    setEntryBusy(false);
+  }
+}
+/* الدخول كزائر: no username or password to invent — the system
+   creates a real account automatically, named Guest + numbers
+   (username guest####, display name Guest####), with a random
+   password only this device's saved session holds. It still
+   needs the picked seat + the room code, exactly like إنشاء
+   حساب, and seeds from this phone's profile for that seat. A
+   taken number just rolls a new one. */
+function guestDisplayName(){
+  var buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return "Guest" + String(1000 + (buf[0] % 9000));
+}
+async function enterAsGuest(){
+  if(entryBusy) return;
+  var code = fieldText(codeInputEl).trim();
+  if(!pickedSeat || code.length < 4){
+    if(entryMode !== "create") setEntryMode("create");
+    entryMsg(!pickedSeat
+      ? "اختر مقعدك أول، وبعدها ادخل كزائر."
+      : "حط رمز الغرفة أول، وبعدها ادخل كزائر.");
+    return;
+  }
+  if(!(window.crypto && crypto.subtle)){
+    entryMsg("هذا المتصفح ما يدعم التشفير، افتح الغرفة من سفاري عبر رابط آمن.");
+    return;
+  }
+  closeKb();
+  setEntryBusy(true, "ينشئ حساب الزائر…");
+  entryMsg("");
+  var clients = [];
+  var prevName = seatName(pickedSeat), prevNameTs = nameTsOf(pickedSeat);
+  var nameStored = false;
+  try{
+    if(!await ensureMqtt()){
+      entryMsg("ما تحملت مكتبة الاتصال، شيّك على النت وجرّب مرة ثانية.");
+      return;
+    }
+    for(var attempt = 0; attempt < 6; attempt++){
+      var display = guestDisplayName();
+      var username = display.toLowerCase();
+      var topicName = await accountTopicFor(username);
+      var opened = await accountOpenClients(topicName);
+      clients = opened.clients;
+      if(!opened.connected){
+        entryMsg("ما قدرت أوصل لخادم الغرفة، شيّك على النت وجرّب مرة ثانية.");
+        return;
+      }
+      if(opened.raws.length){ /* that Guest number is taken */
+        accountCloseClients(clients); clients = [];
+        continue;
+      }
+      var passBuf = new Uint8Array(24);
+      crypto.getRandomValues(passBuf);
+      var key = await deriveAccountKey(username, b64(passBuf));
+      me = pickedSeat; roomCode = code;
+      accountUser = username; accountKey = key; accountTopic = topicName;
+      storeName(me, display, Date.now()); nameStored = true;
+      var seed = await buildAccountRecord();
+      seed.guest = true;
+      var seedPayload = await encodeWithKey(key, seed);
+      if(!await accountPublish(clients, topicName, seedPayload)){
+        accountUser = ""; accountKey = null; accountTopic = "";
+        storeName(me, prevName === defaultName(me) ? "" : prevName, prevNameTs);
+        nameStored = false;
+        entryMsg("ما انحفظ حساب الزائر، شيّك على النت وجرّب مرة ثانية.");
+        return;
+      }
+      lastAccountHash = accountCore(seed);
+      lastAccountPublish = Date.now();
+      try{
+        localStorage.setItem("majlis-seat", me);
+        localStorage.setItem("majlis-code", roomCode);
+      }catch(e){}
+      await saveAccountSession(username, key, true);
+      setFieldText(userInputEl, username);
+      setFieldText(passInputEl, "");
+      startApp();
+      toast("دخلت كزائر باسم " + display);
+      return;
+    }
+    entryMsg("ما قدرت أنشئ حساب زائر الحين، جرّب مرة ثانية.");
+  }catch(e){
+    if(nameStored && pickedSeat)
+      storeName(pickedSeat,
+        prevName === defaultName(pickedSeat) ? "" : prevName, prevNameTs);
+    accountUser = ""; accountKey = null; accountTopic = "";
     entryMsg("صارت مشكلة، جرّب مرة ثانية.");
   }finally{
     accountCloseClients(clients);
@@ -7364,23 +7463,9 @@ $("pickFarah").addEventListener("click", function(){ pickSeat("farah"); });
 $("tabLogin").addEventListener("click", function(){ closeKb(); setEntryMode("login"); });
 $("tabCreate").addEventListener("click", function(){ closeKb(); setEntryMode("create"); });
 $("enterBtn").addEventListener("click", submitEntry);
-/* legacy escape hatch: a phone that already entered by seat +
-   room code can keep going without an account for now (offline,
-   or later from الإعدادات ← حسابي) — it just stays ununified
-   until the account exists */
-$("entryBypass").addEventListener("click", function(){
-  var code = fieldText(codeInputEl).trim();
-  if(!pickedSeat){ entryMsg("اختر مقعدك أول."); return; }
-  if(code.length < 4){ entryMsg("رمز الغرفة قصير، اختر رمز أطول ما ينخمن."); return; }
-  me = pickedSeat; roomCode = code;
-  try{
-    localStorage.setItem("majlis-seat", me);
-    localStorage.setItem("majlis-code", roomCode);
-    localStorage.setItem("majlis-no-account", "1");
-  }catch(e){}
-  closeKb();
-  startApp();
-});
+/* الدخول كزائر: creates the Guest#### account automatically
+   (see enterAsGuest) — no more entering without an account */
+$("entryGuest").addEventListener("click", enterAsGuest);
 
 async function startApp(){
   resetProfileRestore();
