@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612305800">
+<meta name="majlis-build" content="202612305900">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2611,7 +2611,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612305800";
+var MAJLIS_BUILD = "202612305900";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10768,29 +10768,25 @@ function renderDm(){
   }
   sweepLoadedImgs(sheet);
 }
+var dmSlideToken = 0;
 function openDmConv(conv){
   dmOpenConv = {other:dmResolve(conv.other), name:conv.name,
     style:conv.style || "", profile:conv.profile || "",
     frame:conv.frame || "", photo:conv.photo || "",
     guest:conv.guest || null};
-  var wrap = $("dmSheet");
+  var wrap = $("dmSheet"), sheet = wrap.querySelector(".sheet");
   var wasInbox = wrap.classList.contains("show") &&
     !wrap.classList.contains("in-conv");
-  wrap.classList.add("in-conv");
-  delete $("dmThread").dataset.painted;
-  dmThreadSig = "";
-  renderDm();
-  markDmRead(dmOpenConv.other);
-  /* the inbox layer under this conversation, painted now (read
-     state settled) so the first back-slide reveals it ready */
-  prepareDmUnder();
-  if(!wrap.classList.contains("show")){
-    openSheet("dmSheet", $("settingsBtn"));
-  }else if(wasInbox && !dmReduceMotion()){
-    /* pushed from the inbox: the conversation slides in over the
-       inbox layer beneath it, the same direction it will slide
-       back out — one page over another, nothing between them */
-    var sheet = wrap.querySelector(".sheet");
+  var slide = wasInbox && !dmReduceMotion();
+  if(slide){
+    /* pushed from the inbox: park the conversation page fully
+       offscreen over the inbox layer BEFORE its header is
+       repainted. Swapping the header text/photo and starting
+       the slide in the same frame made iOS keep showing the
+       old inbox header raster until the slide ended, so the
+       account name and picture popped in ~300ms late. Parked
+       first, the new header is painted while offscreen and
+       enters with the page, same frame, no pop */
     dmLeaving = true;
     wrap.classList.add("page-cover");
     showDmUnder(); /* inbox page + header beneath, covered by the slide */
@@ -10798,15 +10794,41 @@ function openDmConv(conv){
     sheet.classList.add("dm-edge");
     sheet.style.transition = "none";
     sheet.style.transform = "translate3d(-100%,0,0)";
+  }
+  wrap.classList.add("in-conv");
+  delete $("dmThread").dataset.painted;
+  dmThreadSig = "";
+  /* read state settled before painting, so the inbox layer
+     cloned under this conversation is already current */
+  markDmRead(dmOpenConv.other);
+  renderDm(); /* header name + photo, thread, inbox under-layer */
+  if(!wrap.classList.contains("show")){
+    openSheet("dmSheet", $("settingsBtn"));
+  }else if(slide){
+    /* let the parked page paint its new header for two frames,
+       then slide it in over the inbox — the same direction it
+       will slide back out, one page over another */
     void sheet.offsetWidth;
-    sheet.style.transition = "transform .3s cubic-bezier(.32,.72,.24,1)";
-    sheet.style.transform = "";
-    setTimeout(function(){
-      sheet.style.transition = ""; sheet.style.animation = "none";
-      sheet.classList.remove("dm-edge");
-      hideDmUnder();
-      dmLeaving = false;
-    }, 315);
+    var token = ++dmSlideToken, started = false;
+    var startSlide = function(){
+      if(started || token !== dmSlideToken) return;
+      started = true;
+      sheet.style.transition = "transform .3s cubic-bezier(.32,.72,.24,1)";
+      sheet.style.transform = "";
+      setTimeout(function(){
+        if(token !== dmSlideToken) return;
+        sheet.style.transition = ""; sheet.style.animation = "none";
+        sheet.classList.remove("dm-edge");
+        hideDmUnder();
+        dmLeaving = false;
+      }, 315);
+    };
+    requestAnimationFrame(function(){
+      requestAnimationFrame(startSlide);
+    });
+    /* if rAF stalls (page hidden mid-tap) the slide still runs
+       and dmLeaving never sticks with the page parked */
+    setTimeout(startSlide, 120);
   }
 }
 async function openDmInbox(){
