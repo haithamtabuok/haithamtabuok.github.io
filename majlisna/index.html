@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612303800">
+<meta name="majlis-build" content="202612304000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -581,7 +581,7 @@ html.game-typing #composer{display:none}
 /* every place a person's name or the room name stands, inline in
    a sentence or on its own: system face, normal weight */
 .pname,#typing span,.gift-recip,.gift-notice-text b[class],
-.gift-to-chip .nm,.prof-name,.prof-name-text,
+.prof-name,.prof-name-text,
 .set-profile .who b,.acc-head b,#setSeatVal,#accNameVal,
 #accNameField,.prof-name-field{
   font-family:var(--name-font);font-weight:400;font-style:normal}
@@ -807,50 +807,45 @@ html.game-typing #composer{display:none}
 /* invisible tap expansion around the bare words — nothing drawn */
 .gift-tabs [role="button"]::before{content:"";position:absolute;inset:-8px -7px}
 .gift-tabs [role="button"].on{color:var(--gold2);font-weight:700}
-/* gift recipient, small size: only people present in the room
-   right now can be chosen (plus yourself when alone) — one
-   compact row of small avatars with names under them, floating
-   above the gift box so the box keeps its approved size. The
-   bar hugs its people (fit-content: «إلى» beside the faces, no
-   empty glass stretching across the screen); only with more
-   than five people does it take the full width and scroll
-   sideways under the finger. The chosen person carries a gold
-   ring and a check badge on their picture. A chosen frame rings
-   the picture from OUTSIDE, exactly like the seat — the avatar
-   never clips it (overflow visible, the photo itself is the
-   circle), and with five or fewer the list does not clip either,
-   so the frame decorations spill past the bar like they do
-   past the seat. */
-#giftTo{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);
+/* gift recipient: ONLY the circular account photos, stuck
+   directly onto the gift box's top edge at its far right —
+   no gap above the box, no names under them, no «إلى», and
+   no rectangle/glass bar behind them (Haitham's order).
+   Only people present in the room right now can be chosen
+   (plus yourself when alone); more than five scroll
+   sideways under the finger, starting from the right. The
+   chosen person carries a gold ring and a check badge on
+   their picture. A chosen frame rings the picture from
+   OUTSIDE, exactly like the seat — the avatar never clips
+   it (overflow visible, the photo itself is the circle),
+   and with five or fewer the list does not clip either, so
+   frame decorations spill free like past the seat.
+   bottom is 5px short of the box's top line to cancel the
+   list's 3px bottom padding plus the chip's 2px, so the
+   circle itself rests flush on that line; right:0 puts
+   the group at the box's far right (the circle's own edge
+   sits 6px in from the list/chip padding, clear of the
+   rounded corner). */
+#giftTo{position:absolute;right:0;bottom:calc(100% - 5px);
   z-index:5;display:flex;align-items:center;gap:0;
   width:fit-content;max-width:min(560px,calc(100vw - 16px));
-  padding:3px 8px 4px;border-radius:24px;
-  background:rgba(10,28,58,.44);
-  border:1px solid rgba(255,255,255,.26);
-  box-shadow:0 10px 28px rgba(2,10,24,.28),inset 0 1px 0 rgba(255,255,255,.28);
-  backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35)}
+  padding:0;background:none;border:none;box-shadow:none}
 #giftTo:has(>#giftToList.many){width:min(560px,calc(100vw - 16px))}
-.gift-to-label{flex:none;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.62);
-  white-space:nowrap;padding-inline:6px 2px;text-shadow:0 1px 3px rgba(2,10,24,.8)}
-#giftToList{position:relative;flex:0 1 auto;min-width:0;display:flex;gap:0;
+#giftToList{position:relative;flex:0 1 auto;min-width:0;display:flex;gap:8px;
   overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
   touch-action:pan-x;-webkit-overflow-scrolling:touch;scrollbar-width:none;
-  padding:5px 4px 1px}
+  padding:5px 4px 3px}
 #giftToList::-webkit-scrollbar{display:none}
-/* five or fewer sit beside «إلى» in the hugging bar, frames
-   unclipped; more than five start at the edge and scroll (the
+/* five or fewer sit at the far right, frames unclipped;
+   more than five start at the right edge and scroll (the
    extra top padding gives the frames room inside the scroll
    box), with soft fades hinting there is more to swipe */
-#giftToList.few{justify-content:center;overflow:visible}
+#giftToList.few{justify-content:flex-start;overflow:visible}
 #giftToList.many{flex:1;padding-top:11px;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);
   mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
-.gift-to-chip{flex:0 0 52px;display:flex;flex-direction:column;align-items:center;gap:6px;
-  padding:1px 1px 0;border-radius:16px;cursor:pointer;
-  color:rgba(255,255,255,.72);font-size:11px;font-weight:600;line-height:1.3;
-  text-shadow:0 1px 3px rgba(2,10,24,.8);
-  transition:color .22s ease,background .22s ease}
-.gift-to-chip:active{background:rgba(255,255,255,.08)}
+.gift-to-chip{flex:0 0 40px;display:flex;align-items:center;justify-content:center;
+  padding:2px;cursor:pointer;background:none}
 .gift-to-chip .ava-wrap{position:relative;flex:none;width:36px;height:36px}
 .gift-to-chip .ava{width:36px;height:36px;border-radius:50%;overflow:visible;
   display:grid;place-items:center;background:var(--avatar-bg);
@@ -859,10 +854,6 @@ html.game-typing #composer{display:none}
 .gift-to-chip .ava img.ava-photo{width:100%;height:100%;object-fit:cover;
   display:block;border-radius:50%}
 .gift-to-chip .guest-ava-ic svg{height:88%}
-.gift-to-chip .nm{max-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:pre;unicode-bidi:isolate;
-  text-align:center}
-.gift-to-chip .you{font-size:9.5px;font-weight:600;color:rgba(255,255,255,.55)}
-.gift-to-chip.sel{color:#fff;font-weight:700}
 .gift-to-chip.sel .ava{opacity:1;border-color:rgba(236,211,160,.9);
   box-shadow:0 0 0 2px rgba(236,211,160,.35),0 4px 14px rgba(2,10,24,.35)}
 .gift-to-chip.sel .ava-wrap::after{content:"✓";position:absolute;bottom:-2px;
@@ -871,7 +862,7 @@ html.game-typing #composer{display:none}
   color:#231a05;background:linear-gradient(160deg,#f0dcab,#c9a35c);
   border:1.5px solid rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(2,10,24,.4)}
 @media (prefers-reduced-motion:reduce){
-  .gift-to-chip,.gift-to-chip .ava{transition:none}}
+  .gift-to-chip .ava{transition:none}}
 /* the three category pages slide sideways under the finger; the
    viewport's padding/negative-margin pair gives the gift shadows
    room to breathe without changing the box's outer size. The
@@ -891,7 +882,7 @@ html.game-typing #composer{display:none}
    playing gift video can never cover it; the glass carries a
    deeper tint so the words stay readable over a bright video
    showing through it. */
-#giftNotice{position:absolute;left:50%;bottom:calc(100% + 84px);z-index:5;width:max-content;
+#giftNotice{position:absolute;left:50%;bottom:calc(100% + 64px);z-index:5;width:max-content;
   max-width:min(calc(100vw - 28px),520px);padding:10px 18px;border-radius:999px;
   background:linear-gradient(150deg,rgba(255,255,255,.24),rgba(10,28,58,.58));
   border:1px solid rgba(236,211,160,.55);
@@ -2005,7 +1996,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
 <!-- gifts sheet -->
 <div class="sheet-wrap" id="giftSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div id="giftNotice" role="status" aria-live="polite"></div>
-  <div id="giftTo"><span class="gift-to-label">إلى</span><div id="giftToList" role="listbox" aria-label="اختر من ترسل إليه الهدية من الموجودين في الغرفة"></div></div>
+  <div id="giftTo"><div id="giftToList" role="listbox" aria-label="اختر من ترسل إليه الهدية من الموجودين في الغرفة"></div></div>
   <div class="gift-tabs" role="tablist" aria-label="أنواع الهدايا">
     <div role="button" data-gift-tab="0" class="on" aria-selected="true">هدية</div>
     <div role="button" data-gift-tab="1" aria-selected="false">جديد</div>
@@ -2288,7 +2279,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612303800";
+var MAJLIS_BUILD = "202612304000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -2544,18 +2535,23 @@ var restoreTimedOutAt = 0, lateRestoreTimer = null, provisionalGrant = false;
 var restoreRetryTimers = [];
 var localNewerThanRetained = {haitham:false, farah:false};
 var pendingAwards = [];
-var peerLastSeen = 0, peerMood = "", peerTypingUntil = 0, sendQueue = [];
+var peerLastSeen = 0, peerMood = "", peerTypingUntil = 0;
 /* A seat exists ONLY while its account is present right now.
-   Live encrypted presence (heartbeat every 9s) is the sole proof:
+   Live encrypted presence (heartbeat every 6s) is the sole proof:
    a remembered/retained profile, an old message, a photo or a
    known real account never resurrects a seat. Presence is tracked
    per connection (cid), so the same account open in two copies
    keeps its seat until the last copy leaves; an explicit leave
    (logout / close) removes that copy at once, and silence longer
    than the freshness window removes it too. */
-var PRESENCE_FRESH_MS = 22000;
+/* freshness is deliberately generous (2 minutes): stepping out
+   briefly to reply elsewhere must never flip a person who is
+   still in the room to غير متصل or take their seat away. An
+   explicit logout still removes the seat at once (leave signal);
+   only a silent kill/network loss waits out this window. */
+var PRESENCE_FRESH_MS = 120000;
 var presenceSources = {}; /* cid -> {kind, ts, enteredAt, seatPos, name} */
-var myEnteredAt = 0, leavePayload = "", disconnectedAt = 0;
+var myEnteredAt = 0, roomSinceAt = 0, leavePayload = "", disconnectedAt = 0;
 /* entry-notice memory: when each identity was last present and
    last announced, so a reconnect or quick reopen never spams */
 var lastPresentByIdentity = {}, lastEntryNoticeAt = {};
@@ -2711,7 +2707,7 @@ async function flushRoomName(){
   profileClients.forEach(function(pc, i){
     if(pc && pc.connected){ targets.push(pc); covered[i] = true; }
   });
-  if(client && connected && !covered[brokerIdx]) targets.push(client);
+  if(client && client.connected && !covered[brokerIdx]) targets.push(client);
   if(!targets.length){ queueRoomName(3000); return; }
   roomPending = false;
   var acked = false;
@@ -3592,7 +3588,7 @@ function statusOf(id){
   }
   if(id === me){
     var mm = guest ? (guest.mood || "") : (mood || "");
-    return {text:mm, on:connected, mood:mm};
+    return {text:mm, on:!!myEnteredAt || connected, mood:mm};
   }
   return {text: peerMood || "", on:peerOwnerPresent(), mood:peerMood};
 }
@@ -4994,7 +4990,7 @@ async function flushRetained(id){
   profileClients.forEach(function(pc, i){
     if(pc && pc.connected){ targets.push(pc); covered[i] = true; }
   });
-  if(client && connected && !covered[brokerIdx]) targets.push(client);
+  if(client && client.connected && !covered[brokerIdx]) targets.push(client);
   if(!targets.length){ retryRetained(id); return; }
   pendingRetained[id] = false;
   var acked = false;
@@ -5157,7 +5153,7 @@ function finishProfileRestore(gen){
     restoreTimedOutAt = Date.now();
     keepRestoring(); /* late retained still merges, newest wins */
   }
-  clearTimeout(profileRestoreTimer);
+  clearTimeout(profileRestoreTimer); profileRestoreTimer = null;
   restoreRetryTimers.forEach(clearTimeout); restoreRetryTimers = [];
   var awards = pendingAwards; pendingAwards = [];
   awards.forEach(function(a){ awardPoints(a.n, a.reason); });
@@ -5173,7 +5169,7 @@ function finishProfileRestore(gen){
        its first real edit publishes the retained profile */
   });
   publish({t:"hello"});
-  sendPresence(); sendPhoto();
+  sendPresence(); sendPhoto(); requestSync(); flushOutbox();
   /* restore merged: heal the account record with the unified
      profile (a fresh account seeded with defaults adopts the
      real name/photo/points here) */
@@ -5644,7 +5640,7 @@ async function flushAccountSync(){
     profileClients.forEach(function(pc, i){
       if(pc && pc.connected){ targets.push(pc); covered[i] = true; }
     });
-    if(client && connected && !covered[brokerIdx]) targets.push(client);
+    if(client && client.connected && !covered[brokerIdx]) targets.push(client);
     if(!targets.length){
       clearTimeout(accountSyncTimer);
       accountSyncTimer = setTimeout(flushAccountSync, 4000);
@@ -7338,8 +7334,9 @@ function paintGiftRecipients(preferKey){
     ">" + chosen.key;
   if(sig === giftToSig) return chosen;
   giftToSig = sig;
-  /* design 1: one scrolling row — five or fewer centred, more
-     than five scroll sideways; names sit under the pictures */
+  /* circular photos only — no names, nothing behind them;
+     five or fewer at the far right on the box's top edge,
+     more than five scroll sideways from the right */
   list.className = people.length > 5 ? "many" : "few";
   list.innerHTML = people.map(function(x){
     var on = x.key === chosen.key;
@@ -7348,9 +7345,7 @@ function paintGiftRecipients(preferKey){
       'aria-label="إرسال الهدية إلى ' + esc(x.name) +
       (x.key === "self" ? " (أنت)" : "") + '">' +
       '<span class="ava-wrap"><span class="ava">' + x.avatar + '</span></span>' +
-      '<span class="nm' + nameStyleClass(x.style) + '">' + esc(x.name) +
-      (x.key === "self" ? ' <span class="you">أنت</span>' : "") +
-      '</span></div>';
+      '</div>';
   }).join("");
   stripFocusable(list);
   list.querySelectorAll("[data-gift-to]").forEach(function(chip){
@@ -7505,12 +7500,229 @@ function addMessage(m, render){
 function sysMsg(html, id){
   addMessage({id:id || uid(), kind:"sys", html:html, ts:Date.now(), from:"sys"});
 }
+/* ---------- room transport: BOTH brokers, always ----------
+   The room used to ride ONE broker (the main client) while the
+   retained profiles rode both — so if the two phones landed on
+   different brokers, or the main broker dropped, presence and
+   messages simply never met: each side saw the other غير متصل
+   and messages vanished. Now every room publish goes to every
+   live connection (main + one per broker) and every connection
+   subscribes to the room topic; receivers dedupe by wire id, so
+   the copies collapse into one. A legacy phone on the old build
+   still meets us on whichever single broker it chose. */
+function roomClients(){
+  var list = [];
+  if(client && client.connected) list.push(client);
+  profileClients.forEach(function(pc){
+    if(pc && pc.connected && list.indexOf(pc) < 0) list.push(pc);
+  });
+  return list;
+}
+function anyRoomConnected(){ return roomClients().length > 0; }
+function syncConnectedFlag(){
+  connected = anyRoomConnected();
+  if(connected) disconnectedAt = 0;
+  else if(myEnteredAt && !disconnectedAt) disconnectedAt = Date.now();
+  return connected;
+}
+/* wire dedupe: the same publish now arrives up to three times
+   (two brokers, main + profile client on one of them). New
+   builds carry a unique mid; legacy payloads fingerprint by
+   cid+type+ts+their own id, so a legacy game invite or reaction
+   is still handled exactly once. */
+var seenWire = {}, seenWireCount = 0;
+function wireAlreadySeen(obj){
+  var key;
+  if(obj.mid) key = (obj.cid || "") + ":" + obj.mid;
+  else{
+    var extra = obj.t === "msg" && obj.msg ? obj.msg.id
+      : obj.t === "game" ? (obj.gameId || "") + ":" + (obj.ev || "")
+      : obj.t === "react" ? (obj.msgId || "") + ":" + (obj.reaction || "")
+      : obj.t === "photo" ? String(obj.photoTs || "")
+      : obj.t === "seen" ? String(obj.upTo || "") : "";
+    key = (obj.cid || "") + ":" + obj.t + ":" + (obj.ts || 0) + ":" + extra;
+  }
+  if(seenWire[key]) return true;
+  seenWire[key] = Date.now(); seenWireCount++;
+  if(seenWireCount > 900){
+    var cutoff = Date.now() - 600000;
+    Object.keys(seenWire).forEach(function(k){
+      if(seenWire[k] < cutoff) delete seenWire[k];
+    });
+    seenWireCount = Object.keys(seenWire).length;
+  }
+  return false;
+}
+/* ---------- outbox: outgoing messages cannot vanish ----------
+   Chat/game/reaction payloads wait in a persisted outbox until a
+   broker acknowledges (QoS 1 PUBACK). A dead-but-not-yet-noticed
+   socket (iOS suspends the page, the socket dies silently), a
+   broker drop, or closing and reopening the page therefore
+   delays a message instead of losing it; the retry republishes
+   the identical payload and receivers dedupe by wire id. Items
+   are tagged with their identity so another account on this
+   phone never sends the previous account's message. */
+var outbox = [], outboxLoaded = false;
+function outboxOwner(){ return me + ":" + (guest ? guest.name : ""); }
+function saveOutbox(){
+  try{
+    localStorage.setItem("majlis-outbox-v1", JSON.stringify(
+      outbox.map(function(it){
+        return {id:it.id, p:it.p, ts:it.ts, owner:it.owner};
+      })));
+  }catch(e){ /* quota (a big image): the in-memory copy still retries */ }
+}
+function loadOutbox(){
+  if(outboxLoaded) return;
+  outboxLoaded = true;
+  try{
+    var raw = JSON.parse(localStorage.getItem("majlis-outbox-v1") || "[]");
+    if(Array.isArray(raw)) outbox = raw.filter(function(it){
+      return it && typeof it.p === "string" && it.p &&
+        Date.now() - (it.ts || 0) < 86400000;
+    }).map(function(it){
+      return {id:it.id || uid(), p:it.p, ts:it.ts || Date.now(),
+        owner:it.owner || "", lastTry:0};
+    }).slice(-50);
+  }catch(e){ outbox = []; }
+}
+function flushOutbox(){
+  loadOutbox();
+  if(!topic || !outbox.length) return;
+  var targets = roomClients();
+  if(!targets.length) return;
+  var now = Date.now(), owner = outboxOwner();
+  outbox.slice().forEach(function(it){
+    if(it.owner && it.owner !== owner) return;
+    if(now - (it.lastTry || 0) < 5000) return;
+    it.lastTry = now;
+    targets.forEach(function(c){
+      try{
+        c.publish(topic, it.p, {qos:1}, function(err){
+          if(err) return;
+          var i = outbox.indexOf(it);
+          if(i >= 0){ outbox.splice(i, 1); saveOutbox(); }
+        });
+      }catch(e){}
+    });
+  });
+}
+setInterval(flushOutbox, 6000);
+function publishPayloadAll(payload){
+  /* resolves true once any broker acknowledges, false if no
+     connection is up or no ack lands within 5s (zombie socket) */
+  return new Promise(function(resolve){
+    var targets = roomClients();
+    if(!targets.length || !topic){ resolve(false); return; }
+    var done = false;
+    var timer = setTimeout(function(){
+      if(!done){ done = true; resolve(false); }
+    }, 5000);
+    targets.forEach(function(c){
+      try{
+        c.publish(topic, payload, {qos:1}, function(err){
+          if(!err && !done){ done = true; clearTimeout(timer); resolve(true); }
+        });
+      }catch(e){}
+    });
+  });
+}
 async function publish(obj){
   obj.cid = clientId; obj.from = me; obj.ts = obj.ts || Date.now();
+  if(!obj.mid) obj.mid = uid();
   var payload = await encodePayload(obj);
-  if(!payload){ toast("هذا المتصفح لا يدعم التشفير. افتح الغرفة عبر رابط آمن من متصفح سفاري."); return; }
-  if(client && connected){ client.publish(topic, payload, {qos:1}); }
-  else if(obj.t === "msg" || obj.t === "game" || obj.t === "react"){ sendQueue.push(payload); }
+  if(!payload){ toast("هذا المتصفح لا يدعم التشفير. افتح الغرفة عبر رابط آمن من متصفح سفاري."); return false; }
+  if(obj.t === "msg" || obj.t === "game" || obj.t === "react"){
+    loadOutbox();
+    outbox.push({id:obj.mid, p:payload, ts:Date.now(),
+      owner:outboxOwner(), lastTry:0});
+    if(outbox.length > 50) outbox = outbox.slice(-50);
+    saveOutbox();
+    flushOutbox();
+    return true;
+  }
+  return publishPayloadAll(payload);
+}
+/* ---------- catch-up: missed incoming messages ----------
+   The brokers keep no queue for a disconnected phone (clean
+   session), so anything sent while this page was suspended or
+   its socket was down used to be lost for good. On every
+   (re)connect and every return to the page we ask whoever is in
+   the room for the messages of this entry that we do not hold;
+   they answer from their in-memory chat, chunked, and the
+   copies land silently — no gift show replays, no notices.
+   Only this entry's window is requested, so the room chat still
+   starts empty on a fresh entry exactly as before. */
+var lastSyncReqAt = 0;
+function requestSync(){
+  if(!me || !roomSinceAt || !profileReady) return;
+  var now = Date.now();
+  if(now - lastSyncReqAt < 3000) return;
+  lastSyncReqAt = now;
+  publish({t:"sync-req", since:roomSinceAt,
+    have:messages.slice(-200).map(function(m){ return m.id; })});
+}
+function respondSync(obj){
+  if(!me || !profileReady) return;
+  var since = (typeof obj.since === "number" && isFinite(obj.since))
+    ? obj.since - 5000 : 0;
+  var have = {};
+  if(Array.isArray(obj.have)) obj.have.slice(0, 400).forEach(function(id){
+    have[String(id)] = true;
+  });
+  var missing = messages.filter(function(m){
+    return m.kind !== "sys" && m.ts >= since && !have[m.id];
+  }).slice(-100);
+  var chunk = [], size = 0;
+  function sendChunk(){
+    if(!chunk.length) return;
+    publish({t:"sync", msgs:chunk});
+    chunk = []; size = 0;
+  }
+  missing.forEach(function(m){
+    var copy = Object.assign({}, m);
+    delete copy.seen;
+    var n = JSON.stringify(copy).length;
+    if(chunk.length && size + n > 120000) sendChunk();
+    chunk.push(copy); size += n;
+  });
+  sendChunk();
+}
+function cleanWireMsg(raw, publisherId){
+  raw = raw || {};
+  var senderId = (raw.from === "haitham" || raw.from === "farah")
+    ? raw.from : publisherId;
+  var m = {
+    id: String(raw.id || uid()).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40) || uid(),
+    from: senderId,
+    ts: typeof raw.ts === "number" ? raw.ts : Date.now(),
+    kind: ["text","image","gift"].indexOf(raw.kind) >= 0 ? raw.kind : "text",
+    text: exactText(raw.text || "", 4000, 12000),
+    img: safeImg(raw.img),
+    w: (typeof raw.w === "number" && raw.w > 0 && raw.w <= 10000) ? Math.round(raw.w) : 0,
+    h: (typeof raw.h === "number" && raw.h > 0 && raw.h <= 10000) ? Math.round(raw.h) : 0,
+    gift: (GIFTS[raw.gift] || RETIRED_GIFTS[raw.gift]) ? raw.gift : "",
+    price: (typeof raw.price === "number" && isFinite(raw.price) && raw.price >= 0)
+      ? Math.min(Math.floor(raw.price), 100000) : null,
+    target: SEATS.some(function(x){ return x.id === raw.target; }) ? raw.target : me,
+    quote: raw.quote ? {from: ["haitham","farah"].indexOf(raw.quote.from)>=0 ? raw.quote.from : senderId,
+                        name: cleanName(raw.quote.name),
+                        style: cleanNameStyle(raw.quote.style),
+                        text: exactText(raw.quote.text || "", 120, 1024)} : null,
+    guest: validGuestSnap(raw.guest),
+    targetGuest: validGuestSnap(raw.targetGuest),
+    targetName: cleanName(raw.targetName),
+    targetStyle: cleanNameStyle(raw.targetStyle),
+    reactions: {}
+  };
+  if(raw.reactions && typeof raw.reactions === "object"){
+    ["haitham","farah"].forEach(function(id){
+      var r = raw.reactions[id];
+      if(typeof r === "string" && r) m.reactions[id] = r.slice(0, 16);
+    });
+  }
+  if(m.kind === "image" && !m.img) m.kind = "text";
+  return m;
 }
 function sendChat(partial){
   var m = Object.assign({id:uid(), from:me, ts:Date.now(), kind:"text", text:""}, partial);
@@ -7553,12 +7765,14 @@ function sendPresence(){
     nameStyle:nameStyleOf(me),
     frame:frameOf(me), frameTs:frameTsOf(me)});
 }
-/* The leave signal is encrypted ahead of time, so logout and
-   page close can publish it synchronously — an async encrypt in
-   pagehide would race the browser tearing the page down. The
-   receiving phone removes exactly this connection's seat; the
-   same account open in another copy keeps its seat. Silence
-   (kill, network loss) is covered by the freshness window. */
+/* The leave signal is encrypted ahead of time so an explicit
+   logout / seat swap can publish it synchronously. It is NOT
+   sent on pagehide/beforeunload/freeze anymore: iOS fires those
+   when the user merely steps out to another app to reply, which
+   used to take their seat away and show them غير متصل while
+   they were still in the room with the page open. Stepping out
+   now keeps the seat (presence freshness covers a real kill or
+   network loss), and returning re-announces presence at once. */
 async function prepareLeavePayload(){
   if(!me || !topic || !cryptoKey){ leavePayload = ""; return; }
   var payload = await encodePayload({t:"leave", cid:clientId, from:me,
@@ -7567,38 +7781,48 @@ async function prepareLeavePayload(){
   leavePayload = payload || "";
 }
 function sendLeave(){
-  if(!leavePayload || !client || !connected || !topic) return false;
-  try{ client.publish(topic, leavePayload, {qos:1}); return true; }
-  catch(e){ return false; }
+  if(!leavePayload || !topic) return false;
+  var targets = roomClients(), sent = false;
+  targets.forEach(function(c){
+    try{ c.publish(topic, leavePayload, {qos:1}); sent = true; }
+    catch(e){}
+  });
+  return sent;
 }
 /* leave the room connection cleanly: the leave signal goes out
    first and the socket closes once it is acknowledged (or after
    a short grace), so the other phone drops my seat at once */
 function closeRoomConnection(){
-  var c = client, sent = false;
-  if(c && connected && leavePayload && topic){
-    try{
-      c.publish(topic, leavePayload, {qos:1}, function(){
-        try{ c.end(true); }catch(e){}
-      });
-      sent = true;
-      setTimeout(function(){ try{ c.end(true); }catch(e){} }, 700);
-    }catch(e){}
-  }
-  if(c && !sent){ try{ c.end(true); }catch(e){} }
+  /* explicit exit only: leave goes to BOTH brokers, then every
+     socket closes; the other phone drops my seat at once */
+  var targets = roomClients();
+  if(leavePayload && topic) targets.forEach(function(c){
+    try{ c.publish(topic, leavePayload, {qos:1}); }catch(e){}
+  });
+  var c = client, pcs = profileClients.slice();
   if(client === c) client = null;
-  endProfileBrokers();
-  connected = false;
+  profileClients = [null, null]; profileBrokerTopic = "";
+  setTimeout(function(){
+    if(c){ try{ c.end(true); }catch(e){} }
+    pcs.forEach(function(pc){ if(pc){ try{ pc.end(true); }catch(e){} } });
+  }, 350);
+  connected = false; disconnectedAt = 0; myEnteredAt = 0; roomSinceAt = 0;
+  /* an explicit exit abandons undelivered outgoing copies too,
+     so they cannot surface under the next account on this phone */
+  loadOutbox();
+  outbox = outbox.filter(function(it){
+    return it.owner && it.owner !== outboxOwner();
+  });
+  saveOutbox();
   resetProfileRestore();
   resetPresenceState();
   leavePayload = "";
 }
-window.addEventListener("pagehide", sendLeave);
-window.addEventListener("beforeunload", sendLeave);
-document.addEventListener("freeze", sendLeave);
-window.addEventListener("pageshow", function(){
-  if(connected && me) sendPresence();
-});
+/* returning to the page (app switch, bfcache, tab switch) is a
+   wake-up, never a leave: wakeRoom re-announces presence,
+   flushes the outbox, asks for missed messages and revives any
+   socket iOS killed while we were away */
+window.addEventListener("pageshow", function(){ wakeRoom(); });
 function markSeen(upTo){
   var changed = false;
   messages.forEach(function(m){ if(msgOwn(m) && m.ts<=upTo && !m.seen){ m.seen=true; changed=true; } });
@@ -7625,6 +7849,8 @@ async function onWire(raw, wireTopic, brokerI){
     return;
   }
   if(obj.cid === clientId) return;
+  /* one publish, several deliveries (both brokers): handle once */
+  if(wireAlreadySeen(obj)) return;
   /* the same account open somewhere else (home-screen app +
      browser copy, either person): its presence/photo/messages
      are this account's own newest state, adopted field by field
@@ -7873,7 +8099,26 @@ async function onWire(raw, wireTopic, brokerI){
     renderSeats(); refreshProfileIfOpen(peer);
     if($("giftSheet").classList.contains("show")) paintGiftRecipients();
   }
-  else if(obj.t === "hello"){ if(!selfOther) peerLastSeen = Date.now(); sendPresence(); sendPhoto(); if(!selfOther) publish({t:"seen", upTo:Date.now()}); }
+  else if(obj.t === "hello"){ if(!selfOther) peerLastSeen = Date.now(); sendPresence(); sendPhoto(); if(!selfOther) publish({t:"seen", upTo:Date.now()}); requestSync(); }
+  else if(obj.t === "sync-req"){ respondSync(obj); }
+  else if(obj.t === "sync"){
+    /* catch-up copies land silently: cards appear in place, but
+       no gift show replays and no balance is rewound — presence
+       carries the current balance */
+    var addedSync = 0, latestSync = 0;
+    (Array.isArray(obj.msgs) ? obj.msgs : []).slice(0, 100).forEach(function(rawM){
+      var sm = cleanWireMsg(rawM, selfOther ? me : peerId());
+      if(roomSinceAt && sm.ts < roomSinceAt - 5000) return;
+      if(addMessage(sm, false)){
+        addedSync++;
+        if(sm.ts > latestSync) latestSync = sm.ts;
+      }
+    });
+    if(addedSync){
+      renderChat(true); renderSeats();
+      if(latestSync) publish({t:"seen", upTo:latestSync});
+    }
+  }
   else if(obj.t === "photo-req"){ sendPhoto(); }
   else if(obj.t === "photo" && obj.guest){
     if(!selfOther) peerLastSeen = Date.now();
@@ -7927,30 +8172,8 @@ async function onWire(raw, wireTopic, brokerI){
     if(!selfOther) peerLastSeen = Date.now();
     var raw = obj.msg || {};
     var senderId = selfOther ? me : peerId();
-    var m = {
-      id: String(raw.id || uid()).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40) || uid(),
-      from: senderId,
-      ts: typeof raw.ts === "number" ? raw.ts : Date.now(),
-      kind: ["text","image","gift"].indexOf(raw.kind) >= 0 ? raw.kind : "text",
-      text: exactText(raw.text || "", 4000, 12000),
-      img: safeImg(raw.img),
-      w: (typeof raw.w === "number" && raw.w > 0 && raw.w <= 10000) ? Math.round(raw.w) : 0,
-      h: (typeof raw.h === "number" && raw.h > 0 && raw.h <= 10000) ? Math.round(raw.h) : 0,
-      gift: (GIFTS[raw.gift] || RETIRED_GIFTS[raw.gift]) ? raw.gift : "",
-      price: (typeof raw.price === "number" && isFinite(raw.price) && raw.price >= 0)
-        ? Math.min(Math.floor(raw.price), 100000) : null,
-      target: SEATS.some(function(x){ return x.id === raw.target; }) ? raw.target : me,
-      quote: raw.quote ? {from: ["haitham","farah"].indexOf(raw.quote.from)>=0 ? raw.quote.from : senderId,
-                          name: cleanName(raw.quote.name),
-                          style: cleanNameStyle(raw.quote.style),
-                          text: exactText(raw.quote.text || "", 120, 1024)} : null,
-      guest: validGuestSnap(raw.guest),
-      targetGuest: validGuestSnap(raw.targetGuest),
-      targetName: cleanName(raw.targetName),
-      targetStyle: cleanNameStyle(raw.targetStyle),
-      reactions: {}
-    };
-    if(m.kind === "image" && !m.img) m.kind = "text";
+    var m = cleanWireMsg(raw, senderId);
+    senderId = m.from;
     if(m.kind === "gift" && typeof raw.pointsAfter === "number" && isFinite(raw.pointsAfter)){
       var gv = Math.max(0, Math.floor(raw.pointsAfter));
       if(m.guest){
@@ -7974,7 +8197,7 @@ async function onWire(raw, wireTopic, brokerI){
     }
     if(addMessage(m)){
       if(!selfOther) publish({t:"seen", upTo:m.ts});
-      if(m.kind === "gift"){
+      if(m.kind === "gift" && Date.now() - m.ts < 90000){
         playGift(m.gift, m.from, false, m.target,
           {guest:m.guest, targetGuest:m.targetGuest,
            targetName:m.targetName, targetStyle:m.targetStyle});
@@ -9494,11 +9717,44 @@ $("modalNo").addEventListener("click", function(){ $("modal").classList.remove("
 /* ---------- connection ---------- */
 var mqttFallbackTried = false;
 function subscribeProfiles(c){
-  var subs = [profileTopics.haitham, profileTopics.farah, roomTopic,
+  /* every connection subscribes to EVERYTHING — room topic,
+     both retained profiles, room name, account record — so any
+     single surviving broker keeps presence and messages flowing
+     both ways; duplicates collapse in wireAlreadySeen */
+  var subs = [topic, profileTopics.haitham, profileTopics.farah, roomTopic,
     (typeof accountTopic !== "undefined" ? accountTopic : "")]
     .filter(function(x){ return !!x; });
   if(c && c.connected && subs.length) c.subscribe(subs, {qos:1});
 }
+function onAnyBrokerUp(){
+  var wasDown = !!disconnectedAt;
+  syncConnectedFlag();
+  if(wasDown && disconnectedAt === 0 &&
+     typeof lastDownAt !== "undefined" && lastDownAt &&
+     Date.now() - lastDownAt >= PRESENCE_FRESH_MS && myEnteredAt){
+    /* a long absence is a re-entry for seat priority; the
+       catch-up window (roomSinceAt) deliberately does not move,
+       so messages from the absence still arrive */
+    myEnteredAt = Date.now();
+    prepareLeavePayload();
+  }
+  if(profileReady){
+    sendPresence(); flushOutbox(); requestSync();
+  }
+  renderSeats();
+}
+function onAnyBrokerDown(){
+  if(!anyRoomConnected() && !disconnectedAt){
+    disconnectedAt = Date.now(); lastDownAt = disconnectedAt;
+  }
+  syncConnectedFlag();
+  /* NOTE: profile restore is NOT reset on a drop anymore. Doing
+     so silenced presence for 6-10s after every reconnect (the
+     restore window) and flipped the seat to غير متصل; once
+     restored, this entry stays restored until explicit exit. */
+  renderSeats();
+}
+var lastDownAt = 0;
 function endProfileBrokers(){
   profileClients.forEach(function(pc){ if(pc){ try{ pc.end(true); }catch(e){} } });
   profileClients = [null, null]; profileBrokerTopic = "";
@@ -9514,7 +9770,7 @@ function connectProfileBrokers(){
     if(profileClients[i]){ subscribeProfiles(profileClients[i]); return; }
     var pc = mqtt.connect(url, {
       clientId: clientId + "-p" + i + "-" + Math.random().toString(36).slice(2,7),
-      clean: true, reconnectPeriod: 3500, connectTimeout: 12000, keepalive: 30
+      clean: true, reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 20
     });
     profileClients[i] = pc;
     pc.on("connect", function(){
@@ -9523,10 +9779,25 @@ function connectProfileBrokers(){
       /* heal this broker's retained copies from what we hold;
          fresh defaults publish nothing (flushRetained guard) */
       if(profileReady){ queueRetained("haitham"); queueRetained("farah"); }
+      else if(myEnteredAt && !profileRestoreTimer){
+        var gen0 = restoreGen;
+        var fresh0 = !hasProfileData("haitham") && !hasProfileData("farah");
+        profileRestoreTimer = setTimeout(function(){
+          profileRestoreTimer = null;
+          finishProfileRestore(gen0);
+        }, fresh0 ? 10000 : 6000);
+      }
       queueRoomName(5000);
+      onAnyBrokerUp();
     });
     pc.on("message", function(t, payload){
       if(profileClients[i] === pc) onWire(payload.toString(), t, i);
+    });
+    pc.on("offline", function(){
+      if(profileClients[i] === pc) onAnyBrokerDown();
+    });
+    pc.on("close", function(){
+      if(profileClients[i] === pc) onAnyBrokerDown();
     });
     pc.on("error", function(){ /* reconnectPeriod keeps retrying */ });
   });
@@ -9548,33 +9819,33 @@ function connect(){
   setConn("wait");
   client = mqtt.connect(BROKERS[brokerIdx], {
     clientId: clientId + "-" + Math.random().toString(36).slice(2,7),
-    clean: true, reconnectPeriod: 3500, connectTimeout: 12000, keepalive: 30
+    clean: true, reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 20
   });
   var everConnected = false;
   var thisClient = client;
   client.on("connect", function(){
     if(client !== thisClient) return;
-    everConnected = true; connected = true; setConn("on");
-    /* a long absence is a re-entry: my seat priority and entry
-       time restart, so whoever sat in my remembered seat while
-       I was gone keeps it and I am seated automatically. A brief
-       reconnect keeps the original entry — no notice spam. */
-    if(disconnectedAt && Date.now() - disconnectedAt >= PRESENCE_FRESH_MS){
-      myEnteredAt = Date.now();
-      prepareLeavePayload();
-    }
-    disconnectedAt = 0;
-    renderSeats();
-    /* subscribe the room + BOTH retained profiles first; hello,
-       presence and photo wait in finishProfileRestore until the
-       retained copies land, so fresh defaults never overwrite */
-    resetProfileRestore();
-    var gen = restoreGen;
-    var subs = [topic, profileTopics.haitham, profileTopics.farah, roomTopic,
-      (typeof accountTopic !== "undefined" ? accountTopic : "")]
-      .filter(function(x){ return !!x; });
-    client.subscribe(subs, {qos:1});
+    everConnected = true; setConn("on");
+    subscribeProfiles(client);
     profileClients.forEach(subscribeProfiles);
+    if(profileReady){
+      /* reconnect within the same entry: presence, outbox and
+         catch-up resume at once — no restore window, no
+         غير متصل flash while the page is open in the room */
+      publish({t:"hello"});
+      onAnyBrokerUp();
+      sendPhoto();
+      return;
+    }
+    syncConnectedFlag();
+    renderSeats();
+    /* first connect of this entry: subscribe the room + BOTH
+       retained profiles first; hello, presence and photo wait
+       in finishProfileRestore until the retained copies land,
+       so fresh defaults never overwrite. A reconnect during
+       that window keeps what already landed (profileSeen is
+       not wiped) and only re-arms the timer. */
+    var gen = restoreGen;
     /* a phone holding nothing (deleted icon, fresh install) waits
        long for the retained copies on either broker and keeps
        re-subscribing (each re-subscribe redelivers retained);
@@ -9587,24 +9858,22 @@ function connect(){
         profileClients.forEach(subscribeProfiles);
       }, ms));
     });
+    clearTimeout(profileRestoreTimer);
     profileRestoreTimer = setTimeout(function(){
       finishProfileRestore(gen);
     }, freshPhone ? 10000 : 6000);
-    var q = sendQueue; sendQueue = [];
-    q.forEach(function(p){ client.publish(topic, p, {qos:1}); });
+    flushOutbox();
   });
   client.on("message", function(t, payload){
     if(client === thisClient) onWire(payload.toString(), t, brokerIdx);
   });
   client.on("offline", function(){
     if(client !== thisClient) return;
-    if(connected && !disconnectedAt) disconnectedAt = Date.now();
-    connected = false; setConn("off"); resetProfileRestore(); renderSeats();
+    onAnyBrokerDown();
   });
   client.on("close", function(){
     if(client !== thisClient) return;
-    if(connected && !disconnectedAt) disconnectedAt = Date.now();
-    connected = false; setConn("off"); resetProfileRestore(); renderSeats();
+    onAnyBrokerDown();
   });
   client.on("error", function(){
     if(client !== thisClient) return;
@@ -9613,7 +9882,14 @@ function connect(){
     }
   });
 }
-setInterval(function(){ if(connected) sendPresence(); }, 9000);
+setInterval(function(){
+  if(!me || !myEnteredAt) return;
+  if(anyRoomConnected()){ syncConnectedFlag(); sendPresence(); }
+  else if(typeof mqtt !== "undefined" && topic &&
+          (!client || !profileClients[0] || !profileClients[1])){
+    connect(); /* a socket object died entirely: rebuild */
+  }
+}, 6000);
 /* periodic retained heal: whichever broker dropped/expired its
    copy gets it back while either phone is open */
 setInterval(function(){
@@ -9622,15 +9898,63 @@ setInterval(function(){
   if(profileReady){ queueRetained("haitham"); queueRetained("farah"); }
   queueRoomName(2000);
 }, 45000);
-document.addEventListener("visibilitychange", function(){
-  if(!document.hidden && connected){ sendPresence(); publish({t:"seen", upTo:Date.now()}); }
-  if(!document.hidden && me){
-    /* returning to the app/tab re-adopts the retained profiles,
-       so home-screen and browser copies converge on every entry */
-    subscribeProfiles(client);
-    profileClients.forEach(subscribeProfiles);
+/* ---------- wake-up: returning never means reconnecting by hand ----------
+   iOS suspends the page when the user steps out to reply
+   elsewhere: timers freeze and the socket may die silently
+   while mqtt.js still believes it is connected (a zombie), so
+   presence stopped and incoming messages were lost. On every
+   return we re-announce presence, flush the outbox, ask for
+   missed messages, re-subscribe (retained copies converge) —
+   and probe with a hello: if no broker acknowledges within
+   4.5s the sockets are zombies and are rebuilt from scratch. */
+var lastHiddenAt = 0, lastWakeAt = 0, lastForceReconnectAt = 0;
+function forceReconnectAll(){
+  var now = Date.now();
+  if(now - lastForceReconnectAt < 15000) return;
+  lastForceReconnectAt = now;
+  var c = client, pcs = profileClients.slice();
+  client = null; profileClients = [null, null]; profileBrokerTopic = "";
+  if(c){ try{ c.end(true); }catch(e){} }
+  pcs.forEach(function(pc){ if(pc){ try{ pc.end(true); }catch(e){} } });
+  if(!disconnectedAt){ disconnectedAt = now; lastDownAt = now; }
+  connected = false;
+  connect();
+}
+function wakeRoom(){
+  if(!me || !myEnteredAt || document.hidden) return;
+  var now = Date.now();
+  if(now - lastWakeAt < 1500) return;
+  lastWakeAt = now;
+  var awayMs = lastHiddenAt ? now - lastHiddenAt : 0;
+  lastHiddenAt = 0;
+  if((typeof mqtt === "undefined" || !client ||
+     !profileClients[0] || !profileClients[1]) &&
+     now - lastForceReconnectAt > 15000){
+    lastForceReconnectAt = now;
+    connect();
   }
+  subscribeProfiles(client);
+  profileClients.forEach(subscribeProfiles);
+  syncConnectedFlag();
+  sendPresence();
+  publish({t:"seen", upTo:Date.now()});
+  flushOutbox();
+  requestSync();
+  renderSeats();
+  if(awayMs > 8000 || !anyRoomConnected()){
+    /* prove a broker is really there; silence = zombie socket */
+    publish({t:"hello"}).then(function(acked){
+      if(!acked && !document.hidden && me && myEnteredAt)
+        forceReconnectAll();
+    });
+  }
+}
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden){ lastHiddenAt = Date.now(); return; }
+  wakeRoom();
 });
+window.addEventListener("online", wakeRoom);
+window.addEventListener("focus", wakeRoom);
 
 /* ---------- entry & boot ---------- */
 var pickedSeat = me || "";
@@ -9701,7 +10025,13 @@ async function startApp(){
   /* a fresh entry knows nobody present yet: seats appear only
      as live presence lands, never from the previous session */
   resetPresenceState();
-  myEnteredAt = Date.now(); disconnectedAt = 0;
+  myEnteredAt = Date.now(); roomSinceAt = myEnteredAt;
+  disconnectedAt = 0; lastDownAt = 0;
+  loadOutbox();
+  outbox = outbox.filter(function(it){
+    return !it.owner || it.owner === outboxOwner();
+  });
+  saveOutbox();
   await setupCrypto();
   await prepareLeavePayload();
   loadHistory();
@@ -10607,7 +10937,7 @@ async function changeGuestUsername(){
        later fades in place without moving the page (showAccSuccess) */
     var accSheet = $("accountSheet").querySelector(".sheet");
     if(accSheet) accSheet.style.paddingBottom = "";
-    if(client && connected) subscribeProfiles(client);
+    if(client && client.connected) subscribeProfiles(client);
     profileClients.forEach(function(pc){ if(pc && pc.connected) subscribeProfiles(pc); });
     var convertedUser = maybeConvertGuest();
     showAccSuccess($("accUserEdit"), msg,
@@ -10935,7 +11265,7 @@ function deleteGuestAccount(){
   clearTimeout(accountSyncTimer);
   var targets = [];
   profileClients.forEach(function(pc){ if(pc && pc.connected) targets.push(pc); });
-  if(client && connected && targets.indexOf(client) < 0) targets.push(client);
+  if(client && client.connected && targets.indexOf(client) < 0) targets.push(client);
   targets.forEach(function(c){
     try{ c.publish(accountTopic, "", {qos:1, retain:true}); }catch(e){}
   });
