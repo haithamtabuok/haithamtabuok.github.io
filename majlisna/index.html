@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612307000">
+<meta name="majlis-build" content="202612307100">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2442,6 +2442,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
   </div>
   <div id="userInput" class="entry-field"></div>
   <div id="passInput" class="entry-field"></div>
+  <div id="passConfirmInput" class="entry-field" style="display:none"></div>
   <div id="entryMsg" role="status" aria-live="polite"></div>
   <div role="button" id="enterBtn" class="btn">تسجيل الدخول</div>
   <div role="button" id="guestConfirm" class="btn" style="display:none">الدخول كزائر</div>
@@ -2809,7 +2810,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612307000";
+var MAJLIS_BUILD = "202612307100";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3118,12 +3119,38 @@ var giftTarget = "", giftTargetGuest = null, giftTargetName = "", giftToKey = ""
    from the other phone (presence only, display only — it never
    overwrites the seat owner's mirror profile). */
 var GUEST_START_POINTS = 100;
-var guest = null, peerGuest = null, guestViewSnap = null, ownerLastSeen = 0;
+var guest = null, peerGuest = null, peerGuests = {},
+  guestViewSnap = null, ownerLastSeen = 0;
 var peerTypingName = "", peerTypingFemale = false, peerTypingStyle = "";
 var guestPickGender = "man", guestPickAge = "adult", guestPanelOn = false;
-var activeGame = null, awarded = {};
-try{ awarded = JSON.parse(localStorage.getItem("majlis-awarded") || "{}"); }catch(e){}
-try{ activeGame = JSON.parse(localStorage.getItem("majlis-game") || "null"); }catch(e){}
+var activeGame = null, awarded = {}, gameOwnerKey = "";
+function accountStorageKey(){
+  return (typeof accountUser !== "undefined" && accountUser)
+    ? "u:" + accountUser
+    : guest ? "u:" + guest.username : "seat:" + me;
+}
+function loadGameState(){
+  var key = accountStorageKey();
+  if(gameOwnerKey === key) return;
+  gameOwnerKey = key; activeGame = null; awarded = {};
+  try{
+    awarded = JSON.parse(localStorage.getItem(
+      "majlis-awarded-" + key) || "{}") || {};
+  }catch(e){ awarded = {}; }
+  try{
+    activeGame = JSON.parse(localStorage.getItem(
+      "majlis-game-" + key) || "null");
+  }catch(e){ activeGame = null; }
+  /* one-time legacy migration only for the no-account seat
+     identity; an account must never inherit another account's
+     game or award marks from the old shared keys */
+  if(!activeGame && key.indexOf("seat:") === 0){
+    try{
+      activeGame = JSON.parse(localStorage.getItem("majlis-game") || "null");
+      awarded = JSON.parse(localStorage.getItem("majlis-awarded") || "{}") || {};
+    }catch(e){}
+  }
+}
 var BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 var brokerIdx = 0;
 
@@ -3610,10 +3637,9 @@ function guestAvatarHtml(g, lazy, noFrame){
    message); the current identity — mine, or the same person seen
    in the room — supplies the official account's photo + frame */
 function guestAvatarForSnap(snap, lazy){
-  if(snap && guest && snap.name === guest.name)
-    return guestAvatarHtml(guest, lazy);
-  if(snap && peerGuest && snap.name === peerGuest.name)
-    return guestAvatarHtml(peerGuest, lazy);
+  if(snapIsMine(snap)) return guestAvatarHtml(guest, lazy);
+  var peer = peerGuestForSnap(snap);
+  if(peer) return guestAvatarHtml(peer, lazy);
   return guestAvatarHtml(snap, lazy);
 }
 function guestSnap(g){
@@ -3621,7 +3647,9 @@ function guestSnap(g){
   var nm = cleanName(g.name);
   return {name:nm.trim() ? nm : "Guest", gender:guestGender(g.gender),
     age:guestAge(g.age), official:g.official ? 1 : 0,
-    style:cleanNameStyle(g.nameStyle)};
+    style:cleanNameStyle(g.nameStyle),
+    acct:(g === guest && typeof dmPrimary !== "undefined" && dmPrimary)
+      ? dmPrimary : (validDmId(g.acct) || validDmId(g.dm) || "")};
 }
 function validGuestSnap(raw){
   if(!raw || typeof raw !== "object") return null;
@@ -3629,10 +3657,67 @@ function validGuestSnap(raw){
   if(!nm.trim()) return null;
   return {name:nm, gender:guestGender(raw.gender), age:guestAge(raw.age),
     official:(raw.official === true || raw.official === 1) ? 1 : 0,
-    style:cleanNameStyle(raw.style)};
+    style:cleanNameStyle(raw.style), acct:validDmId(raw.acct)};
 }
-function peerGuestFresh(){
-  return !!(peerGuest && Date.now() - (peerGuest.ts || 0) < PRESENCE_FRESH_MS);
+/* identity is the account, never the display name or the shared
+   internal seat: two accounts may share both, and neither may
+   adopt the other's balance, photo, gifts or messages */
+function snapIsMine(snap){
+  if(!guest || !snap) return false;
+  var acct = validDmId(snap.acct);
+  if(acct && typeof dmPrimary !== "undefined" && dmPrimary)
+    return acct === dmPrimary;
+  var guestAlt = guest.username
+    ? "Guest" + String(guest.username).slice(5) : "";
+  return snap.name === guest.name ||
+    !!(guestAlt && snap.name === guestAlt);
+}
+function peerGuestKey(g){
+  return g ? (g.acct || g.dm || ("name:" + g.name + ":" + (g.seat || ""))) : "";
+}
+function freshPeerGuests(){
+  var now = Date.now(), list = [];
+  Object.keys(peerGuests).forEach(function(k){
+    var g = peerGuests[k];
+    if(!g || now - (g.ts || 0) >= PRESENCE_FRESH_MS){
+      delete peerGuests[k]; return;
+    }
+    list.push(g);
+  });
+  list.sort(function(a, b){
+    return (a.enteredAt || 0) - (b.enteredAt || 0) ||
+      String(a.name).localeCompare(String(b.name));
+  });
+  if(peerGuest && list.indexOf(peerGuest) < 0)
+    peerGuest = list.length ? list[list.length - 1] : null;
+  return list;
+}
+function peerGuestForSnap(snap){
+  if(!snap) return null;
+  var acct = validDmId(snap.acct), list = freshPeerGuests();
+  for(var i = 0; i < list.length; i++){
+    var g = list[i];
+    if(acct && g.acct) { if(acct === g.acct) return g; }
+    else if(snap.name === g.name) return g;
+  }
+  return null;
+}
+function snapIsPeer(snap){ return !!peerGuestForSnap(snap); }
+function isGuestSeatId(id){
+  return id === "guest" ||
+    (typeof id === "string" && id.indexOf("guest:") === 0);
+}
+function peerGuestForId(id){
+  if(id === "guest") return freshPeerGuests().length ? peerGuest : null;
+  if(!isGuestSeatId(id)) return null;
+  var key = id.slice(6), list = freshPeerGuests();
+  for(var i = 0; i < list.length; i++)
+    if(peerGuestKey(list[i]) === key) return list[i];
+  return null;
+}
+function peerGuestFresh(id){
+  if(id) return !!peerGuestForId(id);
+  return freshPeerGuests().length > 0;
 }
 /* a guest starts with a random password only this device holds.
    Creating a password of his own (الإعدادات ← حسابك ← الأمان)
@@ -3696,6 +3781,10 @@ function maybeConvertGuest(){
 function setGuestName(name, style){
   if(!guest) return false;
   if(!name || !name.trim()){ toast("أدخل الاسم أولًا."); return false; }
+  if(/^guest\d{4}$/i.test(name.trim())){
+    toast("اختر اسمًا ظاهرًا من اختيارك، لا اسم زائر تلقائيًا.");
+    return false;
+  }
   var st = style === undefined ? cleanNameStyle(guest.nameStyle)
     : cleanNameStyle(style);
   if(guestNeedsName() && name === guest.name){
@@ -3711,9 +3800,16 @@ function setGuestName(name, style){
     toast("اختر اسمًا جديدًا مختلفًا عن اسم الزائر التلقائي.");
     return false;
   }
+  if(/^guest\d{4}$/i.test(guest.name || "")){
+    guest.dmAliases = (guest.dmAliases || [])
+      .concat(["guestname:" + guest.name])
+      .filter(function(a, i, arr){ return arr.indexOf(a) === i; })
+      .slice(-6);
+  }
   guest.name = name; guest.nameStyle = st;
   guest.nameTs = Date.now(); guest.nameChanged = true;
   saveGuestProfile();
+  if(typeof initDmIdentity === "function") initDmIdentity();
   prepareLeavePayload();
   var converted = maybeConvertGuest();
   renderSeats(); renderChat(false);
@@ -3738,13 +3834,19 @@ function seatDisplayName(id){
    seen from this phone, "owner" is the seat owner while I am the
    guest on their seat, my own seat shows the guest while I am one */
 function dispName(id){
-  if(id === "guest") return peerGuest ? peerGuest.name : "Guest";
+  if(isGuestSeatId(id)){
+    var pg = peerGuestForId(id);
+    return pg ? pg.name : "Guest";
+  }
   if(id === "owner") return seatDisplayName(me);
   if(id === me && guest) return guest.name;
   return seatDisplayName(id);
 }
 function dispNameStyle(id){
-  if(id === "guest") return peerGuest ? cleanNameStyle(peerGuest.nameStyle) : "";
+  if(isGuestSeatId(id)){
+    var pg = peerGuestForId(id);
+    return pg ? cleanNameStyle(pg.nameStyle) : "";
+  }
   if(id === "owner") return nameStyleOf(me);
   if(id === me && guest) return cleanNameStyle(guest.nameStyle);
   return nameStyleOf(id);
@@ -3753,25 +3855,35 @@ function myNameStyle(){
   return guest ? cleanNameStyle(guest.nameStyle) : nameStyleOf(me);
 }
 function dispAvatar(id, lazy){
-  if(id === "guest") return guestAvatarHtml(peerGuest || guestViewSnap, lazy);
+  if(isGuestSeatId(id))
+    return guestAvatarHtml(peerGuestForId(id) || guestViewSnap, lazy);
   if(id === "owner") return avatarInner(me, lazy);
   if(id === me && guest) return guestAvatarHtml(guest, lazy);
   return avatarInner(id, lazy);
 }
 function dispFrame(id){
-  if(id === "guest") return peerGuest && FRAMES[peerGuest.frame] ? peerGuest.frame : "";
+  if(isGuestSeatId(id)){
+    var pg = peerGuestForId(id);
+    return pg && FRAMES[pg.frame] ? pg.frame : "";
+  }
   if(id === "owner") return frameOf(me);
   if(id === me && guest) return FRAMES[guest.frame] ? guest.frame : "";
   return frameOf(id);
 }
 function dispMood(id){
-  if(id === "guest") return peerGuest ? (peerGuest.mood || "") : "";
+  if(isGuestSeatId(id)){
+    var pg = peerGuestForId(id);
+    return pg ? (pg.mood || "") : "";
+  }
   if(id === "owner") return storedMood(me);
   if(id === me && guest) return guest.mood || "";
   return storedMood(id);
 }
 function dispPoints(id){
-  if(id === "guest") return peerGuest ? peerGuest.points : null;
+  if(isGuestSeatId(id)){
+    var pg = peerGuestForId(id);
+    return pg ? pg.points : null;
+  }
   if(id === "owner") return balances[me];
   if(id === me && guest) return guest.points;
   return pointsOf(id);
@@ -3971,12 +4083,7 @@ function noteGiftMessage(m){
   var recipSeat = m.targetGuest ? null
     : (m.target === "haitham" || m.target === "farah") ? m.target
     : (m.from === "haitham" ? "farah" : "haitham");
-  var guestAlt = (guest && guest.username)
-    ? "Guest" + String(guest.username).slice(5) : "";
-  function isMyGuest(snap){
-    return !!(guest && snap && (snap.name === guest.name ||
-      (guestAlt && snap.name === guestAlt)));
-  }
+  function isMyGuest(snap){ return snapIsMine(snap); }
   function bump(l, dir){
     var tag = dir + ":" + m.id;
     for(var i = 0; i < l.ids.length; i++)
@@ -4029,15 +4136,15 @@ function noteGiftMessage(m){
   else if(isMyGuest(m.targetGuest)) bumpGuest("r");
   /* the peer guest's card counts live too; their own device is
      the one that persists it */
-  if(peerGuest && ((m.guest && m.guest.name === peerGuest.name) ||
-     (m.targetGuest && m.targetGuest.name === peerGuest.name))){
-    var pg = cleanGiftLedger(peerGuest.gifts), pgChanged = false;
-    if(m.guest && m.guest.name === peerGuest.name && bump(pg, "s"))
-      pgChanged = true;
-    if(m.targetGuest && m.targetGuest.name === peerGuest.name &&
-       bump(pg, "r")) pgChanged = true;
-    if(pgChanged){ peerGuest.gifts = pg; changed = true; }
-  }
+  freshPeerGuests().forEach(function(peer){
+    var isSender = peerGuestForSnap(m.guest) === peer;
+    var isRecip = peerGuestForSnap(m.targetGuest) === peer;
+    if(!isSender && !isRecip) return;
+    var pg = cleanGiftLedger(peer.gifts), pgChanged = false;
+    if(isSender && bump(pg, "s")) pgChanged = true;
+    if(isRecip && bump(pg, "r")) pgChanged = true;
+    if(pgChanged){ peer.gifts = pg; changed = true; }
+  });
   if(changed && profileOf &&
      $("profileSheet").classList.contains("show"))
     refreshProfileIfOpen(profileOf);
@@ -4047,10 +4154,11 @@ function freshGuest(username, display, gender, age){
   var now = Date.now();
   return {username:username, name:display, gender:guestGender(gender),
     age:guestAge(age), points:0, pointsTs:now, claimed100:false,
-    mood:"", moodTs:now, frame:"", frameTs:now, theme:"", themeTs:0,
+    mood:"", moodTs:now, frame:"", frameTs:now, theme:"sea", themeTs:now,
     seatPos:freeGuestSeatPos(), seatTs:now, nameTs:now, nameStyle:"", createdAt:now,
     secured:false, nameChanged:false, usernameChanged:false,
     official:false, photo:"", photoTs:0, store:null, storeTs:0,
+    dmAliases:[], seat:(typeof me !== "undefined" ? me : ""),
     gifts:emptyGiftLedger()};
 }
 function normalizeGuest(raw, username){
@@ -4077,7 +4185,16 @@ function normalizeGuest(raw, username){
    "photoTs","storeTs"].forEach(function(k){
     if(typeof raw[k] === "number" && isFinite(raw[k])) g[k] = raw[k];
   });
+  g.seat = (raw.seat === "haitham" || raw.seat === "farah")
+    ? raw.seat : g.seat;
   g.mood = cleanBio(raw.mood);
+  g.dmAliases = Array.isArray(raw.dmAliases)
+    ? raw.dmAliases.filter(function(a){
+        return typeof a === "string" &&
+          (/^u:[\p{L}\p{N}._-]{3,24}$/u.test(a) ||
+           /^guestname:guest\d{4}$/i.test(a));
+      }).slice(-6)
+    : [];
   g.photo = safeImg(raw.photo);
   if(g.photo.length >= 2000000) g.photo = "";
   g.gifts = cleanGiftLedger(raw.gifts);
@@ -4101,18 +4218,30 @@ function normalizeGuest(raw, username){
     g.photo = ""; g.photoTs = 0; /* a photo belongs to the official account */
   }
   g.frame = FRAMES[raw.frame] ? raw.frame : "";
-  g.theme = (typeof THEMES !== "undefined" && THEMES[raw.theme]) ? raw.theme : "";
+  /* a new/official account starts on the default background,
+     never on whatever background the previous account on this
+     device had chosen; its own later choice travels in its record */
+  g.theme = (typeof THEMES !== "undefined" && THEMES[raw.theme]) ? raw.theme : "sea";
+  if(!raw.theme) g.themeTs = Math.max(g.themeTs || 0, g.createdAt || 0);
   if(typeof raw.seatPos === "number" && raw.seatPos >= 0 && raw.seatPos < 4)
     g.seatPos = Math.floor(raw.seatPos);
   return g;
 }
 function saveGuestProfile(){
   if(!guest) return;
-  try{ localStorage.setItem("majlis-guest-profile", JSON.stringify(guest)); }catch(e){}
+  try{
+    guest.seat = me;
+    localStorage.setItem("majlis-guest-profile-" + guest.username,
+      JSON.stringify(guest));
+    localStorage.setItem("majlis-guest-profile", JSON.stringify(guest));
+  }catch(e){}
 }
 function loadGuestProfile(username){
   try{
-    var raw = JSON.parse(localStorage.getItem("majlis-guest-profile") || "null");
+    var raw = JSON.parse(localStorage.getItem(
+      "majlis-guest-profile-" + username) || "null");
+    if(raw && raw.username === username) return normalizeGuest(raw, username);
+    raw = JSON.parse(localStorage.getItem("majlis-guest-profile") || "null");
     if(raw && raw.username === username) return normalizeGuest(raw, username);
   }catch(e){}
   return null;
@@ -4131,6 +4260,11 @@ function initGuestSession(){
   }catch(e){}
   if(!gu || !saved || saved.u !== gu) return;
   guest = loadGuestProfile(gu);
+  if(guest && me !== "haitham" && me !== "farah" &&
+     (guest.seat === "haitham" || guest.seat === "farah")){
+    me = guest.seat;
+    try{ localStorage.setItem("majlis-seat", me); }catch(e){}
+  }
   if(!guest){
     /* no local profile = a guest from an earlier build, whose 100
        was already granted at creation */
@@ -4153,8 +4287,11 @@ function setMyBalance(v, ts){
    history always attributes it to the guest — and the owner's old
    messages keep the owner's name and photo, whoever is viewing */
 function msgOwn(m){
-  if(!m || m.from !== me) return false;
-  return guest ? !!m.guest : !m.guest;
+  if(!m) return false;
+  if(m.acct && typeof dmPrimary !== "undefined" && dmPrimary)
+    return m.acct === dmPrimary;
+  if(m.from !== me) return false;
+  return guest ? snapIsMine(m.guest) : !m.guest;
 }
 function msgSenderName(m){
   return m.guest ? m.guest.name : seatDisplayName(m.from);
@@ -4165,9 +4302,9 @@ function msgSenderAvatar(m, lazy){
 function msgSenderStyle(m){
   if(m.guest){
     if(m.guest.style) return cleanNameStyle(m.guest.style);
-    if(guest && m.guest.name === guest.name) return cleanNameStyle(guest.nameStyle);
-    if(peerGuest && m.guest.name === peerGuest.name)
-      return cleanNameStyle(peerGuest.nameStyle);
+    if(snapIsMine(m.guest)) return cleanNameStyle(guest.nameStyle);
+    var peerSnap = peerGuestForSnap(m.guest);
+    if(peerSnap) return cleanNameStyle(peerSnap.nameStyle);
     return "";
   }
   return nameStyleOf(m.from);
@@ -4223,25 +4360,31 @@ function syncPresenceLastSeen(){
   peerLastSeen = Math.max(peerOwnerLastSeen, maxTs("guest"));
   if(!peerOwnerLastSeen){ peerSeatPos = -1; peerSeatKnown = false; }
   if(!ownerLastSeen) ownerSeatPos = -1;
-  if(peerGuest){
-    var gTs = maxTs("guest");
-    if(gTs) peerGuest.ts = Math.max(peerGuest.ts || 0, gTs);
-  }
+  Object.keys(peerGuests).forEach(function(k){
+    var g = peerGuests[k], gTs = 0;
+    freshSources("guest").forEach(function(src){
+      if((g.acct && src.acct === g.acct) ||
+         (!g.acct && src.name === g.name))
+        gTs = Math.max(gTs, src.ts);
+    });
+    if(gTs) g.ts = Math.max(g.ts || 0, gTs);
+  });
+  freshPeerGuests();
 }
-function notePresenceSource(cid, kind, enteredAt, seatPos, name){
-  if(!cid) cid = kind + ":" + (name || "");
+function notePresenceSource(cid, kind, enteredAt, seatPos, name, acct){
+  if(!cid) cid = kind + ":" + (acct || name || "");
   presenceSources[cid] = {kind:kind, ts:Date.now(),
     enteredAt:(typeof enteredAt === "number" && isFinite(enteredAt) && enteredAt > 0)
       ? enteredAt : 0,
     seatPos:(typeof seatPos === "number" && seatPos >= 0 && seatPos < 4)
       ? Math.floor(seatPos) : -1,
-    name:name || ""};
+    name:name || "", acct:validDmId(acct)};
   syncPresenceLastSeen();
 }
 function resetPresenceState(){
   presenceSources = {};
   peerLastSeen = 0; peerOwnerLastSeen = 0; ownerLastSeen = 0;
-  peerGuest = null; peerTypingUntil = 0;
+  peerGuest = null; peerGuests = {}; peerTypingUntil = 0;
   peerSeatPos = -1; peerSeatKnown = false; ownerSeatPos = -1;
   peerDm = ""; ownerDm = "";
   hideEntryNotice();
@@ -4263,9 +4406,11 @@ function presentOthers(){
   if(peerOwnerPresent())
     list.push({id:peerId(), key:peerId(), pos:peerSeatPos,
       enteredAt:earliestEnteredAt("peer")});
-  if(peerGuestFresh())
-    list.push({id:"guest", key:peerGuest.name, pos:peerGuest.seatPos,
-      enteredAt:earliestEnteredAt("guest") || peerGuest.enteredAt});
+  freshPeerGuests().forEach(function(g){
+    list.push({id:"guest:" + peerGuestKey(g),
+      key:g.acct || g.name, pos:g.seatPos,
+      enteredAt:g.enteredAt || earliestEnteredAt("guest")});
+  });
   if(guest && ownerPresent())
     list.push({id:"owner", key:me, pos:ownerSeatPos,
       enteredAt:earliestEnteredAt("owner")});
@@ -4380,7 +4525,9 @@ function seatOccupants(){
      their presence is fresh, a present guest, and — while I am
      the guest — the seat owner while they themselves are here */
   if(peerOwnerPresent()) place(peerId(), peerSeatPos);
-  if(peerGuestFresh()) place("guest", peerGuest.seatPos);
+  freshPeerGuests().forEach(function(g){
+    place("guest:" + peerGuestKey(g), g.seatPos);
+  });
   if(guest && ownerPresent()) place("owner", ownerSeatPos);
   return occ;
 }
@@ -4390,9 +4537,10 @@ function posOfAccount(id){
   return -1;
 }
 function statusOf(id){
-  if(id === "guest"){
-    var gm = peerGuest ? (peerGuest.mood || "") : "";
-    return {text:gm, on:peerGuestFresh(), mood:gm};
+  if(isGuestSeatId(id)){
+    var pg = peerGuestForId(id);
+    var gm = pg ? (pg.mood || "") : "";
+    return {text:gm, on:!!pg, mood:gm};
   }
   if(id === "owner"){
     var om = storedMood(me);
@@ -5062,13 +5210,20 @@ function bindFieldTap(el, kind){
 }
 
 /* ---------- the fields (composer / account / game) ---------- */
-var userInputEl = $("userInput"), passInputEl = $("passInput");
+var userInputEl = $("userInput"), passInputEl = $("passInput"),
+    passConfirmEl = $("passConfirmInput");
 makeField(userInputEl, {kind:"user", placeholder:"اسم المستخدم", max:24,
   onEnter:function(){ openKb(passInputEl, "pass"); }});
 bindFieldTap(userInputEl, "user");
-makeField(passInputEl, {kind:"pass", placeholder:"كلمة السر", max:64, mask:true,
-  onEnter:function(){ $("enterBtn").click(); }});
+makeField(passInputEl, {kind:"pass", placeholder:"كلمة المرور", max:64, mask:true,
+  onEnter:function(){
+    if(entryMode === "create" && !guestPanelOn) openKb(passConfirmEl, "pass");
+    else $("enterBtn").click();
+  }});
 bindFieldTap(passInputEl, "pass");
+makeField(passConfirmEl, {kind:"pass", placeholder:"تأكيد كلمة المرور", max:64, mask:true,
+  onEnter:function(){ $("enterBtn").click(); }});
+bindFieldTap(passConfirmEl, "pass");
 var input = document.createElement("div");
 input.id = "input";
 makeField(input, {kind:"chat", placeholder:"أدخل نص هنا",
@@ -6104,6 +6259,7 @@ var accountSyncTimer = null, accountSyncBusy = false;
 var accountRecordSeen = false, accountStale = false;
 var accountWaitStart = 0, accountStaleTimer = null;
 var lastAccountHash = "", lastAccountPublish = 0;
+var lastAccountRecordTs = 0, accountHealNeeded = false;
 var entryMode = "login", entryBusy = false;
 var mqttWaiters = null;
 function ensureMqtt(){
@@ -6128,7 +6284,7 @@ function normUsername(v){
   return String(v || "").normalize("NFC").trim().toLowerCase();
 }
 function validUsername(u){
-  return /^[\p{L}\p{N}._-]{3,24}$/u.test(u);
+  return /^(?=.*[\p{L}\p{N}])[\p{L}\p{N}._-]{3,24}$/u.test(u);
 }
 async function accountTopicFor(username){
   var enc = new TextEncoder();
@@ -6152,7 +6308,19 @@ async function encodeWithKey(key, obj){
   var iv = crypto.getRandomValues(new Uint8Array(12));
   var ct = await crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key,
     new TextEncoder().encode(JSON.stringify(obj)));
-  return JSON.stringify({v:1, iv:b64(iv), ct:b64(ct)});
+  /* the envelope carries only the record time: it lets a login
+     tell a newer record it cannot open (password changed, and
+     one broker still holds the old copy) from an older stale
+     copy it may safely heal over — without exposing any field */
+  var ts = (obj && typeof obj.updatedAt === "number" && isFinite(obj.updatedAt))
+    ? obj.updatedAt : Date.now();
+  return JSON.stringify({v:1, ts:ts, iv:b64(iv), ct:b64(ct)});
+}
+function accountEnvelopeTs(raw){
+  try{
+    var p = JSON.parse(raw);
+    return (p && typeof p.ts === "number" && isFinite(p.ts)) ? p.ts : 0;
+  }catch(e){ return 0; }
 }
 async function decodeWithKey(key, raw){
   try{
@@ -6168,6 +6336,7 @@ function accountCore(rec){
     rec.guest ? 1 : 0, rec.secured ? 1 : 0, rec.official ? 1 : 0,
     rec.gender || "", rec.age || "",
     rec.store ? rec.store.pkg + ":" + rec.store.done : "", rec.storeTs || 0,
+    (rec.dmAliases || []).join(","),
     rec.name, rec.nameTs, rec.nameStyle || "", rec.nameChanged ? 1 : 0, rec.usernameChanged ? 1 : 0, rec.photo ? rec.photo.length + ":" + rec.photo.slice(-24) : "",
     rec.photoTs, rec.mood, rec.moodTs, rec.points, rec.pointsTs,
     rec.millionGrant, rec.claimed100 ? 1 : 0,
@@ -6235,6 +6404,7 @@ async function buildAccountRecord(){
       points:guest.points, pointsTs:guest.pointsTs, millionGrant:0,
       claimed100:!!guest.claimed100,
       store:guest.store || null, storeTs:guest.storeTs || 0,
+      dmAliases:(guest.dmAliases || []).slice(-6),
       gifts:cleanGiftLedger(guest.gifts),
       seatPos:guest.seatPos, seatTs:guest.seatTs,
       theme:guest.theme || "", themeTs:guest.themeTs,
@@ -6279,6 +6449,16 @@ function applyAccountRecord(rec, force, strict){
       var gMerged = mergeGiftLedger(guest.gifts, rec.gifts);
       if(gMerged.changed){ guest.gifts = gMerged.l; gChanged = true; }
     }
+    if(Array.isArray(rec.dmAliases)){
+      var aliasBefore = (guest.dmAliases || []).join(",");
+      guest.dmAliases = (guest.dmAliases || []).concat(rec.dmAliases)
+        .filter(function(a, i, arr){
+          return typeof a === "string" && arr.indexOf(a) === i &&
+            (/^u:[\p{L}\p{N}._-]{3,24}$/u.test(a) ||
+             /^guestname:guest\d{4}$/i.test(a));
+        }).slice(-6);
+      if(guest.dmAliases.join(",") !== aliasBefore) gChanged = true;
+    }
     if((rec.official === true || rec.official === 1) && !guest.official){
       guest.official = true; guest.secured = true;
       guest.nameChanged = true; guest.usernameChanged = true;
@@ -6321,10 +6501,12 @@ function applyAccountRecord(rec, force, strict){
       guest.seatPos = pos; guest.seatTs = ts; mySeatPos = pos; return true;
     });
     gTake(rec.themeTs, guest.themeTs, function(ts){
-      if(!rec.theme || typeof THEMES === "undefined" || !THEMES[rec.theme]) return false;
-      if(rec.theme === guest.theme) return false;
-      guest.theme = rec.theme; guest.themeTs = ts;
-      if(typeof theme !== "undefined" && theme !== rec.theme) applyTheme(rec.theme);
+      var nextTheme = (typeof THEMES !== "undefined" && THEMES[rec.theme])
+        ? rec.theme : "sea";
+      if(nextTheme === guest.theme) return false;
+      guest.theme = nextTheme; guest.themeTs = ts;
+      if(typeof theme !== "undefined" && theme !== nextTheme)
+        applyTheme(nextTheme);
       return true;
     });
     gTake(rec.frameTs, guest.frameTs, function(ts){
@@ -6495,16 +6677,17 @@ function applyAccountRecord(rec, force, strict){
     return pos !== before;
   });
   take("theme", rec.themeTs, themeTsOf(me), function(ts){
-    if(!rec.theme || typeof THEMES === "undefined" || !THEMES[rec.theme])
-      return false;
+    var nextTheme = (typeof THEMES !== "undefined" && THEMES[rec.theme])
+      ? rec.theme : (strict ? "sea" : "");
+    if(!nextTheme) return false;
     var before = storedTheme(me);
-    storeTheme(me, rec.theme, ts);
-    if(typeof theme !== "undefined" && theme !== rec.theme)
-      applyTheme(rec.theme);
-    return rec.theme !== before;
+    storeTheme(me, nextTheme, ts);
+    if(typeof theme !== "undefined" && theme !== nextTheme)
+      applyTheme(nextTheme);
+    return nextTheme !== before;
   });
   take("frame", rec.frameTs, frameTsOf(me), function(ts){
-    if(rec.frame === undefined) return false;
+    if(rec.frame === undefined && !strict) return false;
     var v = FRAMES[rec.frame] ? rec.frame : "", before = frameOf(me);
     storeFrame(me, v, ts);
     return v !== before;
@@ -6552,8 +6735,14 @@ async function handleAccountWire(raw){
       staleAccountLogout("تغيّر حسابك من جهاز آخر. سجّل الدخول من جديد.");
     return;
   }
+  var wireTs = accountEnvelopeTs(raw);
   var rec = await decodeWithKey(accountKey, raw);
   if(!rec){
+    /* an older copy this key cannot open (one broker lagging a
+       password change) must not log this device out; only a
+       newer undecryptable record means the password moved on */
+    if(wireTs && lastAccountRecordTs && wireTs <= lastAccountRecordTs)
+      return;
     /* a record this device's key cannot open: the password was
        changed elsewhere. A short grace lets a decryptable copy
        from the other broker cancel this if it was only noise. */
@@ -6566,6 +6755,10 @@ async function handleAccountWire(raw){
     return;
   }
   if(rec.username !== accountUser) return;
+  if(wireTs && lastAccountRecordTs && wireTs < lastAccountRecordTs &&
+     !rec.deleted) return; /* stale broker copy */
+  lastAccountRecordTs = Math.max(lastAccountRecordTs,
+    wireTs || rec.updatedAt || 0);
   accountRecordSeen = true; accountWaitStart = 0;
   if(accountStaleTimer){
     clearTimeout(accountStaleTimer); accountStaleTimer = null;
@@ -6581,6 +6774,7 @@ async function handleAccountWire(raw){
     lastAccountPublish = Date.now();
     return;
   }
+  if(accountHealNeeded) queueAccountSync();
   var changed = applyAccountRecord(rec, false);
   if(maxProfileTs(me) > accountRecordMaxTs(rec)) queueAccountSync();
   else if(!changed) lastAccountHash = accountCore(rec);
@@ -6637,7 +6831,7 @@ async function flushAccountSync(urgent){
   try{
     var rec = await buildAccountRecord();
     var core = accountCore(rec);
-    if(core === lastAccountHash &&
+    if(core === lastAccountHash && !accountHealNeeded &&
        Date.now() - lastAccountPublish < 600000) return;
     var payload = await encodeWithKey(accountKey, rec);
     var targets = [], covered = {};
@@ -6650,27 +6844,43 @@ async function flushAccountSync(urgent){
       accountSyncTimer = setTimeout(flushAccountSync, 4000);
       return;
     }
-    var acked = false, ackResolve = null;
-    var ackWait = urgent ? new Promise(function(r){
+    var acks = 0, settled = 0, ackResolve = null;
+    var ackWait = new Promise(function(r){
       ackResolve = r;
-      setTimeout(r, 1600);
-    }) : null;
+      setTimeout(r, urgent ? 2200 : 6000);
+    });
+    function syncSettled(err){
+      settled++;
+      if(!err) acks++;
+      if(settled >= targets.length && ackResolve) ackResolve();
+    }
     targets.forEach(function(c){
       try{
-        c.publish(accountTopic, payload, {qos:1, retain:true}, function(err){
-          if(!err && !acked){
-            acked = true;
-            lastAccountHash = core;
-            lastAccountPublish = Date.now();
-            if(ackResolve) ackResolve();
-          }else if(err && !acked){
-            clearTimeout(accountSyncTimer);
-            accountSyncTimer = setTimeout(flushAccountSync, 4000);
-          }
-        });
-      }catch(e){}
+        c.publish(accountTopic, payload, {qos:1, retain:true}, syncSettled);
+      }catch(e){ syncSettled(e); }
     });
-    if(ackWait) await ackWait;
+    await ackWait;
+    if(acks >= targets.length && targets.length >= 2){
+      lastAccountHash = core;
+      lastAccountPublish = Date.now();
+      lastAccountRecordTs = Math.max(lastAccountRecordTs, rec.updatedAt || 0);
+      accountHealNeeded = false;
+    }else{
+      /* one broker (or none) took it: the other may still hold
+         an older record, so this account must heal again as
+         soon as both brokers are reachable — never treat a
+         single-broker copy as fully saved */
+      accountHealNeeded = true;
+      if(acks){
+        lastAccountHash = core;
+        lastAccountPublish = Date.now();
+        lastAccountRecordTs = Math.max(lastAccountRecordTs, rec.updatedAt || 0);
+      }
+      if(!urgent){
+        clearTimeout(accountSyncTimer);
+        accountSyncTimer = setTimeout(flushAccountSync, 4000);
+      }
+    }
   }catch(e){}
   finally{ accountSyncBusy = false; }
 }
@@ -6698,14 +6908,17 @@ async function flushAllUrgent(){
 function accountOpenClients(topicName){
   return new Promise(function(resolve){
     var clients = [], raws = [], settled = [false, false],
-        connectedCount = 0, done = false, firstRawAt = 0, bothAt = 0,
-        subAt = [0, 0];
+        connectedFlags = [false, false], done = false, firstRawAt = 0,
+        bothAt = 0, subAt = [0, 0];
+    function connectedCount(){
+      return (connectedFlags[0] ? 1 : 0) + (connectedFlags[1] ? 1 : 0);
+    }
     var startedAt = Date.now();
     function finish(){
       if(done) return;
       done = true;
       clearInterval(poll);
-      resolve({clients:clients, raws:raws, connected:connectedCount});
+      resolve({clients:clients, raws:raws, connected:connectedCount()});
     }
     BROKERS.forEach(function(url, i){
       var c;
@@ -6717,9 +6930,9 @@ function accountOpenClients(topicName){
       }catch(e){ settled[i] = true; return; }
       clients.push(c);
       c.on("connect", function(){
-        connectedCount++;
+        connectedFlags[i] = true;
         settled[i] = true;
-        if(connectedCount >= 2 && !bothAt) bothAt = Date.now();
+        if(connectedCount() >= 2 && !bothAt) bothAt = Date.now();
         /* the retained copy is only due AFTER the broker acks
            the subscription; timing the "no account" grace from
            connect alone once let a slow retained copy arrive
@@ -6738,7 +6951,10 @@ function accountOpenClients(topicName){
         }
       });
       c.on("error", function(){ settled[i] = true; });
-      c.on("close", function(){ settled[i] = true; });
+      c.on("offline", function(){ connectedFlags[i] = false; });
+      c.on("close", function(){
+        connectedFlags[i] = false; settled[i] = true;
+      });
     });
     var poll = setInterval(function(){
       var now = Date.now(), bothSettled = settled[0] && settled[1];
@@ -6751,7 +6967,7 @@ function accountOpenClients(topicName){
       else if(subAt[0] && subAt[1] &&
               now - Math.max(subAt[0], subAt[1]) > 2500) finish();
       else if(bothAt && now - bothAt > 9000) finish();
-      else if(bothSettled && connectedCount === 0) finish();
+      else if(bothSettled && connectedCount() === 0) finish();
       /* one broker unreachable: wait longer for it before calling
          the lookup indeterminate, so a slow retained copy is
          never reported as a missing account */
@@ -6759,28 +6975,29 @@ function accountOpenClients(topicName){
     }, 200);
   });
 }
-function accountPublish(clients, topicName, payload){
+function accountPublish(clients, topicName, payload, minAcks){
   return new Promise(function(resolve){
     var targets = clients.filter(function(c){ return c && c.connected; });
-    if(!targets.length){ resolve(false); return; }
-    var done = false, errors = 0;
+    var need = Math.max(1, Math.min(minAcks || 1, 2));
+    if(targets.length < need){ resolve(false); return; }
+    var done = false, acks = 0, settled = 0;
     var timer = setTimeout(function(){
-      if(!done){ done = true; resolve(false); }
-    }, 6000);
+      if(!done){ done = true; resolve(acks >= need); }
+    }, 7000);
+    function settle(err){
+      if(done) return;
+      settled++;
+      if(!err) acks++;
+      if(acks >= need && settled >= targets.length){
+        done = true; clearTimeout(timer); resolve(true);
+      }else if(settled >= targets.length){
+        done = true; clearTimeout(timer); resolve(acks >= need);
+      }
+    }
     targets.forEach(function(c){
       try{
-        c.publish(topicName, payload, {qos:1, retain:true}, function(err){
-          if(done) return;
-          if(!err){ done = true; clearTimeout(timer); resolve(true); }
-          else if(++errors >= targets.length){
-            done = true; clearTimeout(timer); resolve(false);
-          }
-        });
-      }catch(e){
-        if(!done && ++errors >= targets.length){
-          done = true; clearTimeout(timer); resolve(false);
-        }
-      }
+        c.publish(topicName, payload, {qos:1, retain:true}, settle);
+      }catch(e){ settle(e); }
     });
   });
 }
@@ -6793,7 +7010,7 @@ async function saveAccountSession(username, key, isGuest){
   try{
     var raw = await crypto.subtle.exportKey("raw", key);
     localStorage.setItem("majlis-account",
-      JSON.stringify({u:username, k:b64(raw)}));
+      JSON.stringify({u:username, k:b64(raw), seat:me}));
     localStorage.setItem("majlis-last-user", username);
     localStorage.setItem("majlis-account-made", "1");
     localStorage.removeItem("majlis-no-account");
@@ -6808,13 +7025,44 @@ async function saveAccountSession(username, key, isGuest){
          its owner tag survive any number of other accounts. */
       localStorage.setItem("majlis-seat-owner", username);
     }
-  }catch(e){}
+    var check = JSON.parse(localStorage.getItem("majlis-account") || "null");
+    return !!(check && check.u === username && check.k);
+  }catch(e){ return false; }
 }
 function clearAccountSession(){
   guest = null;
+  /* nothing of the previous account stays live in memory for
+     the next person on this device: DM identity/threads, the
+     running package, the game, gift/profile targets and typing
+     all reset; their saved copies stay under their own keys */
+  if(typeof dmPrimary !== "undefined"){
+    dmPrimary = ""; dmIds = []; dmBases = {};
+    dmMsgs = []; dmRead = {}; dmAliases = {}; dmIdentCache = {};
+    dmOpenConv = null; dmInitFor = ""; dmThreadSig = "";
+    dmNoticeSig = ""; dmNoticeLastAt = 0;
+    dmNoticeDismissed = {}; dmNoticeDismissedFor = "";
+    dmNoticePosFor = ""; dmNoticeSaved = null;
+    peerDm = ""; ownerDm = "";
+    var dmEl = $("dmNotice");
+    if(dmEl) dmEl.classList.remove("show", "pop", "placed");
+  }
+  if(typeof storeState !== "undefined"){
+    storeState = null; storeOwner = ""; storePillHtml = "";
+    var sp = $("storeProgress");
+    if(sp){ sp.innerHTML = ""; sp.classList.remove("show"); }
+  }
+  activeGame = null; awarded = {}; gameOwnerKey = "";
+  giftTarget = ""; giftTargetGuest = null; giftTargetName = "";
+  giftToKey = ""; giftToSig = ""; profileOf = "";
+  if(typeof clearQuote === "function") clearQuote();
+  peerTypingUntil = 0; peerTypingName = "";
   try{ localStorage.removeItem("majlis-guest-profile"); }catch(e){}
+  /* the per-username guest copy stays on this device under its
+     own key: the next account never loads it, and logging back
+     into this account merges any edit that had not synced yet */
   accountUser = ""; accountKey = null; accountTopic = "";
   lastAccountHash = ""; lastAccountPublish = 0;
+  lastAccountRecordTs = 0; accountHealNeeded = false;
   accountRecordSeen = false; accountStale = false; accountWaitStart = 0;
   if(accountStaleTimer){ clearTimeout(accountStaleTimer); accountStaleTimer = null; }
   clearTimeout(accountSyncTimer);
@@ -6830,7 +7078,20 @@ function restoreAccountSession(){
   catch(e){}
   if(!saved || !saved.u || !saved.k) return;
   accountUser = normUsername(saved.u);
-  if(!accountUser) return;
+  if(me !== "haitham" && me !== "farah" &&
+     (saved.seat === "haitham" || saved.seat === "farah")){
+    me = saved.seat;
+    try{ localStorage.setItem("majlis-seat", me); }catch(e){}
+  }
+  if(!accountUser || !validUsername(accountUser) ||
+     typeof saved.k !== "string" || saved.k.length < 20){
+    accountUser = "";
+    try{
+      localStorage.removeItem("majlis-account");
+      localStorage.removeItem("majlis-guest");
+    }catch(e){}
+    return;
+  }
   (async function(){
     try{
       accountTopic = await accountTopicFor(accountUser);
@@ -6841,7 +7102,17 @@ function restoreAccountSession(){
         subscribeProfiles(client);
         profileClients.forEach(subscribeProfiles);
       }
-    }catch(e){ accountUser = ""; accountKey = null; accountTopic = ""; }
+    }catch(e){
+      accountUser = ""; accountKey = null; accountTopic = "";
+      try{
+        localStorage.removeItem("majlis-account");
+        localStorage.removeItem("majlis-guest");
+      }catch(err){}
+      if(myEnteredAt){
+        logoutAccount(true);
+        entryMsg("تعذر استعادة جلستك على هذا الجهاز. سجّل الدخول من جديد.");
+      }
+    }
   })();
 }
 restoreAccountSession();
@@ -6918,6 +7189,8 @@ function paintEntryChrome(){
   $("guestPanel").classList.toggle("show", guestPanelOn);
   $("userInput").style.display = guestPanelOn ? "none" : "";
   $("passInput").style.display = guestPanelOn ? "none" : "";
+  $("passConfirmInput").style.display =
+    (!guestPanelOn && entryMode === "create") ? "" : "none";
   $("enterBtn").style.display = guestPanelOn ? "none" : "";
   $("guestConfirm").style.display = guestPanelOn ? "" : "none";
   $("entryGuest").style.display = guestPanelOn ? "none" : "";
@@ -6936,6 +7209,7 @@ function openGuestPanel(){
 function setEntryMode(mode){
   entryMode = mode === "create" ? "create" : "login";
   guestPanelOn = false;
+  if(passConfirmEl) setFieldText(passConfirmEl, "");
   $("tabLogin").classList.toggle("on", entryMode === "login");
   $("tabCreate").classList.toggle("on", entryMode === "create");
   $("tabLogin").setAttribute("aria-selected", entryMode === "login");
@@ -6945,7 +7219,7 @@ function setEntryMode(mode){
   $("entryHint").textContent = create
     ? (legacyMigrationSeat()
       ? "أنشئ حسابك مرة واحدة من هذا الجهاز: سيُحفظ اسمك وصورتك ونقاطك الحالية في حسابك، وبعدها يمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي مكان. إذا كان لديك حساب بالفعل، سجّل الدخول بدل إنشاء حساب جديد."
-      : "الحساب الجديد يبدأ بهوية مستقلة تمامًا: اسم وصورة ونقاط خاصة فيه، ولا يرث شيئًا من أي حساب سابق على هذا الجهاز. حسابك السابق يبقى محفوظًا كما هو، وتقدر ترجع له بتسجيل الدخول.")
+      : "أنشئ حسابًا جديدًا بهوية مستقلة. الاسم والصورة والنقاط تُحفظ داخل هذا الحساب، ويمكنك تسجيل الدخول به من أي جهاز. احفظ كلمة المرور؛ لا يمكن استعادتها إذا نسيتها.")
     : "سجّل الدخول باسم المستخدم وكلمة المرور، وستجد اسمك وصورتك ونقاطك كما هي من أي جهاز.";
   entryMsg("");
   setEntryBusy(false);
@@ -6954,9 +7228,11 @@ async function submitEntry(){
   if(entryBusy) return;
   var username = normUsername(fieldText(userInputEl));
   var password = fieldText(passInputEl);
+  var passwordConfirm = fieldText(passConfirmEl);
   var create = entryMode === "create";
   if(!validUsername(username)){
-    entryMsg("يجب أن يتكون اسم المستخدم من 3 إلى 24 حرفًا أو رقمًا، دون مسافات.");
+    entryMsg("اسم المستخدم غير صالح. اختر 3 إلى 24 حرفًا أو رقمًا، ويمكنك استخدام النقطة والشرطة والشرطة السفلية، دون مسافات.");
+    openKb(userInputEl, "user");
     return;
   }
   if(create && /^guest\d{4}$/i.test(username)){
@@ -6965,6 +7241,13 @@ async function submitEntry(){
   }
   if(create && password.length < 6){
     entryMsg("كلمة المرور قصيرة. اختر كلمة مرور من 6 أحرف على الأقل يصعب تخمينها.");
+    openKb(passInputEl, "pass");
+    return;
+  }
+  if(create && password !== passwordConfirm){
+    entryMsg("تأكيد كلمة المرور لا يطابق كلمة المرور. تحقق منهما وحاول مرة أخرى.");
+    setFieldText(passConfirmEl, "");
+    openKb(passConfirmEl, "pass");
     return;
   }
   if(!create && !password){
@@ -7000,6 +7283,10 @@ async function submitEntry(){
         records.push(rec);
     }
     if(create){
+      if(records.some(function(r){ return r.deleted; })){
+        entryMsg("اسم المستخدم هذا غير متاح. اختر اسمًا آخر.");
+        return;
+      }
       if(opened.raws.length &&
          records.some(function(r){ return !r.deleted; })){
         setEntryMode("login");
@@ -7027,9 +7314,7 @@ async function submitEntry(){
          account's record and seat profile are not touched, so
          logging back into it restores it exactly. */
       var migrateSeat = legacyMigrationSeat();
-      var prevUser = "", prevGuest = guest;
-      try{ prevUser = localStorage.getItem("majlis-last-user") || ""; }
-      catch(e){}
+      var prevGuest = guest;
       me = migrateSeat || pickedSeat;
       if(migrateSeat){
         guest = null;
@@ -7043,25 +7328,41 @@ async function submitEntry(){
       accountUser = username; accountKey = key; accountTopic = topicName;
       var seed = await buildAccountRecord();
       var seedPayload = await encodeWithKey(key, seed);
-      if(!await accountPublish(clients, topicName, seedPayload)){
+      if(!await accountPublish(clients, topicName, seedPayload, 2)){
+        /* a partial save must not strand the username on one
+           broker: tombstone it (best effort) so the same person
+           can retry cleanly instead of finding the name taken */
+        try{
+          var rollback = await encodeWithKey(key,
+            {t:"account", deleted:1, username:username, seat:me,
+             updatedAt:Date.now()});
+          await accountPublish(clients, topicName, rollback, 1);
+        }catch(e){}
         accountUser = ""; accountKey = null; accountTopic = "";
         guest = prevGuest;
-        entryMsg("تعذر حفظ الحساب. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+        entryMsg("تعذر حفظ الحساب على جميع الخوادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
         return;
       }
       lastAccountHash = accountCore(seed);
       lastAccountPublish = Date.now();
+      lastAccountRecordTs = seed.updatedAt || Date.now();
+      accountHealNeeded = false;
       try{
         localStorage.setItem("majlis-seat", me);
       }catch(e){}
-      await saveAccountSession(username, key, !!guest);
+      var sessionSaved = await saveAccountSession(username, key, !!guest);
       if(guest) saveGuestProfile();
-      setFieldText(passInputEl, "");
+      if(!sessionSaved)
+        setTimeout(function(){
+          toast("تم إنشاء حسابك، لكن تعذر حفظ جلستك على هذا الجهاز. سجّل الدخول باسم المستخدم وكلمة المرور عند الحاجة.");
+        }, 600);
+      setFieldText(passInputEl, ""); setFieldText(passConfirmEl, "");
       startApp();
-      toast(!migrateSeat && prevUser && prevUser !== username
-        ? "تم إنشاء حسابك الجديد بهوية مستقلة. حسابك السابق @" + prevUser +
-          " محفوظ كما هو، وتقدر ترجع له بتسجيل الدخول."
-        : "تم إنشاء حسابك بنجاح. يمكنك الآن تسجيل الدخول من أي جهاز.");
+      /* a fresh account gets no notice about any other account:
+         the استلم bar is its only welcome. The one-time legacy
+         migration keeps its plain success notice. */
+      if(migrateSeat)
+        toast("تم إنشاء حسابك بنجاح. يمكنك الآن تسجيل الدخول من أي جهاز.");
       return;
     }
     /* login: wrong password and missing account are distinct —
@@ -7083,6 +7384,19 @@ async function submitEntry(){
       return (b.updatedAt || 0) - (a.updatedAt || 0);
     });
     var best = records[0];
+    /* a newer record this password cannot open means the
+       password was changed and one broker still holds the old
+       copy: never log in through the stale copy and heal it
+       back over the new password */
+    var newerLocked = opened.raws.some(function(raw){
+      return accountEnvelopeTs(raw) > (best.updatedAt || 0) + 1000;
+    });
+    if(newerLocked){
+      entryMsg("كلمة المرور غير صحيحة أو تغيّرت من جهاز آخر. تحقق منها وحاول مرة أخرى.");
+      setFieldText(passInputEl, "");
+      setFieldText(passConfirmEl, "");
+      return;
+    }
     if(best.deleted){
       entryMsg("هذا الحساب حُذف أو تغيّر اسم المستخدم. تحقق من اسم المستخدم أو أنشئ حسابًا جديدًا.");
       return;
@@ -7095,8 +7409,9 @@ async function submitEntry(){
        lands in the one public room, seat/profile/balance intact,
        and the healed record below is republished without it */
     me = best.seat; pickedSeat = me;
+    var localGuest = best.guest ? loadGuestProfile(username) : null;
     guest = best.guest
-      ? (loadGuestProfile(username) ||
+      ? (localGuest ||
          normalizeGuest(Object.assign({}, best, {username:username}), username))
       : null;
     accountUser = username; accountKey = key; accountTopic = topicName;
@@ -7111,24 +7426,38 @@ async function submitEntry(){
       lastUser = localStorage.getItem("majlis-last-user") || "";
       seatOwner = localStorage.getItem("majlis-seat-owner") || "";
     }catch(e){}
-    applyAccountRecord(best, true,
+    /* a guest/official local profile with this same username
+       merges newest-field-wins, so an unsynced edit or the
+       claimed 100 on this device is never erased by an older
+       broker copy; seat profiles stay account-authoritative
+       because their local keys may belong to another account */
+    applyAccountRecord(best, !best.guest || !localGuest,
       !!((lastUser && lastUser !== username) ||
          (!best.guest && seatOwner && seatOwner !== username)));
     try{
       localStorage.setItem("majlis-seat", me);
     }catch(e){}
-    await saveAccountSession(username, key, !!best.guest);
+    var loginSessionSaved =
+      await saveAccountSession(username, key, !!best.guest);
     if(guest){ maybeConvertGuest(); saveGuestProfile(); }
     setFieldText(passInputEl, "");
+    setFieldText(passConfirmEl, "");
     /* heal both brokers with the unified record, then enter;
        the room restore afterwards republishes if it merges newer */
     var healed = await buildAccountRecord();
     var healedPayload = await encodeWithKey(key, healed);
-    if(await accountPublish(clients, topicName, healedPayload)){
+    if(await accountPublish(clients, topicName, healedPayload,
+         Math.min(2, opened.connected))){
       lastAccountHash = accountCore(healed);
       lastAccountPublish = Date.now();
-    }
+      lastAccountRecordTs = healed.updatedAt || Date.now();
+      accountHealNeeded = opened.connected < 2;
+    }else accountHealNeeded = true;
     startApp();
+    if(!loginSessionSaved)
+      setTimeout(function(){
+        toast("تعذر حفظ جلستك على هذا الجهاز. قد تحتاج إلى تسجيل الدخول من جديد لاحقًا.");
+      }, 600);
   }catch(e){
     entryMsg("حدث خطأ غير متوقع. حاول مرة أخرى.");
   }finally{
@@ -7193,21 +7522,33 @@ async function enterAsGuest(){
       guest = freshGuest(username, display, guestPickGender, guestPickAge);
       var seed = await buildAccountRecord();
       var seedPayload = await encodeWithKey(key, seed);
-      if(!await accountPublish(clients, topicName, seedPayload)){
+      if(!await accountPublish(clients, topicName, seedPayload, 2)){
+        try{
+          var guestRollback = await encodeWithKey(key,
+            {t:"account", deleted:1, username:username, seat:me,
+             updatedAt:Date.now()});
+          await accountPublish(clients, topicName, guestRollback, 1);
+        }catch(e){}
         accountUser = ""; accountKey = null; accountTopic = "";
         guest = prevGuest;
-        entryMsg("تعذر حفظ حساب الزائر. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+        entryMsg("تعذر حفظ حساب الزائر على جميع الخوادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
         return;
       }
       lastAccountHash = accountCore(seed);
       lastAccountPublish = Date.now();
+      lastAccountRecordTs = seed.updatedAt || Date.now();
+      accountHealNeeded = false;
       try{
         localStorage.setItem("majlis-seat", me);
       }catch(e){}
-      await saveAccountSession(username, key, true);
+      var guestSessionSaved = await saveAccountSession(username, key, true);
       saveGuestProfile();
+      if(!guestSessionSaved)
+        setTimeout(function(){
+          toast("تعذر حفظ جلسة الزائر على هذا الجهاز. أنشئ كلمة مرور من إعدادات حسابك حتى لا يضيع حسابك.");
+        }, 600);
       setFieldText(userInputEl, username);
-      setFieldText(passInputEl, "");
+      setFieldText(passInputEl, ""); setFieldText(passConfirmEl, "");
       guestPanelOn = false;
       startApp();
       return;
@@ -7226,16 +7567,25 @@ async function logoutAccount(skipFlush){
   /* every pending save (balance, profile, gifts, package) is
      pushed to the brokers before the session is cleared, so
      logging out right after an edit never strands it here */
-  if(!skipFlush){ try{ await flushAllUrgent(); }catch(e){} }
+  if(!skipFlush){
+    try{
+      var waitUntil = Date.now() + 3000;
+      while(accountUser && Date.now() < waitUntil &&
+            (!profileReady || !accountRecordSeen || !accountKey ||
+             accountSyncBusy))
+        await new Promise(function(r){ setTimeout(r, 120); });
+      await flushAllUrgent();
+    }catch(e){}
+  }
   clearRoomChat();
   closeRoomConnection(); /* seat disappears for everyone at once */
   myEnteredAt = 0;
   clearAccountSession();
-  /* the device background returns to its owner's choice */
-  var deviceTheme = "sea";
-  try{ deviceTheme = localStorage.getItem("majlis-theme") || "sea"; }catch(e){}
-  if(typeof THEMES !== "undefined" && THEMES[deviceTheme] && theme !== deviceTheme)
-    applyTheme(deviceTheme);
+  /* the next account starts from its own saved background on
+     entry; until then the entry screen keeps its own picture
+     and no previous account background is carried over */
+  if(typeof THEMES !== "undefined" && theme !== "sea")
+    applyTheme("sea");
   accountDeleting = false;
   paintGuestBadge();
   showEntry("login");
@@ -7323,14 +7673,20 @@ function giftLabel(m){
     (g ? g.name : (RETIRED_GIFTS[m.gift] || "هدية")) + " إلى " + msgRecipientName(m);
 }
 function msgSenderAccount(m){
-  if(m.guest) return (m.from === me && guest) ? me : "guest";
+  if(m.guest){
+    if(snapIsMine(m.guest)) return me;
+    var peer = peerGuestForSnap(m.guest);
+    return peer ? "guest:" + peerGuestKey(peer) : "guest";
+  }
+  if(m.from === me && guest) return "owner";
   return m.from;
 }
 function msgSenderAttrs(m){
   var a = ' data-account="' + esc(msgSenderAccount(m)) + '"';
   if(m.guest) a += ' data-guest-name="' + esc(m.guest.name) +
     '" data-guest-gender="' + esc(m.guest.gender) +
-    '" data-guest-age="' + esc(m.guest.age) + '"';
+    '" data-guest-age="' + esc(m.guest.age) +
+    '" data-guest-acct="' + esc(m.guest.acct || "") + '"';
   return a;
 }
 /* cont: this message continues the previous sender's group, so
@@ -7425,8 +7781,8 @@ function avatarKey(id){
 }
 function msgAvatarKey(m){
   if(m.guest){
-    var cur = (guest && m.guest.name === guest.name) ? guest
-      : (peerGuest && m.guest.name === peerGuest.name) ? peerGuest : null;
+    var cur = snapIsMine(m.guest) ? guest
+      : peerGuestForSnap(m.guest);
     return "guest:" + m.guest.name + ":" + m.guest.gender + ":" + m.guest.age +
       "|" + (cur ? (cur.photoTs || 0) + ":" + (cur.photo ? cur.photo.length : 0) +
         ":" + (cur.frame || "") : "");
@@ -7456,14 +7812,18 @@ function reactSig(m){
    never merely the seat whose routing id matches, which is how a
    sender row could clone the other person's picture */
 function seatAccountForMsg(m){
-  if(m.guest) return (m.from === me && guest) ? me : "guest";
+  if(m.guest){
+    if(snapIsMine(m.guest)) return me;
+    var peer = peerGuestForSnap(m.guest);
+    return peer ? "guest:" + peerGuestKey(peer) : "guest";
+  }
   if(m.from === me && guest) return "owner";
   return m.from;
 }
 function expectedAvatarSrc(m){
   if(m.guest){
-    var cur = (guest && m.guest.name === guest.name) ? guest
-      : (peerGuest && m.guest.name === peerGuest.name) ? peerGuest : null;
+    var cur = snapIsMine(m.guest) ? guest
+      : peerGuestForSnap(m.guest);
     return cur ? safeImg(cur.photo) : "";
   }
   return photoOf(m.from) || DEFAULT_AVATAR[m.from] || "";
@@ -7751,10 +8111,11 @@ function bindMsgNode(node){
   node.querySelectorAll(".msg-ava,.msg-name").forEach(function(el){
     el.addEventListener("click", function(){
       var acct = el.getAttribute("data-account");
-      if(acct === "guest"){
+      if(isGuestSeatId(acct)){
         guestViewSnap = validGuestSnap({name:el.getAttribute("data-guest-name"),
           gender:el.getAttribute("data-guest-gender"),
-          age:el.getAttribute("data-guest-age")}) || guestViewSnap;
+          age:el.getAttribute("data-guest-age"),
+          acct:el.getAttribute("data-guest-acct")}) || guestViewSnap;
       }
       openProfile(acct, el);
     });
@@ -7955,8 +8316,10 @@ function giftStatsFor(id){
      and device. The peer guest's totals ride their presence. */
   var l;
   if(id === me && guest) l = cleanGiftLedger(guest.gifts);
-  else if(id === "guest")
-    l = cleanGiftLedger(peerGuest ? peerGuest.gifts : null);
+  else if(isGuestSeatId(id)){
+    var pg = peerGuestForId(id);
+    l = cleanGiftLedger(pg ? pg.gifts : null);
+  }
   else l = giftLedgerOf(id === "owner" ? me : id);
   var st = {count:l.recv, value:l.value, sent:l.sent, byKey:{}};
   Object.keys(l.by).forEach(function(k){
@@ -8088,6 +8451,9 @@ function saveMyName(){
   var name = cleanName(fieldText(profNameFieldEl));
   if(guest){ if(setGuestName(name, myNameStyle())){ fillProfile(me); endNameEdit(); } return; }
   if(!name.trim()){ toast("أدخل الاسم أولًا."); return; }
+  if(/^guest\d{4}$/i.test(name.trim())){
+    toast("اختر اسمًا ظاهرًا من اختيارك، لا اسم زائر تلقائيًا."); return;
+  }
   storeName(me, name === defaultName(me) ? "" : name, Date.now());
   renderSeats(); renderChat(false);
   paintSettings();
@@ -8103,8 +8469,12 @@ function openProfile(id, anchor){
   openSheet("profileSheet", anchor);
 }
 function refreshProfileIfOpen(id){
-  if(profileOf === id && $("profileSheet").classList.contains("show") &&
-     !$("profileSheet").classList.contains("editing")) fillProfile(id);
+  var same = profileOf === id ||
+    (id === "guest" && isGuestSeatId(profileOf)) ||
+    (profileOf === "guest" && isGuestSeatId(id));
+  if(same && $("profileSheet").classList.contains("show") &&
+     !$("profileSheet").classList.contains("editing"))
+    fillProfile(profileOf);
 }
 /* Every gift clip preloads into its own permanent element
    (kept buffered, decoder primed one clip at a time), so
@@ -8382,15 +8752,16 @@ function presentPeople(){
       avaSig:avatarKey(peerId()) + "|" + frameOf(peerId()),
       target:peerId(), targetGuest:null, targetName:""});
   }
-  if(peerGuestFresh() && !(guest && peerGuest.name === guest.name)){
-    people.push({key:"guest:" + peerGuest.name, name:peerGuest.name,
-      style:cleanNameStyle(peerGuest.nameStyle),
-      avatar:guestAvatarHtml(peerGuest, true),
-      avaSig:(peerGuest.photoTs || 0) + ":" +
-        (peerGuest.photo ? peerGuest.photo.length : 0) + "|" +
-        (peerGuest.frame || ""),
-      target:peerGuest.seat, targetGuest:guestSnap(peerGuest), targetName:""});
-  }
+  freshPeerGuests().forEach(function(g){
+    if(g.acct && typeof dmPrimary !== "undefined" &&
+       g.acct === dmPrimary) return;
+    people.push({key:"guest:" + peerGuestKey(g),
+      name:g.name, style:cleanNameStyle(g.nameStyle),
+      avatar:guestAvatarHtml(g, true),
+      avaSig:(g.photoTs || 0) + ":" +
+        (g.photo ? g.photo.length : 0) + "|" + (g.frame || ""),
+      target:g.seat, targetGuest:guestSnap(g), targetName:""});
+  });
   if(guest && ownerPresent()){
     people.push({key:"owner", name:seatDisplayName(me),
       style:nameStyleOf(me),
@@ -8466,8 +8837,9 @@ function openGiftsFor(id){
   /* id is only a preference (the profile whose gift button was
      tapped); the recipient is always chosen from the people
      present in the room, shown in the picker above the box */
-  var prefer = id === "guest"
-      ? (peerGuestFresh() ? "guest:" + peerGuest.name : "")
+  var prefer = isGuestSeatId(id)
+      ? (peerGuestForId(id)
+          ? "guest:" + peerGuestKey(peerGuestForId(id)) : "")
     : id === "owner" ? "owner"
     : id === peerId() ? "peer"
     : id === me ? "self" : "";
@@ -8546,7 +8918,10 @@ function pickProfilePhoto(){
         var prevPhoto = guest.photo, prevPhotoTs = guest.photoTs;
         guest.photo = data; guest.photoTs = Date.now();
         try{
-          localStorage.setItem("majlis-guest-profile", JSON.stringify(guest));
+          guest.seat = me;
+    localStorage.setItem("majlis-guest-profile-" + guest.username,
+      JSON.stringify(guest));
+    localStorage.setItem("majlis-guest-profile", JSON.stringify(guest));
           if(localStorage.getItem("majlis-guest-profile") !== JSON.stringify(guest))
             throw new Error("photo not saved");
         }catch(e){
@@ -8695,7 +9070,11 @@ function wireAlreadySeen(obj){
    are tagged with their identity so another account on this
    phone never sends the previous account's message. */
 var outbox = [], outboxLoaded = false;
-function outboxOwner(){ return me + ":" + (guest ? guest.name : ""); }
+function outboxOwner(){
+  return (typeof accountUser !== "undefined" && accountUser)
+    ? "u:" + accountUser
+    : guest ? "u:" + guest.username : "seat:" + me;
+}
 function saveOutbox(){
   try{
     localStorage.setItem("majlis-outbox-v1", JSON.stringify(
@@ -8762,6 +9141,8 @@ function publishPayloadAll(payload){
 }
 async function publish(obj){
   obj.cid = clientId; obj.from = me; obj.ts = obj.ts || Date.now();
+  if(typeof dmPrimary !== "undefined" && dmPrimary && !obj.acctId)
+    obj.acctId = dmPrimary;
   if(!obj.mid) obj.mid = uid();
   var payload = await encodePayload(obj);
   if(!payload){ toast("هذا المتصفح لا يدعم التشفير. افتح الغرفة عبر رابط آمن من متصفح سفاري."); return false; }
@@ -8859,6 +9240,7 @@ function cleanWireMsg(raw, publisherId){
                         name: cleanName(raw.quote.name),
                         style: cleanNameStyle(raw.quote.style),
                         text: exactText(raw.quote.text || "", 120, 1024)} : null,
+    acct: validDmId(raw.acct),
     guest: validGuestSnap(raw.guest),
     targetGuest: validGuestSnap(raw.targetGuest),
     targetName: cleanName(raw.targetName),
@@ -8872,7 +9254,7 @@ function cleanWireMsg(raw, publisherId){
     Object.keys(raw.reactions).slice(0, 12).forEach(function(k){
       var r = raw.reactions[k];
       if(typeof r === "string" && r &&
-         /^(haitham|farah|g:.{1,60})$/.test(k))
+         /^(haitham|farah|g:[A-Za-z0-9_. -]{1,80})$/.test(k))
         m.reactions[k] = r.slice(0, 16);
     });
   }
@@ -9011,6 +9393,7 @@ function applyHist(obj, brokerI){
 }
 function sendChat(partial){
   var m = Object.assign({id:uid(), from:me, ts:Date.now(), kind:"text", text:""}, partial);
+  if(typeof dmPrimary !== "undefined" && dmPrimary) m.acct = dmPrimary;
   if(guest) m.guest = guestSnap(guest);
   if(quoteOf && m.kind === "text"){ m.quote = quoteOf; clearQuote(); }
   addMessage(m);
@@ -9065,6 +9448,7 @@ function sendPresence(){
 async function prepareLeavePayload(){
   if(!me || !topic || !cryptoKey){ leavePayload = ""; return; }
   var payload = await encodePayload({t:"leave", cid:clientId, from:me,
+    acctId:(typeof dmPrimary !== "undefined" ? dmPrimary : ""),
     guest:guest ? 1 : 0, guestName:guest ? guest.name : "",
     enteredAt:myEnteredAt, ts:Date.now()});
   leavePayload = payload || "";
@@ -9153,39 +9537,68 @@ async function onWire(raw, wireTopic, brokerI){
      so both copies show the same profile and balance live */
   if(obj.t === "room"){ applyRoomName(obj, brokerI, true); return; }
   var selfOther = obj.from === me;
-  if(selfOther && (obj.t === "typing" || obj.t === "game" || obj.t === "point")) return;
+  var wireAcct = validDmId(obj.acctId) || validDmId(obj.dm);
+  var sameAccountWire = (wireAcct &&
+      typeof dmPrimary !== "undefined" && dmPrimary)
+    ? wireAcct === dmPrimary : selfOther;
+  if(sameAccountWire &&
+     (obj.t === "typing" || obj.t === "game" || obj.t === "point")) return;
   /* leave: that connection's seat disappears at once. The same
      account in another copy (another cid) keeps its seat; a
      stale leave from a previous session on this cid, or from an
      identity this cid has since switched away from, is ignored. */
   if(obj.t === "leave"){
     var leaveSrc = obj.cid ? presenceSources[obj.cid] : null;
-    var leaveKind = obj.guest ? "guest"
+    var leaveKind = obj.guest
+      ? (sameAccountWire && wireAcct ? "self" : "guest")
       : selfOther ? (guest ? "owner" : "self") : "peer";
     if(leaveSrc && obj.enteredAt && leaveSrc.enteredAt &&
        obj.enteredAt < leaveSrc.enteredAt - 1000) return;
     if(leaveSrc && leaveSrc.kind !== leaveKind) return;
-    if(leaveSrc && leaveKind === "guest" && obj.guestName &&
+    if(leaveSrc && leaveKind === "guest" && wireAcct &&
+       leaveSrc.acct && wireAcct !== leaveSrc.acct) return;
+    if(leaveSrc && leaveKind === "guest" && !wireAcct && obj.guestName &&
        leaveSrc.name && cleanName(obj.guestName) !== leaveSrc.name) return;
     if(obj.cid) delete presenceSources[obj.cid];
     else Object.keys(presenceSources).forEach(function(cid){
       var s = presenceSources[cid];
       if(s.kind === leaveKind &&
-         (leaveKind !== "guest" || s.name === cleanName(obj.guestName)))
+         (leaveKind !== "guest" ||
+          (wireAcct ? s.acct === wireAcct
+                    : s.name === cleanName(obj.guestName))))
         delete presenceSources[cid];
     });
     syncPresenceLastSeen();
-    if(leaveKind === "guest" && !freshSources("guest").length)
-      peerGuest = null;
+    if(leaveKind === "guest"){
+      var stillHere = freshSources("guest").some(function(src){
+        return wireAcct ? src.acct === wireAcct
+          : src.name === cleanName(obj.guestName);
+      });
+      if(!stillHere){
+        Object.keys(peerGuests).forEach(function(k){
+          var g = peerGuests[k];
+          if((wireAcct && g.acct === wireAcct) ||
+             (!wireAcct && g.name === cleanName(obj.guestName)))
+            delete peerGuests[k];
+        });
+        freshPeerGuests();
+      }
+    }
     var leaveKey = leaveKind === "guest"
-      ? "guest:" + ((leaveSrc && leaveSrc.name) || cleanName(obj.guestName))
+      ? "guest:" + (wireAcct || (leaveSrc && leaveSrc.acct) ||
+          (leaveSrc && leaveSrc.name) || cleanName(obj.guestName))
       : leaveKind === "owner" ? "owner:" + me
       : leaveKind === "peer" ? "peer:" + peerId() : "";
     if(leaveKey) noteIdentityPresent(leaveKey);
     renderSeats();
     if($("giftSheet").classList.contains("show")) paintGiftRecipients();
-    refreshProfileIfOpen(leaveKind === "guest" ? "guest"
-      : leaveKind === "owner" ? "owner" : peerId());
+    if(leaveKind === "guest"){
+      refreshProfileIfOpen("guest:" + (wireAcct ||
+        cleanName(obj.guestName)));
+      refreshProfileIfOpen("guest:" + peerGuestKey(peerGuest));
+    refreshProfileIfOpen("guest");
+    }else refreshProfileIfOpen(
+      leaveKind === "owner" ? "owner" : peerId());
     return;
   }
   /* guest presence: display identity only. It never writes the
@@ -9196,7 +9609,8 @@ async function onWire(raw, wireTopic, brokerI){
   if(obj.t === "presence" &&
      (obj.guest || /^guest\d{4}$/i.test(String(obj.guestName || obj.name || "")))){
     var gSnap = validGuestSnap({name:obj.guestName || obj.name,
-      gender:obj.gender, age:obj.age, style:obj.nameStyle});
+      gender:obj.gender, age:obj.age, style:obj.nameStyle,
+      acct:validDmId(obj.dm) || validDmId(obj.acctId)});
     if(!gSnap) return;
     var gMood = cleanBio(obj.mood);
     var gFrame = FRAMES[obj.frame] ? obj.frame : "";
@@ -9204,8 +9618,11 @@ async function onWire(raw, wireTopic, brokerI){
       ? Math.max(0, Math.floor(obj.points)) : GUEST_START_POINTS;
     var gSeatPos = (typeof obj.seat === "number" && obj.seat >= 0 && obj.seat < 4)
       ? Math.floor(obj.seat) : 2;
-    if(guest && (gSnap.name === guest.name || (selfOther && obj.guest))){
-      notePresenceSource(obj.cid, "self", obj.enteredAt, gSeatPos, gSnap.name);
+    if(guest && (gSnap.acct && typeof dmPrimary !== "undefined" && dmPrimary
+        ? gSnap.acct === dmPrimary
+        : (gSnap.name === guest.name || (selfOther && obj.guest)))){
+      notePresenceSource(obj.cid, "self", obj.enteredAt, gSeatPos,
+        gSnap.name, gSnap.acct);
       /* the same guest account open elsewhere: adopt its newest
          guest fields, nothing of the owner's. Matched by seat
          too, so a name changed on the other copy is adopted
@@ -9262,35 +9679,38 @@ async function onWire(raw, wireTopic, brokerI){
       }
       return;
     }
-    var prevPeerPhoto = (peerGuest && peerGuest.name === gSnap.name)
-      ? peerGuest.photo : "";
-    var prevPeerPhotoTs = (peerGuest && peerGuest.name === gSnap.name)
-      ? (peerGuest.photoTs || 0) : 0;
+    var existingPeer = peerGuestForSnap(gSnap);
+    var samePeerGuest = !!existingPeer;
+    var prevPeerPhoto = samePeerGuest ? existingPeer.photo : "";
+    var prevPeerPhotoTs = samePeerGuest ? (existingPeer.photoTs || 0) : 0;
     var peerPhotoTs = (typeof obj.photoTs === "number" && isFinite(obj.photoTs))
       ? obj.photoTs : 0;
-    var guestWasPresent = peerGuestFresh() && peerGuest.name === gSnap.name;
+    var guestWasPresent = peerGuestFresh() && samePeerGuest;
     peerGuest = {name:gSnap.name, nameStyle:gSnap.style,
       gender:gSnap.gender, age:gSnap.age,
       mood:gMood, points:gPoints, frame:gFrame, seatPos:gSeatPos,
       gifts:obj.gifts ? cleanGiftLedger(obj.gifts)
-        : (peerGuest && peerGuest.name === gSnap.name
-           ? cleanGiftLedger(peerGuest.gifts) : emptyGiftLedger()),
+        : (samePeerGuest
+           ? cleanGiftLedger(existingPeer.gifts) : emptyGiftLedger()),
       official:obj.official ? 1 : 0,
       photo:peerPhotoTs > 0 ? prevPeerPhoto : "",
       photoTs:peerPhotoTs,
       enteredAt:(typeof obj.enteredAt === "number" && obj.enteredAt > 0)
         ? obj.enteredAt : 0,
       seat:(obj.from === "haitham" || obj.from === "farah") ? obj.from : peerId(),
-      dm:validDmId(obj.dm) || (peerGuest && peerGuest.name === gSnap.name ? peerGuest.dm : ""),
+      acct:gSnap.acct,
+      dm:validDmId(obj.dm) || (samePeerGuest ? existingPeer.dm : ""),
       ts:Date.now()};
+    peerGuests[peerGuestKey(peerGuest)] = peerGuest;
     if(peerGuest.dm) dmLearnAliases(peerGuest.dm, obj.dmAlt);
     if(peerPhotoTs > prevPeerPhotoTs) publish({t:"photo-req"});
     guestViewSnap = gSnap;
-    notePresenceSource(obj.cid, "guest", obj.enteredAt, gSeatPos, gSnap.name);
-    maybeEntryNotice("guest:" + gSnap.name, gSnap.name,
+    notePresenceSource(obj.cid, "guest", obj.enteredAt, gSeatPos,
+      gSnap.name, gSnap.acct);
+    maybeEntryNotice("guest:" + (gSnap.acct || gSnap.name), gSnap.name,
       guestAvatarHtml(peerGuest), gSnap.gender === "woman",
       peerGuest.enteredAt, guestWasPresent, gSnap.style);
-    noteIdentityPresent("guest:" + gSnap.name);
+    noteIdentityPresent("guest:" + (gSnap.acct || gSnap.name));
     resolveSeatConflict();
     renderSeats(); refreshProfileIfOpen("guest");
     if($("giftSheet").classList.contains("show")) paintGiftRecipients();
@@ -9302,11 +9722,14 @@ async function onWire(raw, wireTopic, brokerI){
       : presenceKind === "owner" ? ownerPresent() : true;
     var prevPeerSeatPos = peerSeatPos, peerWasKnown = peerSeatKnown;
     notePresenceSource(obj.cid, presenceKind, obj.enteredAt, obj.seat,
-      seatDisplayName(selfOther ? me : peerId()));
+      seatDisplayName(selfOther ? me : peerId()),
+      validDmId(obj.dm) || validDmId(obj.acctId));
     /* a guest seat ends only when that guest connection itself
        leaves or switches identity — the owner entering on another
        device never evicts a guest who is still present */
-    if(peerGuest && !freshSources("guest").length) peerGuest = null;
+    if(!freshSources("guest").length){
+      peerGuests = {}; peerGuest = null;
+    }
     /* a real account announcing itself is remembered for seat
        assignment only; its seat shows while present, not after */
     if(!selfOther && obj.acct === 1 && !realAcctKnown(peerId()))
@@ -9480,20 +9903,21 @@ async function onWire(raw, wireTopic, brokerI){
     if(pSnap && pData.length >= 340000){
       downscaleAccountPhoto(pData, pTs).then(function(d){
         if(!d) return;
-        if(guest && pSnap.name === guest.name && pTs > guest.photoTs){
+        if(snapIsMine(pSnap) && pTs > guest.photoTs){
           guest.photo = d; guest.photoTs = pTs; saveGuestProfile();
           renderSeats(); renderChat(false);
           refreshProfileIfOpen(me); paintSettings(); queueAccountSync();
-        }else if(peerGuest && pSnap.name === peerGuest.name &&
-                 pTs >= (peerGuest.photoTs || 0)){
-          peerGuest.photo = d; peerGuest.photoTs = pTs;
-          peerGuest.ts = Date.now();
+        }else if(peerGuestForSnap(pSnap) &&
+                 pTs >= (peerGuestForSnap(pSnap).photoTs || 0)){
+          var photoPeer = peerGuestForSnap(pSnap);
+          photoPeer.photo = d; photoPeer.photoTs = pTs;
+          photoPeer.ts = Date.now();
           renderSeats(); renderChat(false); refreshProfileIfOpen("guest");
         }
       });
     }
     else if(pSnap && (pData || !obj.photo)){
-      if(guest && pSnap.name === guest.name){
+      if(snapIsMine(pSnap)){
         if(pTs > guest.photoTs){
           guest.photo = pData; guest.photoTs = pTs;
           saveGuestProfile();
@@ -9501,10 +9925,11 @@ async function onWire(raw, wireTopic, brokerI){
           refreshProfileIfOpen(me); paintSettings();
           queueAccountSync();
         }
-      }else if(peerGuest && pSnap.name === peerGuest.name){
-        if(pTs >= (peerGuest.photoTs || 0)){
-          peerGuest.photo = pData; peerGuest.photoTs = pTs;
-          peerGuest.ts = Date.now();
+      }else if(peerGuestForSnap(pSnap)){
+        var photoPeer2 = peerGuestForSnap(pSnap);
+        if(pTs >= (photoPeer2.photoTs || 0)){
+          photoPeer2.photo = pData; photoPeer2.photoTs = pTs;
+          photoPeer2.ts = Date.now();
           renderSeats(); renderChat(false);
           refreshProfileIfOpen("guest");
           if($("giftSheet").classList.contains("show")) paintGiftRecipients();
@@ -9556,11 +9981,12 @@ async function onWire(raw, wireTopic, brokerI){
       var gv = Math.max(0, Math.floor(raw.pointsAfter));
       if(m.guest){
         /* a guest's gift moves the guest balance only */
-        if(guest && m.guest.name === guest.name && m.ts >= guest.pointsTs){
+        if(snapIsMine(m.guest) && m.ts >= guest.pointsTs){
           guest.points = gv; guest.pointsTs = m.ts;
           saveGuestProfile(); paintBalance();
-        }else if(peerGuest && m.guest.name === peerGuest.name){
-          peerGuest.points = gv; peerGuest.ts = Date.now();
+        }else if(peerGuestForSnap(m.guest)){
+          var pointsPeer = peerGuestForSnap(m.guest);
+          pointsPeer.points = gv; pointsPeer.ts = Date.now();
           refreshProfileIfOpen("guest");
         }
         if($("giftSheet").classList.contains("show")) buildGiftGrid();
@@ -9692,8 +10118,13 @@ function dmIdentityStrings(){
   var all = [primary];
   if(guest){
     if(guest.username) all.push("u:" + guest.username);
-    all.push("guestname:" + guest.name);
-  }else if(me) all.push("seat:" + me);
+    /* the automatic Guest#### name is unique to this guest;
+       a chosen display name is not — another account may use
+       the same name, so it must never be a shared DM inbox */
+    if(/^guest\d{4}$/i.test(guest.name || ""))
+      all.push("guestname:" + guest.name);
+    (guest.dmAliases || []).forEach(function(a){ all.push(a); });
+  }else if(me && !user) all.push("seat:" + me);
   return all.filter(function(v, i){ return v && all.indexOf(v) === i; });
 }
 function dmTopicSubs(){
@@ -9760,6 +10191,7 @@ function myDmIdentSync(){
     guest:guest ? {name:guest.name, gender:guest.gender,
       age:guest.age, official:guest.official ? 1 : 0,
       style:cleanNameStyle(guest.nameStyle),
+      acct:(typeof dmPrimary !== "undefined" ? dmPrimary : ""),
       frame:FRAMES[guest.frame] ? guest.frame : ""} : null};
 }
 async function myDmIdent(){
@@ -9772,14 +10204,17 @@ async function myDmIdent(){
    or frame shows in the list and header at once */
 function dmLiveIdent(ident){
   ident = cleanDmIdent(ident);
-  if(ident.profile === "guest" && peerGuestFresh() &&
-     peerGuest.name === ident.name){
-    ident.photo = safeImg(peerGuest.photo) || ident.photo;
-    ident.frame = FRAMES[peerGuest.frame] ? peerGuest.frame : "";
-    ident.style = cleanNameStyle(peerGuest.nameStyle);
-    ident.guest = {name:peerGuest.name, gender:peerGuest.gender,
-      age:peerGuest.age, official:peerGuest.official ? 1 : 0,
-      style:ident.style, frame:ident.frame};
+  var livePeer = ident.profile === "guest"
+    ? peerGuestForSnap(ident.guest || ident) : null;
+  if(livePeer){
+    ident.photo = safeImg(livePeer.photo) || ident.photo;
+    ident.frame = FRAMES[livePeer.frame] ? livePeer.frame : "";
+    ident.style = cleanNameStyle(livePeer.nameStyle);
+    ident.name = livePeer.name;
+    ident.guest = {name:livePeer.name, gender:livePeer.gender,
+      age:livePeer.age, official:livePeer.official ? 1 : 0,
+      style:ident.style, frame:ident.frame,
+      acct:livePeer.acct || livePeer.dm || ""};
   }else if((ident.profile === "haitham" || ident.profile === "farah") &&
            ident.profile !== me){
     if(peerOwnerPresent()){
@@ -9803,8 +10238,9 @@ function dmIdentAvatarHtml(ident, lazy, noFrame){
     inner = '<img class="ava-photo" src="' + photo + '" alt="" decoding="sync">';
   }else if(ident.profile === "guest" || ident.guest){
     var g = ident.guest || {};
-    if(peerGuest && peerGuest.name === ident.name && safeImg(peerGuest.photo))
-      inner = '<img class="ava-photo" src="' + safeImg(peerGuest.photo) +
+    var avatarPeer = peerGuestForSnap(ident.guest || ident);
+    if(avatarPeer && safeImg(avatarPeer.photo))
+      inner = '<img class="ava-photo" src="' + safeImg(avatarPeer.photo) +
         '" alt="" decoding="sync">';
     else
       inner = '<span class="guest-ava-ic">' +
@@ -9813,7 +10249,7 @@ function dmIdentAvatarHtml(ident, lazy, noFrame){
     inner = avatarBase(ident.profile);
   }else if(ident.profile === "owner"){
     inner = avatarBase(me);
-  }else if(peerGuest && peerGuest.name === ident.name){
+  }else if(snapIsPeer(ident.guest || ident)){
     inner = guestAvatarHtml(peerGuest, lazy, noFrame);
     return '<span class="dm-ava" aria-hidden="true">' + inner + '</span>';
   }else{
@@ -9981,7 +10417,7 @@ function flushDmOutbox(){
   var targets = roomClients();
   if(!targets.length) return;
   dmOutbox.slice().forEach(function(it){
-    if(it.owner && dmIds.indexOf(it.owner) < 0) return;
+    if(it.owner && it.owner !== dmPrimary) return;
     if(Date.now() - (it.lastTry || 0) < 8000) return;
     it.lastTry = Date.now();
     targets.forEach(function(c){
@@ -11192,15 +11628,17 @@ async function openDmWith(profileId){
   if(!profileId || profileId === me) return;
   await initDmIdentity();
   var other = "", ident;
-  if(profileId === "guest"){
-    ident = {name:dispName("guest"), style:dispNameStyle("guest"),
-      profile:"guest", frame:dispFrame("guest"),
-      photo:peerGuest ? safeImg(peerGuest.photo) : "",
-      guest:peerGuest ? {name:peerGuest.name, gender:peerGuest.gender,
-        age:peerGuest.age, official:peerGuest.official ? 1 : 0,
-        style:cleanNameStyle(peerGuest.nameStyle),
-        frame:FRAMES[peerGuest.frame] ? peerGuest.frame : ""} : null};
-    other = (peerGuest && validDmId(peerGuest.dm)) ||
+  if(isGuestSeatId(profileId)){
+    var dmPeer = peerGuestForId(profileId);
+    ident = {name:dispName(profileId), style:dispNameStyle(profileId),
+      profile:"guest", frame:dispFrame(profileId),
+      photo:dmPeer ? safeImg(dmPeer.photo) : "",
+      guest:dmPeer ? {name:dmPeer.name, gender:dmPeer.gender,
+        age:dmPeer.age, official:dmPeer.official ? 1 : 0,
+        style:cleanNameStyle(dmPeer.nameStyle),
+        acct:dmPeer.acct || dmPeer.dm || "",
+        frame:FRAMES[dmPeer.frame] ? dmPeer.frame : ""} : null};
+    other = (dmPeer && validDmId(dmPeer.dm)) ||
       await dmHash("guestname:" + ident.name);
   }else if(profileId === "owner"){
     ident = {name:seatDisplayName(me), style:nameStyleOf(me),
@@ -12371,7 +12809,11 @@ var STORE_PKGS = [
   {id:"p60", pts:60, need:20, name:"باقة الغرام",  tier:"الغرام",  badge:"أفضل قيمة"}
 ];
 var storeState = null, storeOwner = "";
-function storeOwnerKey(){ return guest ? guest.username : me; }
+function storeOwnerKey(){
+  return guest ? guest.username
+    : (typeof accountUser !== "undefined" && accountUser)
+      ? accountUser : me;
+}
 function storePkg(id){ for(var i=0;i<STORE_PKGS.length;i++) if(STORE_PKGS[i].id===id) return STORE_PKGS[i]; return null; }
 function loadStore(){
   if(!me){ storeState = null; storeOwner = ""; return; }
@@ -12382,6 +12824,18 @@ function loadStore(){
     if(v && storePkg(v.pkg) && typeof v.done === "number")
       storeState = {pkg:v.pkg, done:Math.max(0, Math.min(storePkg(v.pkg).need, Math.floor(v.done)))};
   }catch(e){}
+  /* seat-account package: the account/retained mirror is the
+     cross-device copy and wins over a same-device local copy
+     whenever it carries a timestamp (strict switch included) */
+  if(!guest && storeTsOf(me)){
+    storeState = storedStoreOf(me);
+    try{
+      if(storeState)
+        localStorage.setItem("majlis-store-" + storeOwner,
+          JSON.stringify(storeState));
+      else localStorage.removeItem("majlis-store-" + storeOwner);
+    }catch(e){}
+  }
   /* the account record is the cross-device copy: a package
      started (or finished) on another device wins over this
      phone's local copy whenever it carries a timestamp */
@@ -12407,12 +12861,12 @@ function saveStore(){
     guest.storeTs = Date.now();
     saveGuestProfile();
     if(typeof queueAccountSync === "function") queueAccountSync();
-  }else if(me && storeOwner === me){
+  }else if(me && storeOwner === storeOwnerKey()){
     /* the owner's package travels in the retained profile and
-       the account record, exactly like the guest's */
-    try{
-      localStorage.setItem("majlis-store-ts-" + me, String(Date.now()));
-    }catch(e){}
+       the account record, exactly like the guest's; the seat
+       mirror is only the transport copy, the username key above
+       is this account's own local copy */
+    storeStoreMirror(me, storeState, Date.now());
     queueRetained(me);
   }
 }
@@ -12573,7 +13027,13 @@ function storeOnText(text){
 }
 
 /* ---------- games ---------- */
-function saveGame(){ try{ localStorage.setItem("majlis-game", JSON.stringify(activeGame)); }catch(e){} }
+function saveGame(){
+  loadGameState();
+  try{
+    localStorage.setItem("majlis-game-" + gameOwnerKey,
+      JSON.stringify(activeGame));
+  }catch(e){}
+}
 function awardPoints(n, reason){
   if(!n || !me) return;
   if(!profileReady && connected){ pendingAwards.push({n:n, reason:reason}); return; }
@@ -12584,6 +13044,7 @@ function awardPoints(n, reason){
   if(reason) toast("+" + fmtPoints(n) + " نقطة — " + reason);
 }
 function inviteGame(type){
+  loadGameState();
   if(activeGame && !activeGame.done){ toast("توجد لعبة جارية حاليًا."); return; }
   var prompts = GAMES[type].prompts;
   var idx = Math.floor(Math.random() * prompts.length);
@@ -12595,6 +13056,7 @@ function inviteGame(type){
     guestName:guest ? guest.name : "", guestGender:guest ? guest.gender : ""});
 }
 function onGameEvent(obj){
+  loadGameState();
   peerLastSeen = Date.now();
   if(obj.ev === "invite"){
     showModal("دعوة إلى لعبة",
@@ -12639,6 +13101,7 @@ function onGameEvent(obj){
   }
 }
 function submitAnswer(answer){
+  loadGameState();
   if(!activeGame) return;
   activeGame.answers[me] = answer;
   activeGame.answerTs = activeGame.answerTs || {}; activeGame.answerTs[me] = Date.now();
@@ -12647,6 +13110,7 @@ function submitAnswer(answer){
   maybeFinishGame();
 }
 function maybeFinishGame(){
+  loadGameState();
   if(!activeGame || activeGame.done) return;
   var a = activeGame.answers[me], b = activeGame.answers[peerId()];
   if(a === undefined || b === undefined) return;
@@ -12677,7 +13141,10 @@ function maybeFinishGame(){
   }
   if(!awarded[activeGame.id]){
     awarded[activeGame.id] = true;
-    try{ localStorage.setItem("majlis-awarded", JSON.stringify(awarded)); }catch(e){}
+    try{
+      localStorage.setItem("majlis-awarded-" + gameOwnerKey,
+        JSON.stringify(awarded));
+    }catch(e){}
     awardPoints(myGain, GAMES[type].title);
   }
   sysMsg(html, "game-" + activeGame.id);
@@ -12686,6 +13153,7 @@ function maybeFinishGame(){
   saveGame(); renderGame();
 }
 function renderGame(){
+  loadGameState();
   var card = $("gameCard");
   if(kbOpen && kbKind === "game" && kbTarget) gameDraft = fieldText(kbTarget);
   if(!activeGame){ gameDraft = ""; gameAnswerEl = null; card.className = ""; card.innerHTML = ""; clearGameTyping(); return; }
@@ -12773,7 +13241,9 @@ function openReact(el){
   reactTarget = el.getAttribute("data-id");
   var pop = $("reactPop");
   var cur = messages.find(function(x){ return x.id === reactTarget; });
-  var myReactKey = guest ? "g:" + guest.name : me;
+  var myReactKey = guest
+    ? "g:" + ((typeof dmPrimary !== "undefined" && dmPrimary) || guest.name)
+    : me;
   var myReact = (cur && cur.reactions &&
     (cur.reactions[myReactKey] || cur.reactions[me])) || "";
   pop.innerHTML = ["♥","😍","😂","👏","✨"].map(function(r){
@@ -12796,7 +13266,9 @@ function openReact(el){
         startQuote(m);
       }else{
         m.reactions = m.reactions || {};
-        var rKey2 = guest ? "g:" + guest.name : me;
+        var rKey2 = guest
+          ? "g:" + ((typeof dmPrimary !== "undefined" && dmPrimary) || guest.name)
+          : me;
         var next = (m.reactions[rKey2] || m.reactions[me]) === r ? "" : r;
         if(next) m.reactions[rKey2] = next;
         else { delete m.reactions[rKey2]; delete m.reactions[me]; }
@@ -12995,6 +13467,7 @@ function onAnyBrokerUp(){
   }
   if(profileReady){
     sendPresence(); flushOutbox(); requestSync(); queueHistPublish();
+    if(accountHealNeeded) queueAccountSync();
   }
   if(typeof flushDmOutbox === "function") flushDmOutbox();
   renderSeats();
@@ -13330,6 +13803,7 @@ async function startApp(){
   if(typeof paintDmBadge === "function") paintDmBadge();
   loadMoods();
   loadSeatPositions();
+  loadGameState();
   var myTheme = guest ? guest.theme : storedTheme(me);
   if(myTheme && myTheme !== theme) applyTheme(myTheme);
   $("buildStamp").textContent = "build " + MAJLIS_BUILD;
@@ -13344,10 +13818,11 @@ function showEntry(mode){
   $("app").style.display = "none";
   $("entry").classList.add("show");
   pickedSeat = me || pickedSeat;
-  var lastUser = "";
-  try{ lastUser = localStorage.getItem("majlis-last-user") || ""; }catch(e){}
-  setFieldText(userInputEl, accountUser || lastUser);
+  /* never prefill another account's username on the entry
+     screen: after logout the next person starts blank */
+  setFieldText(userInputEl, accountUser || "");
   setFieldText(passInputEl, "");
+  setFieldText(passConfirmEl, "");
   setEntryMode(mode || defaultEntryMode());
   sweepFormControls();
   startKbTracking(900);
@@ -14081,6 +14556,9 @@ function saveAccountName(){
   var name = cleanName(fieldText($("accNameField")));
   if(guest){ if(setGuestName(name, accStyleChoice)) closeAccEdits(); return; }
   if(!name.trim()){ toast("أدخل الاسم أولًا."); return; }
+  if(/^guest\d{4}$/i.test(name.trim())){
+    toast("اختر اسمًا ظاهرًا من اختيارك، لا اسم زائر تلقائيًا."); return;
+  }
   storeNameStyle(me, accStyleChoice);
   storeName(me, name === defaultName(me) ? "" : name, Date.now());
   renderSeats(); renderChat(false);
@@ -14104,22 +14582,34 @@ function publishBothBrokers(clients, topicName, payload){
   return new Promise(function(resolve){
     var targets = clients.filter(function(c){ return c && c.connected; });
     if(targets.length < 2){ resolve(false); return; }
-    var acks = 0, done = false;
-    var timer = setTimeout(function(){ if(!done){ done = true; resolve(false); } }, 7000);
+    var acks = 0, settled = 0, done = false;
+    var timer = setTimeout(function(){
+      if(!done){ done = true; resolve(acks >= targets.length); }
+    }, 7000);
+    function settle(err){
+      if(done) return;
+      settled++;
+      if(!err) acks++;
+      if(settled >= targets.length){
+        done = true; clearTimeout(timer);
+        resolve(acks >= targets.length);
+      }
+    }
     targets.forEach(function(c){
       try{
-        c.publish(topicName, payload, {qos:1, retain:true}, function(err){
-          if(done) return;
-          if(!err && ++acks >= targets.length){
-            done = true; clearTimeout(timer); resolve(true);
-          }else if(err){ done = true; clearTimeout(timer); resolve(false); }
-        });
-      }catch(e){ if(!done){ done = true; clearTimeout(timer); resolve(false); } }
+        c.publish(topicName, payload, {qos:1, retain:true}, settle);
+      }catch(e){ settle(e); }
     });
   });
 }
 async function changeGuestUsername(){
   if(accUserBusy || !guest) return;
+  if(!guestNeedsUsername()){
+    $("accUserMsg").className = "acc-msg";
+    $("accUserMsg").textContent =
+      "اسم المستخدم ثابت لحسابك الرسمي حتى تبقى هويتك ورسائلك كما هي.";
+    return;
+  }
   var msg = $("accUserMsg");
   function fail(t){
     clearAccEditAnim($("accUserEdit"), msg);
@@ -14153,7 +14643,9 @@ async function changeGuestUsername(){
   var prev = {user:accountUser, topic:accountTopic, key:accountKey,
     guser:guest.username, name:guest.name, nameTs:guest.nameTs,
     nameChanged:guest.nameChanged, usernameChanged:guest.usernameChanged,
-    official:guest.official};
+    official:guest.official,
+    dmAliases:(guest.dmAliases || []).slice(),
+    dmPrimary:(typeof dmPrimary !== "undefined" ? dmPrimary : "")};
   try{
     if(!await ensureMqtt()){ fail("تعذر تحميل مكوّن الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى."); return; }
     var newTopic = await accountTopicFor(newUser);
@@ -14177,19 +14669,31 @@ async function changeGuestUsername(){
         return;
       }
       var checkKey = await deriveAccountKey(prev.user, curPass);
-      var verified = false;
+      var verified = false, verifiedTs = 0;
       for(var i = 0; i < openedOld.raws.length; i++){
         var rec0 = await decodeWithKey(checkKey, openedOld.raws[i]);
         if(rec0 && rec0.t === "account" && !rec0.deleted &&
-           rec0.username === prev.user) verified = true;
+           rec0.username === prev.user){
+          verified = true;
+          verifiedTs = Math.max(verifiedTs, rec0.updatedAt || 0);
+        }
       }
-      if(!verified){ fail("كلمة المرور الحالية غير صحيحة. تحقق منها وحاول مرة أخرى."); return; }
+      if(verified && openedOld.raws.some(function(raw){
+        return accountEnvelopeTs(raw) > verifiedTs + 1000;
+      })) verified = false;
+      if(!verified){ fail("كلمة المرور الحالية غير صحيحة أو تغيّرت من جهاز آخر. تحقق منها وحاول مرة أخرى."); return; }
       newKey = await deriveAccountKey(newUser, curPass);
     }
     /* move the account: same record, new username. The display
        name follows when it is still the automatic Guest####. */
     accountUser = newUser; guest.username = newUser;
     guest.usernameChanged = true;
+    guest.dmAliases = (guest.dmAliases || [])
+      .concat(["u:" + prev.user])
+      .concat(/^guest\d{4}$/i.test(prev.name || "")
+        ? ["guestname:" + prev.name] : [])
+      .filter(function(a, i, arr){ return arr.indexOf(a) === i; })
+      .slice(-6);
     if(guestNeedsName()){
       guest.name = newUser; guest.nameTs = Date.now(); guest.nameChanged = true;
     }
@@ -14222,8 +14726,29 @@ async function changeGuestUsername(){
     accountKey = newKey; accountTopic = newTopic;
     lastAccountHash = accountCore(fresh);
     lastAccountPublish = Date.now();
+    lastAccountRecordTs = fresh.updatedAt || Date.now();
+    accountHealNeeded = false;
     saveGuestProfile();
-    await saveAccountSession(newUser, newKey, true);
+    var userSessionSaved = await saveAccountSession(newUser, newKey, true);
+    if(!userSessionSaved)
+      setTimeout(function(){
+        toast("تم تغيير اسم المستخدم، لكن تعذر حفظ جلستك على هذا الجهاز.");
+      }, 600);
+    if(typeof initDmIdentity === "function") await initDmIdentity();
+    if(prev.dmPrimary && typeof dmPrimary !== "undefined" && dmPrimary &&
+       prev.dmPrimary !== dmPrimary && typeof dmOutbox !== "undefined"){
+      dmOutbox.forEach(function(it){
+        if(it.owner === prev.dmPrimary) it.owner = dmPrimary;
+      });
+      saveDmOutbox();
+    }
+    if(typeof outbox !== "undefined"){
+      outbox.forEach(function(it){
+        if(it.owner === "u:" + prev.user) it.owner = "u:" + newUser;
+      });
+      saveOutbox();
+    }
+    prepareLeavePayload();
     try{ setFieldText(userInputEl, newUser); }catch(e){}
     setFieldText($("accUserField"), ""); setFieldText($("accUserPass"), "");
     /* success closes the form: the fields and the save/cancel
@@ -14251,6 +14776,7 @@ async function changeGuestUsername(){
       guest.nameTs = prev.nameTs; guest.nameChanged = prev.nameChanged;
       guest.usernameChanged = prev.usernameChanged;
       guest.official = prev.official;
+      guest.dmAliases = prev.dmAliases;
     }
     accountCloseClients(clients);
     accUserBusy = false;
@@ -14310,16 +14836,22 @@ async function changeAccountPassword(){
        through it and heal itself back over the new one */
     if(opened.connected < 2){ fail("تعذر الوصول إلى الخادم الثاني حاليًا. حاول مرة أخرى لاحقًا ليتم حفظ كلمة المرور على جميع الخوادم."); return; }
     if(!opened.raws.length && !creating){ fail("تعذر العثور على نسخة حسابك على الخادم. حاول مرة أخرى بعد قليل."); return; }
-    var verified = false;
+    var verified = false, verifiedTs = 0;
     for(var i = 0; i < opened.raws.length; i++){
       var rec = await decodeWithKey(curKey, opened.raws[i]);
       if(rec && rec.t === "account" && !rec.deleted &&
-         rec.username === accountUser) verified = true;
+         rec.username === accountUser){
+        verified = true;
+        verifiedTs = Math.max(verifiedTs, rec.updatedAt || 0);
+      }
     }
+    if(verified && opened.raws.some(function(raw){
+      return accountEnvelopeTs(raw) > verifiedTs + 1000;
+    })) verified = false;
     if(!verified && opened.raws.length){
       fail(creating
         ? "تعذر التحقق من حساب الزائر الحالي على الخادم. حاول مرة أخرى بعد قليل."
-        : "كلمة المرور الحالية غير صحيحة. تحقق منها وحاول مرة أخرى.");
+        : "كلمة المرور الحالية غير صحيحة أو تغيّرت من جهاز آخر. تحقق منها وحاول مرة أخرى.");
       return;
     }
     /* verified: re-encrypt the same account record under the
@@ -14333,22 +14865,7 @@ async function changeAccountPassword(){
     }
     var fresh = await buildAccountRecord();
     var payload = await encodeWithKey(newKey, fresh);
-    var ackedBoth = await new Promise(function(resolve){
-      var targets = clients.filter(function(c){ return c && c.connected; });
-      if(targets.length < 2){ resolve(false); return; }
-      var acks = 0, done = false;
-      var timer = setTimeout(function(){ if(!done){ done = true; resolve(false); } }, 7000);
-      targets.forEach(function(c){
-        try{
-          c.publish(topicName, payload, {qos:1, retain:true}, function(err){
-            if(done) return;
-            if(!err && ++acks >= targets.length){
-              done = true; clearTimeout(timer); resolve(true);
-            }else if(err){ done = true; clearTimeout(timer); resolve(false); }
-          });
-        }catch(e){ if(!done){ done = true; clearTimeout(timer); resolve(false); } }
-      });
-    });
+    var ackedBoth = await publishBothBrokers(clients, topicName, payload);
     if(!ackedBoth){
       if(creating){ guest.secured = false; guest.official = false; saveGuestProfile(); }
       fail("تعذر تأكيد حفظ كلمة المرور على جميع الخوادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
@@ -14358,7 +14875,14 @@ async function changeAccountPassword(){
     accountKey = newKey; accountTopic = topicName;
     lastAccountHash = accountCore(fresh);
     lastAccountPublish = Date.now();
-    await saveAccountSession(accountUser, newKey, !!guest);
+    lastAccountRecordTs = fresh.updatedAt || Date.now();
+    accountHealNeeded = false;
+    var passSessionSaved =
+      await saveAccountSession(accountUser, newKey, !!guest);
+    if(!passSessionSaved)
+      setTimeout(function(){
+        toast("تم حفظ كلمة المرور، لكن تعذر حفظ جلستك على هذا الجهاز.");
+      }, 600);
     setFieldText($("accPassCur"), ""); setFieldText($("accPassNew"), "");
     setFieldText($("accPassConf"), "");
     /* same calm exit as the username success: form glides shut,
@@ -14494,7 +15018,7 @@ $("accNameSave").addEventListener("click", saveAccountName);
 $("accNameCancel").addEventListener("click", closeAccEdits);
 $("accUserRow").addEventListener("click", function(){
   if(!accountUser){ goCreateAccount(); return; }
-  if(guest){
+  if(guest && guestNeedsUsername()){
     /* the guest replaces the automatic @guest#### with a
        username of his own, right here */
     ensureAccFields();
@@ -14568,25 +15092,34 @@ async function deleteGuestAccount(){
       {t:"account", deleted:1, username:accountUser, seat:me,
        updatedAt:Date.now()});
   }catch(e){}
-  var targets = [];
-  profileClients.forEach(function(pc){ if(pc && pc.connected) targets.push(pc); });
-  if(client && client.connected && targets.indexOf(client) < 0) targets.push(client);
-  await Promise.race([
-    Promise.all(targets.map(function(c){
-      return new Promise(function(r){
-        try{
-          c.publish(accountTopic, payload, {qos:1, retain:true},
-            function(){ r(); });
-        }catch(e){ r(); }
-      });
-    })),
-    new Promise(function(r){ setTimeout(r, 2000); })
-  ]);
+  if(!payload || !accountTopic){ accountDeleting = false; return false; }
+  var targets = [], covered = {};
+  profileClients.forEach(function(pc, i){
+    if(pc && pc.connected){ targets.push(pc); covered[i] = true; }
+  });
+  if(client && client.connected && !covered[brokerIdx])
+    targets.push(client);
+  var tempClients = [];
+  var ok = false;
+  try{
+    if(targets.length >= 2)
+      ok = await publishBothBrokers(targets, accountTopic, payload);
+    if(!ok && await ensureMqtt()){
+      var opened = await accountOpenClients(accountTopic);
+      tempClients = opened.clients;
+      if(opened.connected >= 2)
+        ok = await publishBothBrokers(tempClients, accountTopic, payload);
+    }
+  }catch(e){ ok = false; }
+  accountCloseClients(tempClients);
+  if(!ok){ accountDeleting = false; return false; }
   try{
     localStorage.removeItem("majlis-guest-profile");
+    localStorage.removeItem("majlis-guest-profile-" + accountUser);
     if(localStorage.getItem("majlis-last-user") === accountUser)
       localStorage.removeItem("majlis-last-user");
   }catch(e){}
+  return true;
 }
 function confirmLeave(onCancel){
   closeSheets();
@@ -14595,8 +15128,12 @@ function confirmLeave(onCancel){
       "لم تنشئ كلمة مرور بعد. إذا خرجت الآن سيُحذف حساب الزائر @" + accountUser + " نهائيًا مع نقاطك. أنشئ كلمة مرور من إعدادات حسابك ← الأمان لحفظه.",
       "خروج وحذف", "إلغاء",
       async function(){
-        await deleteGuestAccount();
-        logoutAccount(true);
+        if(await deleteGuestAccount()){ logoutAccount(true); return; }
+        showModal("تعذر حذف حساب الزائر",
+          "لم يصل الحذف إلى جميع الخوادم، فبقي حسابك كما هو. تحقق من اتصالك وحاول مرة أخرى، أو أنشئ كلمة مرور من إعدادات حسابك ← الأمان لحفظه.",
+          "حاول مرة أخرى", "البقاء في الغرفة",
+          function(){ confirmLeave(onCancel); },
+          onCancel || function(){});
       },
       onCancel || function(){});
     return;
