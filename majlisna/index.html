@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612302000">
+<meta name="majlis-build" content="202612302100">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1154,6 +1154,11 @@ html.game-typing #composer{display:none}
 .acc-head .acc-sub .pts{color:var(--gold2)}
 .acc-edit{display:none;padding:10px 12px 12px}
 .acc-edit.open{display:block}
+/* after the username change succeeds the form itself closes —
+   fields and buttons disappear and only the success line stays */
+#accUserEdit.done{padding-top:6px;padding-bottom:6px}
+#accUserEdit.done .acc-field,#accUserEdit.done .acc-row-btns{display:none}
+#accUserEdit.done .acc-msg{padding-bottom:2px}
 .acc-field{height:50px;border-radius:999px;background:var(--composer-bg);
   border:1px solid var(--composer-border);box-shadow:var(--glass-hi);
   padding:0 18px;font-size:16px;font-weight:600;display:flex;align-items:center;margin-bottom:8px}
@@ -2142,7 +2147,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612302000";
+var MAJLIS_BUILD = "202612302100";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -9151,6 +9156,7 @@ function ensureAccFields(){
 function closeAccEdits(){
   $("accNameEdit").classList.remove("open");
   $("accUserEdit").classList.remove("open");
+  $("accUserEdit").classList.remove("done");
   $("accPassEdit").classList.remove("open");
   var sheet = $("accountSheet").querySelector(".sheet");
   if(sheet) sheet.style.paddingBottom = "";
@@ -9199,7 +9205,10 @@ function publishBothBrokers(clients, topicName, payload){
 async function changeGuestUsername(){
   if(accUserBusy || !guest) return;
   var msg = $("accUserMsg");
-  function fail(t){ msg.className = "acc-msg"; msg.textContent = t; }
+  function fail(t){
+    $("accUserEdit").classList.remove("done");
+    msg.className = "acc-msg"; msg.textContent = t;
+  }
   var newUser = normUsername(fieldText($("accUserField")));
   var curPass = fieldText($("accUserPass"));
   if(!newUser){ fail("أدخل اسم المستخدم الجديد أولًا."); openKb($("accUserField"), "user"); return; }
@@ -9289,6 +9298,11 @@ async function changeGuestUsername(){
     await saveAccountSession(newUser, newKey, true);
     try{ setFieldText(userInputEl, newUser); }catch(e){}
     setFieldText($("accUserField"), ""); setFieldText($("accUserPass"), "");
+    /* success closes the form: the fields and the save/cancel
+       buttons disappear, only the success line remains */
+    $("accUserEdit").classList.add("done");
+    var accSheet = $("accountSheet").querySelector(".sheet");
+    if(accSheet) accSheet.style.paddingBottom = "";
     if(client && connected) subscribeProfiles(client);
     profileClients.forEach(function(pc){ if(pc && pc.connected) subscribeProfiles(pc); });
     msg.className = "acc-msg ok";
@@ -9299,7 +9313,11 @@ async function changeGuestUsername(){
       "</span></span>";
     renderSeats(); renderChat(false);
     paintAccount(); paintSettings(); sendPresence();
-    setTimeout(function(){ $("accUserEdit").classList.remove("open"); msg.textContent = ""; }, 4200);
+    setTimeout(function(){
+      $("accUserEdit").classList.remove("open");
+      $("accUserEdit").classList.remove("done");
+      msg.textContent = "";
+    }, 4200);
   }catch(e){
     fail("حدث خطأ غير متوقع. حاول مرة أخرى.");
   }finally{
@@ -9538,6 +9556,7 @@ $("accUserRow").addEventListener("click", function(){
     $("accNameEdit").classList.remove("open");
     $("accPassEdit").classList.remove("open");
     $("accUserPass").style.display = guest.secured ? "" : "none";
+    ed.classList.remove("done");
     ed.classList.add("open");
     $("accUserMsg").textContent = "";
     setFieldText($("accUserField"), "");
