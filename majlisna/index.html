@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612306600">
+<meta name="majlis-build" content="202612306700">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -324,7 +324,7 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
   object-fit:cover;border-radius:50%}
 .entry-notice-ava img.ava-frame{inset:auto;left:50%;top:50%;
   width:calc(100% * var(--fs,1.32));height:auto;border-radius:0;
-  object-fit:contain;transform:translate(-50%,-50%)}
+  object-fit:contain;transform:translate(calc(-50% - var(--fx,0%)),calc(-50% - var(--fy,0%)))}
 /* the pill grows around a worn frame so the ring stays outside
    the picture and inside the pill, clear of the name */
 #entryNotice:has(.ava-frame){padding-block:15px;gap:20px}
@@ -1333,9 +1333,15 @@ html.game-typing #composer{display:none}
    --ps (below) until its edge meets the ring's inner edge exactly
    — no gap of background between picture and frame, and the ring
    never cuts into the picture. The frame's outer size does not
-   change. The presence dot and the tap ripple stay above it. */
+   change. No loop's ring is centred in its square (the ice ring
+   sits 1.08% right of centre, the others less), so --fx/--fy
+   shift the square back by that measured offset: the ring's own
+   centre lands exactly on the picture's centre in every place,
+   profile included — no wider gap on one side, no overlap on
+   the other. The presence dot and tap ripple stay above it. */
 .ava-frame{position:absolute;left:50%;top:50%;z-index:1;width:calc(100% * var(--fs,1.32));height:auto;aspect-ratio:1;
-  transform:translate(-50%,-50%);pointer-events:none;object-fit:contain;background:transparent}
+  transform:translate(calc(-50% - var(--fx,0%)),calc(-50% - var(--fy,0%)));
+  pointer-events:none;object-fit:contain;background:transparent}
 .msg-ava{overflow:visible}
 .msg-ava img{border-radius:50%}
 /* the frame is an animated transparent WebP <img> (see frameTag)
@@ -2309,7 +2315,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
    name */
 .gift-notice-ava img.ava-frame{inset:auto;left:50%;top:50%;width:calc(100% * var(--fs,1.32));
   height:auto;border-radius:0;object-fit:contain;
-  background:transparent;transform:translate(-50%,-50%)}
+  background:transparent;transform:translate(calc(-50% - var(--fx,0%)),calc(-50% - var(--fy,0%)))}
 .gift-notice-pill:has(.ava-frame){padding-block:11px;gap:18px}
 .gift-notice-text{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   font-size:12.5px;font-weight:600;line-height:1.5;color:#fff;
@@ -2811,7 +2817,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612306600";
+var MAJLIS_BUILD = "202612306700";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3440,12 +3446,12 @@ var DEFAULT_AVATAR = {haitham:"assets/avatar-batman.webp?v=a1", farah:"assets/av
    alpha composites reliably there, so every notice/chat avatar
    resting on its poster is مفرغ with the picture visible inside */
 var FRAMES = {
-  pink:{name:"الوردي", anim:"assets/frame-pink-anim.webp?v=a1", poster:"assets/frame-pink.webp?v=a1", fs:1.34},
-  snow:{name:"الثلجي", anim:"assets/frame-snow-anim.webp?v=a1", poster:"assets/frame-snow.webp?v=a1", fs:1.81},
-  ice:{name:"الجليدي", anim:"assets/frame-ice-anim.webp?v=a1", poster:"assets/frame-ice.webp?v=a1", fs:1.82},
-  fire:{name:"النار", anim:"assets/frame-fire-real-anim.webp?v=a1", poster:"assets/frame-fire-real.webp?v=a1", fs:2.07},
-  batman:{name:"باتمان", anim:"assets/frame-batman-anim.webp?v=a1", poster:"assets/frame-batman.webp?v=a1", fs:1.51},
-  batwoman:{name:"باتمانه", anim:"assets/frame-batwoman-anim.webp?v=a1", poster:"assets/frame-batwoman.webp?v=a1", fs:1.67}
+  pink:{name:"الوردي", anim:"assets/frame-pink-anim.webp?v=a1", poster:"assets/frame-pink.webp?v=a1", fs:1.34, fx:0.44, fy:-0.21},
+  snow:{name:"الثلجي", anim:"assets/frame-snow-anim.webp?v=a1", poster:"assets/frame-snow.webp?v=a1", fs:1.81, fx:0.19, fy:-0.17},
+  ice:{name:"الجليدي", anim:"assets/frame-ice-anim.webp?v=a1", poster:"assets/frame-ice.webp?v=a1", fs:1.82, fx:1.08, fy:0.37},
+  fire:{name:"النار", anim:"assets/frame-fire-real-anim.webp?v=a1", poster:"assets/frame-fire-real.webp?v=a1", fs:2.07, fx:0.09, fy:0.56},
+  batman:{name:"باتمان", anim:"assets/frame-batman-anim.webp?v=a1", poster:"assets/frame-batman.webp?v=a1", fs:1.51, fx:0.13, fy:0.04},
+  batwoman:{name:"باتمانه", anim:"assets/frame-batwoman-anim.webp?v=a1", poster:"assets/frame-batwoman.webp?v=a1", fs:1.67, fx:0.16, fy:0.48}
 };
 var FRAME_ORDER = ["pink","snow","ice","fire","batman","batwoman"];
 function frameOf(id){
@@ -3473,7 +3479,7 @@ function frameTag(key, cls, lazy){
      of message avatars never decode the loop at once */
   return '<img class="'+cls+' frame-'+key+' frame-anim" src="'+((lazy || frameReduced) ? f.poster : f.anim)+
     '" data-anim="'+f.anim+'" data-poster="'+f.poster+
-    '" style="--fs:'+f.fs+'" alt="" aria-hidden="true" draggable="false">';
+    '" style="--fs:'+f.fs+';--fx:'+(f.fx||0)+'%;--fy:'+(f.fy||0)+'%" alt="" aria-hidden="true" draggable="false">';
 }
 function frameHtml(id, cls, lazy){ return frameTag(frameOf(id), cls, lazy); }
 /* a frame loop that cannot load never covers the picture: it
@@ -11128,16 +11134,17 @@ $("dmMicBtn").addEventListener("click", function(){ startDmRec(); });
 $("dmRecCancel").addEventListener("click", function(){ stopDmRec(false); });
 $("dmRecSend").addEventListener("click", function(){ stopDmRec(true); });
 /* ---------- private-page stack & back ----------
-   One stack, retraced one page at a time: room → settings →
-   inbox → conversation. Two real pages: the conversation
-   page (pre-rendered header and all) slides over the inbox
-   page beneath it; the inbox slides over settings when it
-   was opened from settings, otherwise over the room. Every
-   back — back button or right-to-left finger swipe — slides
-   only the top page out to the left, revealing exactly the
-   page beneath, opaque the whole way: no room ghost between
-   conversation and inbox, no header rewritten at landing,
-   no page popping in after the slide. */
+   Entry runs room → settings → inbox → conversation, but
+   the way back skips settings: conversation → inbox → the
+   room itself, settings closed on the way out. Two real
+   pages: the conversation page (pre-rendered header and
+   all) sits over the inbox page beneath it; the inbox sits
+   over settings when it was opened from settings, otherwise
+   over the room. Every back — back button or right-to-left
+   finger swipe — swaps only the top page, opaque the whole
+   way: no room ghost between conversation and inbox, no
+   settings flash between inbox and room, no header rewritten
+   at landing, no page popping in after the swap. */
 function dmBackLand(inConv){
   if(inConv){
     dmOpenConv = null;
@@ -11146,13 +11153,13 @@ function dmBackLand(inConv){
     renderDm();
     $("dmSheet").classList.remove("in-conv");
   }else{
-    /* repaint settings (fresh badges) while the opaque
-       private pages still cover it, then close in one frame:
-       settings — or the room, when the inbox was not opened
-       from settings — is revealed already painted, and the
-       conversation page, hidden the whole time, never
-       appears between the inbox and settings */
-    if($("settingsSheet").classList.contains("show")) paintSettings();
+    /* leaving the inbox lands on the room itself, never back
+       on settings: settings closes first while the opaque
+       private pages still cover it, then the private pages
+       close in the same frame — no frame ever shows settings
+       between the inbox and the room, and the conversation
+       page, hidden the whole time, never appears either */
+    $("settingsSheet").classList.remove("show", "page-cover");
     $("dmSheet").classList.remove("show");
     var n = $("giftNotice");
     if(n) n.classList.remove("show");
@@ -11170,7 +11177,8 @@ function dmBackAction(){
 $("dmBack").addEventListener("click", dmBackAction);
 $("dmInboxBack").addEventListener("click", dmBackAction);
 /* swipe right to left to go back — conversation to the
-   inbox, inbox to settings or the room. The page itself
+   inbox, inbox straight to the room (settings closed on
+   the way out). The page itself
    never follows the finger and never moves at all: as soon
    as a clear leftward swipe crosses the threshold (or a
    quick flick ends) the same instant one-page swap as the
