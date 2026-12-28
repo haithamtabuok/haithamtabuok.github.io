@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612309000">
+<meta name="majlis-build" content="202612309500">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ body::before{content:"";position:absolute;top:-25vh;top:-25lvh;left:0;right:0;
 #app{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:1;max-width:580px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;
   padding-top:env(safe-area-inset-top,0px)}
 header,#seats,#typing{flex:none;position:relative;z-index:3}
-header{display:flex;align-items:center;gap:10px;padding:11px 14px 2px 16px;text-shadow:var(--text-shadow)}
+header{display:flex;align-items:center;gap:8px;padding:11px 14px 2px 16px;text-shadow:var(--text-shadow)}
 header .title-wrap{flex:1;min-width:0;text-align:right}
 /* Room name, top right — no capsule: the contents sit directly
    on the background, fully transparent with no glass, border or
@@ -266,6 +266,60 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--top-glass);border:1px solid var(--top-border);box-shadow:var(--glass-hi);backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
 .icon-btn svg{width:19px;height:19px;stroke:#ffffff;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #settingsBtn svg{width:20px;height:20px;stroke-width:1.7}
+
+/* online counter (design 1): a compact glass pill in the gap
+   between the room name and the balance — green presence dot,
+   people mark and the live count of everyone in the room right
+   now, seated or not. Tapping it opens the online list. */
+.online-pill{height:32px;min-height:32px;min-width:54px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;border-radius:999px;flex:none;
+  direction:ltr;background:var(--top-glass);border:1px solid var(--top-border);box-shadow:none;
+  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);
+  color:#ffffff;font-size:13px;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer;
+  transition:transform .15s ease}
+.online-pill:active{transform:scale(.94)}
+.online-pill .online-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;
+  box-shadow:0 0 8px rgba(87,217,154,.9);animation:presPulse 2.2s ease-in-out infinite}
+.online-pill svg{width:15px;height:15px;stroke:#ffffff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.online-pill .online-num{min-width:1ch;text-align:center}
+@media (max-width:360px){.online-pill{min-width:50px;padding:0 8px;gap:5px}}
+@media (prefers-reduced-motion:reduce){.online-pill .online-dot{animation:none}}
+/* online list: everyone present right now — picture, name and
+   whether they are in a seat or simply in the room. A row tap
+   opens that person's profile, seated or not. */
+#onlineSheet .sheet{width:min(340px,calc(100vw - 20px));padding:14px 12px 10px;border-radius:26px}
+.online-head{display:flex;align-items:center;gap:9px;padding:0 4px 9px}
+.online-head h2{flex:1;margin:0;font-size:17px;font-weight:700;color:var(--ink)}
+.online-head-count{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
+  background:rgba(87,217,154,.14);border:1px solid rgba(87,217,154,.42);
+  color:#d9ffe9;font-size:12px;font-weight:800;line-height:1;white-space:nowrap}
+.online-head-count i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 7px rgba(87,217,154,.9)}
+#onlineList{max-height:min(54lvh,430px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.online-row{display:flex;align-items:center;gap:11px;padding:8px;border-radius:17px;cursor:pointer;transition:background .15s ease,transform .15s ease}
+.online-row + .online-row{margin-top:2px}
+.online-row:active{background:var(--sel-bg);transform:scale(.99)}
+.online-ava{position:relative;width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;
+  overflow:visible;background:var(--avatar-bg);box-shadow:var(--glass-hi);color:var(--gold2);
+  font-size:17px;font-weight:700}
+.online-ava img.ava-photo,.online-ava>img:not(.ava-frame){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.online-ava img.ava-frame{position:absolute;inset:auto;left:50%;top:50%;width:calc(100% * var(--fs,1.32));height:auto;
+  border-radius:0;object-fit:contain;transform:translate(calc(-50% - var(--fx,0%)),calc(-50% - var(--fy,0%)));pointer-events:none}
+.online-ava .pres{position:absolute;bottom:0;inset-inline-start:0;width:12px;height:12px;border-radius:50%;
+  background:var(--ok);border:2px solid var(--pres-ring);z-index:2;box-shadow:0 0 7px rgba(87,217,154,.75)}
+.online-who{flex:1;min-width:0;text-align:start}
+.online-name{font-family:var(--name-font);font-size:15.5px;font-weight:400;line-height:1.45;color:#fff;
+  white-space:pre;overflow:hidden;text-overflow:ellipsis;unicode-bidi:isolate}
+.online-status{font-size:11.5px;font-weight:600;line-height:1.5;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.online-seat{flex:none;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:700;line-height:1;white-space:nowrap;
+  color:#eaf2ff;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.20)}
+.online-seat.in{color:#ffe9b8;background:rgba(236,211,160,.13);border-color:rgba(236,211,160,.38)}
+/* own profile seat row: the way out of a seat (and, while
+   unseated, the way back to choosing one) */
+.prof-seat-row{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 8px 8px 13px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(236,211,160,.22);text-align:start}
+.prof-seat-row>span:first-child{flex:1;font-size:12.5px;font-weight:600;color:var(--muted)}
+.prof-seat-btn{flex:none;padding:7px 13px;border-radius:999px;cursor:pointer;font-size:12.5px;font-weight:700;color:#fff;
+  background:var(--top-glass);border:1px solid var(--top-border);transition:transform .15s ease}
+.prof-seat-btn:active{transform:scale(.95)}
 
 /* ---------- seats ---------- */
 #seats{display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,5vw,30px);padding:14px 12px 4px;text-shadow:var(--text-shadow)}
@@ -2523,6 +2577,7 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
     <div class="title-wrap">
       <span class="room-title" id="roomTitle" aria-label="اسم الغرفة: لمتنا الحلوة"><span class="room-title-thumb" aria-hidden="true"></span><span class="room-title-div" aria-hidden="true"></span><span class="room-title-text" id="roomTitleText">لمتنا الحلوة</span><svg class="room-title-wave" viewBox="0 0 26 24" aria-hidden="true"><path d="M2.5 9v6M7.5 5.5v13M12.5 2.5v19M17.5 5.5v13M22.5 9v6"/></svg></span>
     </div>
+    <div role="button" class="online-pill" id="onlineBtn" aria-label="المتصلون الآن في الغرفة: 1، اضغط لعرض القائمة"><span class="online-dot" aria-hidden="true"></span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3 2.8-4.5 5.5-4.5S13.8 16 14.5 19"/><path d="M15.5 5.4a3.2 3.2 0 0 1 0 5.7M17.8 14.8c1.6.7 2.5 2 2.9 4.2"/></svg><span class="online-num" id="onlineCount">1</span></div>
     <div role="button" class="balance-pill" id="balancePill" aria-label="نقاطي، اضغط لزيادة رصيدك"><span class="bal-num">0</span><span class="bal-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
     <div role="button" class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><span class="red-dot" id="settingsBadge" style="display:none" aria-hidden="true"></span><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></div>
   </header>
@@ -2600,6 +2655,12 @@ html.kb-open #giftStage[data-gift="palace"] .inner{margin-top:0}
 <!-- profile sheet -->
 <div class="sheet-wrap" id="profileSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div id="profileBody"></div>
+</div></div>
+
+<!-- online now: everyone present in the room, seated or not -->
+<div class="sheet-wrap" id="onlineSheet"><div class="backdrop" data-close></div><div class="sheet" aria-label="المتصلون الآن">
+  <div class="online-head"><h2>المتصلون الآن</h2><span class="online-head-count"><i aria-hidden="true"></i><span id="onlineHeadCount">1</span></span></div>
+  <div id="onlineList"></div>
 </div></div>
 
 <!-- private messages: two full pages in identity 1 (the
@@ -2880,7 +2941,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612309000";
+var MAJLIS_BUILD = "202612309500";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3169,12 +3230,17 @@ var entryNoticeQueue = [], entryNoticeShowing = false, entryNoticeTimers = [];
    proof that person themselves is in the room right now (a guest
    on their seat, or their remembered seat, proves nothing) */
 var peerOwnerLastSeen = 0;
-/* seats are positions 0..3 (0 = first, rightmost). My remembered
-   position is my account's seat preference: on re-entry I sit
-   there again if it is free, otherwise the system seats me in a
-   free place. Other people's CURRENT positions come from their
-   live presence only — never from their retained profile. */
-var mySeatPos = 0, peerSeatPos = -1, peerSeatKnown = false, justMovedPos = -1;
+/* seats are positions 0..3 (0 = first, rightmost), and sitting
+   is OPTIONAL (design 1): entering the room never puts anyone
+   in a seat — mySeatPos starts at -1 (present, unseated, free
+   to chat) and only tapping an empty + sits me; leaving the
+   seat returns to -1 while staying connected. mySeatChoiceAt
+   stamps that entry choice (then every deliberate sit/leave),
+   so a remembered seat from an earlier entry can never
+   resurrect itself over this entry's unseated start. Other
+   people's CURRENT positions come from their live presence
+   only — never from their retained profile. */
+var mySeatPos = -1, mySeatChoiceAt = 0, peerSeatPos = -1, peerSeatKnown = false, justMovedPos = -1;
 var ownerSeatPos = -1;
 var giftTarget = "", giftTargetGuest = null, giftTargetName = "", giftToKey = "", giftToSig = "", profileOf = "", peerTypingShown = false;
 /* guest identity: a guest is a person of their own — Guest#### name,
@@ -3458,7 +3524,7 @@ function hasProfileData(id){
     return true;
   if(seatName(id) !== defaultName(id) || photoOf(id) || storedMood(id) || frameOf(id)) return true;
   if(balances[id] !== START_POINTS[id]) return true;
-  if(storedPos(id) !== defaultSeatPos(id)) return true;
+  if(storedPos(id) >= 0 && storedPos(id) !== defaultSeatPos(id)) return true;
   if(storedTheme(id) && storedTheme(id) !== "sea") return true;
   if(id === me && typeof theme !== "undefined" && theme && theme !== "sea") return true;
   /* keys alone prove nothing: init writes default points/theme/seat
@@ -3468,7 +3534,9 @@ function hasProfileData(id){
 }
 function maxProfileTs(id){
   return Math.max(nameTsOf(id), photoTsOf(id), moodTsOf(id),
-    pointsTsOf(id), seatTsOf(id), themeTsOf(id), frameTsOf(id),
+    pointsTsOf(id), seatTsOf(id),
+    id === me ? (mySeatChoiceAt || 0) : 0,
+    themeTsOf(id), frameTsOf(id),
     (typeof giftsTsOf === "function" ? giftsTsOf(id) : 0),
     (typeof storeTsOf === "function" ? storeTsOf(id) : 0));
 }
@@ -3480,11 +3548,14 @@ function accountOf(id){ for(var i=0;i<SEATS.length;i++) if(SEATS[i].id===id) ret
 function defaultSeatPos(id){ return id==="haitham" ? 0 : 1; }
 function storedPos(id){
   var v = parseInt(localStorage.getItem("majlis-seat-pos-" + id) || "", 10);
-  return (v >= 0 && v < 4) ? v : defaultSeatPos(id);
+  return (v >= -1 && v < 4) ? v : -1; /* -1 = present, unseated */
 }
 function loadSeatPositions(){
-  /* my remembered seat only; everyone else's current seat is
-     learned from their live presence, never loaded from storage */
+  /* this entry's seat choice stands until a deliberate sit/leave
+     (here or on another copy, stamped after entry) replaces it:
+     a remembered seat from an earlier entry never reseats me */
+  var stamp = guest ? (guest.seatTs || 0) : seatTsOf(me);
+  if(myEnteredAt && mySeatChoiceAt && stamp <= mySeatChoiceAt) return;
   mySeatPos = guest ? guest.seatPos : storedPos(me);
 }
 function persistSeatPositions(){
@@ -4230,7 +4301,7 @@ function freshGuest(username, display, gender, age){
   return {username:username, name:display, gender:guestGender(gender),
     age:guestAge(age), points:0, pointsTs:now, claimed100:false,
     mood:"", moodTs:now, frame:"", frameTs:now, theme:"castle", themeTs:now,
-    seatPos:freeGuestSeatPos(), seatTs:now, nameTs:now, nameStyle:"", createdAt:now,
+    seatPos:-1, seatTs:now, nameTs:now, nameStyle:"", createdAt:now,
     secured:false, nameChanged:false, usernameChanged:false,
     official:false, photo:"", photoTs:0, store:null, storeTs:0,
     dmAliases:[], seat:(typeof me !== "undefined" ? me : ""),
@@ -4299,7 +4370,7 @@ function normalizeGuest(raw, username){
      default, so it keeps بحر صلالة, the default it was born on */
   g.theme = (typeof THEMES !== "undefined" && THEMES[raw.theme]) ? raw.theme : "sea";
   if(!raw.theme) g.themeTs = Math.max(g.themeTs || 0, g.createdAt || 0);
-  if(typeof raw.seatPos === "number" && raw.seatPos >= 0 && raw.seatPos < 4)
+  if(typeof raw.seatPos === "number" && raw.seatPos >= -1 && raw.seatPos < 4)
     g.seatPos = Math.floor(raw.seatPos);
   return g;
 }
@@ -4553,7 +4624,7 @@ function maybeEntryNotice(key, name, avatar, female, enteredAt, wasPresent, styl
    settle deterministically so both phones agree who moves. */
 var resolvingSeat = false;
 function resolveSeatConflict(){
-  if(!me || !myEnteredAt || resolvingSeat) return false;
+  if(!me || !myEnteredAt || resolvingSeat || mySeatPos < 0) return false;
   var others = presentOthers(), conflict = null, i;
   for(i = 0; i < others.length; i++){
     if(others[i].pos !== mySeatPos) continue;
@@ -4577,26 +4648,28 @@ function resolveSeatConflict(){
   });
   var target = -1;
   for(i = 0; i < 4; i++) if(!taken[i]){ target = i; break; }
-  if(target < 0 || target === mySeatPos) return false;
+  if(target === mySeatPos) return false;
   resolvingSeat = true;
-  mySeatPos = target; justMovedPos = target;
-  if(guest){ guest.seatPos = target; guest.seatTs = Date.now(); saveGuestProfile(); }
-  else stampSeat(me, Date.now());
-  persistSeatPositions(); renderSeats(); sendPresence(); queueRetained(me);
-  setTimeout(function(){ justMovedPos = -1; }, 700);
-  toast("هذا المقعد مشغول حاليًا، فتم نقلك إلى مقعد آخر.");
+  if(target < 0){
+    /* every seat is taken: stay in the room unseated rather
+       than claiming someone else's seat */
+    setMySeat(-1);
+    toast("كل المقاعد مشغولة حاليًا، فبقيت متصلًا بدون مقعد.");
+  }else{
+    setMySeat(target);
+    toast("هذا المقعد مشغول حاليًا، فتم نقلك إلى مقعد آخر.");
+  }
   resolvingSeat = false;
   return true;
 }
 function seatOccupants(){
   var occ = ["","","",""];
   function place(id, pos){
-    if(!id) return;
-    if(pos < 0 || pos > 3 || occ[pos]){
-      pos = -1;
-      for(var i = 0; i < 4; i++) if(!occ[i]){ pos = i; break; }
-      if(pos < 0) return;
-    }
+    /* only a chosen seat is ever occupied: an unseated person
+       (pos -1) is present in the room and the online list, but
+       no seat is invented for them; a seat already claimed by
+       someone earlier is never handed to a second person */
+    if(!id || pos < 0 || pos > 3 || occ[pos]) return;
     occ[pos] = id;
   }
   place(me, mySeatPos);
@@ -5963,7 +6036,8 @@ function profilePayload(id){
     mood:storedMood(id), moodTs:moodTsOf(id),
     points:balances[id], pointsTs:pointsTsOf(id),
     millionGrant:(id === "haitham" && millionGrantDone()) ? 1 : 0,
-    seat:storedPos(id), seatTs:seatTsOf(id),
+    seat:(id === me && myEnteredAt) ? mySeatPos : storedPos(id),
+    seatTs:Math.max(seatTsOf(id), id === me ? (mySeatChoiceAt || 0) : 0),
     theme:(id === me && typeof theme !== "undefined" ? theme : storedTheme(id)) || "",
     themeTs:themeTsOf(id),
     frame:frameOf(id), frameTs:frameTsOf(id),
@@ -6105,7 +6179,8 @@ function applyRetained(id, obj, brokerI){
        peer-seeded copy, whose mirror may predate an offline change */
     var localDefault =
       field === "points" ? balances[id] === START_POINTS[id] :
-      field === "seat" ? storedPos(id) === defaultSeatPos(id) :
+      field === "seat" ? storedPos(id) < 0 ||
+        storedPos(id) === defaultSeatPos(id) :
       field === "mood" ? !storedMood(id) :
       field === "theme" ? (!storedTheme(id) || storedTheme(id) === "sea") :
       field === "frame" ? !frameOf(id) : false;
@@ -6171,7 +6246,10 @@ function applyRetained(id, obj, brokerI){
     return v !== before;
   });
   take("seat", seatTsOf(id), obj.seatTs, function(ts){
-    if(typeof obj.seat !== "number" || obj.seat < 0 || obj.seat > 3) return false;
+    if(typeof obj.seat !== "number" || obj.seat < -1 || obj.seat > 3) return false;
+    /* this entry started unseated on purpose: only a seat choice
+       stamped after entry may replace it */
+    if(id === me && myEnteredAt && ts <= mySeatChoiceAt) return false;
     var before = storedPos(id);
     try{ localStorage.setItem("majlis-seat-pos-" + id, String(obj.seat)); }catch(e){}
     stampSeat(id, ts);
@@ -6215,12 +6293,12 @@ function applyRetained(id, obj, brokerI){
   /* sync live variables + repaint everywhere the profile shows */
   if(me){ mood = guest ? (guest.mood || "") : storedMood(me); peerMood = storedMood(peerId()); }
   if(me && !guest){
-    /* my retained seat is my remembered preference, adopted on
-       entry; if someone present already holds it, I am seated
-       automatically instead. The peer's and owner's retained
-       seats are preferences only — they never place a seat here,
-       present or offline. */
-    mySeatPos = storedPos(me);
+    /* a retained seat only seats me when it is a deliberate
+       choice stamped after this entry (another copy sat down);
+       the remembered seat from an earlier entry never does.
+       The peer's and owner's retained seats are preferences
+       only — they never place a seat here. */
+    if(seatTsOf(me) > mySeatChoiceAt) mySeatPos = storedPos(me);
     resolveSeatConflict();
   }
   savePoints(); paintBalance();
@@ -6487,7 +6565,8 @@ async function buildAccountRecord(){
       store:guest.store || null, storeTs:guest.storeTs || 0,
       dmAliases:(guest.dmAliases || []).slice(-6),
       gifts:cleanGiftLedger(guest.gifts),
-      seatPos:guest.seatPos, seatTs:guest.seatTs,
+      seatPos:myEnteredAt ? mySeatPos : guest.seatPos,
+      seatTs:Math.max(guest.seatTs || 0, mySeatChoiceAt || 0),
       theme:guest.theme || "", themeTs:guest.themeTs,
       frame:guest.frame, frameTs:guest.frameTs,
       device:clientId, updatedAt:Date.now()};
@@ -6578,8 +6657,11 @@ function applyAccountRecord(rec, force, strict){
     }
     gTake(rec.seatTs, guest.seatTs, function(ts){
       var pos = (typeof rec.seatPos === "number") ? rec.seatPos : -1;
-      if(pos < 0 || pos > 3 || pos === guest.seatPos) return false;
-      guest.seatPos = pos; guest.seatTs = ts; mySeatPos = pos; return true;
+      if(pos < -1 || pos > 3) return false;
+      if(myEnteredAt && ts <= mySeatChoiceAt) return false;
+      var before = guest.seatPos;
+      guest.seatPos = pos; guest.seatTs = ts; mySeatPos = pos;
+      return pos !== before;
     });
     gTake(rec.themeTs, guest.themeTs, function(ts){
       var nextTheme = (typeof THEMES !== "undefined" && THEMES[rec.theme])
@@ -6751,7 +6833,8 @@ function applyAccountRecord(rec, force, strict){
   }
   take("seat", rec.seatTs, seatTsOf(me), function(ts){
     var pos = (typeof rec.seatPos === "number") ? rec.seatPos : rec.seat;
-    if(typeof pos !== "number" || pos < 0 || pos > 3) return false;
+    if(typeof pos !== "number" || pos < -1 || pos > 3) return false;
+    if(myEnteredAt && ts <= mySeatChoiceAt) return false;
     var before = storedPos(me);
     try{ localStorage.setItem("majlis-seat-pos-" + me, String(pos)); }catch(e){}
     stampSeat(me, ts);
@@ -8334,21 +8417,36 @@ function renderSeats(){
     sweepLoadedImgs(seatsEl);
   }
   savePoints();
+  if(typeof paintOnline === "function") paintOnline();
+}
+/* one deliberate seat choice, everywhere it must land: this
+   entry's stamp, the saved account/guest record, live presence
+   and the retained profile. pos -1 = leave the seat, stay in
+   the room connected and chatting. */
+function setMySeat(pos){
+  mySeatPos = pos;
+  mySeatChoiceAt = Date.now();
+  justMovedPos = pos;
+  if(guest){ guest.seatPos = pos; guest.seatTs = mySeatChoiceAt; saveGuestProfile(); }
+  else stampSeat(me, mySeatChoiceAt);
+  persistSeatPositions(); renderSeats(); sendPresence(); queueRetained(me);
+  if(pos >= 0) setTimeout(function(){ justMovedPos = -1; }, 700);
+}
+function leaveSeat(){
+  if(mySeatPos < 0) return;
+  setMySeat(-1);
+  toast("غادرت المقعد، وبقيت متصلًا في الغرفة.");
 }
 /* tap an empty circle to sit there; tap a name (or either person's
    circle) for the profile. The other person's seat cannot be taken. */
 function moveToSeat(pos, occupantId){
-  if(pos === mySeatPos) return;
+  if(pos === mySeatPos || pos < 0 || pos > 3) return;
   var occ = seatOccupants();
   if(occ[pos]){
     toast("هذا المقعد مشغول حاليًا بواسطة " + dispName(occ[pos]) + ".");
     return;
   }
-  mySeatPos = pos; justMovedPos = pos;
-  if(guest){ guest.seatPos = pos; guest.seatTs = Date.now(); saveGuestProfile(); }
-  else stampSeat(me, Date.now());
-  persistSeatPositions(); renderSeats(); sendPresence(); queueRetained(me);
-  setTimeout(function(){ justMovedPos = -1; }, 700);
+  setMySeat(pos);
 }
 $("seats").addEventListener("pointerdown", function(e){
   var av = e.target.closest ? e.target.closest(".seat .avatar") : null;
@@ -8438,7 +8536,13 @@ function fillProfile(id){
         '<div class="prof-gifts-list" id="profGiftsList">'+
           (giftRows || '<div class="prof-gifts-empty">ما وصلك هدايا بعد</div>')+
         '</div>'+
-      '</div>';
+      '</div>'+
+      '<div class="prof-seat-row"><span>' +
+        (mySeatPos >= 0 ? "أنت في مقعد" : "أنت متصل بدون مقعد") +
+        '</span><span role="button" class="prof-seat-btn" data-prof-act="' +
+        (mySeatPos >= 0 ? "seat-leave" : "seat-pick") + '">' +
+        (mySeatPos >= 0 ? "مغادرة المقعد" : "اختر مقعدًا") +
+        '</span></div>';
   }else{
     var pgs = giftStatsFor(id);
     below =
@@ -8495,6 +8599,11 @@ function fillProfile(id){
           var lbl = b.querySelector("span");
           if(lbl) lbl.textContent = open ? "إخفاء" : "عرض الكل";
         }
+      }
+      else if(act === "seat-leave"){ leaveSeat(); fillProfile(me); }
+      else if(act === "seat-pick"){
+        closeSheets();
+        toast("اضغط + في أي مقعد فاضي للجلوس.");
       }
       else if(act === "gift") openGiftsFor(id);
       else if(act === "dm") openDmWith(id);
@@ -8828,7 +8937,8 @@ function preloadGiftVideos(){
 function presentPeople(){
   var people = [];
   if(peerOwnerPresent()){
-    people.push({key:"peer", name:seatDisplayName(peerId()),
+    people.push({key:"peer", id:peerId(), pos:peerSeatPos, self:false,
+      name:seatDisplayName(peerId()),
       style:nameStyleOf(peerId()),
       avatar:avatarInner(peerId(), true),
       avaSig:avatarKey(peerId()) + "|" + frameOf(peerId()),
@@ -8838,6 +8948,7 @@ function presentPeople(){
     if(g.acct && typeof dmPrimary !== "undefined" &&
        g.acct === dmPrimary) return;
     people.push({key:"guest:" + peerGuestKey(g),
+      id:"guest:" + peerGuestKey(g), pos:g.seatPos, self:false,
       name:g.name, style:cleanNameStyle(g.nameStyle),
       avatar:guestAvatarHtml(g, true),
       avaSig:(g.photoTs || 0) + ":" +
@@ -8845,13 +8956,15 @@ function presentPeople(){
       target:g.seat, targetGuest:guestSnap(g), targetName:""});
   });
   if(guest && ownerPresent()){
-    people.push({key:"owner", name:seatDisplayName(me),
+    people.push({key:"owner", id:"owner", pos:ownerSeatPos, self:false,
+      name:seatDisplayName(me),
       style:nameStyleOf(me),
       avatar:avatarInner(me, true),
       avaSig:avatarKey(me) + "|" + frameOf(me),
       target:me, targetGuest:null, targetName:seatDisplayName(me)});
   }
-  people.push({key:"self", name:dispName(me), style:myNameStyle(),
+  people.push({key:"self", id:me, pos:mySeatPos, self:true,
+    name:dispName(me), style:myNameStyle(),
     avatar:dispAvatar(me, true),
     avaSig:guest ? (guest.photoTs || 0) + ":" +
       (guest.photo ? guest.photo.length : 0) + "|" + (guest.frame || "")
@@ -8859,6 +8972,65 @@ function presentPeople(){
     target:me, targetGuest:guest ? guestSnap(guest) : null, targetName:""});
   return people;
 }
+/* ---------- online now (design 1) ----------
+   The counter and its list read the same live presence as the
+   seats and gift recipients: everyone actually in the room
+   right now, seated or not — never an offline account, never
+   a remembered seat. */
+var onlineSig = "";
+function paintOnline(force){
+  var btn = $("onlineBtn"), num = $("onlineCount");
+  if(!btn || !num) return;
+  var people = (me && myEnteredAt) ? presentPeople() : [];
+  var count = people.length;
+  if(num.textContent !== String(count)){
+    num.textContent = String(count);
+    btn.setAttribute("aria-label",
+      "المتصلون الآن في الغرفة: " + count + "، اضغط لعرض القائمة");
+    if(typeof fitRoomTitle === "function") fitRoomTitle();
+  }
+  var head = $("onlineHeadCount");
+  if(head) head.textContent = String(count);
+  var list = $("onlineList");
+  if(!list || (!force && !$("onlineSheet").classList.contains("show"))) return;
+  var rows = people.slice().sort(function(a, b){
+    return (b.self ? 1 : 0) - (a.self ? 1 : 0) ||
+      ((b.pos >= 0 ? 1 : 0) - (a.pos >= 0 ? 1 : 0)) ||
+      String(a.name).localeCompare(String(b.name));
+  });
+  var sig = rows.map(function(x){
+    return x.key + "|" + x.name + "|" + (x.style || "") + "|" +
+      (x.avaSig || "") + "|" + x.pos;
+  }).join(",");
+  if(sig === onlineSig) return;
+  onlineSig = sig;
+  list.innerHTML = rows.map(function(x){
+    var seated = x.pos >= 0 && x.pos < 4;
+    return '<div role="button" class="online-row" data-online-id="' +
+      esc(x.id) + '" aria-label="ملف ' + esc(x.name) + '">' +
+      '<span class="online-ava">' + x.avatar +
+      '<span class="pres" aria-hidden="true"></span></span>' +
+      '<span class="online-who"><span class="online-name' +
+      nameStyleClass(x.style) + '">' + esc(x.name) + '</span>' +
+      '<span class="online-status">' +
+      (x.self ? "أنت · متصل" : "متصل") +
+      (seated ? " · في مقعد" : " · بدون مقعد") + '</span></span>' +
+      '<span class="online-seat' + (seated ? " in" : "") + '">' +
+      (seated ? "في مقعد" : "بدون مقعد") + '</span></div>';
+  }).join("");
+  sweepLoadedImgs(list);
+  stripFocusable(list);
+  list.querySelectorAll("[data-online-id]").forEach(function(row){
+    row.addEventListener("click", function(){
+      openProfile(row.getAttribute("data-online-id"), row);
+    });
+  });
+}
+$("onlineBtn").addEventListener("click", function(){
+  onlineSig = "";
+  paintOnline(true);
+  openSheet("onlineSheet", $("onlineBtn"));
+});
 /* keep the chosen recipient in view inside the scrolling row
    without ever scrolling the page itself */
 function scrollGiftRecipient(){
@@ -9498,7 +9670,8 @@ function sendPresence(){
       mood:guest.mood, moodTs:guest.moodTs,
       points:guest.points, pointsV:2, pointsTs:guest.pointsTs,
       claimed100:guest.claimed100 ? 1 : 0,
-      millionGrant:0, seat:mySeatPos, seatTs:guest.seatTs,
+      millionGrant:0, seat:mySeatPos,
+      seatTs:Math.max(guest.seatTs || 0, mySeatChoiceAt || 0),
       enteredAt:myEnteredAt,
       photoTs:guest.official ? guest.photoTs : 0,
       name:guest.name, nameTs:guest.nameTs, nameStyle:cleanNameStyle(guest.nameStyle),
@@ -9512,7 +9685,8 @@ function sendPresence(){
   publish({t:"presence", profileV:2, acct:hasRealAcct, mood:mood, moodTs:moodTsOf(me),
     points:myBalance(), pointsV:2, pointsTs:pointsTsOf(me),
     millionGrant:(me === "haitham" && millionGrantDone()) ? 1 : 0,
-    seat:mySeatPos, seatTs:seatTsOf(me), enteredAt:myEnteredAt,
+    seat:mySeatPos, seatTs:Math.max(seatTsOf(me), mySeatChoiceAt || 0),
+    enteredAt:myEnteredAt,
     photoTs:photoTsOf(me), name:seatName(me), nameTs:nameTsOf(me),
     nameStyle:nameStyleOf(me),
     frame:frameOf(me), frameTs:frameTsOf(me),
@@ -9698,8 +9872,8 @@ async function onWire(raw, wireTopic, brokerI){
     var gFrame = FRAMES[obj.frame] ? obj.frame : "";
     var gPoints = (typeof obj.points === "number" && isFinite(obj.points))
       ? Math.max(0, Math.floor(obj.points)) : GUEST_START_POINTS;
-    var gSeatPos = (typeof obj.seat === "number" && obj.seat >= 0 && obj.seat < 4)
-      ? Math.floor(obj.seat) : 2;
+    var gSeatPos = (typeof obj.seat === "number" && obj.seat >= -1 && obj.seat < 4)
+      ? Math.floor(obj.seat) : -1;
     if(guest && (gSnap.acct && typeof dmPrimary !== "undefined" && dmPrimary
         ? gSnap.acct === dmPrimary
         : (gSnap.name === guest.name || (selfOther && obj.guest)))){
@@ -9741,9 +9915,11 @@ async function onWire(raw, wireTopic, brokerI){
       if(typeof obj.frameTs === "number" && obj.frameTs > guest.frameTs){
         guest.frame = gFrame; guest.frameTs = obj.frameTs; gChanged = true;
       }
-      if(typeof obj.seatTs === "number" && obj.seatTs > guest.seatTs){
+      if(typeof obj.seatTs === "number" && obj.seatTs > guest.seatTs &&
+         obj.seatTs > mySeatChoiceAt){
+        if(gSeatPos !== guest.seatPos) gChanged = true;
         guest.seatPos = gSeatPos; guest.seatTs = obj.seatTs;
-        mySeatPos = gSeatPos; gChanged = true;
+        mySeatPos = gSeatPos; mySeatChoiceAt = obj.seatTs;
       }
       if(obj.gifts){
         var selfMerged = mergeGiftLedger(guest.gifts, obj.gifts);
@@ -9863,11 +10039,11 @@ async function onWire(raw, wireTopic, brokerI){
       if($("giftSheet").classList.contains("show")) buildGiftGrid();
     }
     var seatTsIn = typeof obj.seatTs === "number" ? obj.seatTs : (legacy ? (obj.ts || 0) : 0);
-    if(typeof obj.seat === "number" && obj.seat >= 0 && obj.seat < 4){
+    if(typeof obj.seat === "number" && obj.seat >= -1 && obj.seat < 4){
       /* current seat: live presence is authoritative, whatever
          the remembered-seat timestamp says */
       var seatChanged = !selfOther && presenceWasPresent && peerWasKnown &&
-        obj.seat !== prevPeerSeatPos;
+        obj.seat >= 0 && obj.seat !== prevPeerSeatPos;
       if(presenceKind === "peer"){
         if(obj.seat !== prevPeerSeatPos) mirrorChanged = true;
         peerSeatPos = obj.seat; peerSeatKnown = true;
@@ -9878,10 +10054,13 @@ async function onWire(raw, wireTopic, brokerI){
          only that account's own preference key is written */
       if(!freshLegacy &&
          ((!selfOther && legacy) || seatTsIn > seatTsOf(peer) ||
-          fieldFresh(peer, "seat"))){
+          fieldFresh(peer, "seat")) &&
+         !(presenceKind === "self" && seatTsIn <= mySeatChoiceAt)){
         stampSeat(peer, seatTsIn || 0);
         try{ localStorage.setItem("majlis-seat-pos-" + peer, String(obj.seat)); }catch(e){}
-        if(presenceKind === "self") mySeatPos = obj.seat;
+        if(presenceKind === "self"){
+          mySeatPos = obj.seat; mySeatChoiceAt = seatTsIn;
+        }
         mirrorChanged = true;
       }
       if(seatChanged){
@@ -13985,6 +14164,9 @@ async function startApp(){
      as live presence lands, never from the previous session */
   resetPresenceState();
   myEnteredAt = Date.now(); roomSinceAt = myEnteredAt;
+  /* design 1: entering never seats anyone — present and able
+     to chat at once, seated only by tapping an empty + */
+  mySeatPos = -1; mySeatChoiceAt = myEnteredAt; justMovedPos = -1;
   disconnectedAt = 0; lastDownAt = 0;
   loadOutbox(); /* other accounts' undelivered copies stay queued
      under their owner tag; only mine flush (see flushOutbox) */
@@ -14006,7 +14188,8 @@ async function startApp(){
   var myTheme = guest ? guest.theme : storedTheme(me);
   if(myTheme && myTheme !== theme) applyTheme(myTheme);
   $("buildStamp").textContent = "build " + MAJLIS_BUILD;
-  renderSeats(); chatRenderedOnce = false; renderChat(true); renderGame();
+  renderSeats(); fitRoomTitle();
+  chatRenderedOnce = false; renderChat(true); renderGame();
   paintSettings();
   connect();
   showGuestClaimIfNeeded();
