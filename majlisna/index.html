@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612302200">
+<meta name="majlis-build" content="202612302300">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -248,7 +248,6 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
 .seat .pres{position:absolute;bottom:1px;inset-inline-start:1px;width:14px;height:14px;border-radius:50%;background:var(--off);border:2.5px solid var(--pres-ring)}
 .seat .pres.on{background:var(--ok)}
 .seat .nm{font-size:13.5px;font-weight:600;line-height:17px;height:17px}
-.seat .st{font-size:11px;color:var(--muted);line-height:15px;height:19px;max-width:78px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seat{cursor:pointer}
 .seat .avatar{transition:transform .18s ease}
 .seat:active .avatar{transform:scale(.95)}
@@ -258,7 +257,7 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
 .seat.empty .avatar svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;filter:drop-shadow(0 1px 4px rgba(3,10,24,.45))}
 .seat.just-moved .avatar{animation:seatLand .55s cubic-bezier(.2,1.4,.32,1) both}
 @keyframes seatLand{0%{transform:scale(.7)}55%{transform:scale(1.15)}100%{transform:scale(1)}}
-/* seat life: presence pulse, typing glow, tap ripple, mood badge */
+/* seat life: presence pulse, typing glow, tap ripple */
 .seat .pres.on{animation:presPulse 2.2s ease-in-out infinite}
 @keyframes presPulse{0%,100%{box-shadow:0 0 0 0 rgba(87,217,154,.55)}50%{box-shadow:0 0 0 5px rgba(87,217,154,0)}}
 .seat.typing-glow .avatar{border-color:var(--gold2);animation:typingGlow 1.15s ease-in-out infinite}
@@ -267,10 +266,6 @@ header .title-wave{width:calc(100% + 2px);transform:translateX(-8px)}
 .seat .ripple{position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold2);z-index:3;
   pointer-events:none;animation:ripple .65s ease-out both}
 @keyframes ripple{from{transform:scale(1);opacity:.85}to{transform:scale(1.55);opacity:0}}
-.seat.has-mood .st{background:var(--glass);border:1px solid var(--border-soft);border-radius:999px;padding:1px 9px;backdrop-filter:var(--blur)}
-.seat .st:empty{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-.seat.mood-pop .st{animation:moodPop .65s cubic-bezier(.2,1.5,.32,1) both}
-@keyframes moodPop{0%{transform:scale(.6);opacity:0}55%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
 .seat .nm,.seat .avatar,.msg-ava{min-height:0}
 #typing{min-height:20px;text-align:center;font-size:12.5px;color:var(--gold2);padding:2px 0 0;opacity:0;transition:opacity .3s;text-shadow:var(--text-shadow)}
 #typing.show{opacity:1}
@@ -677,10 +672,8 @@ html.game-typing #composer{display:none}
 .prof-cover.guest{background:radial-gradient(120% 90% at 50% 0%,rgba(236,211,160,.30),transparent 55%),
   linear-gradient(180deg,#16305e,#0a1c3a 78%)}
 .prof-guest-ic{position:absolute;inset:0;display:grid;place-items:center;
-  color:rgba(255,255,255,.94);padding-bottom:74px}
+  color:rgba(255,255,255,.94);padding-bottom:56px}
 .prof-guest-ic svg{height:min(52%,168px);width:auto}
-.prof-guest-meta{font-size:13px;font-weight:600;color:#f3dfae;margin-top:2px;
-  text-shadow:0 1px 8px rgba(2,10,24,.85)}
 
 /* ---------- button popovers & modals ----------
    Every button panel (gift, games, mood, theme, settings) opens
@@ -1136,11 +1129,15 @@ html.game-typing #composer{display:none}
   font-size:13.5px;font-weight:500;line-height:1.75;word-break:break-word}
 .acc-edit{display:none;padding:10px 12px 12px}
 .acc-edit.open{display:block}
-/* after the username change succeeds the form itself closes —
-   fields and buttons disappear and only the success line stays */
-#accUserEdit.done{padding-top:6px;padding-bottom:6px}
-#accUserEdit.done .acc-field,#accUserEdit.done .acc-row-btns{display:none}
-#accUserEdit.done .acc-msg{padding-bottom:2px}
+/* after a change succeeds (username or password) the form itself
+   closes — fields and buttons disappear and only the success
+   line stays. The line then fades out IN PLACE with its height
+   reserved, and only once it is fully invisible does its space
+   glide shut (see showAccSuccess) — the page below never jumps */
+.acc-edit.done{padding-top:6px;padding-bottom:6px}
+.acc-edit.done .acc-field,.acc-edit.done .acc-row-btns{display:none}
+.acc-edit.done .acc-msg{padding-bottom:2px}
+.acc-edit.acc-anim{overflow:hidden}
 .acc-field{height:50px;border-radius:999px;background:var(--composer-bg);
   border:1px solid var(--composer-border);box-shadow:var(--glass-hi);
   padding:0 18px;font-size:16px;font-weight:600;display:flex;align-items:center;margin-bottom:8px}
@@ -1427,7 +1424,6 @@ html.game-typing #composer{display:none}
 #profileSheet.peer .prof-name{font-family:inherit;font-size:28px;font-weight:600;line-height:1.35;
   background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;
   filter:none;text-shadow:0 2px 14px rgba(2,10,24,.85),0 1px 3px rgba(2,10,24,.8)}
-#profileSheet.peer .prof-guest-meta{color:#bfdbfe}
 .prof-bio-line{margin-top:3px;padding:0 4px;text-align:center;
   font-size:13.5px;font-weight:500;line-height:1.7;color:rgba(219,234,254,.94);
   text-shadow:0 1px 8px rgba(2,10,24,.8);word-break:break-word}
@@ -2128,7 +2124,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612302200";
+var MAJLIS_BUILD = "202612302300";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -2310,7 +2306,7 @@ var peerOwnerLastSeen = 0;
    travels in encrypted presence, so both phones always agree
    without extra sync. */
 var mySeatPos = 0, peerSeatPos = 1, peerSeatKnown = false, justMovedPos = -1;
-var giftTarget = "", giftTargetGuest = null, giftTargetName = "", giftToKey = "", giftToSig = "", profileOf = "", lastMoodById = {}, peerTypingShown = false;
+var giftTarget = "", giftTargetGuest = null, giftTargetName = "", giftToKey = "", giftToSig = "", profileOf = "", peerTypingShown = false;
 /* guest identity: a guest is a person of their own — Guest#### name,
    chosen رجل/امرأة + age, icon only (never a photo), own balance,
    mood, frame, theme and seat position — kept in this separate
@@ -5869,20 +5865,19 @@ function renderSeats(){
     if(!id){
       return '<div class="seat empty" data-pos="'+pos+'" data-account="">'+
         '<div role="button" class="avatar" aria-label="اجلس في المقعد الفاضي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>'+
-        '<div class="nm" aria-hidden="true">&nbsp;</div><div class="st" aria-hidden="true"></div></div>';
+        '<div class="nm" aria-hidden="true">&nbsp;</div></div>';
     }
     var isMe = id === me, st = statusOf(id);
-    var moodChanged = (id in lastMoodById) && lastMoodById[id] !== st.mood;
-    lastMoodById[id] = st.mood;
     var typing = (id === peerId() && Date.now() < peerTypingUntil) ||
       (isMe && typeof kbOpen !== "undefined" && kbOpen && typeof input !== "undefined" && fieldText(input).length > 0);
+    /* no حالتي pill under the seat: the bio lives only in the
+       account profile, under the name */
     return '<div class="seat'+(isMe?" me":"")+(pos===justMovedPos?" just-moved":"")+
-      (st.mood?" has-mood":"")+(moodChanged?" mood-pop":"")+(typing?" typing-glow":"")+
+      (typing?" typing-glow":"")+
       '" data-pos="'+pos+'" data-account="'+id+'">'+
       '<div role="button" class="avatar" aria-label="ملف '+esc(dispName(id))+'">'+dispAvatar(id)+
       '<span class="pres'+(st.on?" on":"")+'"></span></div>'+
-      '<div role="button" class="nm" aria-label="ملف '+esc(dispName(id))+'">'+esc(dispName(id))+'</div>'+
-      '<div class="st">'+esc(st.text || "")+'</div></div>';
+      '<div role="button" class="nm" aria-label="ملف '+esc(dispName(id))+'">'+esc(dispName(id))+'</div></div>';
   }).join("");
   /* only repaint when something actually changed: rebuilding the
      seats every few seconds left faint ghost copies of the old
@@ -5936,7 +5931,7 @@ $("seats").addEventListener("click", function(e){
   if(!seatEl) return;
   var pos = parseInt(seatEl.getAttribute("data-pos"), 10);
   var occ = seatEl.getAttribute("data-account") || "";
-  var onName = e.target.closest && e.target.closest(".nm,.st");
+  var onName = e.target.closest && e.target.closest(".nm");
   if(!occ){ moveToSeat(pos, ""); return; }
   if(onName || occ === me || occ === peerId() || occ === "guest" || occ === "owner")
     openProfile(occ, seatEl);
@@ -6058,7 +6053,7 @@ function fillProfile(id){
       '<div class="prof-name-wrap">'+
         (dispFrame(id) ? '<span class="prof-ava" aria-hidden="true">'+dispAvatar(id)+'</span>' : '')+
         '<div class="prof-name">'+esc(name)+'</div>'+
-        (guestCard ? '<div class="prof-guest-meta">'+esc(guestIdentityLabel(guestCard))+' · حساب زائر</div>' : '')+
+        /* حالتي alone under the name — no gender/age/guest line */
         (isMe
           ? '<div role="button" class="prof-bio-small" data-prof-act="mood" aria-label="اكتب حالتي"><span>'+esc(bioText || "اكتب شيئًا عن نفسك")+'</span>'+PENCIL_ICON+'</div>'
           : '<div class="prof-bio-line'+(bioText ? "" : " empty")+'" aria-label="حالتي '+esc(name)+'">'+esc(bioText || "بدون حالة")+'</div>')+'</div>'+
@@ -9164,11 +9159,82 @@ function ensureAccFields(){
     onEnter:function(){ changeAccountPassword(); }});
   bindFieldTap($("accPassConf"), "pass");
 }
+/* success line lifecycle, shared by the username and password
+   forms: the form glides down to just the success line, the line
+   rests, then fades out in place while its height stays reserved
+   (nothing on the page moves while it disappears), and only when
+   it is fully invisible does the empty space glide shut — so the
+   groups below ease up gently instead of jumping like a glitch.
+   A generation counter cancels every pending step the moment the
+   user opens or closes a form himself. */
+function accReduceMotion(){
+  return !!(window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function clearAccEditAnim(edit, msg){
+  edit._accGen = (edit._accGen || 0) + 1;
+  clearTimeout(edit._accTimer);
+  edit.classList.remove("acc-anim");
+  edit.style.height = ""; edit.style.transition = "";
+  edit.style.paddingTop = ""; edit.style.paddingBottom = "";
+  if(msg){ msg.style.animation = ""; msg.style.transition = "";
+    msg.style.opacity = ""; }
+}
+function resetAccEdit(edit, msg){
+  clearAccEditAnim(edit, msg);
+  edit.classList.remove("open");
+  edit.classList.remove("done");
+  if(msg){ msg.textContent = ""; msg.className = "acc-msg"; }
+}
+function glideAccEdit(edit, fromH, toH, gen, then){
+  edit.classList.add("acc-anim");
+  edit.style.height = fromH + "px";
+  void edit.offsetHeight;
+  edit.style.transition =
+    "height .52s cubic-bezier(.32,.72,.24,1)," +
+    "padding-top .52s cubic-bezier(.32,.72,.24,1)," +
+    "padding-bottom .52s cubic-bezier(.32,.72,.24,1)";
+  edit.style.height = toH + "px";
+  if(toH === 0){ edit.style.paddingTop = "0px";
+    edit.style.paddingBottom = "0px"; }
+  edit._accTimer = setTimeout(function(){
+    if(edit._accGen !== gen) return;
+    if(then){ then(); return; }
+    edit.classList.remove("acc-anim");
+    edit.style.height = ""; edit.style.transition = "";
+  }, 560);
+}
+function showAccSuccess(edit, msg, html){
+  clearAccEditAnim(edit, msg);
+  var gen = edit._accGen;
+  var fromH = edit.offsetHeight;
+  edit.classList.add("done");
+  msg.className = "acc-msg ok";
+  msg.innerHTML = html;
+  var toH = edit.offsetHeight;
+  if(!accReduceMotion() && fromH && toH && fromH !== toH)
+    glideAccEdit(edit, fromH, toH, gen, null);
+  edit._accTimer = setTimeout(function(){
+    if(edit._accGen !== gen || !edit.classList.contains("open")) return;
+    if(accReduceMotion()){ resetAccEdit(edit, msg); return; }
+    /* fade in place first — height reserved, page perfectly still */
+    msg.style.animation = "none"; msg.style.opacity = "1";
+    void msg.offsetHeight;
+    msg.style.transition = "opacity .45s ease";
+    msg.style.opacity = "0";
+    edit._accTimer = setTimeout(function(){
+      if(edit._accGen !== gen || !edit.classList.contains("open")) return;
+      /* invisible now: let the reserved space glide shut */
+      glideAccEdit(edit, edit.offsetHeight, 0, gen, function(){
+        resetAccEdit(edit, msg);
+      });
+    }, 480);
+  }, 3600);
+}
 function closeAccEdits(){
   $("accNameEdit").classList.remove("open");
-  $("accUserEdit").classList.remove("open");
-  $("accUserEdit").classList.remove("done");
-  $("accPassEdit").classList.remove("open");
+  resetAccEdit($("accUserEdit"), $("accUserMsg"));
+  resetAccEdit($("accPassEdit"), $("accPassMsg"));
   var sheet = $("accountSheet").querySelector(".sheet");
   if(sheet) sheet.style.paddingBottom = "";
   if(kbOpen && (kbKind === "name" || kbKind === "pass" || kbKind === "user")) closeKb();
@@ -9217,6 +9283,7 @@ async function changeGuestUsername(){
   if(accUserBusy || !guest) return;
   var msg = $("accUserMsg");
   function fail(t){
+    clearAccEditAnim($("accUserEdit"), msg);
     $("accUserEdit").classList.remove("done");
     msg.className = "acc-msg"; msg.textContent = t;
   }
@@ -9310,25 +9377,20 @@ async function changeGuestUsername(){
     try{ setFieldText(userInputEl, newUser); }catch(e){}
     setFieldText($("accUserField"), ""); setFieldText($("accUserPass"), "");
     /* success closes the form: the fields and the save/cancel
-       buttons disappear, only the success line remains */
-    $("accUserEdit").classList.add("done");
+       buttons glide away, only the success line remains — and it
+       later fades in place without moving the page (showAccSuccess) */
     var accSheet = $("accountSheet").querySelector(".sheet");
     if(accSheet) accSheet.style.paddingBottom = "";
     if(client && connected) subscribeProfiles(client);
     profileClients.forEach(function(pc){ if(pc && pc.connected) subscribeProfiles(pc); });
-    msg.className = "acc-msg ok";
-    msg.innerHTML = "<span>تم تغيير اسم المستخدم إلى @" + esc(newUser) +
+    showAccSuccess($("accUserEdit"), msg,
+      "<span>تم تغيير اسم المستخدم إلى @" + esc(newUser) +
       '<span class="sub">' + (guest.secured
         ? "سجّل الدخول به وكلمة المرور من أي جهاز."
         : "أنشئ كلمة مرور من «الأمان» ليصبح حسابك ثابتًا ومحفوظًا بهذا الاسم.") +
-      "</span></span>";
+      "</span></span>");
     renderSeats(); renderChat(false);
     paintAccount(); paintSettings(); sendPresence();
-    setTimeout(function(){
-      $("accUserEdit").classList.remove("open");
-      $("accUserEdit").classList.remove("done");
-      msg.textContent = "";
-    }, 4200);
   }catch(e){
     fail("حدث خطأ غير متوقع. حاول مرة أخرى.");
   }finally{
@@ -9359,7 +9421,11 @@ var accPassBusy = false;
 async function changeAccountPassword(){
   if(accPassBusy) return;
   var msg = $("accPassMsg");
-  function fail(t){ msg.className = "acc-msg"; msg.textContent = t; }
+  function fail(t){
+    clearAccEditAnim($("accPassEdit"), msg);
+    $("accPassEdit").classList.remove("done");
+    msg.className = "acc-msg"; msg.textContent = t;
+  }
   if(!accountUser){ goCreateAccount(); return; }
   var creating = guestNeedsPassword();
   var cur = fieldText($("accPassCur")), nw = fieldText($("accPassNew")),
@@ -9439,15 +9505,15 @@ async function changeAccountPassword(){
     await saveAccountSession(accountUser, newKey, !!guest);
     setFieldText($("accPassCur"), ""); setFieldText($("accPassNew"), "");
     setFieldText($("accPassConf"), "");
-    msg.className = "acc-msg ok";
-    msg.innerHTML = creating
+    /* same calm exit as the username success: form glides shut,
+       line fades in place, page never jumps */
+    showAccSuccess($("accPassEdit"), msg, creating
       ? "<span>تم إنشاء كلمة المرور، وأصبح حسابك ثابتًا ومحفوظًا." +
         '<span class="sub">سجّل الدخول باسم المستخدم @' + esc(accountUser) +
         " وكلمة المرور من أي جهاز.</span></span>"
       : "<span>تم تغيير كلمة المرور." +
-        '<span class="sub">استخدم كلمة المرور الجديدة عند تسجيل الدخول من أي جهاز آخر.</span></span>';
+        '<span class="sub">استخدم كلمة المرور الجديدة عند تسجيل الدخول من أي جهاز آخر.</span></span>');
     paintAccount(); paintSettings(); sendPresence();
-    setTimeout(function(){ $("accPassEdit").classList.remove("open"); msg.textContent = ""; }, 4200);
   }catch(e){
     if(creating && !published && guest){ guest.secured = false; saveGuestProfile(); }
     fail(creating
@@ -9547,8 +9613,8 @@ $("accNameRow").addEventListener("click", function(){
   ensureAccFields();
   var ed = $("accNameEdit");
   if(ed.classList.contains("open")){ closeAccEdits(); return; }
-  $("accPassEdit").classList.remove("open");
-  $("accUserEdit").classList.remove("open");
+  resetAccEdit($("accPassEdit"), $("accPassMsg"));
+  resetAccEdit($("accUserEdit"), $("accUserMsg"));
   ed.classList.add("open");
   setFieldText($("accNameField"), dispName(me));
   openKb($("accNameField"), "name");
@@ -9565,8 +9631,9 @@ $("accUserRow").addEventListener("click", function(){
     var ed = $("accUserEdit");
     if(ed.classList.contains("open")){ closeAccEdits(); return; }
     $("accNameEdit").classList.remove("open");
-    $("accPassEdit").classList.remove("open");
+    resetAccEdit($("accPassEdit"), $("accPassMsg"));
     $("accUserPass").style.display = guest.secured ? "" : "none";
+    clearAccEditAnim(ed, $("accUserMsg"));
     ed.classList.remove("done");
     ed.classList.add("open");
     $("accUserMsg").textContent = "";
@@ -9598,7 +9665,9 @@ $("accPassRow").addEventListener("click", function(){
   var ed = $("accPassEdit");
   if(ed.classList.contains("open")){ closeAccEdits(); return; }
   $("accNameEdit").classList.remove("open");
-  $("accUserEdit").classList.remove("open");
+  resetAccEdit($("accUserEdit"), $("accUserMsg"));
+  clearAccEditAnim(ed, $("accPassMsg"));
+  ed.classList.remove("done");
   /* creating a first password asks only for the new one and its
      confirmation — there is no current password to enter */
   var creating = guestNeedsPassword();
