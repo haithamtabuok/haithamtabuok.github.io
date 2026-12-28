@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612306500">
+<meta name="majlis-build" content="202612306600">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1328,11 +1328,12 @@ html.game-typing #composer{display:none}
    its own transparent loop laid OVER the picture — circular only,
    the picture underneath stays whatever its owner chose, frame and
    picture are separate. Each loop's ring sits inset in its square
-   with the decorations around it, so --fs scales the square up
-   until the frame's inner opening clears the photo circle and the
-   whole ring stands OUTSIDE the picture, decorations spilling
-   past it — never inside the photo, in any place. The presence
-   dot and the tap ripple stay above it. */
+   with the decorations around it, so --fs scales the square up to
+   the frame's settled outer size, and the picture circle grows by
+   --ps (below) until its edge meets the ring's inner edge exactly
+   — no gap of background between picture and frame, and the ring
+   never cuts into the picture. The frame's outer size does not
+   change. The presence dot and the tap ripple stay above it. */
 .ava-frame{position:absolute;left:50%;top:50%;z-index:1;width:calc(100% * var(--fs,1.32));height:auto;aspect-ratio:1;
   transform:translate(-50%,-50%);pointer-events:none;object-fit:contain;background:transparent}
 .msg-ava{overflow:visible}
@@ -1350,6 +1351,31 @@ html.game-typing #composer{display:none}
    photo circle */
 .set-avatar{position:relative;overflow:visible}
 .set-avatar img{border-radius:50%}
+/* the picture meets the frame: --ps is each loop's measured inner
+   opening (median alpha edge of the ring, poster and animated
+   loop alike) times its --fs, so scaling the picture circle by
+   --ps puts the photo edge exactly on the ring's inner edge in
+   every place the framed picture appears, while the frame itself
+   keeps its exact outer size. The container's own circle (the
+   ::before, carrying the border) grows by the same --ps, so a
+   guest icon or an initial meets the ring the same way and no
+   background gap opens between circle and frame. */
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava):has(>.frame-pink){--ps:1.032}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava):has(>.frame-snow){--ps:1.047}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava):has(>.frame-ice){--ps:1.061}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava):has(>.frame-fire){--ps:1.041}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava):has(>.frame-batman){--ps:1.038}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava):has(>.frame-batwoman){--ps:1.029}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava):has(>.ava-frame){border-color:transparent}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava):has(>.ava-frame)::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;box-sizing:border-box;
+  background:var(--avatar-bg);border:1px solid var(--seat-ring);
+  transform:scale(var(--ps,1));pointer-events:none}
+.gift-to-chip.sel .ava:has(>.ava-frame)::before{border-color:rgba(236,211,160,.9)}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava):has(>.ava-frame)>img.ava-photo{
+  transform:scale(var(--ps,1))}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava):has(>.ava-frame)>.guest-ava-ic{
+  position:relative;transform:scale(var(--ps,1))}
 /* a frame standing outside the picture spills past the avatar
    circle, so each place that carries one reserves the room its
    ring needs — the name, pill or neighbour beside it is never
@@ -2785,7 +2811,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612306500";
+var MAJLIS_BUILD = "202612306600";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3394,14 +3420,16 @@ var DEFAULT_AVATAR = {haitham:"assets/avatar-batman.webp?v=a1", farah:"assets/av
    per account on this phone and syncs encrypted (presence +
    retained profile, timestamped like mood/theme), so the same
    frame rings their seat, profile and chat avatars on both
-   phones. "" = no frame. fs scales each loop's square so the
-   frame's inner opening sits OUTSIDE the photo circle — the
-   ring and its decorations never cut into the picture, in the
-   seat and in every other place the picture appears (rings sit
-   at different insets in their squares, hence one fs per frame,
-   measured from each loop's inner edge). No place shrinks the
-   frame back down: a shrink factor or a size cap pulls the ring
-   inside the photo again. Fire uses the "-real" loop: real,
+   phones. "" = no frame. fs scales each loop's square to the
+   frame's settled outer size (rings sit at different insets in
+   their squares, hence one fs per frame, measured from each
+   loop's inner edge); the picture circle then grows by the
+   matching --ps in CSS until its edge meets the ring's inner
+   edge exactly — no background gap, no cut into the picture —
+   in the seat and in every other place the picture appears.
+   No place shrinks the frame back down: a shrink factor or a
+   size cap pulls the ring inside the photo again. Fire uses
+   the "-real" loop: real,
    thick flames, scaled larger than the rest everywhere (seat,
    chat, profile, picker, settings) because the earlier thin
    ring barely showed at avatar size. */
@@ -3443,7 +3471,7 @@ function frameTag(key, cls, lazy){
   /* lazy (chat history): rest on the still poster, watchFrameAnims
      swaps the animated WebP in only near the viewport, so dozens
      of message avatars never decode the loop at once */
-  return '<img class="'+cls+' frame-anim" src="'+((lazy || frameReduced) ? f.poster : f.anim)+
+  return '<img class="'+cls+' frame-'+key+' frame-anim" src="'+((lazy || frameReduced) ? f.poster : f.anim)+
     '" data-anim="'+f.anim+'" data-poster="'+f.poster+
     '" style="--fs:'+f.fs+'" alt="" aria-hidden="true" draggable="false">';
 }
