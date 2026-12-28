@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#091529">
-<meta name="majlis-build" content="202612304900">
+<meta name="majlis-build" content="202612305000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1703,7 +1703,12 @@ html.game-typing #composer{display:none}
    lives here and on the الرسائل الخاصة row inside settings.
    Dragging moves it anywhere on the room screen; the dropped
    spot is remembered for that account on this device, and a
-   short tap (no drag) still opens the conversation. */
+   short tap (no drag) still opens the conversation. A dropped
+   spot low on the screen never sits over the keyboard: while
+   the panel is up the circle lifts to just above the composer
+   (syncDmNoticeKbLift, driven frame by frame from the keyboard
+   slide) and settles back onto its remembered spot as the
+   panel closes — the remembered spot itself never changes. */
 #dmNotice{position:absolute;left:12px;bottom:calc(100% + 8px);z-index:4;
   width:48px;height:48px;border-radius:50%;cursor:grab;
   touch-action:none;opacity:0;visibility:hidden;pointer-events:none;
@@ -2529,7 +2534,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612304900";
+var MAJLIS_BUILD = "202612305000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -4835,6 +4840,10 @@ function kbApplyVisual(){
   /* the glass لصق / نسخ pill rides up with the composer, frame by
      frame, so it never sits over the keys while the panel opens */
   if(typeof positionClipMenu === "function") positionClipMenu();
+  /* the floating private-message circle lifts above the composer
+     with the panel, frame by frame, and returns to its remembered
+     spot as the panel closes — never over the keys */
+  if(typeof syncDmNoticeKbLift === "function") syncDmNoticeKbLift();
   /* a playing gift ends above the composer + keyboard, never over
      them: clip the stage by the visible panel height plus the
      composer bar riding on it, following the slide frame by frame */
@@ -9254,6 +9263,7 @@ var dmOpenConv = null, dmInitFor = "", dmOutbox = [];
 var dmNoticeSig = "", dmNoticeLastAt = 0, dmNoticePopTimer = 0;
 var dmNoticeDismissed = {}, dmNoticeDismissedFor = "";
 var dmNoticePosFor = "", dmNoticeDragging = false;
+var dmNoticeSaved = null; /* remembered dropped spot, app-relative */
 var dmNoticeSuppressClickUntil = 0;
 var peerDm = "", ownerDm = "";
 var dmIdentCache = {}, dmParts = {}, dmMediaCache = {};
@@ -9703,6 +9713,7 @@ function applyDmNoticePos(pos){
   var el = $("dmNotice"), app = $("app");
   if(!el || !app) return;
   if(!pos){
+    dmNoticeSaved = null;
     el.classList.remove("placed");
     el.style.left = ""; el.style.top = ""; el.style.bottom = "";
     return;
@@ -9711,10 +9722,51 @@ function applyDmNoticePos(pos){
   if(r.width < 100 || r.height < 100) return;
   var x = Math.min(Math.max(6, pos.x), Math.max(6, r.width - 54));
   var y = Math.min(Math.max(6, pos.y), Math.max(6, r.height - 54));
+  dmNoticeSaved = {x:x, y:y};
   el.classList.add("placed");
   el.style.left = (r.left + x) + "px";
   el.style.top = (r.top + y) + "px";
   el.style.bottom = "auto";
+  syncDmNoticeKbLift();
+}
+/* while the in-app keyboard is up, a dropped notice low on the
+   screen lifts so its whole circle (✕ and count included) sits
+   just above the composer bar riding over the panel — never
+   over the keys, never over the composer. Driven frame by frame
+   from kbApplyVisual, so it rises and settles with the slide and
+   lands back exactly on the remembered spot when the panel
+   closes; the remembered spot itself is never rewritten. The
+   dock top is the barrier: it is the composer (plus any quote /
+   game bar) flush over the panel, and for the fixed keyboards
+   (entry, name, private chat) the dock never moves, so a spot
+   above the resting composer is left exactly where it is. */
+function dmNoticeKbBarrier(){
+  var dock = $("dock");
+  return dock ? dock.getBoundingClientRect().top : Infinity;
+}
+function syncDmNoticeKbLift(){
+  var el = $("dmNotice"), app = $("app");
+  if(!el || !app || dmNoticeDragging || !dmNoticeSaved) return;
+  if(!el.classList.contains("placed")) return;
+  var r = app.getBoundingClientRect();
+  if(r.width < 100 || r.height < 100) return;
+  var top = r.top + dmNoticeSaved.y;
+  var vis = (typeof kbVisualH !== "undefined") ? kbVisualH : 0;
+  if(vis > 0.5){
+    var maxTop = dmNoticeKbBarrier() - 8 - (el.offsetHeight || 48);
+    maxTop = Math.max(r.top + 6, maxTop);
+    if(top > maxTop){
+      /* ease the lift in over the panel's first resting-pad of
+         travel (and back out over its last), so the circle is
+         already clear before the keys reach it and never snaps
+         the last few pixels onto its spot at the end */
+      var rest = (typeof kbRestPad === "function") ? kbRestPad() : 44;
+      var q = Math.min(1, vis / Math.max(1, rest));
+      top = top - (top - maxTop) * q;
+    }
+  }
+  if(Math.abs((parseFloat(el.style.top) || 0) - top) > 0.5)
+    el.style.top = Math.round(top) + "px";
 }
 function syncDmNoticePos(force){
   if(dmNoticeDragging) return;
@@ -10865,8 +10917,14 @@ $("dmNotice").addEventListener("pointermove", function(e){
   el.classList.add("placed", "dragging");
   drag.curLeft = Math.min(Math.max(r.left + 6, drag.left + dx),
     Math.max(r.left + 6, r.right - 54));
+  /* with the keyboard up the circle cannot be dragged down over
+     the composer or the keys either — it stops just above them */
+  var maxTop = r.bottom - 54;
+  if(typeof kbVisualH !== "undefined" && kbVisualH > 0.5)
+    maxTop = Math.min(maxTop,
+      dmNoticeKbBarrier() - 8 - (el.offsetHeight || 48));
   drag.curTop = Math.min(Math.max(r.top + 6, drag.top + dy),
-    Math.max(r.top + 6, r.bottom - 54));
+    Math.max(r.top + 6, maxTop));
   el.style.left = drag.curLeft + "px";
   el.style.top = drag.curTop + "px";
   el.style.bottom = "auto";
@@ -10881,14 +10939,15 @@ function endDmNoticeDrag(e){
   if(!drag.moved) return;
   dmNoticeSuppressClickUntil = Date.now() + 400;
   dmNoticePosFor = dmPrimary;
+  var r = $("app").getBoundingClientRect();
+  dmNoticeSaved = {x:drag.curLeft - r.left, y:drag.curTop - r.top};
   if(dmPrimary){
-    var r = $("app").getBoundingClientRect();
     try{
       localStorage.setItem("majlis-dm-notice-pos-v1-" + dmPrimary,
-        JSON.stringify({x:drag.curLeft - r.left,
-                        y:drag.curTop - r.top}));
+        JSON.stringify(dmNoticeSaved));
     }catch(err){}
   }
+  syncDmNoticeKbLift();
 }
 $("dmNotice").addEventListener("pointerup", endDmNoticeDrag);
 $("dmNotice").addEventListener("pointercancel", endDmNoticeDrag);
