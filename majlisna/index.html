@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612352000">
+<meta name="majlis-build" content="202612353000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -881,7 +881,9 @@ html.kb-open #chat,html.game-typing #chat{scroll-behavior:auto}
    the one each person is used to on their own phone — and the app
    (sized from the visual viewport, syncKeyboard) shrinks above it:
    the chat flex-shrinks, header, seats and background never move,
-   and this bar sits flush on the keyboard/accessory top. */
+   and this bar sits flush on the keyboard/accessory top — on
+   iOS 26 the dock also drops 9px (syncKeyboard) so the bar rests
+   directly on the floating accessory pill, with no gap. */
 #dock{position:relative;z-index:3;flex:none;background:transparent;
   padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 /* quote bar: a tiny slim pill (approved) — one short line sitting
@@ -3514,7 +3516,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612352000";
+var MAJLIS_BUILD = "202612353000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -16791,6 +16793,25 @@ function measureFullHeight(){
 }
 var dockBottomPad = 0, standaloneGap = 0, chatNearBottom = true;
 var appTop = -1, appH = -1, dockPadNow = -1;
+/* iOS 26's form-accessory bar is a floating glass pill (the ✓ ∧ ∨
+   bar in his screenshot): the visual viewport stops at the top of
+   its container, but the pill itself sits 9px lower inside that
+   container, so a composer flush on the viewport bottom still
+   floats 9px above the pill with background showing between.
+   Haitham asked for the writing bar lowered to sit directly on
+   top of that pill — so on iOS 26+ syncKeyboard drops the dock
+   (and the private composer) those 9px into the container's top
+   margin, easing in with the keys' first travel and back out as
+   they fall. Older iOS accessory bars are flush rectangles with
+   no such margin, and Android has no accessory bar at all: both
+   keep a zero drop, exactly as before. */
+var iosAccessoryDrop = (function(){
+  try{
+    var m = /OS (\d+)[_.]/.exec(navigator.userAgent || "");
+    return (m && parseInt(m[1], 10) >= 26) ? 9 : 0;
+  }catch(e){ return 0; }
+})();
+var dockDropNow = -1, kbDropPrev = 0;
 /* Rest geometry, captured while no field is focused: the visual
    viewport's resting height and the app box's resting top in
    getBoundingClientRect coordinates. On his iPhone (standalone,
@@ -17080,12 +17101,32 @@ function syncKeyboard(){
     dockPadNow = pad;
     dock.style.paddingBottom = pad + "px";
   }
+  /* lower the writing bar onto iOS 26's floating accessory pill:
+     the 9px drop (iosAccessoryDrop) ramps in over the same first
+     travel that eats the dock's resting padding, so the composer
+     never jumps at focus, settles with its bottom edge directly
+     on the pill's top edge — no background strip between — and
+     rises back exactly as the keys fall. Only the dock moves:
+     header, seats, chat and background are untouched. The
+     private composer drops the same 9px. */
+  var drop = iosAccessoryDrop ?
+    Math.round(iosAccessoryDrop *
+      Math.min(1, shrink / Math.max(1, dockBottomPad || 44)) * 100) / 100 : 0;
+  if(Math.abs(drop - dockDropNow) > 0.01){
+    dockDropNow = drop;
+    dock.style.transform = drop ? "translateY(" + drop + "px)" : "";
+    var dmComposerEl = $("dmComposer");
+    if(dmComposerEl)
+      dmComposerEl.style.transform = drop ? "translateY(" + drop + "px)" : "";
+  }
   /* the private page's composer rides the same way: its resting
-     bottom padding is eaten by the keys down to a 6px breathing
-     edge flush above them, instead of floating a safe-area's
-     height above the accessory pill */
+     bottom padding is eaten by the keys — down to the accessory
+     pill itself on iOS 26 (the 9px drop above then lands it on
+     the pill), or to a 6px breathing edge elsewhere — instead of
+     floating a safe-area's height above the keys */
   if(dmSheetEl && dmRestPad > 0){
-    var dmPad = Math.round(Math.max(Math.min(6, dmRestPad),
+    var dmPad = Math.round(Math.max(
+      iosAccessoryDrop ? 0 : Math.min(6, dmRestPad),
       dmRestPad - shrink));
     if(Math.abs(dmPad - dmPadNow) > 0.01){
       dmPadNow = dmPad;
@@ -17109,8 +17150,10 @@ function syncKeyboard(){
   if(inset !== kbInset){
     /* the gift/games box, opened above the composer while the
        keyboard was up, follows the composer as the keys rise or
-       fall — it lands exactly above the bar, never floating */
-    var delta = kbInset - inset;
+       fall — it lands exactly above the bar, never floating.
+       The accessory drop moves the composer too, so its change
+       rides along in the same delta */
+    var delta = (kbInset - inset) + (drop - kbDropPrev);
     ["giftSheet", "gameSheet"].forEach(function(id){
       var wrap = $(id);
       if(!wrap || !wrap.classList.contains("show")) return;
@@ -17120,6 +17163,7 @@ function syncKeyboard(){
     });
     kbInset = inset;
   }
+  kbDropPrev = drop;
   kbVisualH = inset;
   kbPanelH = inset;
   /* the floating private-message circle lifts above the composer
