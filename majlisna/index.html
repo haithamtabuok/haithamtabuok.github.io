@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612343000">
+<meta name="majlis-build" content="202612344000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3472,7 +3472,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612343000";
+var MAJLIS_BUILD = "202612344000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -6032,12 +6032,23 @@ function normalizeGuest(raw, username){
 }
 function saveGuestProfile(){
   if(!guest) return;
-  try{
-    guest.seat = me;
-    localStorage.setItem("majlis-guest-profile-" + guest.username,
-      JSON.stringify(guest));
-    localStorage.setItem("majlis-guest-profile", JSON.stringify(guest));
-  }catch(e){}
+  guest.seat = me;
+  /* one copy only, under the account's own key: the old second
+     copy under the bare key duplicated the whole profile —
+     picture included — and that dead weight is what filled the
+     device store until even the tiny session key would not
+     save. loadGuestProfile still reads the bare key as a
+     fallback for profiles an older build left there. */
+  var key = "majlis-guest-profile-" + guest.username;
+  var raw = JSON.stringify(guest), done = false;
+  try{ localStorage.setItem(key, raw); done = true; }catch(e){}
+  for(var stage = 1; !done && stage <= 4; stage++){
+    if(typeof pruneStoredCaches === "function") pruneStoredCaches(stage);
+    try{ localStorage.setItem(key, raw); done = true; }catch(e){}
+  }
+  if(done){
+    try{ localStorage.removeItem("majlis-guest-profile"); }catch(e){}
+  }
   if(typeof refreshSavedProfile === "function") refreshSavedProfile();
 }
 function loadGuestProfile(username){
@@ -8564,36 +8575,130 @@ async function loginSavedAccount(entry, chip){
     paintSavedAccounts();
   }
 }
+/* the device store is small and pictures are not: duplicated
+   profile copies, saved-account pictures and private-message
+   identity snapshots can fill it until even the tiny session
+   key refuses to save («تعذر حفظ جلستك»). When a write hits
+   the quota, free space in stages — only copies that come
+   back on their own (the retained inbox re-delivers identity
+   snapshots and threads, the members registry re-syncs, a
+   saved picture is re-seeded at the next sign-in) — and never
+   an account record, a balance, a profile or an unsent
+   message that is still within its retry window. */
+function pruneStoredCaches(stage){
+  try{
+    var dead = [];
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i);
+      if(!k) continue;
+      if(k.indexOf("majlis-history-") === 0 ||
+         k.indexOf("majlis-dm-ident-v1-") === 0 ||
+         (stage >= 3 && k.indexOf("majlis-dm-v1-") === 0))
+        dead.push(k);
+    }
+    dead.forEach(function(k){
+      try{ localStorage.removeItem(k); }catch(e){}
+    });
+  }catch(e){}
+  /* the bare guest-profile copy is dead weight once the
+     account's own keyed copy exists */
+  try{
+    var dup = JSON.parse(localStorage.getItem("majlis-guest-profile") ||
+      "null");
+    if(dup && dup.username &&
+       localStorage.getItem("majlis-guest-profile-" + dup.username))
+      localStorage.removeItem("majlis-guest-profile");
+  }catch(e){}
+  /* outbox items past their retry window are already ignored
+     on load; their bytes (a big image, a video) only squat */
+  [["majlis-outbox-v1", 86400000],
+   ["majlis-dm-outbox-v1", 604800000]].forEach(function(pair){
+    try{
+      var list = JSON.parse(localStorage.getItem(pair[0]) || "[]");
+      if(!Array.isArray(list) || !list.length) return;
+      var kept = list.filter(function(it){
+        return it && Date.now() - (it.ts || 0) < pair[1];
+      });
+      if(kept.length === list.length) return;
+      if(kept.length)
+        localStorage.setItem(pair[0], JSON.stringify(kept));
+      else localStorage.removeItem(pair[0]);
+    }catch(e){}
+  });
+  if(stage >= 2 && typeof SAVED_ACCOUNTS_KEY === "string"){
+    /* saved accounts keep their entry and key — one-tap entry
+       survives; only their pictures go, and the next sign-in
+       re-seeds the current account's picture */
+    try{
+      var saved = savedAccounts();
+      if(saved.some(function(e){ return e.photo; }))
+        writeSavedAccounts(saved.map(function(e){
+          var c = Object.assign({}, e); c.photo = ""; return c;
+        }));
+    }catch(e){}
+  }
+  if(stage >= 4){
+    try{ localStorage.removeItem("majlis-members-v1"); }catch(e){}
+    try{ localStorage.removeItem("majlis-members-gone-v1"); }catch(e){}
+  }
+}
 async function saveAccountSession(username, key, isGuest){
   accountDeleting = false;
   accountRecordSeen = true; accountStale = false; accountWaitStart = 0;
+  var keyB64 = "";
   try{
-    var raw = await crypto.subtle.exportKey("raw", key);
-    localStorage.setItem("majlis-account",
-      JSON.stringify({u:username, k:b64(raw), seat:me}));
-    localStorage.setItem("majlis-last-user", username);
-    localStorage.setItem("majlis-account-made", "1");
-    localStorage.removeItem("majlis-no-account");
-    if(isGuest) localStorage.setItem("majlis-guest", username);
-    else{
-      localStorage.removeItem("majlis-guest");
+    keyB64 = b64(await crypto.subtle.exportKey("raw", key));
+  }catch(e){ return false; }
+  /* every key stands on its own: one refused write must not
+     fail the whole session, and a full store frees its
+     recoverable caches stage by stage and retries — the
+     session is a hundred bytes and outranks every picture
+     copy on the device */
+  function writeSession(){
+    var ok = true;
+    try{
+      localStorage.setItem("majlis-account",
+        JSON.stringify({u:username, k:keyB64, seat:me}));
+    }catch(e){ ok = false; }
+    try{ localStorage.setItem("majlis-last-user", username); }
+    catch(e){ ok = false; }
+    try{ localStorage.setItem("majlis-account-made", "1"); }catch(e){}
+    try{ localStorage.removeItem("majlis-no-account"); }catch(e){}
+    if(isGuest){
+      try{ localStorage.setItem("majlis-guest", username); }
+      catch(e){ ok = false; }
+    }else{
+      try{ localStorage.removeItem("majlis-guest"); }catch(e){}
       /* which account the seat profile keys on this device
          belong to, so a later login by a different seat account
          is recognised as a switch (strict isolation) even after
          the remembered username is gone. Guest/official
          sessions never touch it: the seat owner's profile and
          its owner tag survive any number of other accounts. */
-      localStorage.setItem("majlis-seat-owner", username);
+      try{ localStorage.setItem("majlis-seat-owner", username); }
+      catch(e){ ok = false; }
     }
-    var check = JSON.parse(localStorage.getItem("majlis-account") || "null");
-    var ok = !!(check && check.u === username && check.k);
-    /* the account also joins this device's saved accounts, so
-       logging out leaves its picture on the entry screen for
-       one-tap direct entry (a passwordless guest is skipped
-       inside rememberSavedAccount) */
-    if(ok) await rememberSavedAccount(username, b64(raw));
     return ok;
-  }catch(e){ return false; }
+  }
+  var saved = writeSession();
+  for(var stage = 1; !saved && stage <= 4; stage++){
+    pruneStoredCaches(stage);
+    saved = writeSession();
+  }
+  var check = null;
+  try{
+    check = JSON.parse(localStorage.getItem("majlis-account") || "null");
+  }catch(e){}
+  var ok = !!(saved && check && check.u === username && check.k);
+  /* the account also joins this device's saved accounts, so
+     logging out leaves its picture on the entry screen for
+     one-tap direct entry (a passwordless guest is skipped
+     inside rememberSavedAccount). Its failure never un-saves
+     a session that is already on the device. */
+  if(ok){
+    try{ await rememberSavedAccount(username, keyB64); }catch(e){}
+  }
+  return ok;
 }
 function clearAccountSession(){
   guest = null;
@@ -10785,21 +10890,50 @@ function pickProfilePhoto(){
         guest.photo = data; guest.photoTs = Date.now();
         try{
           guest.seat = me;
-    localStorage.setItem("majlis-guest-profile-" + guest.username,
-      JSON.stringify(guest));
-    localStorage.setItem("majlis-guest-profile", JSON.stringify(guest));
-          if(localStorage.getItem("majlis-guest-profile") !== JSON.stringify(guest))
+          var guestKey = "majlis-guest-profile-" + guest.username;
+          var guestRaw = JSON.stringify(guest), guestSaved = false;
+          try{
+            localStorage.setItem(guestKey, guestRaw);
+            guestSaved = true;
+          }catch(e1){}
+          for(var pStage = 1; !guestSaved && pStage <= 4; pStage++){
+            pruneStoredCaches(pStage);
+            try{
+              localStorage.setItem(guestKey, guestRaw);
+              guestSaved = true;
+            }catch(e2){}
+          }
+          if(!guestSaved ||
+             localStorage.getItem(guestKey) !== guestRaw)
             throw new Error("photo not saved");
+          try{ localStorage.removeItem("majlis-guest-profile"); }
+          catch(e3){}
         }catch(e){
           guest.photo = prevPhoto; guest.photoTs = prevPhotoTs;
           saveGuestProfile();
           toast("تعذر حفظ الصورة. مساحة التخزين على الجهاز ممتلئة."); return;
         }
       }else{
+        var photoSaved = false;
         try{
           localStorage.setItem("majlis-photo-" + me, data);
-          localStorage.setItem("majlis-photo-ts-" + me, String(Date.now()));
-        }catch(e){ toast("تعذر حفظ الصورة. مساحة التخزين على الجهاز ممتلئة."); return; }
+          photoSaved = true;
+        }catch(e){}
+        for(var sStage = 1; !photoSaved && sStage <= 4; sStage++){
+          pruneStoredCaches(sStage);
+          try{
+            localStorage.setItem("majlis-photo-" + me, data);
+            photoSaved = true;
+          }catch(e){}
+        }
+        if(!photoSaved){
+          toast("تعذر حفظ الصورة. مساحة التخزين على الجهاز ممتلئة.");
+          return;
+        }
+        try{
+          localStorage.setItem("majlis-photo-ts-" + me,
+            String(Date.now()));
+        }catch(e){}
       }
       renderSeats(); renderChat(false); refreshProfileIfOpen(me);
       paintSettings(); paintAccount();
