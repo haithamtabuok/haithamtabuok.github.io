@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612317500">
+<meta name="majlis-build" content="202612318000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2941,7 +2941,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612317500";
+var MAJLIS_BUILD = "202612318000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -12267,12 +12267,333 @@ window.addEventListener("resize", function(){ syncDmNoticePos(true); });
    ends. Tapping anywhere never dismisses a playing gift — it
    always plays to its end (Haitham's order); the queue then
    moves on to the next gift by itself. */
+/* ---------- gift sounds: a signature sound for every gift ----------
+   The gift clips carry no audio track, so each gift's sound is
+   synthesised live with WebAudio — no extra files to download,
+   and the same sound plays on the sender's phone (inside the
+   tap) and the receiver's (the context is unlocked by the first
+   tap anywhere in the room, so a gift arriving later can sing
+   without a tap of its own). قلب نبضات قلب، قبلة بوسات، وردة
+   أجراس هاربة، قطوة مواء وخرخرة، باتمان وتر داكن وخفافيش،
+   ألعاب نارية إطلاق وانفجار وفرقعات، زق ضرطة كرتونية، قصر
+   نفير ملكي، ستيان صفارة إعجاب. A video gift's sound starts
+   with its first moving frame; if the clip is slow to arrive
+   the sound still plays over the still after 2.6s rather than
+   leaving the gift silent. Interrupting a gift fades its
+   sound out with it, and the next gift starts its own. */
+var giftAudioCtx = null, giftAudioMaster = null, giftNoiseBuf = null;
+var giftSoundBus = null, giftSoundToken = 0, giftSoundTimer = 0;
+function ensureGiftAudio(){
+  try{
+    if(!giftAudioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      giftAudioCtx = new AC();
+      var comp = giftAudioCtx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.knee.value = 18;
+      comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.24;
+      giftAudioMaster = giftAudioCtx.createGain();
+      giftAudioMaster.gain.value = 0.9;
+      giftAudioMaster.connect(comp);
+      comp.connect(giftAudioCtx.destination);
+      var len = giftAudioCtx.sampleRate * 2;
+      giftNoiseBuf = giftAudioCtx.createBuffer(1, len, giftAudioCtx.sampleRate);
+      var d = giftNoiseBuf.getChannelData(0);
+      for(var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if(giftAudioCtx.state === "suspended"){
+      var p = giftAudioCtx.resume();
+      if(p && p.catch) p.catch(function(){});
+    }
+    return giftAudioCtx;
+  }catch(e){ return null; }
+}
+/* iOS only lets audio start from a tap: the first tap anywhere
+   (signing in, sitting down, opening the gifts) unlocks the
+   context, so a received gift afterwards sounds on its own */
+["pointerdown", "touchend", "keydown"].forEach(function(ev){
+  window.addEventListener(ev, function(){ ensureGiftAudio(); },
+    {passive:true, capture:true});
+});
+function stopGiftSound(){
+  clearTimeout(giftSoundTimer); giftSoundTimer = 0;
+  giftSoundToken = 0;
+  if(!giftSoundBus || !giftAudioCtx){ giftSoundBus = null; return; }
+  var bus = giftSoundBus; giftSoundBus = null;
+  try{
+    var t = giftAudioCtx.currentTime;
+    bus.gain.cancelScheduledValues(t);
+    bus.gain.setValueAtTime(bus.gain.value, t);
+    bus.gain.linearRampToValueAtTime(0, t + 0.09);
+    setTimeout(function(){ try{ bus.disconnect(); }catch(e){} }, 180);
+  }catch(e){}
+}
+/* one shaped tone: pitch path, vibrato, flutter (for the زق),
+   one or two formant filters (for the قطوة's voice) */
+function gsTone(bus, o){
+  var ctx = giftAudioCtx, t = o.at, dur = o.dur;
+  var osc = ctx.createOscillator();
+  osc.type = o.type || "sine";
+  osc.frequency.setValueAtTime(o.f0, t);
+  if(o.path) o.path.forEach(function(pt){
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, pt[1]), t + pt[0]);
+  });
+  else if(o.f1) osc.frequency.exponentialRampToValueAtTime(
+    Math.max(20, o.f1), t + (o.glide || dur));
+  if(o.vib){
+    var lfo = ctx.createOscillator(), lg = ctx.createGain();
+    lfo.type = "sine"; lfo.frequency.value = o.vib[0];
+    lg.gain.value = o.vib[1];
+    lfo.connect(lg); lg.connect(osc.frequency);
+    lfo.start(t); lfo.stop(t + dur + 0.05);
+  }
+  var g = ctx.createGain(), vol = o.vol || 0.2;
+  var atk = o.attack != null ? o.attack : 0.01;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + atk);
+  if(o.hold) g.gain.setValueAtTime(vol, t + o.hold);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  if(o.flutter){
+    var fl = ctx.createOscillator(), fg = ctx.createGain();
+    fl.type = "sine"; fl.frequency.value = o.flutter;
+    fg.gain.value = vol * 0.75;
+    fl.connect(fg); fg.connect(g.gain);
+    fl.start(t); fl.stop(t + dur + 0.05);
+  }
+  function chain(f){
+    if(!f){ osc.connect(g); return; }
+    var flt = ctx.createBiquadFilter();
+    flt.type = f[0]; flt.frequency.setValueAtTime(f[1], t);
+    flt.Q.value = f[2] || 0.7;
+    if(f[3]) flt.frequency.exponentialRampToValueAtTime(f[3], t + dur);
+    osc.connect(flt); flt.connect(g);
+  }
+  chain(o.filter);
+  if(o.filter2) chain(o.filter2);
+  g.connect(bus);
+  osc.start(t); osc.stop(t + dur + 0.05);
+}
+function gsNoise(bus, o){
+  var ctx = giftAudioCtx, t = o.at, dur = o.dur;
+  var src = ctx.createBufferSource();
+  src.buffer = giftNoiseBuf; src.loop = true;
+  src.playbackRate.value = o.rate || 1;
+  var flt = ctx.createBiquadFilter();
+  flt.type = o.filter || "lowpass";
+  flt.frequency.setValueAtTime(o.f0 || 800, t);
+  flt.Q.value = o.q || 0.7;
+  if(o.f1) flt.frequency.exponentialRampToValueAtTime(o.f1, t + dur);
+  var g = ctx.createGain(), vol = o.vol || 0.2;
+  var atk = o.attack != null ? o.attack : 0.01;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + atk);
+  if(o.hold) g.gain.setValueAtTime(vol, t + o.hold);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(flt); flt.connect(g); g.connect(bus);
+  src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
+}
+function gsBell(bus, freq, at, vol, dur){
+  gsTone(bus, {f0:freq, at:at, dur:dur, vol:vol, attack:0.004});
+  gsTone(bus, {f0:freq * 2.76, at:at, dur:dur * 0.55, vol:vol * 0.32, attack:0.003});
+  gsTone(bus, {f0:freq * 5.4, at:at, dur:dur * 0.28, vol:vol * 0.1, attack:0.002});
+}
+function playGiftSound(key, token){
+  if(token && token === giftSoundToken) return; /* already singing */
+  var ctx = ensureGiftAudio();
+  if(!ctx) return;
+  stopGiftSound();
+  giftSoundToken = token || 0;
+  var bus = ctx.createGain();
+  bus.gain.value = 1;
+  bus.connect(giftAudioMaster);
+  giftSoundBus = bus;
+  /* a little hall for the romantic and royal gifts */
+  if(key === "palace" || key === "rose" || key === "kiss"){
+    try{
+      var dl = ctx.createDelay(1), fb = ctx.createGain(), wet = ctx.createGain();
+      dl.delayTime.value = key === "kiss" ? 0.18 : 0.27;
+      fb.gain.value = 0.32; wet.gain.value = key === "kiss" ? 0.12 : 0.16;
+      bus.connect(dl); dl.connect(fb); fb.connect(dl);
+      dl.connect(wet); wet.connect(giftAudioMaster);
+    }catch(e){}
+  }
+  var t0 = ctx.currentTime + 0.03;
+  function at(s){ return t0 + s; }
+  try{
+    if(key === "heart"){
+      /* lub-dub, lub-dub — with a midrange knock inside each
+         thump so the beat is felt on a phone speaker too */
+      [0, 0.95, 1.9, 2.85].forEach(function(s, i){
+        var v = 0.95 - i * 0.13;
+        gsTone(bus, {f0:72, f1:40, at:at(s), dur:0.2, vol:v, attack:0.008});
+        gsTone(bus, {f0:150, f1:88, at:at(s), dur:0.13, vol:v * 0.32, attack:0.006});
+        gsTone(bus, {f0:64, f1:38, at:at(s + 0.24), dur:0.17, vol:v * 0.6, attack:0.008});
+        gsTone(bus, {f0:132, f1:80, at:at(s + 0.24), dur:0.11, vol:v * 0.2, attack:0.006});
+      });
+      [261.63, 329.63, 392, 587.33].forEach(function(f){
+        gsTone(bus, {type:"triangle", f0:f, at:at(0.05), dur:3.6, vol:0.045,
+          attack:0.7, hold:2.6});
+      });
+      gsBell(bus, 1046.5, at(0.95), 0.07, 1.4);
+      gsBell(bus, 1318.5, at(1.9), 0.06, 1.4);
+    }else if(key === "kiss"){
+      /* three mwahs, the last the biggest */
+      [[0.12, 0.8], [0.82, 0.95], [1.58, 1.2]].forEach(function(k){
+        gsTone(bus, {f0:430, path:[[0.05, 1520], [0.17, 310]], at:at(k[0]),
+          dur:0.24, vol:0.34 * k[1], attack:0.02,
+          filter:["bandpass", 1150, 1.1]});
+        gsNoise(bus, {filter:"highpass", f0:2200, at:at(k[0] + 0.03),
+          dur:0.05, vol:0.1 * k[1], attack:0.004});
+      });
+      [659.25, 830.61, 987.77].forEach(function(f, i){
+        gsBell(bus, f, at(1.95 + i * 0.16), 0.08, 1.5);
+      });
+    }else if(key === "rose"){
+      /* petals whooshing open, then a harp climbing up */
+      gsNoise(bus, {filter:"bandpass", f0:500, f1:2600, q:1.4, at:at(0),
+        dur:0.9, vol:0.07, attack:0.35, hold:0.55});
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach(function(f, i){
+        gsBell(bus, f, at(0.15 + i * 0.14), 0.13, 1.9);
+        gsTone(bus, {type:"triangle", f0:f / 2, at:at(0.15 + i * 0.14),
+          dur:1.6, vol:0.05, attack:0.005});
+      });
+      [261.63, 392, 493.88].forEach(function(f){
+        gsTone(bus, {type:"triangle", f0:f, at:at(0.3), dur:3.1, vol:0.04,
+          attack:0.8, hold:2.2});
+      });
+      /* a tiny bird answering from the garden */
+      [0, 0.22].forEach(function(s){
+        gsTone(bus, {f0:2500, path:[[0.06, 3300], [0.13, 2700]],
+          at:at(1.55 + s), dur:0.16, vol:0.035, attack:0.015});
+      });
+    }else if(key === "cat"){
+      /* a collar bell, two meows, then a contented purr */
+      gsBell(bus, 2093, at(0.04), 0.07, 0.7);
+      gsTone(bus, {type:"sawtooth", f0:520,
+        path:[[0.16, 880], [0.38, 840], [0.62, 460]],
+        at:at(0.14), dur:0.68, vol:0.16, attack:0.06, hold:0.42,
+        vib:[24, 14], filter:["bandpass", 920, 0.9],
+        filter2:["bandpass", 1450, 1.6]});
+      gsTone(bus, {type:"sawtooth", f0:630,
+        path:[[0.13, 990], [0.3, 940], [0.46, 540]],
+        at:at(1.12), dur:0.5, vol:0.14, attack:0.05, hold:0.3,
+        vib:[26, 15], filter:["bandpass", 1020, 0.9],
+        filter2:["bandpass", 1600, 1.6]});
+      gsTone(bus, {type:"sawtooth", f0:58, at:at(1.85), dur:1.5, vol:0.24,
+        attack:0.25, hold:1.1, flutter:25, filter:["lowpass", 320, 0.7]});
+      gsTone(bus, {type:"triangle", f0:116, at:at(1.85), dur:1.5, vol:0.13,
+        attack:0.25, hold:1.1, flutter:25});
+    }else if(key === "batman"){
+      /* cape whoosh, a deep boom, the dark chord, bat squeaks */
+      gsNoise(bus, {filter:"bandpass", f0:320, f1:2400, q:1.1, at:at(0),
+        dur:0.75, vol:0.16, attack:0.3, hold:0.45});
+      gsNoise(bus, {filter:"bandpass", f0:2400, f1:380, q:1.1, at:at(0.55),
+        dur:0.6, vol:0.1, attack:0.08, hold:0.3});
+      gsTone(bus, {f0:92, f1:36, at:at(0.55), dur:1.1, vol:0.95, attack:0.01});
+      gsNoise(bus, {filter:"lowpass", f0:420, f1:70, at:at(0.55),
+        dur:0.9, vol:0.4, attack:0.012});
+      [146.83, 174.61, 220, 293.66].forEach(function(f){
+        [-4, 4].forEach(function(det){
+          gsTone(bus, {type:"sawtooth", f0:f * Math.pow(2, det / 1200),
+            at:at(0.6), dur:2.7, vol:0.055, attack:0.45, hold:1.9,
+            filter:["lowpass", 760, 0.6]});
+        });
+      });
+      [1.5, 2.0].forEach(function(s){
+        gsTone(bus, {type:"sawtooth", f0:146.83, at:at(s), dur:0.34,
+          vol:0.16, attack:0.012, hold:0.16, filter:["lowpass", 900, 0.7]});
+        gsTone(bus, {type:"square", f0:73.42, at:at(s), dur:0.34,
+          vol:0.12, attack:0.012, hold:0.16, filter:["lowpass", 500, 0.7]});
+      });
+      [0.18, 0.34, 0.48].forEach(function(s){
+        gsTone(bus, {f0:3700, path:[[0.05, 5400]], at:at(s), dur:0.09,
+          vol:0.03, attack:0.01});
+      });
+    }else if(key === "fireworks"){
+      /* three shells: whistle up, boom, crackling rain */
+      [[0, 0.75], [0.95, 0.9], [1.9, 1.15]].forEach(function(sh){
+        var s = sh[0], v = sh[1];
+        gsTone(bus, {f0:720, f1:1850, glide:0.55, at:at(s), dur:0.6,
+          vol:0.05 * v, attack:0.08, hold:0.4, vib:[30, 26]});
+        gsTone(bus, {f0:78, f1:33, at:at(s + 0.6), dur:1.05,
+          vol:0.95 * v, attack:0.008});
+        gsNoise(bus, {filter:"lowpass", f0:520, f1:60, at:at(s + 0.6),
+          dur:1, vol:0.55 * v, attack:0.01});
+        for(var i = 0; i < 16; i++){
+          gsNoise(bus, {filter:"highpass", f0:2600,
+            at:at(s + 0.78 + Math.random() * 0.95),
+            dur:0.02 + Math.random() * 0.04,
+            vol:(0.04 + Math.random() * 0.1) * v, attack:0.003});
+        }
+      });
+    }else if(key === "poop"){
+      /* a proper cartoon fart, a squeaky encore, then the plop */
+      gsTone(bus, {type:"sawtooth", f0:165, f1:68, glide:0.95, at:at(0.08),
+        dur:1, vol:0.34, attack:0.03, hold:0.72, flutter:23,
+        filter:["lowpass", 540, 1.2]});
+      gsTone(bus, {type:"sawtooth", f0:235, f1:92, glide:0.5, at:at(1.22),
+        dur:0.55, vol:0.26, attack:0.025, hold:0.36, flutter:31,
+        filter:["lowpass", 640, 1.2]});
+      gsTone(bus, {f0:430, f1:85, glide:0.16, at:at(1.92), dur:0.22,
+        vol:0.4, attack:0.008});
+      gsNoise(bus, {filter:"lowpass", f0:900, f1:240, at:at(1.92),
+        dur:0.18, vol:0.22, attack:0.006});
+      gsTone(bus, {f0:880, path:[[0.3, 320]], at:at(2.2), dur:0.34,
+        vol:0.07, attack:0.02, vib:[18, 30]});
+    }else if(key === "palace"){
+      /* timpani, a royal fanfare, strings and chimes over it */
+      [0, 0.66].forEach(function(s){
+        gsTone(bus, {f0:98, f1:52, at:at(s), dur:0.85, vol:0.8, attack:0.01});
+        gsNoise(bus, {filter:"lowpass", f0:360, f1:90, at:at(s),
+          dur:0.5, vol:0.18, attack:0.01});
+      });
+      [[523.25, 0, 0.24], [659.25, 0.22, 0.24], [783.99, 0.44, 0.26],
+       [1046.5, 0.66, 1.5]].forEach(function(n){
+        [1, 0.5].forEach(function(mul, hi){
+          gsTone(bus, {type:"sawtooth", f0:n[0] * mul, at:at(n[1]),
+            dur:n[2] + 0.25, vol:hi ? 0.07 : 0.13, attack:0.035,
+            hold:n[2] * 0.75, vib:[5.5, 3.5],
+            filter:["lowpass", 1900, 0.6]});
+        });
+        gsTone(bus, {type:"sawtooth", f0:n[0] * 0.75, at:at(n[1]),
+          dur:n[2] + 0.25, vol:0.05, attack:0.04, hold:n[2] * 0.75,
+          filter:["lowpass", 1500, 0.6]});
+      });
+      [261.63, 329.63, 392, 523.25].forEach(function(f){
+        gsTone(bus, {type:"triangle", f0:f, at:at(0.66), dur:3.1, vol:0.05,
+          attack:0.6, hold:2.3});
+      });
+      [1046.5, 1174.66, 1318.51, 1567.98, 2093].forEach(function(f, i){
+        gsBell(bus, f, at(0.85 + i * 0.15), 0.08, 1.8);
+      });
+      gsBell(bus, 2637, at(2.3), 0.06, 1.6);
+    }else if(key === "bra"){
+      /* the classic wolf whistle — whee-whoo — then sparkles */
+      gsTone(bus, {f0:1080, path:[[0.26, 1780]], at:at(0.1), dur:0.34,
+        vol:0.16, attack:0.05, hold:0.24, vib:[26, 22]});
+      gsNoise(bus, {filter:"bandpass", f0:1500, f1:2100, q:2, at:at(0.1),
+        dur:0.34, vol:0.028, attack:0.06, hold:0.22});
+      gsTone(bus, {f0:1780, path:[[0.14, 1560], [0.4, 1120]], at:at(0.58),
+        dur:0.48, vol:0.16, attack:0.04, hold:0.32, vib:[26, 24]});
+      gsNoise(bus, {filter:"bandpass", f0:2100, f1:1400, q:2, at:at(0.58),
+        dur:0.48, vol:0.028, attack:0.05, hold:0.32});
+      [1318.51, 1567.98, 1760, 2093].forEach(function(f, i){
+        gsBell(bus, f, at(1.2 + i * 0.14), 0.07, 1.3);
+      });
+      [659.25, 783.99, 880].forEach(function(f, i){
+        gsTone(bus, {type:"triangle", f0:f, at:at(1.25 + i * 0.18),
+          dur:0.3, vol:0.09, attack:0.006});
+      });
+    }
+  }catch(e){}
+}
 var giftAnimId = 0, giftRaf = 0, giftKeyRaf = 0, giftTimer = 0, giftWatch = 0, giftVideoTimer = 0;
 var giftPlayerEl = null; /* the video element playing the current gift */
 var giftQueue = [], giftPlaying = false;
 function playGift(key, fromId, instant, targetId, ident){
   if(!GIFTS[key]) return;
   if(instant){
+    ensureGiftAudio(); /* inside the sender's tap: unlock the sound */
     /* a tap never waits behind a playing or queued gift */
     giftQueue.length = 0;
     if(giftPlaying){ giftAnimId++; clearGiftStage(); giftPlaying = false; }
@@ -12293,6 +12614,7 @@ function clearGiftStage(){
   if(giftRaf) cancelAnimationFrame(giftRaf);
   if(giftKeyRaf) cancelAnimationFrame(giftKeyRaf);
   giftKeyRaf = 0;
+  stopGiftSound();
   clearTimeout(giftTimer); clearTimeout(giftVideoTimer); clearInterval(giftWatch);
   /* only the playing clip is paused and rewound; every other
      clip keeps its src and buffer untouched, so the next tap on
@@ -12530,6 +12852,8 @@ function startGift(key, fromId, targetId, ident){
     function beginGiftTimers(){
       if(giftStarted || token !== giftAnimId) return;
       giftStarted = true;
+      /* the gift's own sound starts with its first moving frame */
+      playGiftSound(key, token);
       /* the blob took a while: bring the notice back with the gift */
       if(Date.now() - giftStartStamp > 900 && noticeEl){
         noticeEl.classList.remove("show"); void noticeEl.offsetWidth;
@@ -12759,6 +13083,16 @@ function startGift(key, fromId, targetId, ident){
       });
     })(2);
   } else if(!reduced) runGiftCanvas(key, canvas, token, dur);
+  /* the gift's sound: at once for the canvas/still show; a video
+     gift sounds from beginGiftTimers on its first moving frame,
+     with this fallback so a slow clip never leaves it silent */
+  if(!useVideo) playGiftSound(key, token);
+  else{
+    clearTimeout(giftSoundTimer);
+    giftSoundTimer = setTimeout(function(){
+      if(token === giftAnimId) playGiftSound(key, token);
+    }, 2600);
+  }
   /* video gifts: a long absolute safety net only — it must never
      finish the gift while its blob is still loading (the still
      stays up meanwhile); beginGiftTimers replaces it on playback */
