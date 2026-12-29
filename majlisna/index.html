@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612349000">
+<meta name="majlis-build" content="202612350000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -222,6 +222,12 @@ body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe 
    slide when the keyboard opens. */
 body::before{content:"";position:absolute;top:-25vh;top:-25lvh;left:0;right:0;
   height:calc(100dvh + 50lvh);height:calc(var(--full-h) + 50lvh);z-index:0;
+  /* counter-moved by the same amount the app box follows the iOS
+     keyboard pan (--kb-top, driven in syncKeyboard), so the picture
+     stays fixed on screen while typing instead of sliding up by a
+     keyboard height behind the header and seats; 0 at rest, and the
+     25lvh overscan past both ends keeps it edge to edge shifted */
+  transform:translateY(var(--kb-top,0px));
   background:var(--body-bg);background-color:var(--bg);
   background-size:cover;background-position:center;background-repeat:no-repeat}
 [role="button"]{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px;display:block;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;outline:none}
@@ -3508,7 +3514,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612349000";
+var MAJLIS_BUILD = "202612350000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -16772,10 +16778,25 @@ var appTop = -1, appH = -1, dockPadNow = -1;
    the visual-viewport bottom while the keys are up. */
 var restVvH = 0, restVvW = 0, restRectTop = null, restOffsetTop = 0;
 var kbCorrTop = 0, kbCorrH = 0;
-/* Smoothed app top while the keys rise/fall (see syncKeyboard):
-   the value actually applied, chasing vv.offsetTop, and when it
-   was last advanced. Null at rest. */
-var kbTopSmooth = null, kbTopSmoothAt = 0;
+/* Applied app top while the keys rise/fall (see syncKeyboard):
+   kbTopSmooth is the value actually applied, animated to
+   vv.offsetTop on the iOS keyboard's own curve; kbAnim is that
+   animation {from,to,start,dur} while it runs. Null at rest. */
+var kbTopSmooth = null, kbAnim = null, kbBgShift = 0;
+/* the iOS keyboard animation curve, cubic-bezier(.38,.7,.125,1):
+   the pan that reveals the composer rides the keyboard frame, so
+   following offsetTop on this curve keeps the header still */
+function kbEase(x){
+  if(x <= 0) return 0;
+  if(x >= 1) return 1;
+  var lo = 0, hi = 1, t = x, i, u;
+  for(i = 0; i < 24; i++){
+    t = (lo + hi) / 2; u = 1 - t;
+    if(3*u*u*t*0.38 + 3*u*t*t*0.125 + t*t*t < x) lo = t; else hi = t;
+  }
+  t = (lo + hi) / 2; u = 1 - t;
+  return 3*u*u*t*0.7 + 3*u*t*t + t*t*t;
+}
 function standaloneApp(){
   try{
     return !!(navigator.standalone ||
@@ -16835,7 +16856,7 @@ function kbFieldFocused(){
 function kbTrackFrame(){
   kbRaf = 0;
   syncKeyboard();
-  if(kbFieldFocused() || kbInset > 0 || appTop > 0 || Date.now() < kbTrackUntil){
+  if(kbFieldFocused() || kbInset > 0 || appTop > 0 || kbAnim || Date.now() < kbTrackUntil){
     kbRaf = requestAnimationFrame(kbTrackFrame);
   }else{
     syncKeyboard(); /* final settle at rest values */
@@ -16875,7 +16896,8 @@ function syncKeyboard(){
   /* capture the resting geometry whenever no field holds focus and
      the visual viewport is back near its resting height — never
      mid-rise or mid-fall, so the anchor cannot chase the keys */
-  if(vv && !kbOpen && (restVvH === 0 || vvH >= restVvH - 40)){
+  if(vv && !kbOpen && !kbAnim &&
+     (restVvH === 0 || vvH >= restVvH - 40)){
     if(restVvW && Math.abs(window.innerWidth - restVvW) > 40){
       restVvH = 0; restRectTop = null; restOffsetTop = 0;
       kbCorrTop = 0; kbCorrH = 0;
@@ -16889,12 +16911,11 @@ function syncKeyboard(){
      have eaten into the resting visible height */
   var shrink = restVvH ? Math.max(0, restVvH - vvH) : insetPx;
   var kbUp = kbOpen || shrink > 4;
-  if(!kbUp){ kbCorrTop = 0; kbCorrH = 0; }
-  /* The pan, measured from his two videos. While the keys are up
-     iOS pans the visual viewport down by roughly the keyboard's
-     height and KEEPS it there the whole time the keyboard is
-     open: vv.offsetTop stays elevated by that amount at settle,
-     it does not return to rest. The app box must therefore follow
+  /* The pan, measured from his videos. While the keys are up iOS
+     pans the visual viewport down by roughly the keyboard's height
+     and KEEPS it there the whole time the keyboard is open:
+     vv.offsetTop stays elevated by that amount at settle, it does
+     not return to rest. The app box must therefore follow
      offsetTop (top = offsetTop, height = vv.height) or the header
      and seats sit a keyboard-height above the screen for as long
      as he types — build 202612348000 cancelled the offsetTop
@@ -16902,35 +16923,72 @@ function syncKeyboard(){
      back to rest, and the whole top of the page disappeared
      whenever the keyboard opened (his video). What IS transient
      is the rise: iOS reports the full offsetTop almost at once
-     while the compositor's pan animates up over ~250ms, so
-     following offsetTop instantly dragged the header down the
-     screen mid-rise and back up at settle (the earlier video) —
-     and the closed loop below could not see it, because
-     getBoundingClientRect is visual-viewport-relative and
-     reported the box on its resting top throughout. So in
-     standalone the applied top chases offsetTop with a ~110ms
-     time constant, tracking the pan's own animation: the header
-     stays put while the keys rise, and at settle the applied top
-     equals offsetTop exactly, so the settled geometry is the
-     known-good pre-348000 one. The height grows by the chase lag
-     so the box bottom (composer flush on the accessory top) is
-     the same as following offsetTop instantly, every frame, and
-     the closed loop's dTop is un-shifted by the lag so the loop
-     never bakes the transient into kbCorrTop. In a browser tab
-     the pan is followed instantly, as before. */
-  var lag = 0;
-  if(kbUp && vv && standaloneApp()){
+     while the compositor's pan animates with the keyboard frame
+     (~250ms), so following offsetTop instantly dragged the header
+     down the screen mid-rise and back up at settle (the first
+     video) — and the closed loop below could not see it, because
+     getBoundingClientRect is visual-viewport-relative and reported
+     the box on its resting top throughout. Build 202612349000
+     chased offsetTop exponentially (~110ms time constant): too
+     fast at the start, so the header still dropped, then too slow
+     in the tail, so it overshot above the screen and settled back
+     down — and on close the chase was dropped the moment the keys
+     fell, snapping the top to rest while the pan was still
+     returning, so the header vanished upward and came back (his
+     "الصفحة صارت غبيه" video). So the applied top now animates to
+     offsetTop on the keyboard's own curve and duration
+     (cubic-bezier(.38,.7,.125,1), 250ms for a full keyboard
+     travel, scaled for a partial one), in both directions: it
+     tracks the pan itself, so on screen the header, seats and —
+     via --kb-top — the background picture never move, and at
+     settle the applied top equals offsetTop exactly, the
+     known-good settled geometry. A refined target mid-animation
+     (offsetTop reported in steps) only retargets the same
+     animation, keeping its start, so it cannot lag behind. The
+     height grows by the animation lag so the box bottom (composer
+     flush on the accessory top) is the same as following
+     offsetTop instantly, every frame, and the closed loop's dTop
+     is un-shifted by the lag so the loop never bakes the
+     transient into kbCorrTop. In a browser tab the pan is
+     followed instantly, as before. */
+  var lag = 0, kbAnimRunning = false;
+  if(vv && standaloneApp() &&
+     (kbUp || kbAnim ||
+      (kbTopSmooth !== null && Math.abs(top - kbTopSmooth) > 0.75))){
     var nowMs = Date.now();
     if(kbTopSmooth === null) kbTopSmooth = restOffsetTop;
-    var dtMs = kbTopSmoothAt ? Math.min(100, Math.max(0, nowMs - kbTopSmoothAt)) : 0;
-    kbTopSmoothAt = nowMs;
-    if(dtMs > 0) kbTopSmooth += (top - kbTopSmooth) * (1 - Math.exp(-dtMs / 110));
-    if(Math.abs(top - kbTopSmooth) < 0.75) kbTopSmooth = top;
+    if(!kbAnim && Math.abs(top - kbTopSmooth) > 0.75)
+      /* opening only: iOS reports the final offsetTop ~45ms before
+         the compositor pan actually moves (measured frame by frame
+         from his video: header +81px down, then -40px clipped,
+         under the old exponential chase), so the animation starts
+         that much late and then rides the pan; on close the report
+         lags the returning pan instead, so no delay there */
+      kbAnim = {from: kbTopSmooth, to: top,
+        start: nowMs + (top > kbTopSmooth ? 45 : 0), dur: 250};
+    if(kbAnim){
+      if(Math.abs(top - kbAnim.to) > 0.75) kbAnim.to = top;
+      kbAnim.dur = Math.max(120,
+        Math.min(250, 250 * Math.abs(kbAnim.to - kbAnim.from) / 300));
+      var kbP = (nowMs - kbAnim.start) / kbAnim.dur;
+      if(kbP >= 1){
+        kbTopSmooth = kbAnim.to;
+        kbAnim = null;
+      }else{
+        kbTopSmooth = kbAnim.from +
+          (kbAnim.to - kbAnim.from) * kbEase(kbP);
+        kbAnimRunning = true;
+      }
+    }else{
+      kbTopSmooth = top;
+    }
     lag = top - kbTopSmooth;
     top = kbTopSmooth;
+    if(!kbUp && !kbAnim) kbTopSmooth = null; /* settled back at rest */
   }else{
-    kbTopSmooth = null; kbTopSmoothAt = 0;
+    kbTopSmooth = null; kbAnim = null;
   }
+  if(!kbUp && !kbAnimRunning){ kbCorrTop = 0; kbCorrH = 0; }
   /* resting extension to the physical bottom, fading out as the
      keyboard rises; the closed-loop correction below then takes
      the box the rest of the way to exactly flush */
@@ -16940,7 +16998,15 @@ function syncKeyboard(){
      that far the composer bar's bottom edge is flush on the
      keyboard/accessory top, with no empty band between them */
   var pad = Math.round(Math.max(0, dockBottomPad - shrink));
-  if(kbUp){ top += kbCorrTop; h += kbCorrH; }
+  if(kbUp || kbAnimRunning){ top += kbCorrTop; h += kbCorrH; }
+  /* the background picture counter-moves with the app box, so it
+     stays fixed on screen through the pan instead of sliding up a
+     keyboard height behind the header (0 at rest) */
+  var bgShift = Math.round((top - restOffsetTop) * 100) / 100;
+  if(Math.abs(bgShift - kbBgShift) > 0.01){
+    kbBgShift = bgShift;
+    document.documentElement.style.setProperty("--kb-top", bgShift + "px");
+  }
   var applyBox = function(){
     appTop = top; appH = h;
     for(var i = 0; i < vvBoxEls.length; i++){
