@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612333000">
+<meta name="majlis-build" content="202612334000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -420,14 +420,28 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .member-note{font-size:11.5px;font-weight:600;line-height:1.6;color:var(--muted);
   padding:2px 2px 0}
 .mod-person .role-badge{margin-inline-start:auto}
-.mod-person .name-row{display:flex;align-items:center;gap:6px;min-width:0}
-.mod-person .name-row b{flex:0 1 auto;min-width:0}
-.member-del{flex:none;width:26px;height:26px;display:grid;place-items:center;
+/* members list row: one compact line — picture, clear name with
+   its state under it, role badge, and the delete basket pinned
+   at the far left edge of every row (the owner row keeps an
+   empty spacer there so the badges stay in one column) */
+.member-row{gap:10px;padding:7px 10px;border-radius:16px}
+.member-row .online-ava{width:36px;height:36px;font-size:14px}
+.member-row .m-who{flex:1;min-width:0;text-align:start}
+.member-row .m-name{display:block;font-family:var(--name-font);
+  font-size:14.5px;font-weight:600;line-height:1.35;color:#fff;
+  white-space:pre;overflow:hidden;text-overflow:ellipsis;
+  unicode-bidi:isolate}
+.member-row .m-sub{display:block;font-size:11px;font-weight:600;
+  line-height:1.35;color:var(--muted);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.member-del{flex:none;width:32px;height:32px;display:grid;place-items:center;
   border-radius:50%;color:var(--danger);cursor:pointer;
-  border:1px solid rgba(224,120,120,.45);background:transparent;
+  border:1px solid rgba(224,120,120,.45);
+  background:rgba(224,120,120,.10);
   transition:transform .15s ease}
-.member-del svg{width:13px;height:13px;stroke:currentColor;fill:none;
+.member-del svg{width:15px;height:15px;stroke:currentColor;fill:none;
   stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.member-del-spacer{flex:none;width:32px;height:32px}
 .member-del:active{transform:scale(.92)}
 @media (prefers-reduced-motion:reduce){.member-del{transition:none}}
 @media (prefers-reduced-motion:reduce){.mod-act{transition:none}}
@@ -3036,7 +3050,7 @@ html[data-theme="castle"] #installGate{
     <div class="acc-edit" id="membersEdit">
       <div class="mod-sub" id="membersSub">الأعضاء المسجلون</div>
       <div class="mod-list" id="membersList"></div>
-      <div class="member-note">يظهر كل عضو هنا باسمه بعد أول دخول له إلى الغرفة، والحسابات المسجّلة من قبل تظهر من أثرها على هذا الجوال وفي الغرفة. زر الحذف بجانب الاسم يزيل العضو من هذه القائمة فقط، ولا يحذف حسابه.</div>
+      <div class="member-note">يظهر كل عضو هنا باسمه بعد أول دخول له إلى الغرفة، والحسابات المسجّلة من قبل تظهر من أثرها على هذا الجوال وفي الغرفة. سلة الحذف في أقصى اليسار تزيل العضو من هذه القائمة فقط، ولا تحذف حسابه.</div>
     </div>
   </div>
   <div class="set-group-label">الغرفة</div>
@@ -3250,7 +3264,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612333000";
+var MAJLIS_BUILD = "202612334000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -17414,19 +17428,21 @@ function paintMembers(){
     subParts.push(r.here ? "في الغرفة الآن" : "غير متصل الآن");
     var avatar = r.here ? r.here.avatar
       : esc(String(name).trim().charAt(0) || "؟");
-    var del = r.role === "owner" ? ""
+    var del = r.role === "owner"
+      ? '<span class="member-del-spacer" aria-hidden="true"></span>'
       : '<span role="button" class="member-del" data-member-del="' +
         esc(m.k) + '" aria-label="حذف ' + esc(name) +
         ' من قائمة الأعضاء"><svg viewBox="0 0 24 24">' +
         '<path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6' +
         'a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6' +
         'a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg></span>';
-    return '<div class="mod-person">' +
+    return '<div class="mod-person member-row">' +
       '<span class="online-ava">' + avatar + '</span>' +
-      '<span class="who"><span class="name-row"><b class="' +
-      nameStyleClass(style).trim() + '">' + esc(name) + '</b>' + del +
-      '</span><span>' + esc(subParts.join(" · ")) + '</span></span>' +
-      roleBadgeHtml(r.role, true) + '</div>';
+      '<span class="m-who"><b class="m-name' +
+      nameStyleClass(style) + '">' + esc(name) + '</b>' +
+      '<span class="m-sub">' + esc(subParts.join(" · ")) +
+      '</span></span>' +
+      roleBadgeHtml(r.role, true) + del + '</div>';
   }).join("")
     : '<div class="mod-empty">لا يوجد أعضاء مسجلون بعد.</div>';
   sweepLoadedImgs(listEl);
