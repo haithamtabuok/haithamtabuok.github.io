@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612332000">
+<meta name="majlis-build" content="202612333000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -331,7 +331,7 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
   box-shadow:0 14px 38px rgba(2,10,24,.28),inset 0 1px 0 rgba(255,255,255,.35);
   backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35)}
 #onlineList{max-height:min(46lvh,360px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.online-row{display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 5px;border-radius:20px;
+.online-row{display:flex;align-items:center;gap:7px;min-height:46px;padding:6px 7px;border-radius:20px;
   cursor:pointer;transition:background .15s ease,transform .15s ease}
 .online-row + .online-row{margin-top:1px;border-top:1px solid rgba(255,255,255,.10)}
 .online-row:active{background:rgba(255,255,255,.10);transform:scale(.99)}
@@ -344,6 +344,7 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
   border-radius:0;object-fit:contain;transform:translate(calc(-50% - var(--fx,0%)),calc(-50% - var(--fy,0%)));pointer-events:none}
 .online-ava .pres{position:absolute;bottom:0;inset-inline-start:0;width:8px;height:8px;border-radius:50%;
   background:var(--ok);border:1.5px solid var(--pres-ring);z-index:2;box-shadow:0 0 6px rgba(87,217,154,.75)}
+.online-ava:has(>.ava-frame){margin-inline-end:8px}
 .online-who{flex:1;min-width:0;text-align:start}
 .online-name{display:block;font-family:var(--name-font);font-size:13px;font-weight:400;line-height:1.3;color:#fff;
   white-space:pre;overflow:hidden;text-overflow:ellipsis;unicode-bidi:isolate;
@@ -389,6 +390,7 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .mod-person{display:flex;align-items:center;gap:9px;padding:6px 8px;
   border-radius:14px;background:rgba(255,255,255,.05)}
 .mod-person .online-ava{width:32px;height:32px}
+.mod-person .online-ava:has(>.ava-frame){margin-inline-end:7px}
 .mod-person .who{flex:1;min-width:0;text-align:start}
 .mod-person .who b{display:block;font-family:var(--name-font);font-size:13px;
   font-weight:400;line-height:1.35;color:#fff;white-space:pre;
@@ -418,6 +420,16 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .member-note{font-size:11.5px;font-weight:600;line-height:1.6;color:var(--muted);
   padding:2px 2px 0}
 .mod-person .role-badge{margin-inline-start:auto}
+.mod-person .name-row{display:flex;align-items:center;gap:6px;min-width:0}
+.mod-person .name-row b{flex:0 1 auto;min-width:0}
+.member-del{flex:none;width:26px;height:26px;display:grid;place-items:center;
+  border-radius:50%;color:var(--danger);cursor:pointer;
+  border:1px solid rgba(224,120,120,.45);background:transparent;
+  transition:transform .15s ease}
+.member-del svg{width:13px;height:13px;stroke:currentColor;fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.member-del:active{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){.member-del{transition:none}}
 @media (prefers-reduced-motion:reduce){.mod-act{transition:none}}
 /* own profile seat action: just the word, nothing around it —
    مغادرة المقعد while seated, اختر مقعدًا while unseated */
@@ -3024,7 +3036,7 @@ html[data-theme="castle"] #installGate{
     <div class="acc-edit" id="membersEdit">
       <div class="mod-sub" id="membersSub">الأعضاء المسجلون</div>
       <div class="mod-list" id="membersList"></div>
-      <div class="member-note">يظهر كل عضو هنا باسمه بعد أول دخول له إلى الغرفة، ويبقى في القائمة حتى لو كان غير متصل.</div>
+      <div class="member-note">يظهر كل عضو هنا باسمه بعد أول دخول له إلى الغرفة، والحسابات المسجّلة من قبل تظهر من أثرها على هذا الجوال وفي الغرفة. زر الحذف بجانب الاسم يزيل العضو من هذه القائمة فقط، ولا يحذف حسابه.</div>
     </div>
   </div>
   <div class="set-group-label">الغرفة</div>
@@ -3238,7 +3250,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612332000";
+var MAJLIS_BUILD = "202612333000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3887,8 +3899,22 @@ function applyRoomName(obj, brokerI, live){
    anyone the owner assigned مشرف by username is listed too.
    Only مالك الغرفة sees the list (تحكم مالك الغرفة ←
    الأعضاء); the registry itself carries just the display
-   name + username the room already shows. */
-var membersTopic = "", membersReg = {}, membersBrokerFp = ["", ""];
+   name + username the room already shows. Accounts made
+   before this registry existed never announced, so every
+   phone also discovers them from the traces they already
+   left in the room — the official profiles saved on this
+   device and the retained room history — and folds them
+   into the same union. Private-message identities are
+   deliberately never scanned for this. The
+   owner can delete a member from the list (the trash
+   beside his name): a tombstone rides the same retained
+   copy, so no stale union, announce, or discovery trace
+   can bring the deleted row back. Only the row goes; the
+   account itself is untouched. Nobody is seeded into the
+   list except مالك الغرفة himself — فرح, or anyone else,
+   appears only once she actually registers and enters. */
+var membersTopic = "", membersReg = {}, membersGone = {},
+  membersBrokerFp = ["", ""];
 var membersTimer = null, membersPublishing = false;
 function cleanMemberKey(k){
   k = String(k || "");
@@ -3903,6 +3929,12 @@ function cleanMember(raw){
   if(!validUsername(u)) u = "";
   var n = cleanName(raw.n || "");
   if(!n.trim() || /^guest\d{4}$/i.test(n.trim())) return null;
+  /* the old فرح seed (seat row, no username, ts 0) is not a
+     registration: refuse it wherever it still circulates —
+     this phone's saved copy or a broker's retained one — so
+     she leaves the list until she really registers */
+  if(k === "seat:farah" && !u &&
+     !(typeof raw.ts === "number" && raw.ts > 0)) return null;
   var seat = (raw.seat === "haitham" || raw.seat === "farah")
     ? raw.seat : (k === "seat:haitham" ? "haitham"
     : k === "seat:farah" ? "farah" : "");
@@ -3921,6 +3953,53 @@ function storeMembersReg(){
   try{ localStorage.setItem("majlis-members-v1",
     JSON.stringify(memberList().slice(0, 500))); }catch(e){}
 }
+/* deleted rows: tombstones keyed by account id, matched by
+   id or username, kept locally and in the retained copy */
+function goneList(){
+  return Object.keys(membersGone).map(function(k){
+    return membersGone[k]; });
+}
+function storeMembersGone(){
+  try{ localStorage.setItem("majlis-members-gone-v1",
+    JSON.stringify(goneList().slice(0, 500))); }catch(e){}
+}
+function cleanGone(raw){
+  if(!raw || typeof raw !== "object") return null;
+  var k = cleanMemberKey(raw.k);
+  if(!k) return null;
+  var u = normUsername(raw.u || "");
+  if(!validUsername(u)) u = "";
+  var ts = (typeof raw.ts === "number" && isFinite(raw.ts) && raw.ts > 0)
+    ? Math.min(raw.ts, Date.now() + 86400000) : 0;
+  return {k:k, u:u, ts:ts};
+}
+function memberIsGone(e){
+  return goneList().some(function(g){
+    return g.k === e.k || (g.u && e.u && g.u === e.u);
+  });
+}
+/* fold one tombstone in and drop the row it names; returns
+   true when anything changed */
+function mergeGone(raw){
+  var g = cleanGone(raw);
+  if(!g) return false;
+  var changed = false, cur = membersGone[g.k] || null;
+  if(!cur && goneList().length >= 500) return false;
+  if(!cur || (g.u && cur.u !== g.u) || g.ts > cur.ts){
+    membersGone[g.k] = {k:g.k, u:g.u || (cur ? cur.u : ""),
+      ts:Math.max(g.ts, cur ? cur.ts : 0)};
+    storeMembersGone();
+    changed = true;
+  }
+  memberList().forEach(function(m){
+    if(m.k === g.k || (g.u && m.u === g.u)){
+      delete membersReg[m.k];
+      changed = true;
+    }
+  });
+  if(changed) storeMembersReg();
+  return changed;
+}
 /* merge one entry into the registry; returns true when the
    registry actually changed. The same person is recognised
    by account id, by username, or by legacy seat, so the
@@ -3930,6 +4009,18 @@ function storeMembersReg(){
 function mergeMember(raw){
   var e = cleanMember(raw);
   if(!e) return false;
+  if(memberIsGone(e)){
+    /* deleted by the owner: no announce, presence note, or
+       discovery trace brings the row back */
+    var purged = false;
+    memberList().forEach(function(m){
+      if(m.k === e.k || (e.u && m.u === e.u)){
+        delete membersReg[m.k]; purged = true;
+      }
+    });
+    if(purged) storeMembersReg();
+    return purged;
+  }
   var cur = membersReg[e.k] || null;
   if(!cur && (e.u || e.seat)){
     memberList().forEach(function(m){
@@ -3964,18 +4055,26 @@ function mergeMember(raw){
   return changed;
 }
 try{
+  JSON.parse(localStorage.getItem("majlis-members-gone-v1") || "[]")
+    .forEach(function(g){ mergeGone(g); });
+}catch(e){}
+try{
   JSON.parse(localStorage.getItem("majlis-members-v1") || "[]")
     .forEach(function(m){ mergeMember(m); });
 }catch(e){}
-/* the two legacy seats are members from day one; their seeds
-   (ts 0) yield to the real announce the moment it lands */
+/* مالك الغرفة alone is seeded (ts 0, yields to his real
+   announce). فرح is NOT seeded: she is not registered, so
+   she stays out of the list until she registers herself.
+   Rewriting the saved copy here purges her old seed row —
+   and any deleted row — from this phone at once. */
 mergeMember({k:"seat:haitham", u:"haitham",
   n:seatName("haitham"), s:nameStyleOf("haitham"), ts:0});
-mergeMember({k:"seat:farah", n:seatName("farah"),
-  s:nameStyleOf("farah"), ts:0});
-function membersFingerprint(list){
+storeMembersReg();
+function membersFingerprint(list, gone){
   return list.map(function(m){
     return m.k + ":" + m.ts + ":" + m.n + ":" + m.u;
+  }).sort().join(",") + "|" + (gone || []).map(function(g){
+    return g.k + ":" + g.u;
   }).sort().join(",");
 }
 function queueMembersPublish(delay){
@@ -3987,11 +4086,12 @@ function queueMembersPublish(delay){
 async function publishMembersNow(){
   if(!membersTopic || !cryptoKey || membersPublishing) return;
   var list = memberList().slice(0, 500);
-  if(!list.length) return;
-  var fp = membersFingerprint(list);
+  var gone = goneList().slice(0, 500);
+  if(!list.length && !gone.length) return;
+  var fp = membersFingerprint(list, gone);
   if(membersBrokerFp[0] === fp && membersBrokerFp[1] === fp) return;
-  var payload = await encodePayload({t:"members", v:1,
-    updatedAt:Date.now(), list:list});
+  var payload = await encodePayload({t:"members", v:2,
+    updatedAt:Date.now(), list:list, gone:gone});
   if(!payload){ queueMembersPublish(3000); return; }
   membersPublishing = true;
   var covered = [false, false], targets = [];
@@ -4015,9 +4115,16 @@ function applyMembers(obj, brokerI){
   if(!obj || !Array.isArray(obj.list)) return;
   var incoming = obj.list.slice(0, 500)
     .map(cleanMember).filter(Boolean);
+  var incomingGone = (Array.isArray(obj.gone) ? obj.gone : [])
+    .slice(0, 500).map(cleanGone).filter(Boolean);
   if(brokerI === 0 || brokerI === 1)
-    membersBrokerFp[brokerI] = membersFingerprint(incoming);
+    membersBrokerFp[brokerI] =
+      membersFingerprint(incoming, incomingGone);
   var changed = false;
+  /* tombstones first, so a deleted row in the same copy
+     never lands even for a moment */
+  incomingGone.forEach(function(g){
+    if(mergeGone(g)) changed = true; });
   incoming.forEach(function(m){ if(mergeMember(m)) changed = true; });
   if(changed && typeof paintOwnerPanel === "function")
     paintOwnerPanel();
@@ -4083,6 +4190,87 @@ function notePresentMembers(){
   if(changed){
     queueMembersPublish();
     if(typeof paintOwnerPanel === "function") paintOwnerPanel();
+  }
+}
+/* accounts registered before this registry existed never
+   announced themselves, so they are discovered from the
+   traces they already left in the room: official profiles
+   saved on this device (every account he created or used
+   here) and official senders/recipients in the retained
+   room history. Private-message identities are never
+   scanned. Each find merges into the same union and
+   republishes, so the owner's list fills in without
+   anyone re-entering. */
+var membersDiscovering = false, membersDiscoverAt = 0;
+async function discoverMembers(force){
+  if(membersDiscovering) return;
+  var now = Date.now();
+  if(!force && now - membersDiscoverAt < 8000) return;
+  membersDiscovering = true;
+  membersDiscoverAt = now;
+  var changed = false;
+  function note(raw){ if(mergeMember(raw)) changed = true; }
+  try{
+    var keys = [];
+    for(var i = 0; i < localStorage.length; i++){
+      var key = localStorage.key(i);
+      if(key) keys.push(key);
+    }
+    for(var a = 0; a < keys.length; a++){
+      var k1 = keys[a];
+      if(k1.indexOf("majlis-guest-profile-") === 0){
+        var u = normUsername(k1.slice(21));
+        if(!validUsername(u) || /^guest\d{4}$/.test(u)) continue;
+        var rawP = null;
+        try{ rawP = JSON.parse(localStorage.getItem(k1) || "null"); }
+        catch(e){}
+        var g = (rawP && typeof normalizeGuest === "function")
+          ? normalizeGuest(rawP, u) : null;
+        if(g && g.official && typeof dmHash === "function"){
+          var acct = await dmHash("u:" + u);
+          note({k:acct, u:u, n:g.name, s:g.nameStyle,
+            j:g.createdAt || 0,
+            ts:Math.max(g.nameTs || 0, g.createdAt || 0) || 1});
+        }
+      }
+    }
+    var hist = [];
+    if(typeof histStore !== "undefined" && histStore)
+      Object.keys(histStore).forEach(function(id){
+        hist.push(histStore[id]); });
+    if(typeof messages !== "undefined" && Array.isArray(messages))
+      hist = hist.concat(messages);
+    hist.forEach(function(m){
+      if(!m) return;
+      [[m.guest, m.acct], [m.targetGuest, ""]].forEach(function(pair){
+        var snap = pair[0];
+        if(!snap || !snap.official) return;
+        var id = /^[a-f0-9]{16,64}$/.test(snap.acct || "")
+          ? snap.acct : pair[1];
+        if(/^[a-f0-9]{16,64}$/.test(id || ""))
+          note({k:id, n:snap.name || "", s:snap.style || "",
+            j:m.ts || 0, ts:m.ts || 1});
+      });
+    });
+  }catch(e){}
+  membersDiscovering = false;
+  if(changed){
+    queueMembersPublish();
+    if(typeof paintOwnerPanel === "function") paintOwnerPanel();
+  }
+}
+/* the owner's delete beside a member's name: the row leaves
+   the list everywhere and a tombstone keeps it out; the
+   account itself is not touched */
+function deleteMember(key){
+  if(typeof isRoomOwner === "function" && !isRoomOwner()) return;
+  var m = membersReg[key] || null;
+  if(!m || memberRole(m) === "owner") return;
+  if(mergeGone({k:m.k, u:m.u, ts:Date.now()})){
+    queueMembersPublish();
+    if(typeof paintOwnerPanel === "function") paintOwnerPanel();
+    if(typeof toast === "function")
+      toast("تم حذف " + m.n + " من قائمة الأعضاء.");
   }
 }
 function memberRole(m){
@@ -10548,6 +10736,8 @@ function applyHist(obj, brokerI){
   /* heal: if our union holds more than this broker's copy,
      republish so the next returning phone finds everything */
   queueHistPublish();
+  /* old accounts surface from the history that just landed */
+  if(typeof discoverMembers === "function") discoverMembers();
 }
 function sendChat(partial){
   var m = Object.assign({id:uid(), from:me, ts:Date.now(), kind:"text", text:""}, partial);
@@ -15210,6 +15400,7 @@ function onAnyBrokerUp(){
   if(profileReady){
     sendPresence(); flushOutbox(); requestSync(); queueHistPublish();
     announceMember(); notePresentMembers(); queueMembersPublish();
+    discoverMembers();
     if(accountHealNeeded) queueAccountSync();
   }
   if(typeof flushDmOutbox === "function") flushDmOutbox();
@@ -17223,16 +17414,34 @@ function paintMembers(){
     subParts.push(r.here ? "في الغرفة الآن" : "غير متصل الآن");
     var avatar = r.here ? r.here.avatar
       : esc(String(name).trim().charAt(0) || "؟");
+    var del = r.role === "owner" ? ""
+      : '<span role="button" class="member-del" data-member-del="' +
+        esc(m.k) + '" aria-label="حذف ' + esc(name) +
+        ' من قائمة الأعضاء"><svg viewBox="0 0 24 24">' +
+        '<path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6' +
+        'a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6' +
+        'a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg></span>';
     return '<div class="mod-person">' +
       '<span class="online-ava">' + avatar + '</span>' +
-      '<span class="who"><b class="' +
-      nameStyleClass(style).trim() + '">' + esc(name) + '</b>' +
-      '<span>' + esc(subParts.join(" · ")) + '</span></span>' +
+      '<span class="who"><span class="name-row"><b class="' +
+      nameStyleClass(style).trim() + '">' + esc(name) + '</b>' + del +
+      '</span><span>' + esc(subParts.join(" · ")) + '</span></span>' +
       roleBadgeHtml(r.role, true) + '</div>';
   }).join("")
     : '<div class="mod-empty">لا يوجد أعضاء مسجلون بعد.</div>';
   sweepLoadedImgs(listEl);
   stripFocusable(listEl);
+  listEl.querySelectorAll("[data-member-del]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var key = btn.getAttribute("data-member-del");
+      var m = membersReg[key];
+      if(!m) return;
+      showModal("حذف عضو من القائمة",
+        "سيختفي «" + m.n + "» من قائمة الأعضاء عندك، ولن يرجع " +
+        "لها حتى لو دخل الغرفة. حسابه نفسه لن يُحذف.",
+        "حذف", "إلغاء", function(){ deleteMember(key); });
+    });
+  });
 }
 function closeMembersEdit(){
   var ed = $("membersEdit");
@@ -17363,6 +17572,7 @@ $("setMembers").addEventListener("click", function(){
   announceMember();
   notePresentMembers();
   paintMembers();
+  discoverMembers(true);
   ed.classList.add("open");
 });
 $("setLeave").addEventListener("click", function(){ confirmLeave(); });
