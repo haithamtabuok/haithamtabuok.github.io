@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612400000">
+<meta name="majlis-build" content="202612401000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -601,6 +601,24 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
   50%{box-shadow:0 0 0 2px var(--gold2),0 0 22px 5px color-mix(in srgb,var(--gold2) 65%,transparent)}}
 .seat .ripple{position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold2);z-index:3;
   pointer-events:none;animation:ripple .65s ease-out both}
+/* seat mic: sitting opens the mic; the badge on the picture
+   shows its state for everyone — green open, red muted, grey
+   no mic — and on my own seat tapping it mutes / unmutes */
+.mic-badge{position:absolute;bottom:-3px;inset-inline-end:-3px;width:23px;height:23px;
+  border-radius:50%;display:grid;place-items:center;z-index:4;color:#fff;
+  border:2px solid rgba(8,18,38,.88);box-shadow:0 2px 8px rgba(2,10,24,.45)}
+.mic-badge svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.1;
+  stroke-linecap:round;stroke-linejoin:round}
+.mic-badge.on{background:#22b573}
+.mic-badge.mute{background:#e5484d}
+.mic-badge.off{background:rgba(90,104,128,.92)}
+.mic-badge.wait{animation:micWait 1.1s ease-in-out infinite}
+@keyframes micWait{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.seat.me .mic-badge{cursor:pointer}
+.seat.me .mic-badge::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+.seat.me .mic-badge:active{transform:scale(.9)}
+/* speaking: a green ring breathes around the talker's picture */
+.seat.speaking .avatar{box-shadow:0 0 0 2px #22b573,0 0 18px 4px rgba(34,181,115,.55)}
 @keyframes ripple{from{transform:scale(1);opacity:.85}to{transform:scale(1.55);opacity:0}}
 .seat .nm,.seat .avatar,.msg-ava{min-height:0}
 #typing{min-height:20px;text-align:center;font-size:12.5px;color:var(--gold2);padding:2px 0 0;opacity:0;transition:opacity .3s;text-shadow:var(--text-shadow)}
@@ -3679,7 +3697,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612400000";
+var MAJLIS_BUILD = "202612401000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -6461,15 +6479,17 @@ function syncPresenceLastSeen(){
   });
   freshPeerGuests();
 }
-function notePresenceSource(cid, kind, enteredAt, seatPos, name, acct){
+function notePresenceSource(cid, kind, enteredAt, seatPos, name, acct, mic){
   if(!cid) cid = kind + ":" + (acct || name || "");
   presenceSources[cid] = {kind:kind, ts:Date.now(),
+    mic:(mic === "on" || mic === "mute") ? mic : "off",
     enteredAt:(typeof enteredAt === "number" && isFinite(enteredAt) && enteredAt > 0)
       ? enteredAt : 0,
     seatPos:(typeof seatPos === "number" && seatPos >= 0 && seatPos < 4)
       ? Math.floor(seatPos) : -1,
     name:name || "", acct:validDmId(acct)};
   syncPresenceLastSeen();
+  if(typeof voiceSync === "function") voiceSync();
 }
 function resetPresenceState(){
   presenceSources = {};
@@ -10389,7 +10409,7 @@ function renderSeats(){
     return '<div class="seat'+(isMe?" me":"")+(pos===justMovedPos?" just-moved":"")+
       (typing?" typing-glow":"")+
       '" data-pos="'+pos+'" data-account="'+id+'">'+
-      '<div role="button" class="avatar" aria-label="ملف '+esc(dispName(id))+'">'+dispAvatar(id)+'</div>'+
+      '<div role="button" class="avatar" aria-label="ملف '+esc(dispName(id))+'">'+dispAvatar(id)+micBadgeHtml(id, isMe)+'</div>'+
       '<div role="button" class="nm'+nameStyleClass(dispNameStyle(id))+
       '" aria-label="ملف '+esc(dispName(id))+'">'+esc(dispName(id))+'</div></div>';
   }).join("");
@@ -10418,18 +10438,24 @@ function renderSeats(){
   }
   savePoints();
   if(typeof paintOnline === "function") paintOnline();
+  /* every seat repaint reconciles mic closing with the seat,
+     so a leave that arrived from another copy of my account
+     (presence / retained profile) closes it too */
+  if(typeof voiceSeatReconcile === "function") voiceSeatReconcile();
 }
 /* one deliberate seat choice, everywhere it must land: this
    entry's stamp, the saved account/guest record, live presence
    and the retained profile. pos -1 = leave the seat, stay in
    the room connected and chatting. */
 function setMySeat(pos){
+  var prevSeatPos = mySeatPos;
   mySeatPos = pos;
   mySeatChoiceAt = Date.now();
   justMovedPos = pos;
   if(guest){ guest.seatPos = pos; guest.seatTs = mySeatChoiceAt; saveGuestProfile(); }
   else stampSeat(me, mySeatChoiceAt);
   persistSeatPositions(); renderSeats(); sendPresence(); queueRetained(me);
+  voiceSeatChanged(pos, prevSeatPos);
   if(pos >= 0) setTimeout(function(){ justMovedPos = -1; }, 700);
 }
 function leaveSeat(){
@@ -10465,6 +10491,9 @@ $("seats").addEventListener("click", function(e){
   if(!seatEl) return;
   var pos = parseInt(seatEl.getAttribute("data-pos"), 10);
   var occ = seatEl.getAttribute("data-account") || "";
+  if(occ === me && e.target.closest && e.target.closest(".mic-badge")){
+    toggleMic(); return;
+  }
   if(!occ){ moveToSeat(pos, ""); return; }
   /* any occupied seat — picture or name, mine or anyone's —
      opens that person's profile directly; there are no seat
@@ -10473,6 +10502,453 @@ $("seats").addEventListener("click", function(e){
      as a photo */
   openProfile(occ, seatEl);
 });
+
+/* ---------- seat mics: sitting = mic open, always ----------
+   Whoever sits has a live mic to everyone else seated (mesh
+   WebRTC audio, at most the four seats); tapping the mic badge
+   on my own seat mutes/unmutes, leaving the seat closes the mic
+   for real. Signaling rides the room's own encrypted topic,
+   addressed per connection (cid); media is peer-to-peer DTLS,
+   never through the brokers. Presence carries each seat's mic
+   state (on/mute/off) so every badge tells the truth. */
+var micMuted = false, micDenied = false, micStarting = false,
+  micNeedsTap = false, micFailAt = 0, micHintShown = false,
+  localStream = null, voicePeers = {}, voicePending = {},
+  voiceCtx = null,
+  voiceAnalysers = {};
+var MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+var MIC_OFF_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/></svg>';
+function myMicWire(){
+  if(typeof mySeatPos === "undefined" || mySeatPos < 0 ||
+     typeof micMuted === "undefined") return "off";
+  if(micDenied) return "off";
+  return micMuted ? "mute" : "on";
+}
+function micStateOf(id){
+  if(id === me) return myMicWire();
+  var best = null, now = Date.now();
+  Object.keys(presenceSources).forEach(function(cid){
+    var src = presenceSources[cid];
+    if(now - src.ts >= PRESENCE_FRESH_MS || src.seatPos < 0) return;
+    var match = false;
+    if(id === "owner") match = src.kind === "owner";
+    else if(isGuestSeatId(id)){
+      if(src.kind === "guest"){
+        var pg = peerGuestForId(id);
+        match = pg ? ((pg.acct && src.acct === pg.acct) ||
+          (!pg.acct && src.name === pg.name)) : false;
+      }
+    }else match = src.kind === "peer";
+    if(match && (!best || src.ts > best.ts)) best = src;
+  });
+  return best ? best.mic : "off";
+}
+function micBadgeHtml(id, isMe){
+  var st = micStateOf(id);
+  var wait = isMe && st === "on" && !localStream;
+  var label = isMe
+    ? (st === "on" ? "مايكك مفتوح، اضغط للكتم"
+      : st === "mute" ? "مايكك مكتوم، اضغط للفتح"
+      : "المايك مقفل، اضغط لفتحه")
+    : (st === "on" ? "المايك مفتوح"
+      : st === "mute" ? "المايك مكتوم" : "المايك مقفل");
+  return '<span class="mic-badge ' + st + (wait ? " wait" : "") + '"' +
+    (isMe ? ' role="button"' : "") + ' aria-label="' + label + '">' +
+    (st === "on" ? (MIC_SVG || "") : (MIC_OFF_SVG || "")) + '</span>';
+}
+function voiceSeatChanged(pos, prevPos){
+  if(pos >= 0 && prevPos < 0){
+    /* a fresh sit always starts open, whatever the last sit did */
+    micMuted = false; micDenied = false; micNeedsTap = false;
+    startMic();
+    if(!micHintShown){
+      micHintShown = true;
+      setTimeout(function(){
+        toast("مايكك مفتوح — اضغط أيقونة المايك على مقعدك للكتم.");
+      }, 600);
+    }
+  }else if(pos < 0 && prevPos >= 0){
+    stopMic();
+  }
+  voiceSync();
+}
+/* closing follows the seat however it changed: a leave synced
+   from another copy of my account never passes through
+   setMySeat, so reconcile here — unseated (or out of the room)
+   with a live mic closes it for real. Opening never reconciles:
+   a seat state arriving over the wire must not start capture;
+   only my own sit (voiceSeatChanged) or a tap on my mic badge
+   opens it, so a remotely-seated copy waits with a pulsing
+   badge until I tap it. */
+function voiceSeatReconcile(){
+  if(typeof micMuted === "undefined" ||
+     typeof mySeatPos === "undefined") return;
+  if((mySeatPos < 0 || !myEnteredAt) &&
+     (localStream || Object.keys(voicePeers).length)){
+    stopMic();
+  }
+}
+function toggleMic(){
+  if(mySeatPos < 0) return;
+  if(!localStream){ micDenied = false; startMic(); return; }
+  micMuted = !micMuted;
+  localStream.getAudioTracks().forEach(function(t){
+    t.enabled = !micMuted;
+  });
+  renderSeats(); sendPresence();
+  toast(micMuted ? "كتمت مايكك." : "مايكك مفتوح.");
+}
+function startMic(){
+  if(localStream || micStarting || mySeatPos < 0 || !myEnteredAt) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    micDenied = true; renderSeats(); sendPresence();
+    toast("هذا المتصفح لا يدعم المايك.");
+    return;
+  }
+  micStarting = true;
+  try{
+    if(navigator.audioSession) navigator.audioSession.type = "play-and-record";
+  }catch(e){}
+  navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:true, noiseSuppression:true, autoGainControl:true},
+    video:false}).then(function(stream){
+    micStarting = false; micNeedsTap = false; micDenied = false;
+    if(mySeatPos < 0){
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      return;
+    }
+    localStream = stream;
+    stream.getAudioTracks().forEach(function(t){
+      t.enabled = !micMuted;
+      t.onended = function(){
+        if(localStream === stream){
+          localStream = null; micNeedsTap = true;
+          delete voiceAnalysers.me;
+          renderSeats(); sendPresence();
+        }
+      };
+    });
+    voiceAttachLocal();
+    voiceAnalyserFor("me", stream);
+    renderSeats(); sendPresence(); voiceSync();
+  }).catch(function(err){
+    micStarting = false; micFailAt = Date.now();
+    var denied = err && (err.name === "NotAllowedError" ||
+      err.name === "SecurityError");
+    /* a refusal can also mean iOS wanted a tap first (auto-seat,
+       wake): keep the badge pulsing and retry on the next tap;
+       only a settled permission denial is final */
+    function settle(isDenied){
+      micDenied = isDenied; micNeedsTap = !isDenied;
+      renderSeats(); sendPresence();
+      if(mySeatPos >= 0)
+        toast(isDenied
+          ? "المايك مقفل من إعدادات الجهاز — فعّله عشان تتكلم من مقعدك."
+          : "اضغط أيقونة المايك على مقعدك لفتح المايك.");
+    }
+    if(denied && navigator.permissions && navigator.permissions.query){
+      navigator.permissions.query({name:"microphone"}).then(function(st){
+        settle(st.state === "denied");
+      }).catch(function(){ settle(false); });
+    }else settle(false);
+  });
+}
+function stopMic(){
+  if(localStream){
+    localStream.getTracks().forEach(function(t){ t.stop(); });
+    localStream = null;
+  }
+  delete voiceAnalysers.me;
+  micNeedsTap = false;
+  Object.keys(voicePeers).forEach(function(cid){ voiceClosePeer(cid, true); });
+  renderSeats();
+}
+function voiceStopAll(){
+  stopMic();
+  micMuted = false;
+}
+/* returning from another app: iOS may have ended the mic track
+   or frozen a peer — revive what is seated, silently */
+function voiceWake(){
+  if(mySeatPos >= 0 && !localStream && !micDenied) startMic();
+  if(voiceCtx && voiceCtx.state === "suspended")
+    voiceCtx.resume().catch(function(){});
+  voiceSync();
+}
+/* any tap is the gesture iOS wants: retry a pending mic open
+   and any remote audio the browser held back */
+document.addEventListener("pointerdown", function(){
+  if(mySeatPos >= 0 && micNeedsTap && !localStream &&
+     Date.now() - micFailAt > 1500) startMic();
+  if(voiceCtx && voiceCtx.state === "suspended")
+    voiceCtx.resume().catch(function(){});
+  Object.keys(voicePeers).forEach(function(cid){
+    var p = voicePeers[cid];
+    if(p.audio && p.audio.paused && p.audio.srcObject)
+      p.audio.play().catch(function(){});
+  });
+}, true);
+
+function voiceDesiredCids(){
+  var list = [], now = Date.now();
+  if(mySeatPos < 0 || !myEnteredAt) return list;
+  Object.keys(presenceSources).forEach(function(cid){
+    var src = presenceSources[cid];
+    if(cid === clientId || src.kind === "self") return;
+    if(src.seatPos < 0 || now - src.ts >= PRESENCE_FRESH_MS) return;
+    list.push(cid);
+  });
+  return list;
+}
+function voiceSync(){
+  voiceSeatReconcile();
+  if(typeof RTCPeerConnection === "undefined" ||
+     typeof voicePeers === "undefined") return;
+  var want = voiceDesiredCids(), wantSet = {};
+  want.forEach(function(cid){
+    wantSet[cid] = true;
+    var peer = voicePeers[cid];
+    if(!peer){ voiceCreatePeer(cid); return; }
+    /* an offer lost in transit leaves the initiator sitting in
+       "new" forever: rebuild that side and offer again */
+    var st = peer.pc.connectionState;
+    if(clientId < cid && (st === "new" || st === "connecting") &&
+       Date.now() - peer.createdAt > 14000){
+      voiceClosePeer(cid, false);
+      voiceCreatePeer(cid);
+    }
+  });
+  Object.keys(voicePeers).forEach(function(cid){
+    if(!wantSet[cid]) voiceClosePeer(cid, true);
+  });
+  Object.keys(voicePending).forEach(function(cid){
+    var held = voicePending[cid];
+    if(wantSet[cid] && voicePeers[cid]){
+      delete voicePending[cid];
+      held.sigs.forEach(function(sig){
+        onRtc({cid:cid, to:clientId, sig:sig});
+      });
+    }else if(Date.now() - held.at > 10000 || mySeatPos < 0){
+      delete voicePending[cid];
+    }
+  });
+}
+setInterval(voiceSync, 4000);
+function voiceSend(cid, sig){
+  publish({t:"rtc", to:cid, sig:sig});
+}
+function voiceCreatePeer(cid){
+  var pc = new RTCPeerConnection({iceServers:[
+    {urls:"stun:stun.l.google.com:19302"},
+    {urls:"stun:stun.cloudflare.com:3478"},
+    {urls:"turn:openrelay.metered.ca:80",
+      username:"openrelayproject", credential:"openrelayproject"},
+    {urls:"turn:openrelay.metered.ca:443",
+      username:"openrelayproject", credential:"openrelayproject"}
+  ]});
+  var peer = {pc:pc, audio:null, makingOffer:false, ignoreOffer:false,
+    restartAt:0, discTimer:0, createdAt:Date.now(),
+    pendingCandidates:[], restartPending:false};
+  voicePeers[cid] = peer;
+  var audio = document.createElement("audio");
+  audio.autoplay = true; audio.playsInline = true;
+  audio.setAttribute("playsinline", "");
+  audio.style.display = "none";
+  document.body.appendChild(audio);
+  peer.audio = audio;
+  if(localStream){
+    localStream.getTracks().forEach(function(t){ pc.addTrack(t, localStream); });
+  }else{
+    /* hear them before my mic is granted; the same transceiver
+       turns sendrecv when the mic lands */
+    try{ pc.addTransceiver("audio", {direction:"recvonly"}); }catch(e){}
+  }
+  pc.onnegotiationneeded = function(){
+    if(peer.makingOffer || pc.signalingState !== "stable") return;
+    peer.makingOffer = true;
+    var opts = peer.restartPending ? {iceRestart:true} : undefined;
+    peer.restartPending = false;
+    pc.createOffer(opts).then(function(offer){
+      return pc.setLocalDescription(offer);
+    }).then(function(){
+      voiceSend(cid, {description:pc.localDescription});
+    }).catch(function(){}).then(function(){ peer.makingOffer = false; });
+  };
+  pc.onicecandidate = function(e){
+    if(e.candidate) voiceSend(cid, {candidate:e.candidate});
+  };
+  pc.ontrack = function(e){
+    var stream = (e.streams && e.streams[0]) ||
+      new MediaStream([e.track]);
+    audio.srcObject = stream;
+    audio.play().catch(function(){});
+    voiceAnalyserFor(cid, stream);
+  };
+  pc.onconnectionstatechange = function(){
+    var st = pc.connectionState;
+    if(st === "failed") voiceRestart(cid);
+    else if(st === "disconnected"){
+      clearTimeout(peer.discTimer);
+      peer.discTimer = setTimeout(function(){
+        if(voicePeers[cid] === peer &&
+           pc.connectionState === "disconnected") voiceRestart(cid);
+      }, 7000);
+    }else if(st === "connected") clearTimeout(peer.discTimer);
+  };
+  return peer;
+}
+function voiceRestart(cid){
+  var peer = voicePeers[cid];
+  if(!peer || Date.now() - peer.restartAt < 8000) return;
+  peer.restartAt = Date.now();
+  peer.restartPending = true;
+  try{ peer.pc.restartIce(); }catch(e){}
+  /* restartIce fires negotiationneeded where supported; where it
+     is not, nudge the handler directly */
+  setTimeout(function(){
+    if(voicePeers[cid] === peer && peer.restartPending &&
+       peer.pc.onnegotiationneeded) peer.pc.onnegotiationneeded();
+  }, 400);
+}
+function voiceClosePeer(cid, sayBye){
+  var peer = voicePeers[cid];
+  if(!peer) return;
+  delete voicePeers[cid];
+  delete voiceAnalysers[cid];
+  clearTimeout(peer.discTimer);
+  if(sayBye) voiceSend(cid, {bye:1});
+  try{ peer.pc.close(); }catch(e){}
+  if(peer.audio){
+    peer.audio.srcObject = null;
+    if(peer.audio.parentNode) peer.audio.parentNode.removeChild(peer.audio);
+  }
+}
+function voiceAttachLocal(){
+  if(!localStream) return;
+  var track = localStream.getAudioTracks()[0];
+  if(!track) return;
+  Object.keys(voicePeers).forEach(function(cid){
+    var pc = voicePeers[cid].pc, done = false;
+    pc.getTransceivers().forEach(function(tr){
+      if(done || (tr.receiver && tr.receiver.track &&
+         tr.receiver.track.kind !== "audio")) return;
+      if(tr.sender && !tr.sender.track){
+        tr.direction = "sendrecv";
+        tr.sender.replaceTrack(track).catch(function(){});
+        done = true;
+      }else if(tr.sender && tr.sender.track &&
+               tr.sender.track !== track){
+        tr.sender.replaceTrack(track).catch(function(){});
+        done = true;
+      }
+    });
+    if(!done){
+      try{ pc.addTrack(track, localStream); }catch(e){}
+    }
+  });
+}
+function onRtc(obj){
+  if(!obj || obj.to !== clientId || !obj.cid || obj.cid === clientId)
+    return;
+  var cid = obj.cid, sig = obj.sig || {};
+  var src = presenceSources[cid];
+  if(src && src.kind === "self") return; /* my other copy */
+  if(sig.bye){ voiceClosePeer(cid, false); return; }
+  if(mySeatPos < 0) return;
+  if(!voicePeers[cid]){
+    if(!src || src.seatPos < 0 ||
+       Date.now() - src.ts >= PRESENCE_FRESH_MS){
+      var held = voicePending[cid] ||
+        (voicePending[cid] = {at:Date.now(), sigs:[]});
+      if(held.sigs.length < 40) held.sigs.push(sig);
+      return;
+    }
+    voiceCreatePeer(cid);
+  }
+  var peer = voicePeers[cid], pc = peer.pc;
+  if(sig.description){
+    var desc = sig.description;
+    var polite = clientId > cid;
+    var collision = desc.type === "offer" &&
+      (peer.makingOffer || pc.signalingState !== "stable");
+    peer.ignoreOffer = !polite && collision;
+    if(peer.ignoreOffer) return;
+    pc.setRemoteDescription(desc).then(function(){
+      var queued = peer.pendingCandidates;
+      peer.pendingCandidates = [];
+      queued.forEach(function(c){
+        pc.addIceCandidate(c).catch(function(){});
+      });
+      if(desc.type === "offer"){
+        return pc.createAnswer().then(function(answer){
+          return pc.setLocalDescription(answer);
+        }).then(function(){
+          voiceSend(cid, {description:pc.localDescription});
+        });
+      }
+    }).catch(function(){});
+  }else if(sig.candidate){
+    if(!pc.remoteDescription){
+      if(peer.pendingCandidates.length < 60)
+        peer.pendingCandidates.push(sig.candidate);
+      return;
+    }
+    pc.addIceCandidate(sig.candidate).catch(function(){});
+  }
+}
+/* speaking ring: level from each live stream, painted straight
+   on the seat element so seats never rebuild for it */
+function voiceAnalyserFor(key, stream){
+  try{
+    if(!voiceCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      voiceCtx = new AC();
+    }
+    if(voiceCtx.state === "suspended")
+      voiceCtx.resume().catch(function(){});
+    var src = voiceCtx.createMediaStreamSource(stream);
+    var an = voiceCtx.createAnalyser();
+    an.fftSize = 512;
+    src.connect(an);
+    voiceAnalysers[key] = an;
+  }catch(e){}
+}
+function voiceSeatIdForCid(cid){
+  var src = presenceSources[cid];
+  if(!src) return "";
+  if(src.kind === "peer") return peerId();
+  if(src.kind === "owner") return "owner";
+  if(src.kind === "guest"){
+    var found = "";
+    freshPeerGuests().forEach(function(g){
+      if((g.acct && src.acct === g.acct) ||
+         (!g.acct && src.name === g.name))
+        found = "guest:" + peerGuestKey(g);
+    });
+    return found;
+  }
+  return "";
+}
+setInterval(function(){
+  var buf = new Uint8Array(512);
+  Object.keys(voiceAnalysers).forEach(function(key){
+    var an = voiceAnalysers[key];
+    an.getByteTimeDomainData(buf);
+    var sum = 0;
+    for(var i = 0; i < buf.length; i += 4){
+      var v = (buf[i] - 128) / 128;
+      sum += v * v;
+    }
+    var rms = Math.sqrt(sum / (buf.length / 4));
+    var id = key === "me" ? me : voiceSeatIdForCid(key);
+    if(!id) return;
+    var el = document.querySelector(
+      '.seat[data-account="' + id.replace(/"/g, "") + '"]');
+    if(el) el.classList.toggle("speaking",
+      rms > 0.045 && micStateOf(id) === "on");
+  });
+}, 140);
 
 /* ---------- profile card ---------- */
 var GIFT_ICON = '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg>';
@@ -11802,7 +12278,7 @@ function sendPresence(){
       name:guest.name, nameTs:guest.nameTs, nameStyle:cleanNameStyle(guest.nameStyle),
       frame:guest.frame, frameTs:guest.frameTs,
       dm:dmPrimary, dmAlt:dmIds,
-      gifts:giftSummary(guest.gifts)});
+      mic:myMicWire(), gifts:giftSummary(guest.gifts)});
     return;
   }
   var hasRealAcct = (typeof accountUser !== "undefined" && accountUser) ? 1 : 0;
@@ -11816,7 +12292,7 @@ function sendPresence(){
     nameStyle:nameStyleOf(me),
     frame:frameOf(me), frameTs:frameTsOf(me),
     dm:dmPrimary, dmAlt:dmIds,
-    gifts:giftSummary(giftLedgerOf(me))});
+    mic:myMicWire(), gifts:giftSummary(giftLedgerOf(me))});
 }
 /* The leave signal is encrypted ahead of time so an explicit
    logout / seat swap can publish it synchronously. It is NOT
@@ -11847,6 +12323,7 @@ function sendLeave(){
    first and the socket closes once it is acknowledged (or after
    a short grace), so the other phone drops my seat at once */
 function closeRoomConnection(){
+  voiceStopAll();
   /* explicit exit only: leave goes to BOTH brokers, then every
      socket closes; the other phone drops my seat at once */
   publishHistNow();
@@ -11986,6 +12463,7 @@ async function onWire(raw, wireTopic, brokerI){
       : leaveKind === "owner" ? "owner:" + me
       : leaveKind === "peer" ? "peer:" + peerId() : "";
     if(leaveKey) noteIdentityPresent(leaveKey);
+    voiceSync();
     renderSeats();
     if($("giftSheet").classList.contains("show")) paintGiftRecipients();
     if(leaveKind === "guest"){
@@ -12018,7 +12496,7 @@ async function onWire(raw, wireTopic, brokerI){
         ? gSnap.acct === dmPrimary
         : (gSnap.name === guest.name || (selfOther && obj.guest)))){
       notePresenceSource(obj.cid, "self", obj.enteredAt, gSeatPos,
-        gSnap.name, gSnap.acct);
+        gSnap.name, gSnap.acct, obj.mic);
       /* the same guest account open elsewhere: adopt its newest
          guest fields, nothing of the owner's. Matched by seat
          too, so a name changed on the other copy is adopted
@@ -12104,7 +12582,7 @@ async function onWire(raw, wireTopic, brokerI){
     if(peerPhotoTs > prevPeerPhotoTs) publish({t:"photo-req"});
     guestViewSnap = gSnap;
     notePresenceSource(obj.cid, "guest", obj.enteredAt, gSeatPos,
-      gSnap.name, gSnap.acct);
+      gSnap.name, gSnap.acct, obj.mic);
     maybeEntryNotice("guest:" + (gSnap.acct || gSnap.name), gSnap.name,
       guestAvatarHtml(peerGuest), gSnap.gender === "woman",
       peerGuest.enteredAt, guestWasPresent, gSnap.style);
@@ -12122,7 +12600,7 @@ async function onWire(raw, wireTopic, brokerI){
     var prevPeerSeatPos = peerSeatPos, peerWasKnown = peerSeatKnown;
     notePresenceSource(obj.cid, presenceKind, obj.enteredAt, obj.seat,
       seatDisplayName(selfOther ? me : peerId()),
-      validDmId(obj.dm) || validDmId(obj.acctId));
+      validDmId(obj.dm) || validDmId(obj.acctId), obj.mic);
     /* a guest seat ends only when that guest connection itself
        leaves or switches identity — the owner entering on another
        device never evicts a guest who is still present */
@@ -12354,6 +12832,7 @@ async function onWire(raw, wireTopic, brokerI){
     }
   }
   else if(obj.t === "ping"){ /* liveness probe; broker ack is the point */ }
+  else if(obj.t === "rtc"){ onRtc(obj); }
   else if(obj.t === "photo-req"){ sendPhoto(); }
   else if(obj.t === "photo" && obj.guest){
     if(!selfOther) peerLastSeen = Date.now();
@@ -17157,6 +17636,7 @@ function wakeRoom(){
   publish({t:"seen", upTo:Date.now()});
   flushOutbox();
   requestSync();
+  voiceWake();
   renderSeats();
   if(awayMs > 3000 || !anyRoomConnected()){
     /* prove a broker is really there; silence = zombie socket.
