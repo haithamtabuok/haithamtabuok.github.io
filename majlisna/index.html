@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612354000">
+<meta name="majlis-build" content="202612355000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -78,7 +78,7 @@ try{
   --peer:linear-gradient(150deg,rgba(255,255,255,.07),rgba(10,28,58,.12));
   --msg-ink:#ffffff;--msg-meta:rgba(255,255,255,.92);--msg-who:#ecd3a0;--msg-border:rgba(255,255,255,.24);
   --msg-quote-bg:rgba(255,255,255,.10);--msg-quote-ink:#ffffff;--msg-shadow:0 4px 16px rgba(3,12,28,.12),inset 0 1px 0 rgba(255,255,255,.28);
-  --msg-text-shadow:0 1px 9px rgba(3,10,24,.70),0 1px 2px rgba(3,10,24,.60);--ticks-seen:#57d99a;
+  --msg-text-shadow:0 1px 9px rgba(3,10,24,.70),0 1px 2px rgba(3,10,24,.60);
   --pop-bg:linear-gradient(160deg,rgba(52,88,142,.40),rgba(9,24,50,.48));--pop-border:rgba(236,211,160,.34);
   --pop-item:linear-gradient(150deg,rgba(255,255,255,.13),rgba(13,32,66,.18));--pop-shadow:0 18px 48px rgba(2,10,24,.42),inset 0 1px 0 rgba(255,255,255,.30);
   --ok:#57d99a;--off:#7d90a9;--danger:#f09a9a;
@@ -730,10 +730,7 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
 .msg-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;color:transparent}
 .msg .meta{display:inline-block;white-space:nowrap;vertical-align:-1px;
   font-size:10.5px;font-weight:600;color:var(--msg-meta);margin-inline-start:8px}
-.msg .meta .ticks{margin-inline-start:3px}
 .msg.has-media .meta{display:flex;justify-content:flex-end;margin:3px 0 0}
-.msg .ticks{color:var(--msg-meta);letter-spacing:-2px}
-.msg .ticks.seen{color:var(--ticks-seen)}
 /* sent photo: a small thumbnail in the chat (aspect kept, capped
    both ways so a tall screenshot never fills the screen); tapping
    it opens the full picture in #imgView, tapping there closes */
@@ -3516,7 +3513,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612354000";
+var MAJLIS_BUILD = "202612355000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -9662,9 +9659,9 @@ function msgHtml(m, cont){
     h += '<img class="ph" src="'+safeImg(m.img)+'"' + phStyle + ' alt="صورة — اضغط للتكبير" title="اضغط للتكبير">';
   }
   else h += esc(m.text).replace(/\n/g,"<br>");
-  h += '<span class="meta"><span>'+fmtTime(m.ts)+'</span>';
-  if(own) h += '<span class="ticks'+(m.seen?" seen":"")+'">'+(m.seen?"✓✓":"✓")+'</span>';
-  h += '</span>';
+  /* public room: no delivery/read ticks beside the time —
+     those belong to a private chat, not the shared room */
+  h += '<span class="meta"><span>'+fmtTime(m.ts)+'</span></span>';
   h += '</div>';
   if(hasReacts){
     h += '<div class="reacts">' + Object.keys(m.reactions).map(function(k){return "<span>"+esc(m.reactions[k])+"</span>";}).join("") + '</div>';
@@ -9675,7 +9672,7 @@ function msgHtml(m, cont){
 /* ---------- incremental chat rendering ----------
    The chat is NEVER rebuilt wholesale. Each message owns one DOM
    node, keyed by id, and renderChat only appends the new node,
-   patches ticks/reactions in place, and drops removed ones.
+   patches reactions in place, and drops removed ones.
    Rebuilding innerHTML on every message (the old way) recreated
    every avatar <img> — the sender picture flashed as «؟» while
    it re-decoded — replayed the rise animation on every row and
@@ -9795,12 +9792,6 @@ function patchMsgNode(node, m){
         esc(gg ? gg.name : (RETIRED_GIFTS[m.gift] || "هدية")) + '</b>';
       if(gt.innerHTML !== wantTitle) gt.innerHTML = wantTitle;
     }
-  }
-  var ticks = node.querySelector(".ticks");
-  if(ticks){
-    var want = m.seen ? "✓✓" : "✓";
-    if(ticks.textContent !== want) ticks.textContent = want;
-    ticks.classList.toggle("seen", !!m.seen);
   }
   var sig = reactSig(m);
   if(node.dataset.reactSig === sig) return;
