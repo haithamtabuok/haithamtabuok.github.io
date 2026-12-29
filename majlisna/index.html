@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612402000">
+<meta name="majlis-build" content="202612404000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -614,7 +614,8 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
   border:2px solid rgba(7,17,36,.92);
   box-shadow:0 3px 10px rgba(2,10,24,.50),inset 0 1px 1px rgba(255,255,255,.35);
   transition:background .2s ease,transform .15s ease}
-.mic-badge svg{width:15px;height:15px;display:block;
+.mic-badge{line-height:0}
+.mic-badge svg{width:15px;height:15px;flex:none;display:block;
   filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 .mic-badge.on{background:linear-gradient(150deg,#3ddc97,#17a866 58%,#0e8a52)}
 .mic-badge.mute{background:linear-gradient(150deg,#ff7a72,#e5484d 55%,#c92a30)}
@@ -947,9 +948,20 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
 #gameCard.show.play .game-cancel{background:transparent;border:0;color:var(--muted);
   font-size:13px;min-height:32px;padding:4px 12px;
   text-shadow:0 1px 3px rgba(2,10,24,.88)}
+/* keyboard up: the card glides up above the keys and its icon
+   shrinks in place — never an instant jump, and the icon never
+   vanishes (that height snap moved the focused answer field
+   mid-rise and iOS dropped the keyboard: «ما اقدر اكتب») */
+#gameCard.show.play{transition:top .32s ease}
+#gameCard.show.play .invite-orb{transition:width .32s ease,height .32s ease}
+#gameCard.show.play .invite-name{transition:font-size .32s ease}
 html.kb-open #gameCard.show.play{top:27%}
-html.kb-open #gameCard.show.play .invite-orb{display:none}
+html.kb-open #gameCard.show.play .invite-orb{width:30px;height:30px}
 html.kb-open #gameCard.show.play .invite-name{font-size:26px}
+@media (prefers-reduced-motion:reduce){
+  #gameCard.show.play,#gameCard.show.play .invite-orb,
+  #gameCard.show.play .invite-name{transition:none}
+}
 @media (prefers-reduced-motion:reduce){
   #gameCard.show.play{animation:none}
 }
@@ -3316,8 +3328,6 @@ html[data-theme="castle"] #installGate{
   <div id="dock">
   <div role="button" id="dmNotice" aria-hidden="true" aria-label="رسائل خاصة غير مقروءة"><span id="dmNoticeAva" aria-hidden="true"></span><span class="dm-notice-count" id="dmNoticeCount" aria-hidden="true"></span><span role="button" id="dmNoticeX" aria-label="إخفاء إشعار الرسائل الخاصة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
   <div role="button" id="storeProgress" aria-label="تقدم باقة النقاط"></div>
-  <div id="gameCard"></div>
-
   <div id="quoteBar"><span id="quoteText"></span><div role="button" class="x" id="quoteCancel" aria-label="إلغاء الرد">✕</div></div>
 
 
@@ -3333,6 +3343,7 @@ html[data-theme="castle"] #installGate{
          composer, and removed as soon as it returns. -->
   </div>
   </div>
+  <div id="gameCard"></div>
 </div>
 
 <!-- gifts sheet -->
@@ -3730,7 +3741,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612402000";
+var MAJLIS_BUILD = "202612404000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -7031,7 +7042,12 @@ function makeField(el, opts){
     scheduleFieldReveal(el);
   });
   inp.addEventListener("blur", function(){
-    if(kbTarget === el){
+    /* a field removed under the typist (the game card rebuilt on
+       the opponent's move) blurs as it leaves the document: that
+       is not the person dismissing the keyboard, and clearing the
+       state here is what stopped renderGame handing focus — and
+       the keyboard — to the rebuilt field */
+    if(kbTarget === el && el.isConnected){
       kbOpen = false; kbTarget = null; kbKind = "";
       document.documentElement.classList.remove("kb-open", "game-typing");
     }
@@ -10555,18 +10571,37 @@ $("seats").addEventListener("click", function(e){
 });
 
 /* ---------- seat mics: sitting = mic open, always ----------
-   Whoever sits has a live mic to everyone else seated (mesh
-   WebRTC audio, at most the four seats); tapping the mic badge
-   on my own seat mutes/unmutes, leaving the seat closes the mic
-   for real. Signaling rides the room's own encrypted topic,
-   addressed per connection (cid); media is peer-to-peer DTLS,
-   never through the brokers. Presence carries each seat's mic
-   state (on/mute/off) so every badge tells the truth. */
+   Whoever sits has a live mic to the WHOLE room: everyone
+   present hears the seated, seated or not — an unseated person
+   is audience, they listen but cannot talk until they sit.
+   (The first build only connected seated-to-seated, so a person
+   standing in the room heard nothing at all: «ما اسمع».) Mesh
+   WebRTC audio between present connections, but a connection
+   exists only while at least one side is seated. Tapping the
+   mic badge on my own seat mutes/unmutes; leaving the seat
+   closes my mic for real and drops me back to audience.
+   Signaling rides the room's own encrypted topic, addressed
+   per connection (cid), sent in strict order; media is
+   peer-to-peer DTLS, never through the brokers. Presence
+   carries each seat's mic state (on/mute/off) so every badge
+   tells the truth.
+
+   Negotiation has ONE offerer per pair (the smaller cid):
+   the other side never offers, it asks with a renegotiate
+   prompt when its seat/direction changes. Both sides offering
+   at once (glare) is where Safari dropped the seated mic —
+   rollback, ignored offers and candidates applied to the
+   wrong ufrag. The answer path still accepts an offer from
+   either side, so an older build (which offers from both
+   sides) and the fallback below keep working: if a prompt
+   goes unanswered for a few seconds the asker offers itself. */
 var micMuted = false, micDenied = false, micStarting = false,
   micNeedsTap = false, micFailAt = 0, micHintShown = false,
   localStream = null, voicePeers = {}, voicePending = {},
-  voiceCtx = null,
-  voiceAnalysers = {};
+  voiceCreating = {}, voiceCtx = null, voiceGraphs = {},
+  voiceAnalysers = {}, voiceSendChain = Promise.resolve(),
+  voiceIceCache = null, voiceIcePromise = null,
+  voiceListenHintShown = false;
 /* filled mic glyph: solid capsule, clean cradle arc and stem;
    muted adds one bold slash corner to corner */
 var MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.8 21h6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -10609,6 +10644,19 @@ function micBadgeHtml(id, isMe){
     (isMe ? ' role="button"' : "") + ' aria-label="' + label + '">' +
     (st === "on" ? (MIC_SVG || "") : (MIC_OFF_SVG || "")) + '</span>';
 }
+/* the iOS audio session follows what the seat is doing:
+   capturing + playing while seated, plain playback for the
+   audience, back to auto when no voice is live — set before
+   capture starts, never flipped mid-capture */
+function voiceSessionType(){
+  try{
+    if(!navigator.audioSession) return;
+    var want = (mySeatPos >= 0 || localStream) ? "play-and-record"
+      : Object.keys(voicePeers).length ? "playback" : "auto";
+    if(navigator.audioSession.type !== want)
+      navigator.audioSession.type = want;
+  }catch(e){}
+}
 function voiceSeatChanged(pos, prevPos){
   if(pos >= 0 && prevPos < 0){
     /* a fresh sit always starts open, whatever the last sit did */
@@ -10618,28 +10666,33 @@ function voiceSeatChanged(pos, prevPos){
     if(!micHintShown){
       micHintShown = true;
       setTimeout(function(){
-        micToast("on", "مايكك مفتوح — اضغط أيقونة المايك على مقعدك للكتم.");
+        micToast("on", "مايكك مفتوح — كل اللي في الغرفة يسمعونك، واضغط أيقونة المايك للكتم.");
       }, 600);
     }
   }else if(pos < 0 && prevPos >= 0){
-    stopMic();
+    /* leaving the seat closes the mic for real; the listening
+       connections stay up as long as someone else is seated */
+    stopMicTrack();
   }
   voiceSync();
 }
 /* closing follows the seat however it changed: a leave synced
    from another copy of my account never passes through
    setMySeat, so reconcile here — unseated (or out of the room)
-   with a live mic closes it for real. Opening never reconciles:
+   with a live mic closes the mic. Opening never reconciles:
    a seat state arriving over the wire must not start capture;
    only my own sit (voiceSeatChanged) or a tap on my mic badge
    opens it, so a remotely-seated copy waits with a pulsing
-   badge until I tap it. */
+   badge until I tap it. Listening connections are NOT closed
+   here: unseated is audience, and the audience hears. */
 function voiceSeatReconcile(){
   if(typeof micMuted === "undefined" ||
      typeof mySeatPos === "undefined") return;
-  if((mySeatPos < 0 || !myEnteredAt) &&
-     (localStream || Object.keys(voicePeers).length)){
-    stopMic();
+  if((mySeatPos < 0 || !myEnteredAt) && localStream) stopMicTrack();
+  if(!myEnteredAt && Object.keys(voicePeers).length){
+    Object.keys(voicePeers).forEach(function(cid){
+      voiceClosePeer(cid, false);
+    });
   }
 }
 function toggleMic(){
@@ -10661,15 +10714,15 @@ function startMic(){
     return;
   }
   micStarting = true;
-  try{
-    if(navigator.audioSession) navigator.audioSession.type = "play-and-record";
-  }catch(e){}
+  voiceSessionType();
   navigator.mediaDevices.getUserMedia({audio:{
-      echoCancellation:true, noiseSuppression:true, autoGainControl:true},
+      echoCancellation:true, noiseSuppression:true,
+      autoGainControl:true, channelCount:1},
     video:false}).then(function(stream){
     micStarting = false; micNeedsTap = false; micDenied = false;
-    if(mySeatPos < 0){
+    if(mySeatPos < 0 || !myEnteredAt){
       stream.getTracks().forEach(function(t){ t.stop(); });
+      voiceSessionType();
       return;
     }
     localStream = stream;
@@ -10678,12 +10731,24 @@ function startMic(){
       t.onended = function(){
         if(localStream === stream){
           localStream = null; micNeedsTap = true;
+          micFailAt = Date.now();
           voiceDropGraph("me");
-          renderSeats(); sendPresence();
+          renderSeats(); sendPresence(); voiceSync();
         }
       };
+      /* iOS takes the mic away on interruptions (call, lock):
+         the track mutes itself and may come back on its own;
+         if it stays muted the next tap / wake reopens it */
+      t.onmute = function(){
+        if(localStream === stream && mySeatPos >= 0){
+          micNeedsTap = true; micFailAt = Date.now();
+          renderSeats();
+        }
+      };
+      t.onunmute = function(){
+        if(localStream === stream){ micNeedsTap = false; renderSeats(); }
+      };
     });
-    voiceAttachLocal();
     voiceAnalyserFor("me", stream);
     renderSeats(); sendPresence(); voiceSync();
   }).catch(function(err){
@@ -10695,7 +10760,7 @@ function startMic(){
        only a settled permission denial is final */
     function settle(isDenied){
       micDenied = isDenied; micNeedsTap = !isDenied;
-      renderSeats(); sendPresence();
+      renderSeats(); sendPresence(); voiceSync();
       if(mySeatPos >= 0)
         micToast("off", isDenied
           ? "المايك مقفل من إعدادات الجهاز — فعّله عشان تتكلم من مقعدك."
@@ -10708,14 +10773,25 @@ function startMic(){
     }else settle(false);
   });
 }
-function stopMic(){
+/* close capture only — listening connections survive */
+function stopMicTrack(){
   if(localStream){
-    localStream.getTracks().forEach(function(t){ t.stop(); });
+    localStream.getTracks().forEach(function(t){
+      t.onended = null; t.onmute = null; t.onunmute = null;
+      try{ t.stop(); }catch(e){}
+    });
     localStream = null;
   }
   voiceDropGraph("me");
   micNeedsTap = false;
-  Object.keys(voicePeers).forEach(function(cid){ voiceClosePeer(cid, true); });
+  voiceSessionType();
+}
+function stopMic(){
+  stopMicTrack();
+  Object.keys(voicePeers).forEach(function(cid){
+    voiceClosePeer(cid, true);
+  });
+  voiceSessionType();
   renderSeats();
 }
 function voiceStopAll(){
@@ -10726,161 +10802,408 @@ function voiceStopAll(){
    or frozen a peer — revive what is seated, silently */
 function voiceWake(){
   if(mySeatPos >= 0 && !localStream && !micDenied) startMic();
-  if(voiceCtx && voiceCtx.state === "suspended")
-    voiceCtx.resume().catch(function(){});
+  voiceEnsureCtx();
   voiceSync();
 }
-/* any tap is the gesture iOS wants: retry a pending mic open
-   and any remote audio the browser held back */
+/* any tap is the gesture iOS wants: unlock the listening
+   context (the audience never tapped a seat), retry a pending
+   mic open, and resume any remote audio held back */
 document.addEventListener("pointerdown", function(){
+  voiceEnsureCtx();
   if(mySeatPos >= 0 && micNeedsTap && !localStream &&
      Date.now() - micFailAt > 1500) startMic();
-  if(voiceCtx && voiceCtx.state === "suspended")
-    voiceCtx.resume().catch(function(){});
 }, true);
 
+/* a voice connection to cid is wanted while we are both in the
+   room and at least one of us is seated */
+function voiceAcceptable(cid){
+  if(!myEnteredAt || cid === clientId) return false;
+  var src = presenceSources[cid];
+  if(!src || src.kind === "self") return false;
+  if(Date.now() - src.ts >= PRESENCE_FRESH_MS) return false;
+  return mySeatPos >= 0 || src.seatPos >= 0;
+}
+/* who I initiate to: one connection per person (their newest
+   copy, seated copy first), never to a stale duplicate cid.
+   Incoming connections from another copy of the same person
+   are still accepted (voiceAcceptable) so that copy hears too. */
 function voiceDesiredCids(){
-  var list = [], now = Date.now();
-  if(mySeatPos < 0 || !myEnteredAt) return list;
+  var byPerson = {}, now = Date.now();
+  if(!myEnteredAt) return [];
   Object.keys(presenceSources).forEach(function(cid){
     var src = presenceSources[cid];
     if(cid === clientId || src.kind === "self") return;
-    if(src.seatPos < 0 || now - src.ts >= PRESENCE_FRESH_MS) return;
-    list.push(cid);
+    if(now - src.ts >= PRESENCE_FRESH_MS) return;
+    if(mySeatPos < 0 && src.seatPos < 0) return;
+    var key = src.acct ? "a:" + src.acct : src.kind + ":" + src.name;
+    var cur = byPerson[key];
+    if(!cur){ byPerson[key] = cid; return; }
+    var curSrc = presenceSources[cur];
+    var better = (src.seatPos >= 0 && curSrc.seatPos < 0) ||
+      ((src.seatPos >= 0) === (curSrc.seatPos >= 0) && src.ts > curSrc.ts);
+    if(better) byPerson[key] = cid;
   });
-  return list;
+  return Object.keys(byPerson).map(function(k){ return byPerson[k]; });
 }
 function voiceSync(){
   voiceSeatReconcile();
   if(typeof RTCPeerConnection === "undefined" ||
      typeof voicePeers === "undefined") return;
-  var want = voiceDesiredCids(), wantSet = {};
+  var now = Date.now(), want = voiceDesiredCids(), wantSet = {};
   want.forEach(function(cid){
     wantSet[cid] = true;
     var peer = voicePeers[cid];
     if(!peer){ voiceCreatePeer(cid); return; }
-    /* an offer lost in transit leaves the initiator sitting in
-       "new" forever: rebuild that side and offer again */
+    voiceUpdateDirection(cid);
     var st = peer.pc.connectionState;
-    if(clientId < cid && (st === "new" || st === "connecting") &&
-       Date.now() - peer.createdAt > 14000){
-      voiceClosePeer(cid, false);
+    /* a connection that never came up, or died and stayed dead
+       through restarts: rebuild it fresh on both sides' sync —
+       the one-offerer rule keeps the rebuild glare-free */
+    if(((st === "new" || st === "connecting") && !peer.everConnected &&
+        now - peer.createdAt > 16000) ||
+       ((st === "failed" || st === "disconnected") && peer.deadAt &&
+        now - peer.deadAt > 20000)){
+      voiceClosePeer(cid, true);
       voiceCreatePeer(cid);
+      return;
     }
+    /* an offer or prompt lost in transit: ask again, throttled */
+    if(peer.needOffer && peer.pc.signalingState === "stable" &&
+       !peer.makingOffer && now - peer.lastAskAt > 4000)
+      voiceNegotiate(cid);
+    else voiceFlushNeg(cid);
   });
   Object.keys(voicePeers).forEach(function(cid){
-    if(!wantSet[cid]) voiceClosePeer(cid, true);
+    if(!voiceAcceptable(cid)) voiceClosePeer(cid, true);
   });
   Object.keys(voicePending).forEach(function(cid){
     var held = voicePending[cid];
-    if(wantSet[cid] && voicePeers[cid]){
+    if(voiceAcceptable(cid) && voicePeers[cid]){
       delete voicePending[cid];
       held.sigs.forEach(function(sig){
         onRtc({cid:cid, to:clientId, sig:sig});
       });
-    }else if(Date.now() - held.at > 10000 || mySeatPos < 0){
+    }else if(now - held.at > 20000 || !myEnteredAt){
       delete voicePending[cid];
+    }else if(voiceAcceptable(cid)){
+      voiceCreatePeer(cid);
     }
   });
+  voiceSessionType();
 }
-setInterval(voiceSync, 4000);
+setInterval(voiceSync, 3000);
+/* signaling goes out in the order it was produced — an offer
+   must never land after its own candidates or after the next
+   renegotiation. publish(..., true) dispatches without waiting
+   for a broker ack; the chain serializes encode + dispatch. */
 function voiceSend(cid, sig){
-  publish({t:"rtc", to:cid, sig:sig});
+  voiceSendChain = voiceSendChain.then(function(){
+    return publish({t:"rtc", to:cid, sig:sig}, true);
+  }).catch(function(){});
 }
-/* one negotiation path for every trigger — track added, mic
-   attached, ICE restart. A request that lands while signaling
-   is not stable is remembered and fired the moment it settles,
-   instead of being dropped the way a bare negotiationneeded
-   handler drops it (the seated mic then never reaches anyone) */
-function voiceNegotiate(cid){
+function voiceSendPeer(cid, peer, sig){
+  sig.sid = peer.sid;
+  voiceSend(cid, sig);
+}
+function voiceIsOfferer(cid){ return clientId < cid; }
+function voiceDesiredDir(){ return mySeatPos >= 0 ? "sendrecv" : "recvonly"; }
+/* the transceiver that actually carries the media is the one
+   with a negotiated mid. A transceiver added locally before the
+   remote offer lands (the audience side creates its peer first)
+   is NOT associated with the offer's m-line by Safari/Chrome —
+   the offer creates a second transceiver — so direction and
+   mic-track changes aimed at the local one silently did
+   nothing: sit down after listening and your mic never sent.
+   Bind to the negotiated transceiver and retire the spare so
+   it never adds an m-line to a later offer. */
+function voiceBindTransceiver(peer){
+  if(!peer || !peer.pc) return null;
+  var trs = peer.pc.getTransceivers(), negotiated = null, i;
+  for(i = 0; i < trs.length; i++){
+    if(trs[i].mid !== null && trs[i].mid !== undefined){
+      negotiated = trs[i]; break;
+    }
+  }
+  if(negotiated){
+    peer.tr = negotiated;
+    trs.forEach(function(t){
+      if(t !== negotiated && (t.mid === null || t.mid === undefined)){
+        try{ t.direction = "inactive"; }catch(e){}
+        try{ t.stop(); }catch(e){}
+      }
+    });
+  }
+  return peer.tr;
+}
+/* bring one peer's transceiver in line with my seat: direction
+   plus the mic track itself. replaceTrack alone needs no
+   renegotiation when the m-line already carries my direction;
+   a direction change does, and is asked for explicitly. */
+function voiceUpdateDirection(cid, quiet){
   var peer = voicePeers[cid];
   if(!peer) return;
+  voiceBindTransceiver(peer);
+  if(!peer.tr){
+    try{ peer.tr = peer.pc.addTransceiver("audio",
+      {direction:voiceDesiredDir()}); }catch(e){ return; }
+  }
+  var dir = voiceDesiredDir(), changed = false;
+  if(peer.tr.direction !== dir){
+    try{ peer.tr.direction = dir; changed = true; }catch(e){}
+  }
+  var sender = peer.tr.sender;
+  if(sender){
+    var track = (dir === "sendrecv" && localStream)
+      ? localStream.getAudioTracks()[0] : null;
+    if((sender.track || null) !== (track || null)){
+      sender.replaceTrack(track || null).catch(function(){});
+      /* sending on an m-line negotiated receive-only (or the
+         reverse) only starts after a renegotiation */
+      var cur = peer.tr.currentDirection;
+      if(cur && ((dir === "sendrecv" && cur !== "sendrecv" &&
+                  cur !== "sendonly") ||
+                 (dir === "recvonly" && cur !== "recvonly" &&
+                  cur !== "inactive")))
+        changed = true;
+    }
+  }
+  if(changed){
+    peer.needOffer = true;
+    if(!quiet) voiceNegotiate(cid);
+  }
+}
+/* one negotiation path for every trigger — seat change, mic
+   attached, ICE restart. The offerer offers; the other side
+   prompts and, if the prompt is never answered (older build,
+   lost signal), offers itself after a few seconds. A request
+   that lands mid-negotiation is remembered, never dropped. */
+function voiceNegotiate(cid, forceOffer){
+  var peer = voicePeers[cid];
+  if(!peer) return;
+  if(!peer.needOffer && !forceOffer) return;
   var pc = peer.pc;
-  if(peer.makingOffer || pc.signalingState !== "stable"){
-    peer.negPending = true;
+  if(!voiceIsOfferer(cid) && !forceOffer){
+    voiceRequestOffer(cid);
     return;
   }
-  peer.negPending = false;
+  if(peer.makingOffer || pc.signalingState !== "stable") return;
+  voiceBindTransceiver(peer);
+  if(!peer.tr){
+    try{ peer.tr = pc.addTransceiver("audio",
+      {direction:voiceDesiredDir()}); }catch(e){}
+  }
   peer.makingOffer = true;
+  peer.lastAskAt = Date.now();
   var opts = peer.restartPending ? {iceRestart:true} : undefined;
   peer.restartPending = false;
+  peer.offerDir = voiceDesiredDir();
   pc.createOffer(opts).then(function(offer){
     return pc.setLocalDescription(offer);
   }).then(function(){
-    voiceSend(cid, {description:pc.localDescription});
-  }).catch(function(){}).then(function(){
+    peer.needOffer = false;
+    voiceSendPeer(cid, peer, {description:{
+      type:pc.localDescription.type, sdp:pc.localDescription.sdp}});
+  }).catch(function(){
+    peer.needOffer = true;
+    peer.offerFailed = true;
+  }).then(function(){
     peer.makingOffer = false;
-    if(peer.negPending && voicePeers[cid] === peer)
-      voiceNegotiate(cid);
+    if(peer.offerFailed){
+      peer.offerFailed = false;
+      setTimeout(function(){ voiceFlushNeg(cid); }, 3000);
+    }else voiceFlushNeg(cid);
   });
+}
+function voiceRequestOffer(cid){
+  var peer = voicePeers[cid];
+  if(!peer) return;
+  var now = Date.now();
+  if(now - peer.lastAskAt < 900){
+    clearTimeout(peer.askTimer);
+    peer.askTimer = setTimeout(function(){
+      if(voicePeers[cid] === peer && peer.needOffer)
+        voiceRequestOffer(cid);
+    }, 950 - (now - peer.lastAskAt));
+    return;
+  }
+  peer.lastAskAt = now;
+  voiceSendPeer(cid, peer, {renegotiate:1,
+    iceRestart:peer.restartPending ? 1 : 0});
+  peer.restartPending = false;
+  clearTimeout(peer.reqTimer);
+  peer.reqTimer = setTimeout(function(){
+    /* unanswered prompt: offer myself (older builds never
+       answer prompts; a lost prompt must not silence the seat) */
+    if(voicePeers[cid] === peer && peer.needOffer &&
+       !peer.makingOffer && peer.pc.signalingState === "stable")
+      voiceNegotiate(cid, true);
+  }, 4000);
 }
 function voiceFlushNeg(cid){
   var peer = voicePeers[cid];
-  if(peer && peer.negPending && !peer.makingOffer &&
+  if(peer && peer.needOffer && !peer.makingOffer &&
      peer.pc.signalingState === "stable") voiceNegotiate(cid);
 }
+/* ICE: STUN for the direct path, TURN relay for carrier NAT /
+   UDP-blocking networks. The old static openrelayproject
+   username/password pair is no longer documented by the Open
+   Relay Project and silently fails allocation; the documented
+   no-signup route is its static-auth host, where the username
+   is an expiry timestamp and the credential is
+   base64(HMAC-SHA1(secret, username)) — computed here, cached,
+   with the legacy pair kept as a last fallback. */
+function voiceIceServers(){
+  if(voiceIceCache && Date.now() - voiceIceCache.at < 6 * 3600000)
+    return Promise.resolve(voiceIceCache.servers);
+  if(voiceIcePromise) return voiceIcePromise;
+  var legacy = {urls:[
+      "turn:openrelay.metered.ca:80",
+      "turn:openrelay.metered.ca:443",
+      "turn:openrelay.metered.ca:443?transport=tcp",
+      "turns:openrelay.metered.ca:443?transport=tcp"],
+    username:"openrelayproject", credential:"openrelayproject"};
+  var stun = {urls:["stun:stun.l.google.com:19302",
+    "stun:stun.cloudflare.com:3478"]};
+  function finish(servers){
+    voiceIceCache = {at:Date.now(), servers:servers};
+    voiceIcePromise = null;
+    return servers;
+  }
+  if(!window.crypto || !crypto.subtle || !crypto.subtle.importKey)
+    return Promise.resolve(finish([stun, legacy]));
+  var user = String(Math.floor(Date.now() / 1000) + 12 * 3600);
+  var enc = new TextEncoder();
+  voiceIcePromise = crypto.subtle.importKey("raw",
+      enc.encode("openrelayprojectsecret"),
+      {name:"HMAC", hash:"SHA-1"}, false, ["sign"])
+    .then(function(key){
+      return crypto.subtle.sign("HMAC", key, enc.encode(user));
+    }).then(function(sig){
+      return finish([stun, {urls:[
+          "turn:staticauth.openrelay.metered.ca:80",
+          "turn:staticauth.openrelay.metered.ca:443",
+          "turn:staticauth.openrelay.metered.ca:443?transport=tcp",
+          "turns:staticauth.openrelay.metered.ca:443?transport=tcp"],
+        username:user, credential:b64(sig)}, legacy]);
+    }).catch(function(){ return finish([stun, legacy]); });
+  return voiceIcePromise;
+}
+voiceIceServers();
 function voiceCreatePeer(cid){
-  var pc = new RTCPeerConnection({iceServers:[
-    {urls:"stun:stun.l.google.com:19302"},
-    {urls:"stun:stun.cloudflare.com:3478"},
-    {urls:"turn:openrelay.metered.ca:80",
-      username:"openrelayproject", credential:"openrelayproject"},
-    {urls:"turn:openrelay.metered.ca:443",
-      username:"openrelayproject", credential:"openrelayproject"},
-    {urls:"turn:openrelay.metered.ca:443?transport=tcp",
-      username:"openrelayproject", credential:"openrelayproject"},
-    {urls:"turn:openrelay.metered.ca:80?transport=tcp",
-      username:"openrelayproject", credential:"openrelayproject"}
-  ]});
-  var peer = {pc:pc, audio:null, makingOffer:false, ignoreOffer:false,
-    restartAt:0, discTimer:0, createdAt:Date.now(),
-    pendingCandidates:[], restartPending:false, negPending:false};
+  if(voicePeers[cid] || voiceCreating[cid]) return;
+  voiceCreating[cid] = true;
+  voiceIceServers().then(function(servers){
+    delete voiceCreating[cid];
+    if(voicePeers[cid] || !voiceAcceptable(cid)) return;
+    voiceBuildPeer(cid, servers);
+  }).catch(function(){ delete voiceCreating[cid]; });
+}
+function voiceBuildPeer(cid, servers){
+  var pc = new RTCPeerConnection({iceServers:servers,
+    bundlePolicy:"max-bundle", rtcpMuxPolicy:"require"});
+  var peer = {pc:pc, tr:null, makingOffer:false, ignoreOffer:false,
+    needOffer:true, restartPending:false, restartAt:0, discTimer:0,
+    reqTimer:0, createdAt:Date.now(), lastAskAt:0, deadAt:0,
+    everConnected:false, offerDir:"", pendingCandidates:[],
+    sid:uid(), remoteSid:""};
   voicePeers[cid] = peer;
-  /* no <audio> element for the peer's voice: iOS registers a
+  /* no <audio> element for a peer's voice: iOS registers a
      playing media element as Now Playing — the Dynamic Island
-     media player with pause controls. The voice plays through
-     WebAudio instead (see ontrack), which never appears as a
-     media player or a call */
+     media player with pause controls («يطلع كأنه مكالمة»). The
+     voice plays through WebAudio instead (see ontrack), which
+     never appears as a media player or a call. The orange mic
+     dot while seated is the system's own privacy indicator. */
   try{
     if(navigator.mediaSession){
       navigator.mediaSession.metadata = null;
       navigator.mediaSession.playbackState = "none";
     }
   }catch(e){}
-  if(localStream){
-    localStream.getTracks().forEach(function(t){ pc.addTrack(t, localStream); });
-  }else{
-    /* sendrecv from the very first offer, even before the mic is
-       granted: the m-line already carries my direction, so when
-       the mic lands replaceTrack alone puts my voice on the wire.
-       A recvonly start depended on Safari firing
-       negotiationneeded for the later direction change — when it
-       did not, nobody ever heard the seated mic. */
-    try{ pc.addTransceiver("audio", {direction:"sendrecv"}); }
-    catch(e){
-      try{ pc.addTransceiver("audio", {direction:"recvonly"}); }catch(e2){}
-    }
+  var dir = voiceDesiredDir();
+  var track = (dir === "sendrecv" && localStream)
+    ? localStream.getAudioTracks()[0] : null;
+  try{
+    peer.tr = track
+      ? pc.addTransceiver(track, {direction:dir, streams:[localStream]})
+      : pc.addTransceiver("audio", {direction:dir});
+  }catch(e){
+    try{ peer.tr = pc.addTransceiver("audio", {direction:dir}); }
+    catch(e2){ peer.tr = null; }
   }
-  pc.onnegotiationneeded = function(){ voiceNegotiate(cid); };
+  if(track && peer.tr && peer.tr.sender &&
+     peer.tr.sender.track !== track)
+    peer.tr.sender.replaceTrack(track).catch(function(){});
+  pc.onnegotiationneeded = function(){
+    /* retiring the spare transceiver and answering an offer
+       both fire this even when the negotiated direction already
+       matches my seat — asking again then would renegotiate in
+       a loop and, worse, the prompt throttle could swallow the
+       real ask when I actually sit down */
+    voiceBindTransceiver(peer);
+    var cur = peer.tr ? peer.tr.currentDirection : null;
+    var dir = voiceDesiredDir();
+    var satisfied = cur && ((dir === "sendrecv" &&
+        (cur === "sendrecv" || cur === "sendonly")) ||
+      (dir === "recvonly" &&
+        (cur === "recvonly" || cur === "inactive")));
+    if(satisfied && !peer.restartPending) return;
+    peer.needOffer = true;
+    voiceNegotiate(cid);
+  };
   pc.onicecandidate = function(e){
-    if(e.candidate) voiceSend(cid, {candidate:e.candidate});
+    if(e.candidate) voiceSendPeer(cid, peer, {candidate:{
+      candidate:e.candidate.candidate,
+      sdpMid:e.candidate.sdpMid,
+      sdpMLineIndex:e.candidate.sdpMLineIndex,
+      usernameFragment:e.candidate.usernameFragment}});
   };
   pc.ontrack = function(e){
     var stream = (e.streams && e.streams[0]) ||
       new MediaStream([e.track]);
     voicePlayRemote(cid, stream);
+    e.track.onunmute = function(){ voiceEnsureCtx(); };
+    e.track.onended = function(){
+      if(voicePeers[cid] === peer) voiceDropGraph(cid);
+    };
   };
-  pc.onconnectionstatechange = function(){
-    var st = pc.connectionState;
-    if(st === "failed") voiceRestart(cid);
-    else if(st === "disconnected"){
+  function onState(st){
+    if(st === "connected" || st === "completed"){
+      peer.everConnected = true; peer.deadAt = 0;
+      clearTimeout(peer.discTimer);
+      voiceSessionType();
+    }else if(st === "failed"){
+      if(!peer.deadAt) peer.deadAt = Date.now();
+      voiceRestart(cid);
+    }else if(st === "disconnected"){
+      if(!peer.deadAt) peer.deadAt = Date.now();
       clearTimeout(peer.discTimer);
       peer.discTimer = setTimeout(function(){
         if(voicePeers[cid] === peer &&
-           pc.connectionState === "disconnected") voiceRestart(cid);
-      }, 7000);
-    }else if(st === "connected") clearTimeout(peer.discTimer);
+           (pc.connectionState === "disconnected" ||
+            pc.iceConnectionState === "disconnected"))
+          voiceRestart(cid);
+      }, 6000);
+    }
+  }
+  pc.onconnectionstatechange = function(){ onState(pc.connectionState); };
+  pc.oniceconnectionstatechange = function(){
+    onState(pc.iceConnectionState);
   };
+  /* signals that arrived before the peer existed land first;
+     only then does the offerer make its first offer, so a
+     prompt or an older build's offer is never glared against */
+  var held = voicePending[cid];
+  var heldOffer = false;
+  if(held){
+    delete voicePending[cid];
+    held.sigs.forEach(function(sig){
+      if(sig.description && sig.description.type === "offer")
+        heldOffer = true;
+      onRtc({cid:cid, to:clientId, sig:sig});
+    });
+  }
+  if(!heldOffer) voiceNegotiate(cid);
+  voiceSessionType();
   return peer;
 }
 function voiceRestart(cid){
@@ -10888,13 +11211,9 @@ function voiceRestart(cid){
   if(!peer || Date.now() - peer.restartAt < 8000) return;
   peer.restartAt = Date.now();
   peer.restartPending = true;
-  try{ peer.pc.restartIce(); }catch(e){}
-  /* restartIce fires negotiationneeded where supported; where it
-     is not, negotiate directly */
-  setTimeout(function(){
-    if(voicePeers[cid] === peer && peer.restartPending)
-      voiceNegotiate(cid);
-  }, 400);
+  peer.needOffer = true;
+  peer.lastAskAt = 0;
+  voiceNegotiate(cid);
 }
 function voiceClosePeer(cid, sayBye){
   var peer = voicePeers[cid];
@@ -10902,36 +11221,11 @@ function voiceClosePeer(cid, sayBye){
   delete voicePeers[cid];
   voiceDropGraph(cid);
   clearTimeout(peer.discTimer);
-  if(sayBye) voiceSend(cid, {bye:1});
+  clearTimeout(peer.reqTimer);
+  clearTimeout(peer.askTimer);
+  if(sayBye) voiceSendPeer(cid, peer, {bye:1});
   try{ peer.pc.close(); }catch(e){}
-}
-function voiceAttachLocal(){
-  if(!localStream) return;
-  var track = localStream.getAudioTracks()[0];
-  if(!track) return;
-  Object.keys(voicePeers).forEach(function(cid){
-    var pc = voicePeers[cid].pc, done = false;
-    pc.getTransceivers().forEach(function(tr){
-      if(done || (tr.receiver && tr.receiver.track &&
-         tr.receiver.track.kind !== "audio")) return;
-      if(tr.sender && !tr.sender.track){
-        tr.direction = "sendrecv";
-        tr.sender.replaceTrack(track).catch(function(){});
-        done = true;
-      }else if(tr.sender && tr.sender.track &&
-               tr.sender.track !== track){
-        tr.sender.replaceTrack(track).catch(function(){});
-        done = true;
-      }
-    });
-    if(!done){
-      try{ pc.addTrack(track, localStream); }catch(e){}
-    }
-    /* never rely on Safari firing negotiationneeded for the
-       direction/track change — ask explicitly; the pending flag
-       holds it until signaling settles */
-    voiceNegotiate(cid);
-  });
+  voiceSessionType();
 }
 function onRtc(obj){
   if(!obj || obj.to !== clientId || !obj.cid || obj.cid === clientId)
@@ -10939,19 +11233,55 @@ function onRtc(obj){
   var cid = obj.cid, sig = obj.sig || {};
   var src = presenceSources[cid];
   if(src && src.kind === "self") return; /* my other copy */
-  if(sig.bye){ voiceClosePeer(cid, false); return; }
-  if(mySeatPos < 0) return;
-  if(!voicePeers[cid]){
-    if(!src || src.seatPos < 0 ||
-       Date.now() - src.ts >= PRESENCE_FRESH_MS){
-      var held = voicePending[cid] ||
-        (voicePending[cid] = {at:Date.now(), sigs:[]});
-      if(held.sigs.length < 40) held.sigs.push(sig);
+  if(sig.bye){
+    var bp = voicePeers[cid];
+    /* a bye from a peer that has since been rebuilt must not
+       kill its replacement */
+    if(bp && sig.sid && bp.remoteSid && sig.sid !== bp.remoteSid)
+      return;
+    voiceClosePeer(cid, false);
+    return;
+  }
+  if(!myEnteredAt) return;
+  if(sig.renegotiate){
+    /* the non-offerer changed seat/direction, or its connection
+       died: I am the offerer for this pair, so I offer */
+    if(!voiceAcceptable(cid)){ voiceHoldSig(cid, sig); return; }
+    var rp = voicePeers[cid];
+    if(rp && sig.sid && rp.remoteSid && sig.sid !== rp.remoteSid){
+      /* their side rebuilt: drop my half and start clean */
+      voiceClosePeer(cid, false);
+      voiceHoldSig(cid, sig);
+      voiceCreatePeer(cid);
       return;
     }
-    voiceCreatePeer(cid);
+    if(!rp){ voiceHoldSig(cid, sig); voiceCreatePeer(cid); return; }
+    if(sig.sid && !rp.remoteSid) rp.remoteSid = sig.sid;
+    if(sig.iceRestart) rp.restartPending = true;
+    rp.needOffer = true;
+    rp.lastAskAt = 0;
+    voiceNegotiate(cid, true);
+    return;
+  }
+  if(!voicePeers[cid]){
+    /* presence may lag the first signal: hold it briefly and
+       build the peer as soon as the seat state lands */
+    voiceHoldSig(cid, sig);
+    if(voiceAcceptable(cid)) voiceCreatePeer(cid);
+    return;
   }
   var peer = voicePeers[cid], pc = peer.pc;
+  if(sig.sid){
+    if(!peer.remoteSid) peer.remoteSid = sig.sid;
+    else if(sig.sid !== peer.remoteSid){
+      if(sig.description && sig.description.type === "offer"){
+        voiceClosePeer(cid, false);
+        voiceHoldSig(cid, sig);
+        voiceCreatePeer(cid);
+      }
+      return; /* stale candidate / answer from the old peer */
+    }
+  }
   if(sig.description){
     var desc = sig.description;
     var polite = clientId > cid;
@@ -10959,6 +11289,7 @@ function onRtc(obj){
       (peer.makingOffer || pc.signalingState !== "stable");
     peer.ignoreOffer = !polite && collision;
     if(peer.ignoreOffer) return;
+    clearTimeout(peer.reqTimer);
     /* polite side of a collision: roll my own offer back first —
        Safari does not always do the implicit rollback, and the
        offer then dies in a swallowed InvalidStateError */
@@ -10970,35 +11301,56 @@ function onRtc(obj){
     ready.then(function(){
       return pc.setRemoteDescription(desc);
     }).then(function(){
+      voiceBindTransceiver(peer);
+    }).then(function(){
       var queued = peer.pendingCandidates;
       peer.pendingCandidates = [];
       queued.forEach(function(c){
         pc.addIceCandidate(c).catch(function(){});
       });
       if(desc.type === "offer"){
+        /* answer with the direction my seat dictates right now */
+        voiceUpdateDirection(cid, true);
         return pc.createAnswer().then(function(answer){
           return pc.setLocalDescription(answer);
         }).then(function(){
-          voiceSend(cid, {description:pc.localDescription});
+          voiceSendPeer(cid, peer, {description:{
+            type:pc.localDescription.type,
+            sdp:pc.localDescription.sdp}});
+          var cur = peer.tr ? peer.tr.currentDirection : "";
+          /* satisfied unless I want to send on an m-line that
+             negotiated receive-only — then ask for a new offer */
+          peer.needOffer = voiceDesiredDir() === "sendrecv" &&
+            cur !== "sendrecv" && cur !== "sendonly";
         });
       }
+      /* answer to my offer: satisfied unless my seat changed
+         while the offer was in flight */
+      peer.needOffer = voiceDesiredDir() !== peer.offerDir;
+      return null;
     }).then(function(){
       voiceFlushNeg(cid);
     }).catch(function(){
       voiceFlushNeg(cid);
     });
   }else if(sig.candidate){
+    if(peer.ignoreOffer) return;
     if(!pc.remoteDescription){
-      if(peer.pendingCandidates.length < 60)
+      if(peer.pendingCandidates.length < 80)
         peer.pendingCandidates.push(sig.candidate);
       return;
     }
     pc.addIceCandidate(sig.candidate).catch(function(){});
   }
 }
+function voiceHoldSig(cid, sig){
+  var held = voicePending[cid] ||
+    (voicePending[cid] = {at:Date.now(), sigs:[]});
+  held.at = Date.now();
+  if(held.sigs.length < 80) held.sigs.push(sig);
+}
 /* speaking ring: level from each live stream, painted straight
    on the seat element so seats never rebuild for it */
-var voiceGraphs = {};
 function voiceEnsureCtx(){
   try{
     if(!voiceCtx){
@@ -11014,7 +11366,7 @@ function voiceEnsureCtx(){
 function voiceDropGraph(key){
   var g = voiceGraphs[key];
   if(g){
-    [g.src, g.gain, g.an].forEach(function(n){
+    [g.src, g.gain, g.comp, g.an].forEach(function(n){
       if(n){ try{ n.disconnect(); }catch(e){} }
     });
     delete voiceGraphs[key];
@@ -11023,9 +11375,12 @@ function voiceDropGraph(key){
 }
 /* a seated peer's voice, played through WebAudio only — no media
    element, so iOS never shows it as a media player or a call in
-   the Dynamic Island. The analyser taps the same graph for the
-   speaking ring. My own mic graph (voiceAnalyserFor) never
-   reaches the destination, so there is no echo of myself. */
+   the Dynamic Island. Gain + a limiter lift the voice back up:
+   with the mic open iOS runs the call audio route and remote
+   voices arrive far below media volume («ما اسمع»). The
+   analyser taps the same graph for the speaking ring. My own
+   mic graph (voiceAnalyserFor) never reaches the destination,
+   so there is no echo of myself. */
 function voicePlayRemote(cid, stream){
   var ctx = voiceEnsureCtx();
   if(!ctx) return;
@@ -11033,15 +11388,32 @@ function voicePlayRemote(cid, stream){
   try{
     var src = ctx.createMediaStreamSource(stream);
     var gain = ctx.createGain();
-    gain.gain.value = 1;
+    gain.gain.value = 2.2;
+    var comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18;
+    comp.knee.value = 24;
+    comp.ratio.value = 8;
+    comp.attack.value = 0.003;
+    comp.release.value = 0.25;
     var an = ctx.createAnalyser();
     an.fftSize = 512;
     src.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(comp);
+    comp.connect(ctx.destination);
     src.connect(an);
-    voiceGraphs[cid] = {src:src, gain:gain, an:an};
+    voiceGraphs[cid] = {src:src, gain:gain, comp:comp, an:an};
     voiceAnalysers[cid] = an;
   }catch(e){}
+  voiceSessionType();
+  if(ctx.state === "suspended" && !voiceListenHintShown){
+    setTimeout(function(){
+      if(voiceCtx && voiceCtx.state === "suspended" &&
+         myEnteredAt && !voiceListenHintShown){
+        voiceListenHintShown = true;
+        micToast("on", "اضغط أي مكان في الغرفة لسماع المايك.");
+      }
+    }, 1500);
+  }
 }
 function voiceAnalyserFor(key, stream){
   var ctx = voiceEnsureCtx();
@@ -11052,7 +11424,7 @@ function voiceAnalyserFor(key, stream){
     var an = ctx.createAnalyser();
     an.fftSize = 512;
     src.connect(an);
-    voiceGraphs[key] = {src:src, gain:null, an:an};
+    voiceGraphs[key] = {src:src, gain:null, comp:null, an:an};
     voiceAnalysers[key] = an;
   }catch(e){}
 }
@@ -11088,7 +11460,7 @@ setInterval(function(){
     var el = document.querySelector(
       '.seat[data-account="' + id.replace(/"/g, "") + '"]');
     if(el) el.classList.toggle("speaking",
-      rms > 0.045 && micStateOf(id) === "on");
+      rms > 0.04 && micStateOf(id) === "on");
   });
 }, 140);
 
@@ -12134,13 +12506,25 @@ function publishPayloadAll(payload){
     });
   });
 }
-async function publish(obj){
+async function publish(obj, fast){
   obj.cid = clientId; obj.from = me; obj.ts = obj.ts || Date.now();
   if(typeof dmPrimary !== "undefined" && dmPrimary && !obj.acctId)
     obj.acctId = dmPrimary;
   if(!obj.mid) obj.mid = uid();
   var payload = await encodePayload(obj);
-  if(!payload){ toast("هذا المتصفح لا يدعم التشفير. افتح الغرفة عبر رابط آمن من متصفح سفاري."); return false; }
+  if(!payload){
+    if(!fast) toast("هذا المتصفح لا يدعم التشفير. افتح الغرفة عبر رابط آمن من متصفح سفاري.");
+    return false;
+  }
+  if(fast){
+    /* signaling: dispatch to every live broker now, in call
+       order, without waiting for an ack — the ack wait would
+       delay and reorder offers and ICE candidates */
+    roomClients().forEach(function(c){
+      try{ c.publish(topic, payload, {qos:1}); }catch(e){}
+    });
+    return true;
+  }
   if(obj.t === "msg" || obj.t === "game" || obj.t === "react"){
     loadOutbox();
     outbox.push({id:obj.mid, p:payload, ts:Date.now(),
@@ -17128,7 +17512,8 @@ function maybeFinishGame(){
 function renderGame(){
   loadGameState();
   var card = $("gameCard");
-  if(kbOpen && kbKind === "game" && kbTarget) gameDraft = fieldText(kbTarget);
+  var wasGameTyping = kbOpen && kbKind === "game";
+  if(wasGameTyping && kbTarget) gameDraft = fieldText(kbTarget);
   if(!activeGame){ gameDraft = ""; gameAnswerEl = null; card.className = ""; card.innerHTML = ""; clearGameTyping(); return; }
   card.className = "show";
   var type = activeGame.type, prompt = GAMES[type].prompts[activeGame.idx];
@@ -17281,17 +17666,33 @@ function renderGame(){
       onEnter:function(){ kbEnter(); },
       onInput:function(){ gameDraft = fieldText(slot); }});
     bindFieldTap(slot, "game");
-    if(kbOpen && kbKind === "game"){
+    /* the whole pill is the writing place, padding included:
+       a tap anywhere on it focuses the answer field */
+    slot.addEventListener("pointerdown", function(e){
+      if(e.target !== slot._inp){
+        e.preventDefault();
+        openKb(slot, "game");
+      }
+    });
+    if(wasGameTyping){
       /* the card was rebuilt under the typist: hand focus and the
-         caret straight to the new field so the keyboard stays up */
-      kbTarget = slot;
-      document.documentElement.classList.add("game-typing");
+         caret straight to the new field so the keyboard stays up
+         (kbOpen may already have been cleared by the old field's
+         removal blur, so restore the state, not just the focus) */
+      kbOpen = true; kbKind = "game"; kbTarget = slot;
+      document.documentElement.classList.add("kb-open", "game-typing");
       renderField(slot);
       try{ slot._inp.focus({preventScroll:true}); }catch(e){ slot._inp.focus(); }
       var end = slot._inp.value.length;
       try{ slot._inp.setSelectionRange(end, end); }catch(e){}
     }
   }
+  if(send) send.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+  });
+  if(gameCancelBtn) gameCancelBtn.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+  });
   if(send) send.addEventListener("click", function(){
     var v = slot ? fieldText(slot) : gameDraft;
     if(v.trim()){ gameDraft = ""; closeKb(); submitAnswer(v); }
