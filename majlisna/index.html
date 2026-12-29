@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612384000">
+<meta name="majlis-build" content="202612388000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3608,7 +3608,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612384000";
+var MAJLIS_BUILD = "202612388000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -6845,6 +6845,9 @@ function makeField(el, opts){
     document.documentElement.classList.toggle("game-typing", kind === "game");
     renderField(el);
     if(typeof startKbTracking === "function") startKbTracking(1200);
+    /* once the keys settle, the conversation rests on its last
+       message again if it was there before the keyboard rose */
+    if(typeof scheduleChatSettlePin === "function") scheduleChatSettlePin();
     scheduleFieldReveal(el);
   });
   inp.addEventListener("blur", function(){
@@ -6854,6 +6857,9 @@ function makeField(el, opts){
     }
     renderField(el);
     if(typeof startKbTracking === "function") startKbTracking(900);
+    /* and once they fall: last message showing, no manual
+       scroll down needed to find it */
+    if(typeof scheduleChatSettlePin === "function") scheduleChatSettlePin();
   });
   inp.addEventListener("compositionstart", function(){ el._composing = true; });
   inp.addEventListener("compositionend", function(){
@@ -7082,6 +7088,11 @@ function closeKb(){
   var ae = document.activeElement;
   if(ae && ae.classList && ae.classList.contains("field-input")) ae.blur();
   if(typeof startKbTracking === "function") startKbTracking(900);
+  /* however the keyboard was dismissed — tap on an empty
+     place, sheet opening, focus already lost so no blur ever
+     fires — the conversation settles back on its last
+     message if it was there when the keys started to fall */
+  if(typeof scheduleChatSettlePin === "function") scheduleChatSettlePin();
 }
 function kbHide(){
   if(kbKind === "game"){
@@ -10113,9 +10124,15 @@ function renderChat(scroll){
   chatRenderedOnce = true;
   /* scroll: pin to the bottom only when already there (or the
      new message is mine / first paint); otherwise the reader's
-     exact place is preserved — appends never yank or slide */
+     exact place is preserved — appends never yank or slide.
+     chatNearBottom is the reader's pinned intent: while the
+     keyboard travels the geometry alone can momentarily read
+     far from the bottom (the chat box is mid-shrink), so the
+     intent, not just the measured distance, decides the pin */
   var last = messages[messages.length - 1];
   var pin = wasNearBottom || prevHeight <= prevClient + 2 ||
+    (typeof chatNearBottom !== "undefined" && chatNearBottom &&
+     !(typeof chatTouching !== "undefined" && chatTouching)) ||
     (scroll !== false && last && msgOwn(last));
   if(pin){
     chat.scrollTop = chat.scrollHeight;
@@ -10128,8 +10145,18 @@ function renderChat(scroll){
     chat.scrollTop = anchorTop;
     requestAnimationFrame(function(){ chat.scrollTop = anchorTop; });
   }else chat.scrollTop = prevTop;
-  if(typeof chatNearBottom !== "undefined")
-    chatNearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 90;
+  if(typeof chatNearBottom !== "undefined"){
+    var distNow = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+    if(pin || distNow < 90) chatNearBottom = true;
+    /* never unpin from geometry alone: mid-keyboard-travel the
+       box is still shrinking/growing under the messages, and
+       a tap on an empty place to dismiss the keys is not a
+       scroll — that false unpin is what left the last message
+       below the fold after the keyboard came and went. Only
+       the reader's own scroll away (chatGestureAt) unpins. */
+    else if(typeof chatGestureAt !== "undefined" &&
+            Date.now() - chatGestureAt < 1600) chatNearBottom = false;
+  }
 }
 function bindMsgNode(node){
   node.querySelectorAll(".msg-ava,.msg-name").forEach(function(el){
@@ -13934,8 +13961,13 @@ function renderDm(forceConv){
     stripFocusable(thread);
     dmVoicePaint();
     if(nearBottom || !thread.dataset.painted ||
+       (typeof dmNearBottom !== "undefined" && dmNearBottom &&
+        !(typeof dmTouching !== "undefined" && dmTouching)) ||
        (msgs.length && msgs[msgs.length - 1].mine))
-      requestAnimationFrame(function(){ thread.scrollTop = thread.scrollHeight; });
+      requestAnimationFrame(function(){
+        thread.scrollTop = thread.scrollHeight;
+        if(typeof dmNearBottom !== "undefined") dmNearBottom = true;
+      });
     thread.dataset.painted = "1";
     /* the thread changed, so the inbox preview beneath this
        page changed too: refresh the inbox page now, while it
@@ -17120,16 +17152,156 @@ function vvAnchorEl(){
 }
 var vvBoxEls = [$("app"), $("entry"), $("giftStage"), $("imgView"), $("modal")]
   .concat(Array.prototype.slice.call(document.querySelectorAll(".sheet-wrap")));
+/* chatNearBottom/dmNearBottom are the reader's pinned intent —
+   "I am at the last message" — not a raw geometry reading.
+   While the keyboard rises or falls the chat box shrinks/grows
+   frame by frame and iOS delivers the resulting layout scrolls
+   late and coalesced: measured then, the distance to the bottom
+   can read well past the threshold even though the reader never
+   scrolled. The tap that dismisses the keyboard lands ON the
+   conversation (ضغطت ع مكان فاضي), so "finger touching" cannot
+   mean "reader scrolled": with the finger still down as the
+   keys start to fall, a layout scroll read far-from-bottom,
+   flipped the intent to unpinned, and the last message stayed
+   below the fold until a manual scroll down (his screenshot,
+   again after the first fix). So chatGestureAt/dmGestureAt now
+   stamp only a genuine scroll AWAY from the last message — a
+   finger dragging down past a small threshold (reading older
+   messages), a wheel up, a mouse drag — never a tap, never a
+   drag toward the bottom. Only that stamp may unpin; layout
+   scrolls, however late iOS delivers them, may re-pin but
+   never unpin. */
+var dmNearBottom = true;
+var kbTravelAt = 0, kbShrinkPrev = -1;
+var chatTouching = false, dmTouching = false;
+var chatTouchAt = 0, dmTouchAt = 0;
+var chatGestureAt = 0, dmGestureAt = 0;
+function watchScroller(el, isDm){
+  var anchorY = null, pointerAnchorY = null;
+  var stampAway = function(){
+    if(isDm) dmGestureAt = Date.now(); else chatGestureAt = Date.now();
+  };
+  el.addEventListener("touchstart", function(e){
+    if(isDm){ dmTouching = true; dmTouchAt = Date.now(); }
+    else { chatTouching = true; chatTouchAt = Date.now(); }
+    anchorY = (e.touches && e.touches[0]) ? e.touches[0].clientY : null;
+  }, {passive:true});
+  el.addEventListener("touchmove", function(e){
+    if(isDm) dmTouchAt = Date.now(); else chatTouchAt = Date.now();
+    var t = e.touches && e.touches[0];
+    if(!t) return;
+    if(anchorY === null){ anchorY = t.clientY; return; }
+    var dy = t.clientY - anchorY;
+    if(dy > 8){ stampAway(); anchorY = t.clientY; }
+    else if(dy < -8) anchorY = t.clientY; /* toward the bottom: no stamp */
+  }, {passive:true});
+  var endTouch = function(){
+    if(isDm) dmTouching = false; else chatTouching = false;
+    anchorY = null;
+    /* the finger that tapped an empty place to dismiss the
+       keyboard blocked the per-frame pins while it was down;
+       now that it lifted, settle on the last message — unless
+       this touch was a flick away, whose momentum owns the
+       scroll and whose stamp already unpinned */
+    var gestureAt = isDm ? dmGestureAt : chatGestureAt;
+    if(Date.now() - gestureAt >= 900){
+      pinChatsBottom();
+      scheduleChatSettlePin();
+    }
+  };
+  el.addEventListener("touchend", endTouch, {passive:true});
+  el.addEventListener("touchcancel", endTouch, {passive:true});
+  el.addEventListener("wheel", function(e){
+    if(e.deltaY < 0) stampAway(); /* wheel up: reading older */
+  }, {passive:true});
+  el.addEventListener("pointerdown", function(e){
+    if(e.pointerType === "touch") return;
+    pointerAnchorY = e.clientY;
+  }, {passive:true});
+  el.addEventListener("pointermove", function(e){
+    if(e.pointerType === "touch" || !e.buttons) return;
+    if(pointerAnchorY === null){ pointerAnchorY = e.clientY; return; }
+    if(Math.abs(e.clientY - pointerAnchorY) > 8){
+      stampAway();
+      pointerAnchorY = e.clientY;
+    }
+  }, {passive:true});
+}
+watchScroller(chatEl, false);
+watchScroller($("dmThread"), true);
 chatEl.addEventListener("scroll", function(){
-  chatNearBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 90;
+  var dist = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight;
+  if(dist < 90) chatNearBottom = true;
+  /* unpin only on the reader's own scroll away (its stamp,
+     momentum included) — a layout scroll from the keyboard
+     travelling, whenever iOS delivers it, never unpins */
+  else if(Date.now() - chatGestureAt < 1600)
+    chatNearBottom = false;
 }, {passive:true});
 /* the private thread pins its last message the same way while the
    device keyboard rises and falls under it */
-var dmNearBottom = true;
 $("dmThread").addEventListener("scroll", function(){
   var th = $("dmThread");
-  dmNearBottom = th.scrollHeight - th.scrollTop - th.clientHeight < 120;
+  var dist = th.scrollHeight - th.scrollTop - th.clientHeight;
+  if(dist < 120) dmNearBottom = true;
+  else if(Date.now() - dmGestureAt < 1600)
+    dmNearBottom = false;
 }, {passive:true});
+/* pin one conversation to its last message if the reader is
+   pinned there — never while their finger is on it, and never
+   against a fresh flick upward whose momentum is still carrying
+   them away from the bottom */
+function pinScroller(el, pinned, touching, gestureAt, threshold){
+  if(!el || !pinned || touching) return;
+  var dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+  if(dist <= 1) return;
+  if(dist > threshold && Date.now() - gestureAt < 900) return;
+  el.scrollTop = el.scrollHeight;
+}
+function pinChatsBottom(){
+  var now = Date.now();
+  /* a touch with no movement for two seconds is a resting
+     finger (or a touchend iOS never delivered), not a scroll
+     being held — it must not block the pin forever */
+  pinScroller(chatEl, chatNearBottom,
+    chatTouching && now - chatTouchAt < 2000, chatGestureAt, 90);
+  pinScroller($("dmThread"), dmNearBottom,
+    dmTouching && now - dmTouchAt < 2000, dmGestureAt, 120);
+}
+/* after the keyboard rises or falls, settle on the last message
+   once the travel and its tail (accessory pill, dock padding
+   restoring, game card returning) are done — the per-frame pins
+   cover the travel itself, these cover anything that lands
+   after the tracking loop stops, out to past the flick guard
+   in pinScroller. The pinned intent is captured when the
+   keyboard starts moving: if the reader was on the last
+   message then and has not deliberately scrolled away since,
+   the settle restores that intent even if some layout scroll
+   flipped it mid-travel, and pins. A reader who did scroll
+   away in the meantime keeps their place. */
+var chatSettleTimers = [];
+function scheduleChatSettlePin(){
+  var since = Date.now();
+  var wantChat = chatNearBottom, wantDm = dmNearBottom;
+  chatSettleTimers.forEach(clearTimeout);
+  chatSettleTimers = [380, 760, 1250].map(function(ms){
+    return setTimeout(function(){
+      var settle = function(el, threshold, gestureAt, want){
+        if(!el) return null;
+        var dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+        if(dist < threshold) return true;
+        if(gestureAt > since) return false;
+        if(want) return true;
+        return null;
+      };
+      var c = settle(chatEl, 90, chatGestureAt, wantChat);
+      if(c !== null) chatNearBottom = c;
+      var d = settle($("dmThread"), 120, dmGestureAt, wantDm);
+      if(d !== null) dmNearBottom = d;
+      pinChatsBottom();
+    }, ms);
+  });
+}
 function dockPad(){
   /* Cache the two measurements syncKeyboard needs (standalone gap,
      resting dock bottom padding) so the per-frame tracker never
@@ -17149,7 +17321,7 @@ function dockPad(){
   }
   syncKeyboard();
   requestAnimationFrame(function(){ dock.style.transition = ""; });
-  if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
+  pinChatsBottom();
 }
 function resetKeyboardVars(){
   kbInset = 0; kbVisualH = 0; kbPanelH = 0;
@@ -17215,6 +17387,7 @@ function resyncLayoutOnReturn(){
   if(!kbOpen){ kbCorrTop = 0; kbCorrH = 0; }
   dockPad();
   startKbTracking(1600);
+  scheduleChatSettlePin();
   /* iOS sometimes returns with the field still focused but the
      keyboard gone for good: kbOpen then stays true over a
      full-height viewport, the closed loop pins the app bottom
@@ -17316,6 +17489,10 @@ function syncKeyboard(){
      have eaten into the resting visible height */
   var shrink = restVvH ? Math.max(0, restVvH - vvH) : insetPx;
   var kbUp = kbOpen || shrink > 4;
+  /* stamp keyboard travel: while the shrink is changing (and
+     for a short tail after), scrolls are layout, not the
+     reader — they must not unpin the last message */
+  if(shrink !== kbShrinkPrev){ kbShrinkPrev = shrink; kbTravelAt = Date.now(); }
   /* No pan to chase: every field now focuses with preventScroll
      (see makeField/openKb), so iOS does not pan the page to reveal
      the field and vv.offsetTop stays at its resting value while
@@ -17358,11 +17535,7 @@ function syncKeyboard(){
   };
   if(Math.abs(top - appTop) > 0.01 || Math.abs(h - appH) > 0.01){
     applyBox();
-    if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
-    if(dmNearBottom){
-      var th = $("dmThread");
-      if(th) th.scrollTop = th.scrollHeight;
-    }
+    pinChatsBottom();
   }
   /* Closed loop, the fix for the empty band in his screenshot:
      vv.offsetTop/vv.height arithmetic alone left the whole app
@@ -17393,16 +17566,17 @@ function syncKeyboard(){
         h = Math.max(120, Math.round(h + dBot - dTop));
         applyBox();
       }
-      if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
-      if(dmNearBottom){
-        var th2 = $("dmThread");
-        if(th2) th2.scrollTop = th2.scrollHeight;
-      }
+      pinChatsBottom();
     }
   }
   if(Math.abs(pad - dockPadNow) > 0.01){
     dockPadNow = pad;
     dock.style.paddingBottom = pad + "px";
+    /* the dock padding is eaten/restored after the box pin
+       above and itself resizes the chat: pin again after it,
+       or the restored padding leaves the last message a
+       padding's height below the fold */
+    pinChatsBottom();
   }
   /* lower the writing bar onto iOS 26's floating accessory pill:
      the 9px drop (iosAccessoryDrop) ramps in over the same first
@@ -17434,6 +17608,7 @@ function syncKeyboard(){
     if(Math.abs(dmPad - dmPadNow) > 0.01){
       dmPadNow = dmPad;
       dmSheetEl.style.paddingBottom = dmPad + "px";
+      pinChatsBottom();
     }
   }
   /* toast floats a fixed clearance above the dock wherever the
@@ -17496,7 +17671,7 @@ window.addEventListener("orientationchange", function(){ setTimeout(function(){
 /* dock height changes (quote bar, game card, padding riding the
    keyboard) keep the last message pinned if it was at the bottom */
 if(window.ResizeObserver) new ResizeObserver(function(){
-  if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
+  pinChatsBottom();
   positionComposerSheet("giftSheet");
   positionComposerSheet("gameSheet");
 }).observe(dock);
