@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612342000">
+<meta name="majlis-build" content="202612343000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1109,6 +1109,27 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
   #savedAccounts.busy .saved-acct.busy .saved-cta-arrow svg{animation:none}
   .saved-acct,.saved-main,.saved-remove{transition:none}}
 #entry.has-saved{padding-top:calc(5lvh + env(safe-area-inset-top,0px))}
+/* decluttered entry: with a saved account on this device the
+   manual username/password form stays folded away behind two
+   quiet links under the card — no tabs, no fields, no second
+   gold button competing with the card. Tapping a link unfolds
+   the very same form; nothing about signing in changes. */
+#entry.form-collapsed{padding-top:calc(8lvh + env(safe-area-inset-top,0px))}
+#entry.form-collapsed #savedAccounts{margin-bottom:16px}
+#entry.form-collapsed #entryGuest{margin-top:8px}
+#entryAlt{display:flex;align-items:center;justify-content:center;gap:10px;
+  margin:0 0 4px;font-size:13.5px;font-weight:600;color:var(--muted);
+  text-shadow:var(--text-shadow)}
+#entryAlt [role="button"]{display:inline-flex;align-items:center;gap:5px;
+  padding:7px 4px;cursor:pointer;transition:color .2s ease}
+#entryAlt [role="button"]:active{color:var(--gold2)}
+#entryAlt .alt-dot{opacity:.55}
+#otherAccount svg{width:14px;height:14px;flex:none;stroke:currentColor;
+  fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
+  transition:transform .25s ease}
+#otherAccount.open svg{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){
+  #entryAlt [role="button"],#otherAccount svg{transition:none}}
 /* guest identity picker: the design-2 default icons — a filled
    slate silhouette on a pale blue circle, no photo — رجل /
    امرأة, then the ages بالغ / مراهق / صغير; the chosen one
@@ -2970,6 +2991,11 @@ html[data-theme="castle"] #installGate{
   <div id="savedAccounts" style="display:none">
     <div id="savedList"></div>
   </div>
+  <div id="entryAlt" style="display:none">
+    <div role="button" id="otherAccount" aria-expanded="false"><span id="otherAccountText">تسجيل الدخول بحساب آخر</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5l7 7 7-7"/></svg></div>
+    <span class="alt-dot" id="entryAltDot" aria-hidden="true">•</span>
+    <div role="button" id="createAccountLink">إنشاء حساب</div>
+  </div>
   <div class="acct-tabs" role="tablist" aria-label="الحساب">
     <div role="button" id="tabLogin" aria-selected="false">تسجيل دخول</div>
     <div role="button" id="tabCreate" aria-selected="false">إنشاء حساب</div>
@@ -3446,7 +3472,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612342000";
+var MAJLIS_BUILD = "202612343000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -7370,7 +7396,7 @@ var accountRecordSeen = false, accountStale = false;
 var accountWaitStart = 0, accountStaleTimer = null;
 var lastAccountHash = "", lastAccountPublish = 0;
 var lastAccountRecordTs = 0, accountHealNeeded = false;
-var entryMode = "login", entryBusy = false;
+var entryMode = "login", entryBusy = false, manualFormOpen = false;
 var mqttWaiters = null;
 function ensureMqtt(){
   return new Promise(function(res){
@@ -8367,7 +8393,7 @@ function paintSavedAccounts(){
   var show = list.length && !guestPanelOn && entryMode === "login";
   wrap.style.display = show ? "" : "none";
   $("entry").classList.toggle("has-saved", !!show);
-  if(!show){ listEl.innerHTML = ""; return; }
+  if(!show){ listEl.innerHTML = ""; applyEntryFormVisibility(); return; }
   listEl.classList.toggle("multi", list.length > 1);
   var shield = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M12 3l7 2.6v5.2c0 4.6-3 8-7 9.7-4-1.7-7-5.1-7-9.7V5.6z"/>' +
@@ -8443,6 +8469,7 @@ function paintSavedAccounts(){
       if(entry) loginSavedAccount(entry, chip);
     });
   }
+  applyEntryFormVisibility();
 }
 /* one tap on the picture: the saved key opens the account
    record exactly like a password login does — the record is
@@ -8452,6 +8479,7 @@ function paintSavedAccounts(){
 async function loginSavedAccount(entry, chip){
   if(entryBusy) return;
   if(!entry.k){
+    manualFormOpen = true; /* the password field must be visible */
     setEntryMode("login");
     setFieldText(userInputEl, entry.u);
     entryMsg("أدخل كلمة المرور مرة واحدة لحفظ حسابك على هذا الجهاز، وبعدها تدخل بالضغط على صورتك مباشرة.");
@@ -8510,6 +8538,8 @@ async function loginSavedAccount(entry, chip){
       });
     if(newerLocked){
       clearSavedKey(username);
+      manualFormOpen = true; /* the password field must be visible */
+      applyEntryFormVisibility();
       setFieldText(userInputEl, username);
       entryMsg("تغيّرت كلمة مرور هذا الحساب. أدخل كلمة المرور الجديدة مرة واحدة، وبعدها تدخل بالضغط على صورتك مباشرة.");
       openKb(passInputEl, "pass");
@@ -8726,6 +8756,39 @@ function paintGuestPick(){
     b.setAttribute("aria-pressed", on);
   });
 }
+/* one place decides whether the manual form is on screen:
+   folded away while a saved account card is showing (the
+   decluttered entry), unfolded by the quiet links under the
+   card, and always shown when there is no saved account, on
+   إنشاء حساب, or whenever a password is actually needed */
+function applyEntryFormVisibility(){
+  var hasSaved = !guestPanelOn && entryMode === "login" &&
+    savedAccounts().length > 0;
+  var collapsed = hasSaved && !manualFormOpen;
+  var tabs = document.querySelector(".acct-tabs");
+  if(tabs) tabs.style.display = (guestPanelOn || collapsed) ? "none" : "";
+  $("entryHint").style.display = (guestPanelOn || collapsed) ? "none" : "";
+  $("userInput").style.display = (guestPanelOn || collapsed) ? "none" : "";
+  $("passInput").style.display = (guestPanelOn || collapsed) ? "none" : "";
+  $("passConfirmInput").style.display =
+    (!guestPanelOn && entryMode === "create") ? "" : "none";
+  $("enterBtn").style.display = (guestPanelOn || collapsed) ? "none" : "";
+  $("entryGuest").style.display = guestPanelOn ? "none" : "";
+  var alt = $("entryAlt");
+  if(alt){
+    alt.style.display = hasSaved ? "" : "none";
+    var other = $("otherAccount");
+    other.setAttribute("aria-expanded", manualFormOpen ? "true" : "false");
+    other.classList.toggle("open", manualFormOpen);
+    $("otherAccountText").textContent = manualFormOpen
+      ? "إخفاء نموذج الدخول" : "تسجيل الدخول بحساب آخر";
+    /* إنشاء حساب rides beside حساب آخر only while folded;
+       unfolded, the tabs themselves carry it */
+    $("createAccountLink").style.display = manualFormOpen ? "none" : "";
+    $("entryAltDot").style.display = manualFormOpen ? "none" : "";
+  }
+  $("entry").classList.toggle("form-collapsed", collapsed);
+}
 function paintEntryChrome(){
   document.querySelector(".acct-tabs").style.display = guestPanelOn ? "none" : "";
   $("entryHint").style.display = guestPanelOn ? "none" : "";
@@ -8911,6 +8974,7 @@ async function submitEntry(){
       }
       if(opened.raws.length &&
          records.some(function(r){ return !r.deleted; })){
+        manualFormOpen = true;
         setEntryMode("login");
         entryFail("هذا الحساب موجود بالفعل. سجّل الدخول بكلمة المرور نفسها.");
         return;
@@ -16160,6 +16224,18 @@ function autoSeat(){
   return "haitham";
 }
 $("tabLogin").addEventListener("click", function(){ closeKb(); setEntryMode("login"); });
+$("otherAccount").addEventListener("click", function(){
+  if(entryBusy) return;
+  manualFormOpen = !manualFormOpen;
+  if(!manualFormOpen) closeKb();
+  applyEntryFormVisibility();
+});
+$("createAccountLink").addEventListener("click", function(){
+  if(entryBusy) return;
+  closeKb();
+  manualFormOpen = true;
+  setEntryMode("create");
+});
 $("tabCreate").addEventListener("click", function(){ closeKb(); setEntryMode("create"); });
 /* إنشاء حساب: valid form fields move to the next page —
    رجل/امرأة والعمر — and the account is created only from
@@ -16392,6 +16468,7 @@ function showEntry(mode){
   setFieldText(userInputEl, accountUser || "");
   setFieldText(passInputEl, "");
   setFieldText(passConfirmEl, "");
+  manualFormOpen = false;
   setEntryMode(mode || defaultEntryMode());
   sweepFormControls();
   startKbTracking(900);
