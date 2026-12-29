@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612336000">
+<meta name="majlis-build" content="202612337000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -443,6 +443,127 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .member-del-spacer{flex:none;width:32px;height:32px}
 .member-del:active{transform:scale(.92)}
 @media (prefers-reduced-motion:reduce){.member-del{transition:none}}
+/* owner grant (إعطاء رصيد) editor in تحكم مالك الغرفة: pick a
+   person, pick an amount, give — same quiet glass as المشرفون
+   والأعضاء, gold only on the chosen person/amount and the give
+   button */
+#grantPeople{max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding-inline-end:2px}
+.grant-person{cursor:pointer;border:1px solid transparent;
+  transition:transform .15s ease,background .15s ease,border-color .15s ease}
+.grant-person.sel{background:rgba(240,199,94,.12);
+  border-color:rgba(240,199,94,.55)}
+.grant-person:active{transform:scale(.985)}
+.grant-check{flex:none;width:23px;height:23px;border-radius:50%;
+  display:grid;place-items:center;color:transparent;
+  border:1.5px solid rgba(255,255,255,.4);transition:background .15s ease}
+.grant-check svg{width:13px;height:13px;stroke:currentColor;fill:none;
+  stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.grant-person.sel .grant-check{background:#e8bd55;border-color:#e8bd55;color:#3a2c07}
+#grantUserField,#grantAmtField{height:46px;justify-content:center;
+  text-align:center;font-size:15px;margin-bottom:10px}
+#grantUserField.active,#grantAmtField.active{border-color:var(--gold);
+  box-shadow:var(--glass-hi),0 0 0 3px rgba(201,163,92,.16)}
+.grant-chips{display:flex;gap:7px;margin-bottom:8px}
+.grant-chip{flex:1;text-align:center;padding:9px 0;border-radius:999px;
+  font-size:13px;font-weight:800;direction:ltr;cursor:pointer;color:#eaf2ff;
+  background:rgba(255,255,255,.06);border:1px solid rgba(190,215,255,.22);
+  transition:transform .15s ease,background .15s ease}
+.grant-chip.sel{background:linear-gradient(160deg,#f3d27c,#d9a83e);
+  border-color:#f3d27c;color:#3a2c07}
+.grant-chip:active{transform:scale(.95)}
+#grantGive{padding:13px;border-radius:999px;text-align:center;
+  font-size:15.5px;font-weight:900;cursor:pointer;color:#3a2c07;
+  background:linear-gradient(160deg,#f3d27c,#d9a83e);
+  box-shadow:0 8px 22px rgba(217,168,62,.30);
+  transition:transform .15s ease,opacity .15s ease}
+#grantGive:active{transform:scale(.97)}
+#grantGive.off{opacity:.45}
+#grantEdit .member-note{text-align:center;padding-top:9px}
+@media (prefers-reduced-motion:reduce){
+  .grant-person,.grant-chip,#grantGive{transition:none}}
+
+/* grant notice card (option 2 — الإشعار داخل الغرفة): one big
+   centred navy-and-gold card over the room — golden gift box in
+   a gold ring with laurel and coins, «أهداك مالك الغرفة», the
+   amount in big gold, the new balance row, then عرض النقاط /
+   حسنًا, with the ✕ at the top left exactly as approved */
+#grantCardWrap{position:fixed;inset:0;z-index:89;display:none;
+  place-items:center;padding:22px}
+#grantCardWrap.show{display:grid}
+#grantCardWrap .backdrop{position:absolute;inset:0;
+  background:rgba(2,8,24,.55);backdrop-filter:blur(3px);
+  -webkit-backdrop-filter:blur(3px)}
+.grant-card{position:relative;width:min(360px,100%);
+  max-height:calc(100dvh - 44px);overflow-y:auto;
+  padding:24px 22px 20px;border-radius:28px;text-align:center;color:#fff;
+  background:radial-gradient(120% 70% at 50% 0%,rgba(240,199,94,.16),transparent 55%),
+    linear-gradient(180deg,#0b2148,#061633 70%);
+  border:1.5px solid rgba(232,189,85,.65);
+  box-shadow:0 24px 64px rgba(2,10,30,.62),0 0 34px rgba(232,189,85,.28),
+    inset 0 1px 0 rgba(255,255,255,.16);
+  animation:grantPop .42s cubic-bezier(.2,1.35,.32,1) both}
+@keyframes grantPop{from{opacity:0;transform:translateY(16px) scale(.92)}
+  to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.grant-card{animation:none}}
+.grant-x{position:absolute;top:13px;left:13px;width:32px;height:32px;
+  border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  color:rgba(255,255,255,.88);background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.20);transition:transform .15s ease}
+.grant-x svg{width:14px;height:14px;stroke:currentColor;fill:none;
+  stroke-width:2.2;stroke-linecap:round}
+.grant-x:active{transform:scale(.92)}
+.grant-art{width:196px;max-width:72%;margin:2px auto 4px}
+.grant-art svg{width:100%;height:auto;display:block;
+  filter:drop-shadow(0 10px 24px rgba(232,189,85,.35))}
+.grant-title{font-size:24px;font-weight:800;line-height:1.5}
+.grant-amount{display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:33px;font-weight:900;line-height:1.45;color:#f0c75e;direction:rtl}
+.grant-amount .num{direction:ltr;unicode-bidi:isolate}
+.grant-coin{width:27px;height:27px;flex:none}
+.grant-sub{font-size:13.5px;font-weight:600;line-height:1.7;
+  color:rgba(220,234,255,.82);margin-bottom:15px}
+.grant-bal{display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:11px 16px;border-radius:999px;margin-bottom:15px;
+  background:rgba(240,199,94,.07);border:1px solid rgba(240,199,94,.38)}
+.grant-bal-label{font-size:14px;font-weight:700}
+.grant-bal-label b{color:#f0c75e;font-size:16px}
+.grant-bal-num{display:flex;align-items:center;gap:6px;direction:ltr;
+  font-size:16px;font-weight:900;color:#f0c75e}
+.grant-bal-num .grant-coin{width:20px;height:20px}
+.grant-btns{display:flex;gap:10px}
+.grant-btns .btn{flex:1;min-height:48px;padding:12px 8px;border-radius:999px;
+  display:grid;place-items:center;font-size:15.5px;font-weight:800;cursor:pointer;
+  transition:transform .15s ease}
+.grant-btns .btn:active{transform:scale(.96)}
+.btn.grant-view{background:linear-gradient(160deg,#f3d27c,#d9a83e);
+  color:#3a2c07;box-shadow:0 8px 22px rgba(217,168,62,.32)}
+.btn.grant-ok{background:transparent;color:#fff;
+  border:1px solid rgba(255,255,255,.34)}
+
+/* the same grant inside the private conversation: a navy-and-gold
+   card in the thread, gift-and-coins mark, amount, and the line
+   that it landed in the balance */
+.dm-grant-card{width:min(270px,68vw);padding:13px 15px 10px;border-radius:18px;
+  text-align:center;color:#fff;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(240,199,94,.15),transparent 55%),
+    linear-gradient(180deg,#0b2148,#061633 75%);
+  border:1px solid rgba(232,189,85,.58);
+  box-shadow:0 12px 30px rgba(2,10,30,.38),inset 0 1px 0 rgba(255,255,255,.14)}
+.dm-row.own .dm-grant-card{margin-inline-start:37px;border-end-start-radius:7px}
+.dm-row.peer .dm-grant-card{margin-inline-end:37px;border-end-end-radius:7px}
+.dm-grant-art{width:74px;margin:0 auto 2px}
+.dm-grant-art svg{width:100%;height:auto;display:block}
+.dm-grant-title{font-size:15.5px;font-weight:800;line-height:1.5}
+.dm-grant-amount{display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:21px;font-weight:900;line-height:1.45;color:#f0c75e}
+.dm-grant-amount .num{direction:ltr;unicode-bidi:isolate}
+.dm-grant-amount .grant-coin{width:19px;height:19px}
+.dm-grant-sub{font-size:12px;font-weight:600;line-height:1.65;
+  color:rgba(220,234,255,.80)}
+.dm-grant-meta{display:flex;justify-content:flex-end;margin-top:5px;
+  font-size:10.5px;font-weight:600;color:rgba(220,234,255,.58)}
+
 @media (prefers-reduced-motion:reduce){.mod-act{transition:none}}
 /* own profile seat action: just the word, nothing around it —
    مغادرة المقعد while seated, اختر مقعدًا while unseated */
@@ -3050,6 +3171,19 @@ html[data-theme="castle"] #installGate{
       <div class="mod-list" id="membersList"></div>
       <div class="member-note">يظهر كل عضو هنا باسمه بعد أول دخول له إلى الغرفة، والحسابات المسجّلة من قبل تظهر من أثرها على هذا الجوال وفي الغرفة. سلة الحذف في أقصى اليسار تزيل العضو من هذه القائمة فقط، ولا تحذف حسابه.</div>
     </div>
+    <div role="button" class="set-row" id="setGrant"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4l1.35 2.85 3.1.42-2.26 2.16.56 3.07L12 14.42l-2.75 1.48.56-3.07-2.26-2.16 3.1-.42L12 7.4z"/></svg></span><span class="t"><b>إعطاء رصيد</b><span>أعطِ أي أحد نقاطًا، ويصله إشعار ورسالة بالخاص</span></span><span class="val">✦</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
+    <div class="acc-edit" id="grantEdit">
+      <div class="mod-sub">اختر المستلم</div>
+      <div class="mod-list" id="grantPeople"></div>
+      <div class="mod-sub">أو باسم المستخدم</div>
+      <div class="acc-field" id="grantUserField"></div>
+      <div class="mod-sub">المبلغ</div>
+      <div class="grant-chips" id="grantChips"><span role="button" class="grant-chip" data-amt="100">100</span><span role="button" class="grant-chip" data-amt="500">500</span><span role="button" class="grant-chip sel" data-amt="1000">1,000</span><span role="button" class="grant-chip" data-amt="10000">10,000</span><span role="button" class="grant-chip" data-amt="100000">100,000</span></div>
+      <div class="acc-field" id="grantAmtField"></div>
+      <div class="acc-msg" id="grantMsg" role="status" aria-live="polite"></div>
+      <div role="button" class="btn" id="grantGive">إعطاء الرصيد</div>
+      <div class="member-note">يصله إشعار داخل الغرفة ورسالة بالخاص، ولو كان غير متصل توصله النقاط أول ما يدخل.</div>
+    </div>
   </div>
   <div class="set-group-label">الغرفة</div>
   <div class="set-group">
@@ -3155,6 +3289,20 @@ html[data-theme="castle"] #installGate{
   <span class="gc-pill"><span class="gc-reward">مكافأة التسجيل أول مرة</span><span class="gc-amount"><b>100</b><span>نقطة</span></span></span>
   <span class="gc-claim" aria-hidden="true"><span>استلم</span></span>
 </div></div>
+
+<!-- owner grant notice (option 2): أهداك مالك الغرفة — the big
+     navy-and-gold card inside the room, shown the moment the
+     points land in the recipient's balance -->
+<div id="grantCardWrap" role="dialog" aria-modal="true" aria-label="أهداك مالك الغرفة نقاطًا"><div class="backdrop" id="grantBackdrop"></div>
+<div class="grant-card">
+  <div role="button" class="grant-x" id="grantClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></div>
+  <div class="grant-art" id="grantArt"></div>
+  <div class="grant-title">أهداك مالك الغرفة</div>
+  <div class="grant-amount"><span class="num" id="grantAmtNum">1,000</span><span>نقطة</span><svg class="grant-coin" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="grantCoinFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#f6d47c"/><stop offset=".68" stop-color="#e3ac3e"/><stop offset="1" stop-color="#a8741a"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="url(#grantCoinFace)" stroke="rgba(138,95,22,.7)" stroke-width="2.5"/><circle cx="32" cy="32" r="22.5" fill="none" stroke="rgba(255,244,201,.85)" stroke-width="2"/><path d="M32 17l4.4 9.6 10.5 1.2-7.8 7.1 2.1 10.3L32 40l-9.2 5.2 2.1-10.3-7.8-7.1 10.5-1.2L32 17z" fill="#fff6d8" stroke="#a8741a" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+  <div class="grant-sub">تمت إضافة النقاط إلى رصيدك بنجاح</div>
+  <div class="grant-bal"><span class="grant-bal-label"><b>+</b> رصيد النقاط</span><span class="grant-bal-num"><svg class="grant-coin" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="grantCoinFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#f6d47c"/><stop offset=".68" stop-color="#e3ac3e"/><stop offset="1" stop-color="#a8741a"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="url(#grantCoinFace)" stroke="rgba(138,95,22,.7)" stroke-width="2.5"/><circle cx="32" cy="32" r="22.5" fill="none" stroke="rgba(255,244,201,.85)" stroke-width="2"/><path d="M32 17l4.4 9.6 10.5 1.2-7.8 7.1 2.1 10.3L32 40l-9.2 5.2 2.1-10.3-7.8-7.1 10.5-1.2L32 17z" fill="#fff6d8" stroke="#a8741a" stroke-width="1.8" stroke-linejoin="round"/></svg><span id="grantBalNum">0</span></span></div>
+  <div class="grant-btns"><div role="button" class="btn grant-view" id="grantView">عرض النقاط</div><div role="button" class="btn grant-ok" id="grantOk">حسنًا</div></div>
+</div></div>
 <div id="entryNotice" role="status" aria-live="polite"></div>
 <div id="toast"></div>
 <div id="pkgBlock" aria-hidden="true"></div>
@@ -3256,13 +3404,14 @@ new MutationObserver(function(ms){
 try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4");}catch(e){}
 })();
 </script>
+
 <script>
 "use strict";
 /* browser copies stop at the install gate: none of the room —
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612336000";
+var MAJLIS_BUILD = "202612337000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -4291,6 +4440,521 @@ function memberRole(m){
      (m.seat && isModKey("seat:" + m.seat))) return "moderator";
   return "member";
 }
+/* ---------- owner grants: إعطاء رصيد ----------
+   مالك الغرفة gives anyone points from تحكم مالك الغرفة. A grant
+   is a small record {id, to, amt, ts, n} in ONE AES-GCM retained
+   ledger copy on BOTH brokers (grantsTopic), merged as a union
+   by every phone that sees it — exactly like the members
+   registry — plus a live room event so someone present receives
+   it in the same moment. The recipient applies each grant once
+   (the applied ids ride his account record and the retained
+   seat profile, so a second device never doubles it), his
+   balance moves through the usual setMyBalance sync, the big
+   navy-and-gold card (option 2) shows inside the room, and a
+   private message from the owner waits in his الخاص. Someone
+   offline simply finds the points, the card and the DM waiting
+   on his next entry. Points are granted by the owner, never
+   deducted from his own balance. */
+var grantsTopic = "", grantsReg = {}, grantsApplied = {},
+  grantsBrokerFp = ["", ""];
+var grantsTimer = null, grantsPublishing = false, grantCheckTimer = null;
+var GRANT_MAX_AMT = 10000000;
+function fmtFull(n){
+  n = Math.max(0, Math.floor(Number(n) || 0));
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+function cleanGrantKey(k){
+  k = String(k || "");
+  return (k === "seat:haitham" || k === "seat:farah" ||
+    /^acct:[a-f0-9]{16,64}$/.test(k)) ? k : "";
+}
+function cleanGrant(raw){
+  if(!raw || typeof raw !== "object") return null;
+  var id = String(raw.id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+  var to = cleanGrantKey(raw.to);
+  var amt = (typeof raw.amt === "number" && isFinite(raw.amt))
+    ? Math.floor(raw.amt) : 0;
+  if(id.length < 6 || !to || amt < 1 || amt > GRANT_MAX_AMT) return null;
+  var ts = (typeof raw.ts === "number" && isFinite(raw.ts) && raw.ts > 0)
+    ? Math.min(raw.ts, Date.now() + 86400000) : 0;
+  return {id:id, to:to, amt:amt, ts:ts, n:cleanName(raw.n || "")};
+}
+function grantList(){
+  return Object.keys(grantsReg).map(function(k){ return grantsReg[k]; })
+    .sort(function(a, b){ return a.ts - b.ts; });
+}
+function storeGrants(){
+  try{ localStorage.setItem("majlis-grants-v1",
+    JSON.stringify(grantList().slice(-300))); }catch(e){}
+}
+function mergeGrant(raw){
+  var g = cleanGrant(raw);
+  if(!g || grantsReg[g.id]) return false;
+  grantsReg[g.id] = g;
+  var list = grantList();
+  if(list.length > 300){
+    list.slice(0, list.length - 300).forEach(function(old){
+      delete grantsReg[old.id]; });
+  }
+  storeGrants();
+  return true;
+}
+function appliedGrantList(){
+  return Object.keys(grantsApplied).slice(-200);
+}
+function storeGrantsApplied(){
+  try{ localStorage.setItem("majlis-grants-applied-v1",
+    JSON.stringify(appliedGrantList())); }catch(e){}
+}
+function mergeGrantsApplied(list){
+  if(!Array.isArray(list)) return;
+  var changed = false;
+  list.slice(-400).forEach(function(id){
+    id = String(id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+    if(id.length >= 6 && !grantsApplied[id]){
+      grantsApplied[id] = 1; changed = true; }
+  });
+  if(changed) storeGrantsApplied();
+}
+try{
+  JSON.parse(localStorage.getItem("majlis-grants-applied-v1") || "[]")
+    .forEach(function(id){ grantsApplied[id] = 1; });
+}catch(e){}
+try{
+  JSON.parse(localStorage.getItem("majlis-grants-v1") || "[]")
+    .forEach(function(g){ mergeGrant(g); });
+}catch(e){}
+function grantsFingerprint(list){
+  return list.map(function(g){
+    return g.id + ":" + g.to + ":" + g.amt;
+  }).sort().join(",");
+}
+function queueGrantsPublish(delay){
+  if(!grantsTopic) return;
+  clearTimeout(grantsTimer);
+  grantsTimer = setTimeout(publishGrantsNow,
+    delay == null ? 700 : delay);
+}
+async function publishGrantsNow(){
+  if(!grantsTopic || !cryptoKey || grantsPublishing) return;
+  var list = grantList().slice(-300);
+  if(!list.length) return;
+  var fp = grantsFingerprint(list);
+  if(grantsBrokerFp[0] === fp && grantsBrokerFp[1] === fp) return;
+  var payload = await encodePayload({t:"grants", v:1,
+    updatedAt:Date.now(), list:list});
+  if(!payload){ queueGrantsPublish(3000); return; }
+  grantsPublishing = true;
+  var covered = [false, false], targets = [];
+  profileClients.forEach(function(pc, i){
+    if(pc && pc.connected){ targets.push({c:pc, i:i}); covered[i] = true; }
+  });
+  if(client && client.connected && !covered[brokerIdx])
+    targets.push({c:client, i:brokerIdx});
+  if(!targets.length){ grantsPublishing = false;
+    queueGrantsPublish(3000); return; }
+  targets.forEach(function(t){
+    if(grantsBrokerFp[t.i] === fp) return;
+    try{
+      t.c.publish(grantsTopic, payload, {qos:1, retain:true},
+        function(err){ if(!err) grantsBrokerFp[t.i] = fp; });
+    }catch(e){}
+  });
+  grantsPublishing = false;
+}
+function applyGrants(obj, brokerI){
+  if(!obj || !Array.isArray(obj.list)) return;
+  var incoming = obj.list.slice(-300)
+    .map(cleanGrant).filter(Boolean);
+  if(brokerI === 0 || brokerI === 1)
+    grantsBrokerFp[brokerI] = grantsFingerprint(incoming);
+  var changed = false;
+  incoming.forEach(function(g){ if(mergeGrant(g)) changed = true; });
+  if(changed) queueGrantsPublish(1200); /* heal the other broker */
+  checkGrants();
+}
+/* every key a grant to ME can carry: my account id (and its DM
+   aliases), plus my legacy seat while I sit on it as myself —
+   an uncompleted guest on the seat is a different person and
+   never takes the seat owner's grant */
+function myGrantKeys(){
+  var keys = [];
+  if(typeof dmIds !== "undefined")
+    dmIds.forEach(function(id){ if(id) keys.push("acct:" + id); });
+  if(typeof dmPrimary !== "undefined" && dmPrimary &&
+     keys.indexOf("acct:" + dmPrimary) < 0)
+    keys.push("acct:" + dmPrimary);
+  if(me && (!guest || guest.official)) keys.push("seat:" + me);
+  return keys;
+}
+function checkGrants(){
+  if(!me || !myEnteredAt || !profileReady) return;
+  var keys = myGrantKeys();
+  if(!keys.length) return;
+  var pending = grantList().filter(function(g){
+    return keys.indexOf(g.to) >= 0 && !grantsApplied[g.id];
+  });
+  if(!pending.length) return;
+  /* an official account's balance may still be landing from its
+     record: wait for it (briefly) so the grant lands on the
+     unified balance, never on a stale local copy it then stamps
+     over the record */
+  if(typeof accountUser !== "undefined" && accountUser &&
+     typeof accountRecordSeen !== "undefined" && !accountRecordSeen &&
+     Date.now() - myEnteredAt < 10000){
+    clearTimeout(grantCheckTimer);
+    grantCheckTimer = setTimeout(checkGrants, 2500);
+    return;
+  }
+  var total = 0;
+  pending.forEach(function(g){
+    grantsApplied[g.id] = 1; total += g.amt; });
+  storeGrantsApplied();
+  setMyBalance(myBalance() + total, Date.now());
+  savePoints();
+  if(!guest) queueRetained(me);
+  if(typeof accountUser !== "undefined" && accountUser &&
+     typeof queueAccountSync === "function") queueAccountSync();
+  if($("giftSheet").classList.contains("show")) buildGiftGrid();
+  sendPresence();
+  showGrantCard(total, myBalance());
+}
+/* the golden gift box in its ring, laurel and coins — drawn, so
+   the card is crisp at any size and the coin carries the amount
+   exactly as approved */
+function grantArtSvg(amt){
+  var leaves = "";
+  [-1, 1].forEach(function(side){
+    for(var i = 0; i < 7; i++){
+      var a = (155 + i * 14) * Math.PI / 180;
+      var x = 110 + side * Math.abs(Math.cos(a)) * 84;
+      var y = 94 - Math.sin(a) * 84;
+      var rot = side * (46 - i * 15);
+      leaves += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
+        '" rx="11" ry="4.6" transform="rotate(' + rot + " " +
+        x.toFixed(1) + " " + y.toFixed(1) + ')" fill="url(#grantLeaf)"/>';
+    }
+  });
+  var amtText = fmtFull(amt);
+  var fs = amtText.length <= 5 ? 17 : amtText.length <= 7 ? 14 : 11.5;
+  return '<svg viewBox="0 0 220 190" aria-hidden="true"><defs>' +
+    '<linearGradient id="grantGold" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#f6d47c"/>' +
+    '<stop offset=".68" stop-color="#e3ac3e"/><stop offset="1" stop-color="#a8741a"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="grantGoldDark" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#e9bc55"/><stop offset="1" stop-color="#9c6d18"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="grantLeaf" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#f7df9e"/><stop offset="1" stop-color="#b07f22"/>' +
+    '</linearGradient></defs>' +
+    '<circle cx="110" cy="94" r="80" fill="rgba(240,199,94,.05)" ' +
+    'stroke="rgba(240,199,94,.35)" stroke-width="1.4"/>' +
+    '<circle cx="110" cy="94" r="72" fill="none" stroke="url(#grantGold)" stroke-width="3"/>' +
+    leaves +
+    '<path d="M34 44l2.2 5.4 5.4 2.2-5.4 2.2L34 59.2l-2.2-5.4-5.4-2.2 5.4-2.2L34 44z" fill="#fff3c4"/>' +
+    '<path d="M186 34l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8L186 34z" fill="#ffe9ab"/>' +
+    '<ellipse cx="92" cy="62" rx="17" ry="10" transform="rotate(-32 92 62)" ' +
+    'fill="none" stroke="url(#grantGold)" stroke-width="7"/>' +
+    '<ellipse cx="128" cy="62" rx="17" ry="10" transform="rotate(32 128 62)" ' +
+    'fill="none" stroke="url(#grantGold)" stroke-width="7"/>' +
+    '<rect x="72" y="96" width="76" height="56" rx="7" fill="url(#grantGoldDark)" ' +
+    'stroke="rgba(90,61,5,.65)" stroke-width="1.6"/>' +
+    '<rect x="64" y="78" width="92" height="21" rx="7" fill="url(#grantGold)" ' +
+    'stroke="rgba(90,61,5,.65)" stroke-width="1.6"/>' +
+    '<rect x="103" y="78" width="14" height="74" fill="#8a5f16" opacity=".55"/>' +
+    '<rect x="103" y="78" width="5" height="74" fill="#fff3c4" opacity=".5"/>' +
+    '<circle cx="66" cy="158" r="11" fill="url(#grantGold)" stroke="rgba(138,95,22,.7)" stroke-width="1.6"/>' +
+    '<circle cx="88" cy="166" r="13" fill="url(#grantGold)" stroke="rgba(138,95,22,.7)" stroke-width="1.6"/>' +
+    '<circle cx="134" cy="166" r="12" fill="url(#grantGold)" stroke="rgba(138,95,22,.7)" stroke-width="1.6"/>' +
+    '<circle cx="88" cy="166" r="8.6" fill="none" stroke="rgba(255,244,201,.85)" stroke-width="1.4"/>' +
+    '<circle cx="162" cy="140" r="25" fill="url(#grantGold)" stroke="rgba(138,95,22,.75)" stroke-width="2"/>' +
+    '<circle cx="162" cy="140" r="19.5" fill="none" stroke="rgba(255,244,201,.9)" stroke-width="1.6"/>' +
+    '<text x="162" y="' + (140 + fs * 0.36) + '" text-anchor="middle" ' +
+    'font-size="' + fs + '" font-weight="900" fill="#5a3d05" ' +
+    'font-family="inherit">' + amtText + '</text></svg>';
+}
+var grantCardAmt = 0;
+function showGrantCard(amt, balance){
+  var wrap = $("grantCardWrap");
+  if(!wrap) return;
+  grantCardAmt = wrap.classList.contains("show")
+    ? grantCardAmt + amt : amt;
+  $("grantArt").innerHTML = grantArtSvg(grantCardAmt);
+  $("grantAmtNum").textContent = fmtFull(grantCardAmt);
+  $("grantBalNum").textContent = fmtFull(balance);
+  wrap.classList.add("show");
+  stripFocusable(wrap);
+}
+function hideGrantCard(){
+  var wrap = $("grantCardWrap");
+  if(wrap) wrap.classList.remove("show");
+  grantCardAmt = 0;
+}
+$("grantClose").addEventListener("click", hideGrantCard);
+$("grantOk").addEventListener("click", hideGrantCard);
+$("grantBackdrop").addEventListener("click", hideGrantCard);
+$("grantView").addEventListener("click", function(){
+  hideGrantCard();
+  if(typeof openStore === "function") openStore();
+});
+/* ---------- the owner's إعطاء رصيد editor ---------- */
+var grantSel = null, grantAmt = 1000, grantCandidates = [],
+  grantPeopleSig = "", grantFieldsMade = false, grantBusy = false;
+function grantMsg(text, ok){
+  var msg = $("grantMsg");
+  if(!msg) return;
+  msg.className = "acc-msg" + (ok ? " ok" : "");
+  msg.textContent = text || "";
+}
+function grantCandidateList(){
+  var out = [], seenKey = {}, seenUser = {};
+  var people = (me && myEnteredAt && typeof presentPeople === "function")
+    ? presentPeople() : [];
+  people.forEach(function(x){
+    if(x.self) return;
+    var key = x.modKey || "";
+    /* the legacy seat peer's account id reaches his balance and
+       his الخاص alike; the seat key is the old-build fallback */
+    if(x.key === "peer" && typeof peerDm !== "undefined" &&
+       validDmId(peerDm)) key = "acct:" + peerDm;
+    if(!cleanGrantKey(key) || seenKey[key]) return;
+    seenKey[key] = true;
+    out.push({key:key, name:x.name, style:x.style || "",
+      sub:"في الغرفة الآن", avatar:x.avatar, username:"",
+      seat:(x.id === "haitham" || x.id === "farah") ? x.id : "",
+      guest:x.targetGuest || null,
+      profile:x.targetGuest ? "guest" : x.id});
+  });
+  memberList().forEach(function(m){
+    if(memberRole(m) === "owner") return;
+    var here = people.some(function(x){
+      return !x.self && (x.modKey === "acct:" + m.k ||
+        x.modKey === m.k || (m.seat && x.id === m.seat) ||
+        (typeof peerDm !== "undefined" && peerDm &&
+         "acct:" + peerDm === "acct:" + m.k && x.key === "peer"));
+    });
+    if(here) return;
+    var key = /^[a-f0-9]{16,64}$/.test(m.k) ? "acct:" + m.k : m.k;
+    if(!cleanGrantKey(key) || seenKey[key]) return;
+    if(m.u && seenUser[m.u]) return;
+    seenKey[key] = true;
+    if(m.u) seenUser[m.u] = true;
+    out.push({key:key, name:m.n, style:m.s || "",
+      sub:(m.u ? "@" + m.u + " · " : "") + "غير متصل الآن",
+      avatar:esc(String(m.n).trim().charAt(0) || "؟"),
+      username:m.u || "", seat:m.seat || "",
+      guest:m.u ? {name:m.n, gender:"man", age:"adult", official:1,
+        style:m.s || "",
+        acct:/^[a-f0-9]{16,64}$/.test(m.k) ? m.k : ""} : null,
+      profile:m.u ? "guest" : (m.seat || "")});
+  });
+  return out;
+}
+function paintGrantPeople(){
+  var listEl = $("grantPeople");
+  if(!listEl) return;
+  grantCandidates = grantCandidateList();
+  if(grantSel && !grantCandidates.some(function(c){
+       return c.key === grantSel.key; }) &&
+     !$("grantEdit").classList.contains("open"))
+    grantSel = null;
+  var sig = grantCandidates.map(function(c){
+    return c.key + "|" + c.name + "|" + c.sub + "|" + c.avatar.length;
+  }).join(",") + ">" + (grantSel ? grantSel.key : "");
+  if(sig === grantPeopleSig) return;
+  grantPeopleSig = sig;
+  listEl.innerHTML = grantCandidates.length
+    ? grantCandidates.map(function(c, i){
+        var sel = grantSel && grantSel.key === c.key;
+        return '<div role="button" class="mod-person grant-person' +
+          (sel ? " sel" : "") + '" data-grant-i="' + i +
+          '" aria-label="اختيار ' + esc(c.name) + '">' +
+          '<span class="online-ava">' + c.avatar + '</span>' +
+          '<span class="who"><b class="' +
+          nameStyleClass(c.style).trim() + '">' + esc(c.name) +
+          '</b><span>' + esc(c.sub) + '</span></span>' +
+          '<span class="grant-check" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 5L19.5 7"/></svg>' +
+          '</span></div>';
+      }).join("")
+    : '<div class="mod-empty">لا أحد غيرك الآن — أعطِ باسم المستخدم تحت.</div>';
+  sweepLoadedImgs(listEl);
+  stripFocusable(listEl);
+  listEl.querySelectorAll("[data-grant-i]").forEach(function(row){
+    row.addEventListener("click", function(){
+      var c = grantCandidates[Number(row.getAttribute("data-grant-i"))];
+      if(!c) return;
+      grantSel = c;
+      if(grantFieldsMade) setFieldText($("grantUserField"), "");
+      grantMsg("");
+      grantPeopleSig = "";
+      paintGrantPeople();
+      updateGrantGive();
+    });
+  });
+}
+function grantCustomAmt(){
+  if(!grantFieldsMade) return 0;
+  var raw = fieldText($("grantAmtField"))
+    .replace(/[٠-٩]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d); })
+    .replace(/[^0-9]/g, "");
+  var v = parseInt(raw, 10);
+  return isNaN(v) ? 0 : v;
+}
+function grantChosenAmt(){
+  var custom = grantCustomAmt();
+  return custom > 0 ? custom : grantAmt;
+}
+function updateGrantGive(){
+  var btn = $("grantGive");
+  if(!btn) return;
+  var amt = grantChosenAmt();
+  var user = grantFieldsMade
+    ? normUsername(fieldText($("grantUserField"))) : "";
+  var who = user || (grantSel ? grantSel.name : "");
+  btn.textContent = "إعطاء ✦" + fmtFull(amt) + " نقطة" +
+    (who ? " إلى " + who : "");
+  btn.classList.toggle("off", !who || amt < 1 || amt > GRANT_MAX_AMT);
+}
+function paintGrantChips(){
+  var custom = grantCustomAmt() > 0;
+  $("grantChips").querySelectorAll(".grant-chip").forEach(function(chip){
+    chip.classList.toggle("sel",
+      !custom && Number(chip.getAttribute("data-amt")) === grantAmt);
+  });
+}
+function ensureGrantFields(){
+  if(grantFieldsMade) return;
+  grantFieldsMade = true;
+  makeField($("grantUserField"), {kind:"user",
+    placeholder:"اسم المستخدم", max:24,
+    onInput:function(){ grantMsg(""); updateGrantGive(); },
+    onEnter:function(){ giveGrant(); }});
+  bindFieldTap($("grantUserField"), "user");
+  makeField($("grantAmtField"), {kind:"user",
+    placeholder:"أو اكتب مبلغًا آخر…", max:9,
+    onInput:function(){
+      var el = $("grantAmtField");
+      var clean = fieldText(el)
+        .replace(/[٠-٩]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d); })
+        .replace(/[^0-9]/g, "").slice(0, 8);
+      if(clean !== fieldText(el)) setFieldText(el, clean);
+      grantMsg(""); paintGrantChips(); updateGrantGive();
+    },
+    onEnter:function(){ giveGrant(); }});
+  bindFieldTap($("grantAmtField"), "user");
+}
+function closeGrantEdit(){
+  var ed = $("grantEdit");
+  if(ed) ed.classList.remove("open");
+  grantMsg("");
+  if(kbOpen && (kbTarget === $("grantUserField") ||
+     kbTarget === $("grantAmtField"))) closeKb();
+}
+async function resolveGrantRecipient(){
+  var user = grantFieldsMade
+    ? normUsername(fieldText($("grantUserField"))) : "";
+  if(user){
+    if(user === "haitham") return {error:"هذا حساب مالك الغرفة نفسه."};
+    if(!validUsername(user)) return {error:"اسم المستخدم غير صحيح."};
+    var known = null;
+    memberList().forEach(function(m){ if(m.u === user) known = m; });
+    var hex = await dmHash("u:" + user);
+    return {key:"acct:" + hex, dmId:hex, username:user,
+      name:known ? known.n : user, style:known ? known.s : "",
+      seat:known ? known.seat : "",
+      guest:{name:known ? known.n : user, gender:"man", age:"adult",
+        official:1, style:known ? known.s : "", acct:hex},
+      profile:"guest"};
+  }
+  if(!grantSel) return {error:"اختر المستلم أولًا، أو اكتب اسم المستخدم."};
+  var c = grantSel, key = c.key, dmId = "";
+  if(c.username && key.indexOf("seat:") === 0){
+    dmId = await dmHash("u:" + c.username);
+    key = "acct:" + dmId;
+  }else if(key.indexOf("acct:") === 0) dmId = key.slice(5);
+  else if(key.indexOf("seat:") === 0)
+    dmId = await dmHash("seat:" + key.slice(5));
+  return {key:key, dmId:dmId, username:c.username || "",
+    name:c.name, style:c.style || "", seat:c.seat || "",
+    guest:c.guest || null, profile:c.profile || ""};
+}
+async function sendGrant(recip, amt){
+  var g = {id:uid(), to:recip.key, amt:amt, ts:Date.now(),
+    n:recip.name};
+  mergeGrant(g);
+  publish({t:"grant", grant:g});
+  queueGrantsPublish(80);
+  /* the private message: retained in both inboxes, so it waits
+     offline exactly like the points do */
+  try{
+    if(typeof sendDmPayload === "function" && recip.dmId){
+      await sendDmPayload({kind:"grant", amt:amt,
+        text:"أهداك مالك الغرفة " + fmtFull(amt) +
+          " نقطة. تم إرسال " + fmtFull(amt) + " نقطة إلى رصيدك."},
+        {other:recip.dmId, name:recip.name, style:recip.style || "",
+         profile:recip.profile || "", frame:"", photo:"",
+         guest:recip.guest || null});
+    }
+  }catch(e){}
+  return g;
+}
+async function giveGrant(){
+  if(!isRoomOwner() || grantBusy) return;
+  ensureGrantFields();
+  var amt = grantChosenAmt();
+  if(amt < 1){ grantMsg("اختر المبلغ أو اكتبه أولًا."); return; }
+  if(amt > GRANT_MAX_AMT){
+    grantMsg("المبلغ كبير جدًا. الحد الأقصى ✦" +
+      fmtFull(GRANT_MAX_AMT) + " نقطة."); return;
+  }
+  var recip = await resolveGrantRecipient();
+  if(recip.error){ grantMsg(recip.error); return; }
+  showModal("إعطاء رصيد",
+    "ستُضاف ✦" + fmtFull(amt) + " نقطة إلى رصيد «" + recip.name +
+    "»، وسيصله إشعار داخل الغرفة ورسالة بالخاص.",
+    "إعطاء", "إلغاء", async function(){
+      if(grantBusy) return;
+      grantBusy = true;
+      try{
+        await sendGrant(recip, amt);
+        setFieldText($("grantUserField"), "");
+        setFieldText($("grantAmtField"), "");
+        paintGrantChips();
+        grantPeopleSig = "";
+        paintGrantPeople();
+        updateGrantGive();
+        grantMsg("تم إعطاء " + recip.name + " ✦" + fmtFull(amt) +
+          " نقطة. يصله إشعار داخل الغرفة ورسالة بالخاص.", true);
+      }finally{ grantBusy = false; }
+    });
+}
+$("setGrant").addEventListener("click", function(){
+  if(!isRoomOwner()) return;
+  ensureGrantFields();
+  var ed = $("grantEdit");
+  if(ed.classList.contains("open")){ closeGrantEdit(); return; }
+  closeRoomNameEdit();
+  closeModsEdit();
+  closeMembersEdit();
+  grantMsg("");
+  grantPeopleSig = "";
+  paintGrantPeople();
+  paintGrantChips();
+  updateGrantGive();
+  ed.classList.add("open");
+});
+$("grantGive").addEventListener("click", giveGrant);
+$("grantChips").querySelectorAll(".grant-chip").forEach(function(chip){
+  chip.addEventListener("click", function(){
+    grantAmt = Number(chip.getAttribute("data-amt")) || 1000;
+    if(grantFieldsMade) setFieldText($("grantAmtField"), "");
+    grantMsg("");
+    paintGrantChips();
+    updateGrantGive();
+  });
+});
 /* mood persisted per account too (own + the peer's last known), so
    both حالات survive exit/re-enter before presence lands */
 function storedMood(id){
@@ -5773,10 +6437,11 @@ function paintSettings(){
   if(og) og.style.display = owner ? "" : "none";
   if(!owner){
     var rnEd = $("roomNameEdit"), mdEd = $("modsEdit"),
-      mbEd = $("membersEdit");
+      mbEd = $("membersEdit"), grEd = $("grantEdit");
     if(rnEd) rnEd.classList.remove("open");
     if(mdEd) mdEd.classList.remove("open");
     if(mbEd) mbEd.classList.remove("open");
+    if(grEd) grEd.classList.remove("open");
   }
   if(owner && typeof paintOwnerPanel === "function") paintOwnerPanel();
   if(typeof announceMember === "function") announceMember();
@@ -6638,6 +7303,8 @@ function kbBottom(){
     keys.push(kbSpaceKey(lang, 4.2));
   }
   var enterLabel = (kbTarget && kbTarget.id === "modUserField") ? "تعيين"
+    : (kbTarget && (kbTarget.id === "grantUserField" ||
+        kbTarget.id === "grantAmtField")) ? "إعطاء"
     : (kbTarget && kbTarget.id === "accPassConf") ? "تغيير"
     : (kbTarget && kbTarget.id && kbTarget.id.indexOf("accPass") === 0) ? "التالي"
     : isEntryKind(kbKind) ? "دخول" : (kbKind === "name" || kbKind === "bio") ? "حفظ" : "إرسال";
@@ -6927,7 +7594,7 @@ function b64(buf){ var s=""; var b=new Uint8Array(buf); for(var i=0;i<b.length;i
 function unb64(s){ var bin=atob(s), b=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return b; }
 async function setupCrypto(){
   var code = PUBLIC_ROOM;
-  topic = ""; cryptoKey = null; profileTopics = {}; roomTopic = ""; histTopic = ""; membersTopic = "";
+  topic = ""; cryptoKey = null; profileTopics = {}; roomTopic = ""; histTopic = ""; membersTopic = ""; grantsTopic = "";
   if(window.crypto && crypto.subtle){
     var enc = new TextEncoder();
     var hex = function(buf, n){
@@ -6954,6 +7621,9 @@ async function setupCrypto(){
     var mh = await crypto.subtle.digest("SHA-256",
       enc.encode("majlisna-members:" + code));
     membersTopic = topic + "/m/" + hex(mh, 24);
+    var gh = await crypto.subtle.digest("SHA-256",
+      enc.encode("majlisna-grants:" + code));
+    grantsTopic = topic + "/g/" + hex(gh, 24);
     var base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveKey"]);
     cryptoKey = await crypto.subtle.deriveKey(
       {name:"PBKDF2", salt:enc.encode("majlisna-v1"), iterations:60000, hash:"SHA-256"},
@@ -6965,6 +7635,7 @@ async function setupCrypto(){
     roomTopic = topic + "/r/name";
     histTopic = topic + "/h/recent";
     membersTopic = topic + "/m/list";
+    grantsTopic = topic + "/g/list";
   }
 }
 async function encodePayload(obj){
@@ -6997,6 +7668,7 @@ function profilePayload(id){
     photo:photoOf(id), photoTs:photoTsOf(id),
     mood:storedMood(id), moodTs:moodTsOf(id),
     points:balances[id], pointsTs:pointsTsOf(id),
+    grantsApplied:(typeof appliedGrantList === "function" ? appliedGrantList() : []),
     millionGrant:(id === "haitham" && millionGrantDone()) ? 1 : 0,
     seat:(id === me && myEnteredAt) ? mySeatPos : storedPos(id),
     seatTs:Math.max(seatTsOf(id), id === me ? (mySeatChoiceAt || 0) : 0),
@@ -7112,6 +7784,8 @@ async function flushRetained(id, urgent){
 function applyRetained(id, obj, brokerI){
   if(obj.id && obj.id !== id) return;
   profileSeen[id] = true;
+  if(typeof mergeGrantsApplied === "function")
+    mergeGrantsApplied(obj.grantsApplied);
   var objMax = Math.max(obj.nameTs||0, obj.photoTs||0, obj.moodTs||0,
     obj.pointsTs||0, obj.seatTs||0, obj.themeTs||0, obj.frameTs||0,
     obj.giftsTs||0, obj.storeTs||0);
@@ -7275,6 +7949,7 @@ function applyRetained(id, obj, brokerI){
       queueRetained(id);
     }
   }
+  if(typeof checkGrants === "function") checkGrants();
   maybeFinishRestoreSoon();
 }
 function maybeFinishRestoreSoon(){
@@ -7301,6 +7976,7 @@ function finishProfileRestore(gen){
   restoreRetryTimers.forEach(clearTimeout); restoreRetryTimers = [];
   var awards = pendingAwards; pendingAwards = [];
   awards.forEach(function(a){ awardPoints(a.n, a.reason); });
+  if(typeof checkGrants === "function") checkGrants();
   applyMillionGrant();
   ["haitham","farah"].forEach(function(id){
     if(pendingRetained[id]) queueRetained(id);
@@ -7462,7 +8138,7 @@ function accountCore(rec){
     rec.photoTs, rec.mood, rec.moodTs, rec.points, rec.pointsTs,
     rec.millionGrant, rec.claimed100 ? 1 : 0,
     rec.seatPos, rec.seatTs, rec.theme, rec.themeTs,
-    rec.frame, rec.frameTs,
+    rec.frame, rec.frameTs, (rec.grantsApplied || []).join(","),
     rec.gifts ? [rec.gifts.sent, rec.gifts.recv, rec.gifts.value,
       rec.gifts.ts, (rec.gifts.ids || []).length,
       ((rec.gifts.ids || []).slice(-1)[0] || [])[0] || ""] : ""]);
@@ -7523,6 +8199,7 @@ async function buildAccountRecord(){
       photoTs:guest.official ? guest.photoTs : 0,
       mood:guest.mood, moodTs:guest.moodTs,
       points:guest.points, pointsTs:guest.pointsTs, millionGrant:0,
+      grantsApplied:(typeof appliedGrantList === "function" ? appliedGrantList() : []),
       claimed100:!!guest.claimed100,
       store:guest.store || null, storeTs:guest.storeTs || 0,
       dmAliases:(guest.dmAliases || []).slice(-6),
@@ -7554,6 +8231,8 @@ function accountRecordMaxTs(rec){
    smaller copy. */
 function applyAccountRecord(rec, force, strict){
   if(!rec || rec.t !== "account" || rec.seat !== me) return false;
+  if(typeof mergeGrantsApplied === "function")
+    mergeGrantsApplied(rec.grantsApplied);
   if(rec.guest || guest){
     /* a guest record merges into the guest identity only — never
        into the seat owner's keys, photo or balance */
@@ -7695,6 +8374,7 @@ function applyAccountRecord(rec, force, strict){
       resolveSeatConflict();
       renderSeats(); renderChat(false); refreshProfileIfOpen(me);
     }
+    if(typeof checkGrants === "function") checkGrants();
     return gChanged;
   }
   var changed = false, changedFields = {};
@@ -7840,6 +8520,7 @@ function applyAccountRecord(rec, force, strict){
     refreshProfileIfOpen(me);
     if($("giftSheet").classList.contains("show")) buildGiftGrid();
   }
+  if(typeof checkGrants === "function") checkGrants();
   return changed;
 }
 function staleAccountLogout(msg){
@@ -10889,6 +11570,10 @@ async function onWire(raw, wireTopic, brokerI){
        obj.t === "members"){
       applyMembers(obj, brokerI); return;
     }
+    if(grantsTopic && wireTopic === grantsTopic &&
+       obj.t === "grants"){
+      applyGrants(obj, brokerI); return;
+    }
     var pid = profileTopics.haitham === wireTopic ? "haitham"
       : profileTopics.farah === wireTopic ? "farah" : "";
     if(pid && obj.t === "profile") applyRetained(pid, obj, brokerI);
@@ -10902,6 +11587,10 @@ async function onWire(raw, wireTopic, brokerI){
      are this account's own newest state, adopted field by field
      so both copies show the same profile and balance live */
   if(obj.t === "room"){ applyRoomName(obj, brokerI, true); return; }
+  if(obj.t === "grant"){
+    if(mergeGrant(obj.grant)) queueGrantsPublish(1200);
+    checkGrants(); return;
+  }
   var selfOther = obj.from === me;
   var wireAcct = validDmId(obj.acctId) || validDmId(obj.dm);
   var sameAccountWire = (wireAcct &&
@@ -11778,6 +12467,7 @@ async function initDmIdentity(){
   subscribeProfiles(client);
   profileClients.forEach(subscribeProfiles);
   announceMember();
+  if(typeof checkGrants === "function") checkGrants();
   flushDmOutbox();
   paintDmBadge();
   if($("dmSheet").classList.contains("show")) renderDm();
@@ -11907,6 +12597,8 @@ function dmFmtDur(sec){
   return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
 }
 function dmPreviewText(m){
+  if(m.kind === "grant")
+    return "أهداك مالك الغرفة " + fmtFull(m.amt) + " نقطة";
   if(m.kind === "gift")
     return "هدية: " + (GIFTS[m.gift] ? GIFTS[m.gift].name : "هدية");
   if(m.kind === "image") return "صورة";
@@ -12319,7 +13011,7 @@ async function handleDmWire(raw, wireTopic){
   if(!fromDm || !toDm) return;
   dmLearnAliases(fromDm, obj.fromAlt);
   var mine = dmIds.indexOf(fromDm) >= 0;
-  var kind = ["text","gift","image","video","voice"].indexOf(obj.kind) >= 0
+  var kind = ["text","gift","image","video","voice","grant"].indexOf(obj.kind) >= 0
     ? obj.kind : "text";
   var fromIdent = obj.fromIdent ? cleanDmIdent(obj.fromIdent)
     : cleanDmIdent({name:obj.fromName, style:obj.fromStyle,
@@ -12343,6 +13035,8 @@ async function handleDmWire(raw, wireTopic){
       ? Math.round(obj.h) : 0,
     parts:(typeof obj.parts === "number" && obj.parts > 0)
       ? Math.min(DM_MAX_PARTS, Math.floor(obj.parts)) : 0,
+    amt:(typeof obj.amt === "number" && isFinite(obj.amt))
+      ? Math.max(0, Math.min(10000000, Math.floor(obj.amt))) : 0,
     media:"", text:""
   };
   m.name = m.peer.name; m.style = m.peer.style;
@@ -12351,6 +13045,9 @@ async function handleDmWire(raw, wireTopic){
   if(kind === "text"){
     m.text = exactText(obj.text || "", 1000, 4000);
     if(!m.text.trim()) return;
+  }else if(kind === "grant"){
+    if(!m.amt) return;
+    m.text = dmPreviewText(m);
   }else if(kind === "gift"){
     if(!m.gift) return;
     m.price = GIFTS[m.gift].price;
@@ -12384,19 +13081,21 @@ function markDmRead(other){
       });
   }).catch(function(){});
 }
-async function sendDmPayload(partial){
-  if(!dmOpenConv) return null;
+async function sendDmPayload(partial, convOverride){
+  var conv = convOverride || dmOpenConv;
+  if(!conv) return null;
   await initDmIdentity();
   if(!dmPrimary){ toast("تعذر تجهيز الرسائل الخاصة على هذا المتصفح."); return null; }
-  var other = dmResolve(dmOpenConv.other);
+  var other = dmResolve(conv.other);
   var fromIdent = await myDmIdent();
-  var toIdent = cleanDmIdent(dmOpenConv);
+  var toIdent = cleanDmIdent(conv);
   toIdent.photo = await dmThumb(toIdent.photo);
   var media = partial.media || "";
   var parts = media ? Math.ceil(media.length / DM_PART) : 0;
   var obj = {t:"dm", id:uid(), ts:Date.now(),
     kind:partial.kind || "text", text:partial.text || "",
-    gift:partial.gift || "", mime:partial.mime || "",
+    gift:partial.gift || "", amt:partial.amt || 0,
+    mime:partial.mime || "",
     dur:partial.dur || 0, w:partial.w || 0, h:partial.h || 0,
     parts:parts,
     fromDm:dmPrimary, fromAlt:dmIds.slice(), fromIdent:fromIdent,
@@ -12410,7 +13109,8 @@ async function sendDmPayload(partial){
     name:toIdent.name, style:toIdent.style, profile:toIdent.profile,
     frame:toIdent.frame, guest:toIdent.guest,
     sender:fromIdent, peer:toIdent,
-    gift:obj.gift, price:partial.price || 0, mime:obj.mime,
+    gift:obj.gift, price:partial.price || 0, amt:obj.amt,
+    mime:obj.mime,
     dur:obj.dur, w:obj.w, h:obj.h, parts:parts, media:media};
   applyDmMessage(m);
   dmIdentCache[other] = toIdent;
@@ -12835,6 +13535,31 @@ function dmMsgHtml(m){
       '<div class="gift-card-meta"><span class="t">' +
       esc(fmtTime(m.ts)) + '</span><span class="price">✦ ' +
       fmtPoints(g.price) + ' نقطة</span></div></div>';
+  }else if(m.kind === "grant"){
+    var recipName2 = (m.peer && m.peer.name) ||
+      (dmOpenConv ? dmOpenConv.name : "");
+    body = '<div class="dm-grant-card" aria-label="' +
+      esc(dmPreviewText(m)) + '">' +
+      '<div class="dm-grant-art">' + grantArtSvg(m.amt) + '</div>' +
+      '<div class="dm-grant-title">' +
+      (m.mine ? "أهديت رصيدًا" : "أهداك مالك الغرفة") + '</div>' +
+      '<div class="dm-grant-amount"><span class="num">' +
+      fmtFull(m.amt) + '</span><span>نقطة</span>' +
+      '<svg class="grant-coin" viewBox="0 0 64 64" aria-hidden="true">' +
+      '<circle cx="32" cy="32" r="29" fill="#e8bd55" ' +
+      'stroke="rgba(138,95,22,.7)" stroke-width="2.5"/>' +
+      '<circle cx="32" cy="32" r="22.5" fill="none" ' +
+      'stroke="rgba(255,244,201,.85)" stroke-width="2"/>' +
+      '<path d="M32 17l4.4 9.6 10.5 1.2-7.8 7.1 2.1 10.3L32 40l-9.2 5.2' +
+      ' 2.1-10.3-7.8-7.1 10.5-1.2L32 17z" fill="#fff6d8" ' +
+      'stroke="#a8741a" stroke-width="1.8" stroke-linejoin="round"/></svg></div>' +
+      '<div class="dm-grant-sub">' +
+      (m.mine
+        ? "تم إرسال " + fmtFull(m.amt) + " نقطة إلى رصيد " +
+          esc(recipName2)
+        : "تم إرسال " + fmtFull(m.amt) + " نقطة إلى رصيدك") +
+      '</div><div class="dm-grant-meta">' + esc(fmtTime(m.ts)) +
+      '</div></div>';
   }else if(m.kind === "image"){
     body = '<div class="dm-msg ' + (m.mine ? "own" : "peer") +
       ' has-media">' + (m.media && dmValidMedia(m.media, m.mime)
@@ -15389,7 +16114,7 @@ function subscribeProfiles(c){
      both retained profiles, room name, account record — so any
      single surviving broker keeps presence and messages flowing
      both ways; duplicates collapse in wireAlreadySeen */
-  var subs = [topic, profileTopics.haitham, profileTopics.farah, roomTopic, histTopic, membersTopic,
+  var subs = [topic, profileTopics.haitham, profileTopics.farah, roomTopic, histTopic, membersTopic, grantsTopic,
     (typeof accountTopic !== "undefined" ? accountTopic : "")]
     .concat(typeof dmTopicSubs === "function" ? dmTopicSubs() : [])
     .filter(function(x){ return !!x; });
@@ -15412,6 +16137,7 @@ function onAnyBrokerUp(){
   if(profileReady){
     sendPresence(); flushOutbox(); requestSync(); queueHistPublish();
     announceMember(); notePresentMembers(); queueMembersPublish();
+    queueGrantsPublish(); checkGrants();
     discoverMembers();
     if(accountHealNeeded) queueAccountSync();
   }
@@ -17342,6 +18068,7 @@ $("setRoomName").addEventListener("click", function(){
   if(ed.classList.contains("open")){ closeRoomNameEdit(); return; }
   closeModsEdit();
   closeMembersEdit();
+  closeGrantEdit();
   resetAccEdit(ed, $("roomNameMsg"));
   ed.classList.add("open");
   roomStyleChoice = roomStyle; paintRoomStyleChoice();
@@ -17463,6 +18190,8 @@ function closeMembersEdit(){
 }
 function paintOwnerPanel(){
   paintMembers();
+  if($("grantEdit") && $("grantEdit").classList.contains("open"))
+    paintGrantPeople();
   var val = $("setModsVal");
   var mods = effectiveMods();
   if(val) val.textContent = mods.length
@@ -17572,6 +18301,7 @@ $("setMods").addEventListener("click", function(){
   if(ed.classList.contains("open")){ closeModsEdit(); return; }
   closeRoomNameEdit();
   closeMembersEdit();
+  closeGrantEdit();
   modsMsg("");
   paintOwnerPanel();
   ed.classList.add("open");
@@ -17583,6 +18313,7 @@ $("setMembers").addEventListener("click", function(){
   if(ed.classList.contains("open")){ closeMembersEdit(); return; }
   closeRoomNameEdit();
   closeModsEdit();
+  closeGrantEdit();
   announceMember();
   notePresentMembers();
   paintMembers();
