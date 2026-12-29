@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612353000">
+<meta name="majlis-build" content="202612354000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3516,7 +3516,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612353000";
+var MAJLIS_BUILD = "202612354000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -16068,6 +16068,7 @@ function openSheet(id, anchor, fullPage){
     keepSheets = ["settingsSheet"];
   closeSheets(keepSheets);
   var wrap = $(id), sheet = wrap.querySelector(".sheet");
+  wrap._anchorEl = anchor || null;
   wrap.classList.add("show");
   if(id === "settingsSheet"){
     wrap.classList.toggle("full-page", settingsFullPage);
@@ -16153,8 +16154,8 @@ function openSheet(id, anchor, fullPage){
   sheet.style.left = (left - wr.left) + "px";
   sheet.style.top = (top - wr.top) + "px";
   /* while the device keyboard is still rising or falling, the
-     gift/games box follows the composer frame by frame
-     (syncKeyboard moves it by the inset change); top-anchored
+     gift/games box is re-anchored to its button frame by frame
+     (positionComposerSheet, from syncKeyboard); top-anchored
      boxes (settings, mood) stay put */
   var ox = Math.max(26, Math.min(cx - left, w - 26));
   sheet.style.setProperty("--pop-origin", ox + "px " + (above ? "100%" : "0%"));
@@ -16165,6 +16166,15 @@ function openSheet(id, anchor, fullPage){
   startKbTracking(900);
 }
 function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover","full-page","leaving"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
+/* closing the gift/games box by tapping outside it (including
+   tapping its own button again, which the backdrop covers) must
+   not blur the writing field: the box disappears and the device
+   keyboard stays up, instead of the box sliding down with the
+   falling keys and lingering over them */
+document.querySelectorAll("#giftSheet .backdrop, #gameSheet .backdrop")
+  .forEach(function(el){ el.addEventListener("pointerdown", function(e){
+    if(kbOpen && (kbKind === "chat" || kbKind === "dm")) e.preventDefault();
+  }); });
 document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", function(){
   if(el.closest && el.closest("#giftSheet") &&
      typeof dmGiftMode !== "undefined" && dmGiftMode){
@@ -16983,6 +16993,39 @@ function clearGameTyping(){
     closeKb();
   }
 }
+/* The gift/games box is pinned to its composer button by direct
+   measurement, every sync — never by accumulating keyboard-travel
+   deltas. The old delta follow moved the box by the full inset
+   change, but the composer itself travels less: the dock's
+   resting bottom padding is eaten/restored first, the accessory
+   drop comes and goes, and the wrap box moves with the
+   closed-loop correction. The box therefore over-travelled on
+   the way down, slid over the composer buttons (الهدايا تزحف
+   تحت), and then swallowed the second tap meant to close it.
+   Measuring the button's real rect each frame lands the box
+   exactly 10px above it in every state — keyboard up, falling,
+   dismissed with the accessory pill still docked, or at rest. */
+function positionComposerSheet(id){
+  var wrap = $(id);
+  if(!wrap || !wrap.classList.contains("show")) return;
+  var sheet = wrap.querySelector(".sheet");
+  if(!sheet) return;
+  var anchor = wrap._anchorEl;
+  if(!anchor || !anchor.getBoundingClientRect || !anchor.offsetHeight)
+    anchor = $(id === "gameSheet" ? "gameBtn" :
+      (typeof dmGiftMode !== "undefined" && dmGiftMode ?
+        "dmGiftBtn" : "giftBtn"));
+  if(!anchor || !anchor.getBoundingClientRect) return;
+  var ar = anchor.getBoundingClientRect();
+  var wr = wrap.getBoundingClientRect();
+  var w = sheet.offsetWidth, h = sheet.offsetHeight;
+  if(!w || !h || !ar.height) return;
+  var cx = ar.left + ar.width/2;
+  var left = Math.max(10, Math.min(cx - w/2, window.innerWidth - w - 10));
+  var top = Math.max(10, ar.top - h - 10);
+  sheet.style.left = (left - wr.left) + "px";
+  sheet.style.top = (top - wr.top) + "px";
+}
 function syncKeyboard(){
   var gapNow = physicalGap();
   if(Math.abs(gapNow - standaloneGap) > 0.5){ standaloneGap = measureFullHeight(); dockPadNow = -1; }
@@ -17147,22 +17190,12 @@ function syncKeyboard(){
   }
   $("toast").style.bottom = Math.round(toastBottom) + "px";
   var inset = Math.round(shrink);
-  if(inset !== kbInset){
-    /* the gift/games box, opened above the composer while the
-       keyboard was up, follows the composer as the keys rise or
-       fall — it lands exactly above the bar, never floating.
-       The accessory drop moves the composer too, so its change
-       rides along in the same delta */
-    var delta = (kbInset - inset) + (drop - kbDropPrev);
-    ["giftSheet", "gameSheet"].forEach(function(id){
-      var wrap = $(id);
-      if(!wrap || !wrap.classList.contains("show")) return;
-      var sheet = wrap.querySelector(".sheet");
-      var cur = sheet ? parseFloat(sheet.style.top) : NaN;
-      if(sheet && isFinite(cur)) sheet.style.top = (cur + delta) + "px";
-    });
-    kbInset = inset;
-  }
+  kbInset = inset;
+  /* gift/games box: re-anchored to its button from the measured
+     rect (after pad/drop above are applied), so it rides exactly
+     above the composer through the whole keyboard travel */
+  positionComposerSheet("giftSheet");
+  positionComposerSheet("gameSheet");
   kbDropPrev = drop;
   kbVisualH = inset;
   kbPanelH = inset;
@@ -17204,6 +17237,8 @@ window.addEventListener("orientationchange", function(){ setTimeout(function(){
    keyboard) keep the last message pinned if it was at the bottom */
 if(window.ResizeObserver) new ResizeObserver(function(){
   if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
+  positionComposerSheet("giftSheet");
+  positionComposerSheet("gameSheet");
 }).observe(dock);
 /* One tap on a field focuses it and the device keyboard rises;
    tapping anywhere outside the writing place and its bar, opening
@@ -17271,8 +17306,17 @@ $("imgBtn").addEventListener("click", function(){
 });
 /* gift/games stay tappable while the device keyboard is up; their
    box opens exactly above it and the keyboard stays up */
-$("giftBtn").addEventListener("click", function(){ openGiftsFor(null); });
-$("gameBtn").addEventListener("click", function(){ openSheet("gameSheet", $("gameBtn")); });
+$("giftBtn").addEventListener("click", function(){
+  if($("giftSheet").classList.contains("show") &&
+     !(typeof dmGiftMode !== "undefined" && dmGiftMode)){
+    closeSheets(); return;
+  }
+  openGiftsFor(null);
+});
+$("gameBtn").addEventListener("click", function(){
+  if($("gameSheet").classList.contains("show")){ closeSheets(); return; }
+  openSheet("gameSheet", $("gameBtn"));
+});
 /* tapping the balance pill opens the points store */
 $("balancePill").addEventListener("click", openStore);
 $("storeProgress").addEventListener("click", openStore);
