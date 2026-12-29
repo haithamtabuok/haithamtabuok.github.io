@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612317000">
+<meta name="majlis-build" content="202612317500">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -541,6 +541,9 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
   border:1px solid var(--line);display:none;animation:rise .4s ease both}
 #gameCard.show{display:block}
 #gameCard .gt{font-size:12px;color:var(--gold2);font-weight:700}
+#gameCard .ghead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#gameCard .game-cancel{flex:none;min-height:34px;padding:5px 13px;border-radius:999px;border:1px solid var(--border-soft);background:var(--glass2);color:var(--ink);font-size:13px;font-weight:700;line-height:1.4;cursor:pointer}
+#gameCard .game-cancel:active{transform:scale(.94)}
 #gameCard .gq{font-size:16.5px;font-weight:600;line-height:1.7;margin:4px 0 10px}
 #gameCard .grow{display:flex;gap:8px;flex-wrap:wrap}
 .choice{flex:1;min-width:120px;padding:11px;border-radius:13px;background:var(--choice-bg);border:1px solid var(--line);font-size:15px;font-weight:600}
@@ -2938,7 +2941,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
 </script>
 <script>
 "use strict";
-var MAJLIS_BUILD = "202612317000";
+var MAJLIS_BUILD = "202612317500";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10211,26 +10214,54 @@ async function onWire(raw, wireTopic, brokerI){
         activeGame.startedAt = sg.startedAt || Date.now();
         gChanged = true;
       }
-      ["haitham","farah"].forEach(function(id){
-        if(sg.answers && sg.answers[id] !== undefined &&
-           activeGame.answers[id] === undefined){
-          activeGame.answers[id] = sg.answers[id];
+      /* the synced copy is the other player's own view of the
+         game (self* is them), unless it is my own account on
+         another copy — answers merge under the answerer's
+         account key, never under a shared internal seat, so two
+         accounts on one seat can never overwrite each other */
+      var sgMine = sg.selfKey ? sg.selfKey === myGameKey() : false;
+      if(!sgMine && sg.selfName && !activeGame.oppName){
+        setGameOpponent({name:cleanName(sg.selfName),
+          style:cleanNameStyle(sg.selfStyle),
+          female:sg.selfFemale === 1 || sg.selfFemale === true,
+          seat:(sg.selfSeat === "haitham" || sg.selfSeat === "farah")
+            ? sg.selfSeat : "",
+          key:sg.selfKey || ""});
+        gChanged = true;
+      }
+      Object.keys(sg.answers || {}).forEach(function(k){
+        var dest = k;
+        if(!sgMine && (k === "haitham" || k === "farah"))
+          dest = sg.selfKey || activeGame.oppKey || k;
+        if(!sgMine && dest === myGameKey()) return;
+        if(sg.answers[k] !== undefined &&
+           activeGame.answers[dest] === undefined){
+          activeGame.answers[dest] = sg.answers[k];
           activeGame.answerTs = activeGame.answerTs || {};
-          if(sg.answerTs && sg.answerTs[id])
-            activeGame.answerTs[id] = sg.answerTs[id];
+          if(sg.answerTs && sg.answerTs[k])
+            activeGame.answerTs[dest] = sg.answerTs[k];
           gChanged = true;
         }
       });
       if(gChanged){ saveGame(); renderGame(); maybeFinishGame(); }
     }else if(typeof activeGame !== "undefined" && !activeGame &&
-             sg.id && sg.state === "waiting" && sg.startedBy &&
-             sg.startedBy !== me && GAMES[sg.type] &&
-             window.__lastInviteId !== sg.id){
-      /* an invite sent while this phone was away, still waiting */
+             sg.id && sg.state === "waiting" && GAMES[sg.type] &&
+             window.__lastInviteId !== sg.id &&
+             (sg.selfKey ? sg.selfKey !== myGameKey()
+                         : sg.startedBy && sg.startedBy !== me)){
+      /* an invite sent while this phone was away, still waiting;
+         it names its real sender, even when that sender shares
+         my internal seat */
       window.__lastInviteId = sg.id;
       onGameEvent({t:"game", ev:"invite", gameId:sg.id,
-        type:sg.type, idx:sg.idx, guestName:sg.guestName || "",
-        guestGender:sg.guestGender || ""});
+        type:sg.type, idx:sg.idx,
+        from:sg.selfSeat || sg.startedBy || "",
+        senderName:sg.selfName || sg.guestName || "",
+        senderStyle:sg.selfStyle || "", senderFemale:sg.selfFemale,
+        guestName:sg.guestName || "",
+        guestGender:sg.guestGender || "",
+        acctId:(sg.selfKey && sg.selfKey.indexOf("a:") === 0)
+          ? sg.selfKey.slice(2) : ""});
     }
   }
   else if(obj.t === "ping"){ /* liveness probe; broker ack is the point */ }
@@ -13396,6 +13427,99 @@ function storeOnText(text){
 }
 
 /* ---------- games ---------- */
+/* who is playing is the ACCOUNT, never the internal seat: two
+   accounts can share one seat (the seat owner and a guest or
+   official account sitting on it), so every game event names its
+   real sender — name, style and gender in the payload, exactly
+   like the typing notice — and answers are keyed by account.
+   Guessing the other player from peerId() ("the other seat from
+   me") is what showed Haitham's own invite as «فرح تدعوك إلى
+   لعبة» on his fake account. guestName/guestGender carry the
+   same real name too, so an older build receiving the event
+   still shows the right person. */
+var pendingGameInviteId = "";
+function myGameName(){ return guest ? guest.name : seatDisplayName(me); }
+function myGameStyle(){
+  return guest ? cleanNameStyle(guest.nameStyle) : nameStyleOf(me);
+}
+function myGameFemale(){
+  return guest ? guest.gender === "woman" : me === "farah";
+}
+function myGameKey(){
+  return (typeof dmPrimary !== "undefined" && dmPrimary)
+    ? "a:" + dmPrimary : me;
+}
+function gameSenderFields(){
+  var f = myGameFemale();
+  return {senderName:myGameName(), senderStyle:myGameStyle(),
+    senderFemale:f ? 1 : 0, guestName:myGameName(),
+    guestGender:f ? "woman" : "man"};
+}
+function gameSelfFields(){
+  return {selfKey:myGameKey(), selfName:myGameName(),
+    selfStyle:myGameStyle(), selfFemale:myGameFemale() ? 1 : 0,
+    selfSeat:me};
+}
+function gameEventSender(obj){
+  var seat = (obj.from === "haitham" || obj.from === "farah")
+    ? obj.from : "";
+  var name = cleanName(obj.senderName);
+  if(!name.trim()) name = cleanName(obj.guestName);
+  if(!name.trim() && seat) name = seatDisplayName(seat);
+  var female = (obj.senderFemale === 1 || obj.senderFemale === true)
+    ? true
+    : (obj.senderFemale === 0 || obj.senderFemale === false) ? false
+    : obj.guestGender ? obj.guestGender === "woman"
+    : seat === "farah";
+  var style = obj.senderStyle !== undefined
+    ? cleanNameStyle(obj.senderStyle)
+    : (!obj.guestName && seat ? nameStyleOf(seat) : "");
+  var acct = validDmId(obj.acctId) || validDmId(obj.dm);
+  return {name:name, style:style, female:female, seat:seat,
+    key:acct ? "a:" + acct : seat};
+}
+function setGameOpponent(sender){
+  if(!activeGame || !sender) return;
+  if(sender.name) activeGame.oppName = sender.name;
+  activeGame.oppStyle = sender.style || "";
+  activeGame.oppFemale = sender.female ? 1 : 0;
+  if(sender.key) activeGame.oppKey = sender.key;
+  if(sender.seat) activeGame.oppSeat = sender.seat;
+}
+function gameOppHtml(){
+  return activeGame && activeGame.oppName
+    ? styledNameHtml(activeGame.oppName, activeGame.oppStyle || "")
+    : "الطرف الآخر";
+}
+function gameAnswerPair(){
+  var ans = (activeGame && activeGame.answers) || {};
+  var mine = ans[myGameKey()];
+  if(mine === undefined) mine = ans[me];
+  var theirs = activeGame && activeGame.oppKey
+    ? ans[activeGame.oppKey] : undefined;
+  if(theirs === undefined) theirs = ans[peerId()];
+  return {mine:mine, theirs:theirs};
+}
+function gameAnswerTsPair(){
+  var ts = (activeGame && activeGame.answerTs) || {};
+  var mine = ts[myGameKey()];
+  if(mine === undefined) mine = ts[me];
+  var theirs = activeGame && activeGame.oppKey
+    ? ts[activeGame.oppKey] : undefined;
+  if(theirs === undefined) theirs = ts[peerId()];
+  return {mine:mine || 0, theirs:theirs || 0};
+}
+/* ✕ إلغاء: closes the game here and, through the cancel event,
+   on the other player's phone too — the inviter's waiting card
+   and the accepter's playing card alike */
+function cancelGame(announce){
+  loadGameState();
+  if(!activeGame) return;
+  publish(Object.assign({t:"game", ev:"cancel",
+    gameId:activeGame.id}, gameSenderFields()));
+  activeGame = null; saveGame(); renderGame();
+  if(announce) toast("أُلغيت اللعبة.");
+}
 function saveGame(){
   loadGameState();
   try{
@@ -13418,70 +13542,127 @@ function inviteGame(type){
   var prompts = GAMES[type].prompts;
   var idx = Math.floor(Math.random() * prompts.length);
   var gameId = uid();
-  activeGame = {id:gameId, type:type, idx:idx, state:"waiting", answers:{}, startedBy:me,
-    guestName:guest ? guest.name : "", guestGender:guest ? guest.gender : ""};
+  activeGame = Object.assign({id:gameId, type:type, idx:idx,
+    state:"waiting", answers:{}, startedBy:me,
+    guestName:myGameName(),
+    guestGender:myGameFemale() ? "woman" : "man",
+    oppName:"", oppStyle:"", oppFemale:0, oppKey:"", oppSeat:""},
+    gameSelfFields());
   saveGame(); renderGame();
-  publish({t:"game", ev:"invite", gameId:gameId, type:type, idx:idx,
-    guestName:guest ? guest.name : "", guestGender:guest ? guest.gender : ""});
+  publish(Object.assign({t:"game", ev:"invite", gameId:gameId,
+    type:type, idx:idx}, gameSenderFields()));
 }
 function onGameEvent(obj){
   loadGameState();
   peerLastSeen = Date.now();
   if(obj.ev === "invite"){
+    if(!GAMES[obj.type]) return;
+    if(activeGame && activeGame.id === obj.gameId) return;
+    if(pendingGameInviteId === obj.gameId) return;
+    var sender = gameEventSender(obj);
+    pendingGameInviteId = obj.gameId;
     showModal("دعوة إلى لعبة",
-      (obj.guestName || seatDisplayName(peerId())) +
-        (obj.guestGender === "woman" || (!obj.guestName && peerId() === "farah")
-          ? " تدعوك للعب «" : " يدعوك للعب «") +
+      (sender.name || "الطرف الآخر") +
+        (sender.female ? " تدعوك للعب «" : " يدعوك للعب «") +
         GAMES[obj.type].title + "». هل تريد اللعب؟",
       "العب الآن", "ليس الآن",
       function(){
-        activeGame = {id:obj.gameId, type:obj.type, idx:obj.idx, state:"playing", answers:{}, startedBy:peerId(), startedAt:Date.now()};
+        pendingGameInviteId = "";
+        activeGame = Object.assign({id:obj.gameId, type:obj.type,
+          idx:obj.idx, state:"playing", answers:{},
+          startedBy:sender.seat || peerId(), startedAt:Date.now(),
+          guestName:sender.name,
+          guestGender:sender.female ? "woman" : "man",
+          oppName:sender.name, oppStyle:sender.style,
+          oppFemale:sender.female ? 1 : 0, oppKey:sender.key,
+          oppSeat:sender.seat}, gameSelfFields());
         saveGame(); renderGame();
-        publish({t:"game", ev:"accept", gameId:obj.gameId, type:obj.type, idx:obj.idx,
-          guestName:guest ? guest.name : "", guestGender:guest ? guest.gender : ""});
+        publish(Object.assign({t:"game", ev:"accept",
+          gameId:obj.gameId, type:obj.type, idx:obj.idx},
+          gameSenderFields()));
       },
       function(){
-      publish({t:"game", ev:"decline", gameId:obj.gameId,
-        guestName:guest ? guest.name : "", guestGender:guest ? guest.gender : ""});
-    });
+        pendingGameInviteId = "";
+        publish(Object.assign({t:"game", ev:"decline",
+          gameId:obj.gameId}, gameSenderFields()));
+      });
   }
   else if(obj.ev === "accept"){
     if(activeGame && activeGame.id === obj.gameId){
-      activeGame.state = "playing"; activeGame.startedAt = Date.now(); saveGame(); renderGame();
-      toast((obj.guestName || seatDisplayName(peerId())) +
-        (obj.guestGender === "woman" || (!obj.guestName && peerId() === "farah")
-          ? " وافقت، وبدأت اللعبة." : " وافق، وبدأت اللعبة."));
+      var accepter = gameEventSender(obj);
+      setGameOpponent(accepter);
+      if(activeGame.state === "waiting"){
+        activeGame.state = "playing"; activeGame.startedAt = Date.now();
+      }
+      saveGame(); renderGame();
+      toast((accepter.name || "الطرف الآخر") +
+        (accepter.female ? " وافقت، وبدأت اللعبة."
+                         : " وافق، وبدأت اللعبة."));
     }
   }
   else if(obj.ev === "decline"){
-    if(activeGame && activeGame.id === obj.gameId){ activeGame = null; saveGame(); renderGame();       toast((obj.guestName || seatDisplayName(peerId())) +
-        (obj.guestGender === "woman" || (!obj.guestName && peerId() === "farah")
-          ? " لا تستطيع اللعب حاليًا." : " لا يستطيع اللعب حاليًا.")); }
+    /* a decline ends a still-waiting invite only — never a game
+       already playing with someone else */
+    if(activeGame && activeGame.id === obj.gameId &&
+       activeGame.state === "waiting"){
+      var decliner = gameEventSender(obj);
+      activeGame = null; saveGame(); renderGame();
+      toast((decliner.name || "الطرف الآخر") +
+        (decliner.female ? " لا تستطيع اللعب حاليًا."
+                         : " لا يستطيع اللعب حاليًا."));
+    }
   }
   else if(obj.ev === "answer"){
     if(activeGame && activeGame.id === obj.gameId){
-      activeGame.answers[peerId()] = obj.answer;
-      activeGame.answerTs = activeGame.answerTs || {}; activeGame.answerTs[peerId()] = obj.ts;
+      var answerer = gameEventSender(obj);
+      setGameOpponent(answerer);
+      if(activeGame.state === "waiting"){
+        activeGame.state = "playing"; activeGame.startedAt = Date.now();
+      }
+      var aKey = answerer.key || activeGame.oppKey || peerId();
+      activeGame.answers[aKey] = obj.answer;
+      activeGame.answerTs = activeGame.answerTs || {};
+      activeGame.answerTs[aKey] = obj.ts || Date.now();
       saveGame(); renderGame(); maybeFinishGame();
     }
   }
   else if(obj.ev === "cancel"){
-    if(activeGame && activeGame.id === obj.gameId){ activeGame = null; saveGame(); renderGame(); toast("انتهت اللعبة."); }
+    var canceller = gameEventSender(obj);
+    /* the inviter cancelled before I answered: the invite
+       window itself closes, not just a started game */
+    if(pendingGameInviteId === obj.gameId){
+      pendingGameInviteId = "";
+      if($("modal").classList.contains("show") &&
+         $("modalTitle").textContent === "دعوة إلى لعبة"){
+        $("modal").classList.remove("show");
+        modalCb = null; modalNoCb = null;
+      }
+      toast("أُلغيت دعوة اللعبة.");
+    }
+    if(activeGame && activeGame.id === obj.gameId){
+      activeGame = null; saveGame(); renderGame();
+      toast(canceller.name
+        ? canceller.name + (canceller.female ? " ألغت اللعبة."
+                                             : " ألغى اللعبة.")
+        : "أُلغيت اللعبة.");
+    }
   }
 }
 function submitAnswer(answer){
   loadGameState();
   if(!activeGame) return;
-  activeGame.answers[me] = answer;
-  activeGame.answerTs = activeGame.answerTs || {}; activeGame.answerTs[me] = Date.now();
+  activeGame.answers[myGameKey()] = answer;
+  activeGame.answerTs = activeGame.answerTs || {};
+  activeGame.answerTs[myGameKey()] = Date.now();
   saveGame(); renderGame();
-  publish({t:"game", ev:"answer", gameId:activeGame.id, answer:answer});
+  publish(Object.assign({t:"game", ev:"answer",
+    gameId:activeGame.id, answer:answer}, gameSenderFields()));
   maybeFinishGame();
 }
 function maybeFinishGame(){
   loadGameState();
   if(!activeGame || activeGame.done) return;
-  var a = activeGame.answers[me], b = activeGame.answers[peerId()];
+  var pair = gameAnswerPair(), a = pair.mine, b = pair.theirs;
   if(a === undefined || b === undefined) return;
   activeGame.done = true;
   var type = activeGame.type, prompt = GAMES[type].prompts[activeGame.idx];
@@ -13491,21 +13672,21 @@ function maybeFinishGame(){
     myGain = same ? 15 : 5;
     html = "<b>لو خيّروك</b><br>" + esc(prompt[0]) + " أو " + esc(prompt[1]) + "<br>" +
       "أنت: " + esc(prompt[a]) + " · " +
-      styledNameHtml(seatDisplayName(peerId()), nameStyleOf(peerId())) +
+      gameOppHtml() +
       ": " + esc(prompt[b]) + "<br>" +
       (same ? "اتفقتما! ✦ +15 لكل منكما" : "اختلفتما، ولكل منكما ذوقه ✦ +5");
   }else if(type === "qa"){
     myGain = 10;
     html = "<b>أسئلة عن بعض</b><br>" + esc(prompt) + "<br>أنت: " + esc(a) + "<br>" +
-      styledNameHtml(seatDisplayName(peerId()), nameStyleOf(peerId())) +
+      gameOppHtml() +
       ": " + esc(b) + "<br>✦ +10 لكل منكما";
   }else{
-    var myTs = (activeGame.answerTs||{})[me] || 0, peerTs = (activeGame.answerTs||{})[peerId()] || 0;
+    var tsPair = gameAnswerTsPair(), myTs = tsPair.mine, peerTs = tsPair.theirs;
     var iFirst = myTs <= peerTs;
     myGain = iFirst ? 15 : 5;
     html = "<b>تحدي سريع</b><br>" + esc(prompt) + "<br>" +
       (iFirst ? "أنهيت أولًا ✦ +15"
-        : styledNameHtml(seatDisplayName(peerId()), nameStyleOf(peerId())) +
+        : gameOppHtml() +
           " أنهى أولًا، وأنت ✦ +5");
   }
   if(!awarded[activeGame.id]){
@@ -13534,20 +13715,25 @@ function renderGame(){
     h = '<div class="invite-name">' + GAMES[type].title + '</div>' +
       '<div class="invite-box">' +
       '<span class="game-orb invite-orb"><img src="' + ICONS["game-" + type] + '" alt=""></span>' +
-      '<div class="invite-wait">بانتظار موافقة ' +
-      styledNameHtml(seatDisplayName(peerId()), nameStyleOf(peerId())) +
-      '…</div>' +
+      '<div class="invite-wait">' +
+      (activeGame.oppName
+        ? 'بانتظار موافقة ' + gameOppHtml() + '…'
+        : 'بانتظار الموافقة…') +
+      '</div>' +
       '<div role="button" class="btn ghost invite-cancel" id="gameCancel">إلغاء الدعوة</div></div>';
     card.innerHTML = h;
     gameAnswerEl = null;
     clearGameTyping();
     $("gameCancel").addEventListener("click", function(){
-      publish({t:"game", ev:"cancel", gameId:activeGame.id});
-      activeGame = null; saveGame(); renderGame();
+      cancelGame(false);
     });
     return;
   }
-  var mine = activeGame.answers[me], theirs = activeGame.answers[peerId()];
+  var ansPair = gameAnswerPair(), mine = ansPair.mine, theirs = ansPair.theirs;
+  h = '<div class="ghead"><div class="gt">' + GAMES[type].title + '</div>' +
+    (activeGame.done ? ''
+      : '<div role="button" class="game-cancel" id="gameCancel" aria-label="إلغاء اللعبة">✕ إلغاء</div>') +
+    '</div>';
   if(type === "wyr"){
     h += '<div class="gq">لو خيّروك…</div><div class="grow">' +
       '<div role="button" class="choice'+(mine===0?" picked":"")+'" data-c="0">'+esc(prompt[0])+'</div>' +
@@ -13561,11 +13747,15 @@ function renderGame(){
   }
   if(mine !== undefined && theirs === undefined)
     h += '<div class="gwait" style="margin-top:8px">تم استلام إجابتك، بانتظار ' +
-      styledNameHtml(seatDisplayName(peerId()), nameStyleOf(peerId())) + '…</div>';
+      gameOppHtml() + '…</div>';
   if(activeGame.done) h += '<div class="gwait" style="margin-top:8px">انتهت اللعبة، والنتيجة في المحادثة بالأسفل ✦</div>';
   card.innerHTML = h;
   card.querySelectorAll(".choice").forEach(function(b){
-    b.addEventListener("click", function(){ if(activeGame.answers[me]===undefined) submitAnswer(parseInt(b.getAttribute("data-c"),10)); });
+    b.addEventListener("click", function(){ if(gameAnswerPair().mine===undefined) submitAnswer(parseInt(b.getAttribute("data-c"),10)); });
+  });
+  var gameCancelBtn = $("gameCancel");
+  if(gameCancelBtn) gameCancelBtn.addEventListener("click", function(){
+    cancelGame(true);
   });
   var send = $("gameSend"), slot = $("gameAnswerSlot");
   stripFocusable(card);
@@ -14436,7 +14626,7 @@ function clearGameTyping(){
   /* the game card no longer offers an answer field: if our keyboard
      is open for it, close it (the composer bar comes back) */
   if(kbOpen && kbKind === "game" &&
-     (!activeGame || activeGame.state === "waiting" || activeGame.answers[me] !== undefined)){
+     (!activeGame || activeGame.state === "waiting" || gameAnswerPair().mine !== undefined)){
     closeKb();
   }
 }
