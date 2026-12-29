@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612344000">
+<meta name="majlis-build" content="202612345000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3465,14 +3465,13 @@ new MutationObserver(function(ms){
 try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4");}catch(e){}
 })();
 </script>
-
 <script>
 "use strict";
 /* browser copies stop at the install gate: none of the room —
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612344000";
+var MAJLIS_BUILD = "202612345000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8516,8 +8515,15 @@ async function loginSavedAccount(entry, chip){
       return;
     }
     var username = entry.u;
+    /* extractable, like every derived account key: entering
+       re-saves the session on this device by exporting the key,
+       and a non-extractable import made that export throw on
+       every picture-tap entry — «تعذر حفظ جلستك» every time,
+       and the next launch landed back on the entry screen.
+       The raw key already lives on this device (that is what
+       one-tap entry is), so this changes no exposure. */
     var key = await crypto.subtle.importKey("raw", unb64(entry.k),
-      {name:"AES-GCM", length:256}, false, ["encrypt", "decrypt"]);
+      {name:"AES-GCM", length:256}, true, ["encrypt", "decrypt"]);
     var topicName = await accountTopicFor(username);
     var opened = await accountOpenClients(topicName);
     clients = opened.clients;
@@ -8566,7 +8572,7 @@ async function loginSavedAccount(entry, chip){
       return;
     }
     await enterWithAccountRecord(best, username, key, topicName,
-      clients, opened);
+      clients, opened, entry.k);
   }catch(e){
     entryMsg("حدث خطأ غير متوقع. حاول مرة أخرى.");
   }finally{
@@ -8642,13 +8648,40 @@ function pruneStoredCaches(stage){
     try{ localStorage.removeItem("majlis-members-gone-v1"); }catch(e){}
   }
 }
-async function saveAccountSession(username, key, isGuest){
+async function saveAccountSession(username, key, isGuest, knownKeyB64){
   accountDeleting = false;
   accountRecordSeen = true; accountStale = false; accountWaitStart = 0;
-  var keyB64 = "";
-  try{
-    keyB64 = b64(await crypto.subtle.exportKey("raw", key));
-  }catch(e){ return false; }
+  /* the raw key, however this entry obtained it: handed in by
+     the saved-account tap, exported from the live key, or —
+     if a key ever arrives non-extractable again — the copy
+     this device already holds for this same account. A failed
+     export alone must never strand the session unsaved and
+     repeat «تعذر حفظ جلستك» on every entry. */
+  var keyB64 = (typeof knownKeyB64 === "string" &&
+    knownKeyB64.length >= 20) ? knownKeyB64 : "";
+  if(!keyB64){
+    try{
+      keyB64 = b64(await crypto.subtle.exportKey("raw", key));
+    }catch(e){}
+  }
+  if(!keyB64){
+    try{
+      savedAccounts().forEach(function(en){
+        if(en.u === username && en.k && en.k.length >= 20)
+          keyB64 = en.k;
+      });
+    }catch(e){}
+  }
+  if(!keyB64){
+    try{
+      var prev = JSON.parse(localStorage.getItem("majlis-account") ||
+        "null");
+      if(prev && prev.u === username && typeof prev.k === "string" &&
+         prev.k.length >= 20)
+        keyB64 = prev.k;
+    }catch(e){}
+  }
+  if(!keyB64) return false;
   /* every key stands on its own: one refused write must not
      fail the whole session, and a full store frees its
      recoverable caches stage by stage and retries — the
@@ -8766,8 +8799,11 @@ function restoreAccountSession(){
   (async function(){
     try{
       accountTopic = await accountTopicFor(accountUser);
+      /* extractable like a derived key, so logging out (and any
+         later session save) can re-export it instead of failing
+         silently on a restored session */
       accountKey = await crypto.subtle.importKey("raw", unb64(saved.k),
-        {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+        {name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
       /* a session restored from before saved accounts existed
          joins them now, so logging out after this update still
          leaves the picture on the entry screen */
@@ -9212,7 +9248,7 @@ async function submitEntry(){
    so both land on exactly the same account, profile and
    balance with the same strict isolation between accounts */
 async function enterWithAccountRecord(best, username, key, topicName,
-    clients, opened){
+    clients, opened, knownKeyB64){
   /* any room code an old record carries is ignored: the account
      lands in the one public room, seat/profile/balance intact,
      and the healed record below is republished without it */
@@ -9246,7 +9282,7 @@ async function enterWithAccountRecord(best, username, key, topicName,
     localStorage.setItem("majlis-seat", me);
   }catch(e){}
   var loginSessionSaved =
-    await saveAccountSession(username, key, !!best.guest);
+    await saveAccountSession(username, key, !!best.guest, knownKeyB64);
   if(guest){ maybeConvertGuest(); saveGuestProfile(); }
   setFieldText(passInputEl, "");
   setFieldText(passConfirmEl, "");
