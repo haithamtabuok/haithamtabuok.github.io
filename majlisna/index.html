@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612347000">
+<meta name="majlis-build" content="202612348000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1691,11 +1691,15 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 .update-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s ease}
 .build-stamp{text-align:center;color:var(--muted);font-size:11px;margin-top:12px;
   letter-spacing:.4px;opacity:.85}
-/* إعدادات الغرفة كاملة: tapping the room name + logo at the top
-   opens this same settings sheet as a FULL PAGE — edge to edge,
-   opaque themed page, every group in one scroll, lone back
-   chevron (or a right-to-left swipe) returns to the room. The
-   gear keeps opening the small popover exactly as before. */
+/* Settings are split by entry, never duplicated: the gear (برع)
+   opens the small popover with الحساب (your profile header) and
+   التطبيق only; tapping the room name + logo opens إعدادات
+   الغرفة as a FULL PAGE — edge to edge, opaque themed page,
+   المظهر / تحكم مالك الغرفة / الغرفة in one scroll, lone back
+   chevron (or a right-to-left swipe) returns to the room.
+   .set-scope-out = gear only, .set-scope-room = room page only
+   (the owner group keeps its inline owner-only display inside
+   the room page; the !important below only hides it at the gear). */
 .set-top{display:flex;align-items:center;gap:2px;margin:0 2px 9px}
 #settingsSheet.full-page .set-top{margin:0 0 12px}
 #settingsBack{display:none}
@@ -3220,10 +3224,10 @@ html[data-theme="castle"] #installGate{
   <div role="button" class="btn ghost" id="frameBack" style="display:none;margin-top:10px;padding:11px;border-radius:999px;text-align:center">رجوع</div>
 </div></div>
 
-<!-- settings sheet: your name header on top (tap it for the
-     full account page; points open from the balance pill), then
-     organized groups المظهر / الغرفة / التطبيق, build stamp
-     at the bottom -->
+<!-- settings sheet, split by entry: gear = الحساب header (tap
+     it for the full account page) + التطبيق + build stamp;
+     room name + logo = إعدادات الغرفة full page with المظهر /
+     تحكم مالك الغرفة / الغرفة. No group appears in both. -->
 <div class="sheet-wrap" id="settingsSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div class="grab"></div>
   <div class="set-top">
@@ -3504,7 +3508,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612347000";
+var MAJLIS_BUILD = "202612348000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -15989,9 +15993,10 @@ $("quoteCancel").addEventListener("click", clearQuote);
 $("imgView").addEventListener("click", function(){ $("imgView").classList.remove("show"); });
 
 /* ---------- sheets & modal ---------- */
-/* settings opens two ways: the gear (and profile) get the small
-   popover; tapping the room name + logo passes fullPage and gets
-   إعدادات الغرفة كاملة as one full page */
+/* settings opens two ways, with different contents (CSS scope
+   classes): the gear (and profile) get the small popover —
+   الحساب + التطبيق only; tapping the room name + logo passes
+   fullPage and gets إعدادات الغرفة alone as one full page */
 var settingsFullPage = false;
 function openSheet(id, anchor, fullPage){
   if(id === "settingsSheet") settingsFullPage = !!fullPage;
@@ -16765,8 +16770,15 @@ var appTop = -1, appH = -1, dockPadNow = -1;
    are the closed-loop correction syncKeyboard keeps so the app
    box's measured top/bottom land exactly on the resting top and
    the visual-viewport bottom while the keys are up. */
-var restVvH = 0, restVvW = 0, restRectTop = null;
+var restVvH = 0, restVvW = 0, restRectTop = null, restOffsetTop = 0;
 var kbCorrTop = 0, kbCorrH = 0;
+function standaloneApp(){
+  try{
+    return !!(navigator.standalone ||
+      (window.matchMedia && (matchMedia("(display-mode: standalone)").matches ||
+                             matchMedia("(display-mode: fullscreen)").matches)));
+  }catch(e){ return false; }
+}
 var dmSheetEl = document.querySelector("#dmSheet .sheet");
 var dmRestPad = 0, dmPadNow = -1;
 function vvAnchorEl(){
@@ -16861,9 +16873,10 @@ function syncKeyboard(){
      mid-rise or mid-fall, so the anchor cannot chase the keys */
   if(vv && !kbOpen && (restVvH === 0 || vvH >= restVvH - 40)){
     if(restVvW && Math.abs(window.innerWidth - restVvW) > 40){
-      restVvH = 0; restRectTop = null; kbCorrTop = 0; kbCorrH = 0;
+      restVvH = 0; restRectTop = null; restOffsetTop = 0;
+      kbCorrTop = 0; kbCorrH = 0;
     }
-    restVvH = vvH; restVvW = window.innerWidth;
+    restVvH = vvH; restVvW = window.innerWidth; restOffsetTop = top;
     var anchor0 = vvAnchorEl();
     if(anchor0 && anchor0.offsetHeight > 100)
       restRectTop = Math.round(anchor0.getBoundingClientRect().top);
@@ -16873,16 +16886,38 @@ function syncKeyboard(){
   var shrink = restVvH ? Math.max(0, restVvH - vvH) : insetPx;
   var kbUp = kbOpen || shrink > 4;
   if(!kbUp){ kbCorrTop = 0; kbCorrH = 0; }
+  /* The page-down-then-back jump while the keys rise (his video):
+     in standalone the document cannot pan, yet iOS still reports
+     its scroll-the-field-into-view pan as a vv.offsetTop excursion
+     above its resting value, shrinking vv.height by the same
+     amount, then settles offsetTop back to rest once the composer
+     is clear of the keys. Following offsetTop therefore dragged
+     the whole app down the screen by the excursion mid-rise and
+     back up at settle — and the closed loop below could not see
+     it, because getBoundingClientRect is visual-viewport-relative:
+     it reported the box exactly on its resting top while the
+     header sat a third of the screen down. So in standalone the
+     excursion is cancelled out of every quantity it contaminates:
+     the box top stays on its resting top, its height grows by the
+     excursion so the bottom (composer flush on the accessory top,
+     already correct mid-rise) does not move a pixel, keyboard
+     travel (shrink) no longer overstates by the excursion, and
+     the closed loop's dTop is un-shifted by it. At settle the
+     excursion is 0, so the settled geometry is byte-identical to
+     before. In a browser tab the pan is real and still followed. */
+  var excursion = (kbUp && vv && standaloneApp())
+    ? Math.max(0, top - restOffsetTop) : 0;
+  if(excursion > 0) shrink = Math.max(0, shrink - excursion);
   /* resting extension to the physical bottom, fading out as the
      keyboard rises; the closed-loop correction below then takes
      the box the rest of the way to exactly flush */
-  var h = vvH + Math.max(0, standaloneGap - insetPx);
+  var h = vvH + Math.max(0, standaloneGap - insetPx) + excursion;
   /* the dock's resting bottom padding (home-indicator clearance)
      is eaten by the rising keys first: once they have travelled
      that far the composer bar's bottom edge is flush on the
      keyboard/accessory top, with no empty band between them */
   var pad = Math.round(Math.max(0, dockBottomPad - shrink));
-  if(kbUp){ top += kbCorrTop; h += kbCorrH; }
+  if(kbUp){ top += kbCorrTop - excursion; h += kbCorrH; }
   var applyBox = function(){
     appTop = top; appH = h;
     for(var i = 0; i < vvBoxEls.length; i++){
@@ -16917,7 +16952,7 @@ function syncKeyboard(){
     if(anchor && anchor.offsetHeight > 100){
       for(var pass = 0; pass < 3; pass++){
         var r = anchor.getBoundingClientRect();
-        var dTop = restRectTop - r.top;
+        var dTop = restRectTop - r.top - excursion;
         var dBot = vvH - r.bottom;
         if(Math.abs(dTop) <= 0.75 && Math.abs(dBot) <= 0.75) break;
         dTop = Math.max(-280, Math.min(280, dTop));
@@ -17102,8 +17137,9 @@ $("settingsBtn").addEventListener("click", function(){
   openSheet("settingsSheet", $("settingsBtn"));
 });
 /* tapping the room name + logo at the top opens إعدادات الغرفة
-   كاملة in a full page — every group (المظهر، تحكم مالك الغرفة،
-   الغرفة، التطبيق) in one scroll, back chevron / swipe returns */
+   in a full page — room groups only (المظهر، تحكم مالك الغرفة،
+   الغرفة); الحساب والتطبيق stay outside at the gear. Back
+   chevron / swipe returns */
 $("roomTitle").addEventListener("click", function(){
   closeRoomNameEdit();
   if(typeof closeModsEdit === "function") closeModsEdit();
