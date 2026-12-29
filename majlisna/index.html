@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612338000">
+<meta name="majlis-build" content="202612339000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -97,10 +97,7 @@ try{
   --grab:rgba(255,255,255,.35);--blur:blur(14px) saturate(1.25);
   --composer-bg:linear-gradient(150deg,rgba(255,255,255,.14),rgba(13,32,66,.20));--composer-btn:linear-gradient(150deg,rgba(255,255,255,.16),rgba(13,32,66,.22));
   --composer-border:rgba(236,211,160,.38);--send-ink:#ffffff;
-  --kb-bg:linear-gradient(180deg,rgba(9,24,50,.26),rgba(6,17,38,.40));--kb-key:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.10));
-  --kb-fn:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.06));--kb-pressed:rgba(255,255,255,.38);--kb-ink:#ffffff;
-  --kb-border:rgba(255,255,255,.20);--kb-top:rgba(255,255,255,.22);--kb-face:rgba(255,255,255,.94);--kb-face-ink:#16324f;
-  --kb-shadow:0 1px 7px rgba(2,8,20,.55);--full-h:100lvh;--standalone-gap:0px;
+  --full-h:100lvh;--standalone-gap:0px;
   --text-shadow:0 1px 10px rgba(3,10,24,.75),0 1px 3px rgba(3,10,24,.6);
 }
 /* القلعة: the approved castle picture as one seamless full-bleed
@@ -870,12 +867,12 @@ html.kb-open #chat,html.game-typing #chat{scroll-behavior:auto}
 
 /* ---------- composer: ONE original bar, always ----------
    Send, أدخل نص هنا, game, gift, image — the same single transparent
-   glass bar in every state. The field is a display div (no native
-   input anywhere), so tapping it opens the room's own keyboard panel
-   flush under this bar: a spacer in the dock grows with the
-   sliding panel, the chat flex-shrinks, and header, seats and
-   background never move. No system keyboard, no accessory bar,
-   no page pan — ever. */
+   glass bar in every state. The field is a real native input inside
+   the same glass pill, so tapping it opens the DEVICE keyboard —
+   the one each person is used to on their own phone — and the app
+   (sized from the visual viewport, syncKeyboard) shrinks above it:
+   the chat flex-shrinks, header, seats and background never move,
+   and this bar sits flush on the keyboard/accessory top. */
 #dock{position:relative;z-index:3;flex:none;background:transparent;
   padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 /* quote bar: a tiny slim pill (approved) — one short line sitting
@@ -894,21 +891,36 @@ html.game-typing #composer{display:none}
 #sendBtn{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--composer-btn);border:1px solid var(--composer-border);box-shadow:var(--glass-hi);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4)}
 #sendBtn svg{width:21px;height:21px;fill:var(--send-ink);transform:scaleX(-1)}
 
-/* ---------- in-app keyboard + display fields ----------
-   No native text field exists in the page, so the system keyboard and
-   its accessory bar can never appear. Fields are glass divs with a
-   painted blinking caret; the keyboard panel sits flush under the
-   original transparent composer bar (chat/game) or fixed to the
-   screen bottom (entry fields), in the iPhone Arabic layout but as
-   transparent frosted glass: the sea/background shows through the
-   panel and every key, letters stay clear. */
-/* touch-action:none on every writing field: with manipulation the
-   browser could claim a long press as a scroll of the sheet/entry
-   behind the field and fire pointercancel, killing the نسخ/لصق
-   long-press timer before it ever showed */
-.field{position:relative;overflow:hidden;cursor:text;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
-.fwrap{position:relative;display:block;width:100%;white-space:nowrap;will-change:transform}
-.ftext{white-space:pre;unicode-bidi:isolate}
+/* ---------- writing fields: device keyboard, same glass ----------
+   Every writing place — composer, private chat, game answer, entry,
+   names, حالتي, account and owner controls — is a real native
+   input/textarea living inside its original glass frame: the frame
+   (pill, border, blur, size, place) is unchanged, the writing
+   inside it is the system's own, with the person's own keyboard,
+   caret, selection and نسخ/لصق menu. The inner field carries no
+   chrome of its own: transparent, borderless, inheriting the
+   frame's face, size, colour and alignment exactly. */
+.field{position:relative;overflow:hidden;cursor:text}
+.field-input{display:block;flex:1 1 auto;width:100%;min-width:0;height:100%;
+  margin:0;padding:0;border:0;border-radius:0;outline:none;background:transparent;
+  -webkit-appearance:none;appearance:none;
+  font:inherit;color:inherit;text-align:inherit;text-shadow:inherit;
+  caret-color:var(--gold2);touch-action:manipulation;
+  user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+.field-input::placeholder{color:var(--muted);opacity:1}
+.field-input::selection{background:color-mix(in srgb,var(--gold) 42%,transparent)}
+.field-input::-ms-reveal{display:none}
+/* autofill (username/password from the device keychain) keeps the
+   glass: no filled rectangle over the pill */
+.field-input:-webkit-autofill{-webkit-text-fill-color:var(--ink);
+  -webkit-box-shadow:0 0 0 1000px transparent inset;
+  transition:background-color 9999s ease-out 0s}
+/* the few frames set under 16px write at 16px inside, so iOS never
+   focus-zooms the page and breaks the layout; the frame itself
+   keeps its settled size */
+#bioField .field-input,#modUserField .field-input,
+#grantUserField .field-input,#grantAmtField .field-input{font-size:16px}
+textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 /* name/room style choices (عادي/مائل/عريض/عريض مائل): the same
    classes paint the editor preview and every place the name
    shows, so the preview is exactly what appears. The baseline
@@ -938,70 +950,10 @@ html.game-typing #composer{display:none}
 .gift-recip{white-space:pre;unicode-bidi:isolate}
 .prof-name-text{white-space:pre-wrap;unicode-bidi:isolate;word-break:break-word}
 #typing span{white-space:pre;unicode-bidi:isolate}
-.ftext.ph{color:var(--muted)}
-.fsel{background:color-mix(in srgb,var(--gold) 42%,transparent);border-radius:5px;
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 55%,transparent)}
-.caret{position:absolute;top:50%;width:2px;height:1.3em;margin-top:-.65em;border-radius:2px;background:var(--gold2);display:none;pointer-events:none}
-.field.active .caret{display:block;animation:caretBlink 1.06s steps(1) infinite}
-.field.has-sel .caret{display:none}
-@keyframes caretBlink{0%,55%{opacity:1}56%,100%{opacity:0}}
 #input{display:flex;align-items:center}
 #input.active{border-color:var(--composer-border)}
 .game-answer{display:flex;align-items:center}
 .game-answer.active{border-color:var(--line)}
-/* The panel is absolutely anchored to the dock bottom and slides
-   with transform while #kbSpacer (in flow, under the composer)
-   grows/shrinks by the same visual height minus the resting dock
-   padding, driven frame-by-frame in JS. Composer and panel top
-   stay flush, the panel bottom never leaves the screen bottom
-   (no sea band under it), and nothing snaps when it finishes
-   closing — the old height animation clipped the keys, floated
-   the panel over a growing background band, then jumped by the
-   panel padding when the element was removed. */
-#kbSpacer{height:0;flex:none}
-#composer,#quoteBar,#gameCard{position:relative;z-index:2}
-#kb{position:absolute;left:0;right:0;bottom:0;z-index:3;visibility:hidden;will-change:transform;touch-action:none;
-  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
-  background:var(--kb-bg);border-top:1px solid var(--kb-top);border-radius:18px 18px 0 0;
-  backdrop-filter:blur(24px) saturate(1.45);-webkit-backdrop-filter:blur(24px) saturate(1.45);
-  padding:8px 6px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#kb.kb-fixed{max-width:580px;margin:0 auto;z-index:82}
-.kb-row{display:flex;gap:6px;margin-bottom:6px}
-/* the bottom row is marked explicitly, never :last-child — the key
-   preview bubble is appended inside #kb while a finger is down, and
-   as :last-child it used to hand the bottom row its 6px margin back,
-   growing the panel and jumping every key up 6px on each press */
-.kb-row.kb-last{margin-bottom:0}
-.kb-key{flex:1 1 0;min-width:0;height:50px;display:grid;place-items:center;background:var(--kb-key);color:var(--kb-ink);
-  border:1px solid var(--kb-border);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);text-shadow:var(--kb-shadow);
-  border-radius:11px;font-size:23px;font-weight:400;line-height:1;
-  cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.kb-key.fn{background:var(--kb-fn);font-size:19px;color:var(--kb-ink)}
-.kb-key.fn.on{background:var(--kb-pressed);color:var(--kb-ink)}
-.kb-key.space{position:relative}
-.kb-space-lang{position:absolute;right:9px;bottom:5px;font-size:11px;color:var(--kb-ink);opacity:.65;line-height:1;pointer-events:none}
-.kb-key.enter{background:var(--kb-key);color:var(--kb-ink)}
-.kb-key.kb-dia-mark{font-size:21px}
-.kb-key.pressed{background:var(--kb-pressed)}
-.kb-key svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.kb-key svg.kb-face{fill:var(--kb-face);stroke:none;width:28px;height:28px}
-.kb-key svg.kb-face .eye{fill:var(--kb-face-ink)}
-.kb-key svg.kb-face .mouth{fill:none;stroke:var(--kb-face-ink);stroke-width:1.9;stroke-linecap:round}
-.kb-key svg.kb-enter-icon{width:30px;height:30px;stroke-width:1.9}
-.kb-emoji-scroll{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;height:162px;overflow-y:auto;
-  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin-bottom:6px;padding:2px}
-.kb-emoji-key{height:42px;font-size:26px;background:transparent;border:0;box-shadow:none;text-shadow:none;touch-action:pan-y}
-.kb-emoji-key.pressed{background:var(--kb-pressed)}
-/* iPhone-style key preview: the letter under the finger, enlarged
-   above the key, following a corrective slide until release */
-.kb-preview{position:absolute;z-index:5;min-width:46px;height:56px;padding:0 9px;display:grid;place-items:center;
-  border-radius:13px;background:var(--kb-face);color:var(--kb-face-ink);font-size:30px;line-height:1;
-  pointer-events:none;box-shadow:0 10px 26px rgba(2,8,20,.42);
-  transform:translate(-50%,calc(-100% - 7px));animation:kbPreviewPop .09s ease-out}
-@keyframes kbPreviewPop{from{transform:translate(-50%,calc(-100% - 2px)) scale(.82);opacity:.4}
-  to{transform:translate(-50%,calc(-100% - 7px)) scale(1);opacity:1}}
-@media (prefers-reduced-motion:reduce){.kb-preview{animation:none}}
 
 /* ---------- entry ---------- */
 /* registration/login/guest have their OWN dedicated background —
@@ -1230,8 +1182,8 @@ html.game-typing #composer{display:none}
 #giftNotice.show{opacity:1;transform:translate(-50%,0)}
 /* حالتي: a writing box, not faces — the person writes something
    about themselves, saves it, and it stands under their name on
-   their page. Glass card over the blurred room, the in-app
-   keyboard fixed under it. */
+   their page. Glass card over the blurred room, riding just
+   above the device keyboard while writing. */
 #moodSheet .backdrop{background:rgba(4,12,28,.32);
   backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
   animation:profBlurIn .32s ease both}
@@ -1244,8 +1196,6 @@ html.game-typing #composer{display:none}
   padding:13px 15px;font-size:15.5px;font-weight:500;line-height:1.75;
   display:flex;align-items:flex-start}
 .bio-field.active{border-color:var(--gold)}
-.bio-field .fwrap{white-space:normal}
-.bio-field .ftext{white-space:pre-wrap;word-break:break-word}
 .bio-meta{display:flex;justify-content:flex-end;margin:6px 2px 10px;
   color:var(--muted);font-size:11.5px;font-weight:600}
 .bio-meta span{direction:ltr}
@@ -1868,21 +1818,6 @@ html.game-typing #composer{display:none}
   box-shadow:0 0 0 1.5px color-mix(in srgb,var(--gold) 65%,transparent),0 0 16px color-mix(in srgb,var(--gold) 45%,transparent)}
 @keyframes reactFaceIn{from{opacity:0;transform:translateY(9px) scale(.55)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#reactPop.show,#reactPop [role="button"]{animation:none}}
-/* copy / paste only, as one small frosted-glass pill floating
-   above the field (long-press or double-tap the writing) */
-#clipMenu{position:fixed;z-index:86;display:none;align-items:center;gap:2px;padding:5px;
-  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-  border-radius:999px;background:var(--pop-bg);border:1px solid var(--pop-border);
-  box-shadow:var(--pop-shadow);backdrop-filter:blur(24px) saturate(1.5);
-  -webkit-backdrop-filter:blur(24px) saturate(1.5);text-shadow:var(--text-shadow);
-  transform-origin:50% 100%}
-#clipMenu.show{display:flex;animation:clipIn .22s cubic-bezier(.2,1.3,.32,1) both}
-@keyframes clipIn{from{opacity:0;transform:translateY(7px) scale(.88)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){#clipMenu.show{animation:none}}
-#clipMenu [role="button"]{min-height:38px;padding:8px 22px;border-radius:999px;
-  font-size:15px;font-weight:600;line-height:1.4;color:var(--ink)}
-#clipMenu [role="button"]:active{background:var(--sel-bg)}
-#clipMenu .clip-sep{width:1px;height:20px;background:var(--pop-border);flex:none}
 #imgView{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
 #imgView.show{display:grid}
 #imgView img{max-width:100%;max-height:92lvh;border-radius:14px}
@@ -2010,7 +1945,7 @@ html.game-typing #composer{display:none}
   backdrop-filter:blur(28px) saturate(1.45);-webkit-backdrop-filter:blur(28px) saturate(1.45);
   display:flex;flex-direction:column;overflow:hidden;
   padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,calc((100% - 560px)/2))
-    calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + var(--dm-kb,0px));
+    calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   animation:none}
 /* ONE stack, exactly ONE page visible in every frame: the
    hidden page is visibility:hidden (not merely covered), so
@@ -2344,22 +2279,22 @@ html.game-typing #composer{display:none}
   background:linear-gradient(155deg,rgba(38,70,122,.42),rgba(6,20,44,.76));
   border:1px solid rgba(201,163,92,.40);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 8px 22px rgba(2,10,24,.28)}
-#dmField .ftext.ph{color:#8fa5c0}
+#dmField .field-input::placeholder{color:#8fa5c0}
 #dmSend{background:linear-gradient(150deg,#e8cf9a,#c9a35c 58%,#a37f3f);
   border:1px solid rgba(255,244,196,.75);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 20px rgba(201,163,92,.35)}
 #dmSend svg{fill:#241a05}
 #dmRecBar{border-radius:16px;
   background:linear-gradient(155deg,rgba(38,70,122,.42),rgba(6,20,44,.76))}
-/* the in-app keyboard over the private pages is the room's
-   own keyboard, unchanged — the same glass it wears over
-   settings, so the whole stack stays one colour */
+/* the device keyboard rises over the private pages like over
+   the room: the page stack shrinks with the visual viewport
+   (syncKeyboard), so the composer rides flush above the keys */
 #settingsBtn .red-dot{inset-inline-end:auto;inset-inline-start:2px}
 /* private-message notice (approved design 3): the latest unread
    sender's circular picture at the physical left, just above the
-   composer — and therefore above the in-app keyboard whenever it
-   is open, because the dock (and this button with it) rides up
-   over the panel. The total unread count rides its upper corner;
+   composer — and therefore above the device keyboard whenever
+   it is up, because the dock (and this button with it) rides up
+   over the keys. The total unread count rides its upper corner;
    tapping it opens that sender's conversation directly. When the
    unread messages come from more than one person the circle turns
    into a plain messages icon (no sender's picture) and tapping it
@@ -2558,16 +2493,14 @@ html.game-typing #composer{display:none}
    the gift notice: sender right, gift icon inside at the left. Each
    video's edges feather into the page with a radial mask. */
 /* z 69: above the app (seats/chat/composer) but below every
-   sheet (70), modal (75), keyboard (82), image viewer (85) and
+   sheet (70), modal (75), image viewer (85) and
    toast (88) — the gift box and its notice always render above
    a playing gift, never hidden behind the video */
-/* --gift-clip is driven frame by frame from the keyboard slide
-   (kbApplyVisual): while the keyboard is up the whole gift stage
-   is clipped to end above the composer, so no gift — video,
-   canvas or still — ever covers the keyboard; the gift itself
+/* while the device keyboard is up the stage shrinks with the
+   visual viewport like the app (syncKeyboard), so no gift —
+   video, canvas or still — ever covers the keys; the gift itself
    also lifts a little so its subject stays in the visible area */
-#giftStage{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:69;display:block;visibility:hidden;pointer-events:none;overflow:hidden;
-  clip-path:inset(0 0 var(--gift-clip,0px) 0)}
+#giftStage{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:69;display:block;visibility:hidden;pointer-events:none;overflow:hidden}
 html.kb-open #giftStage .gift-vid,html.kb-open #giftKeyCanvas,
 html.kb-open .gift-key-src{margin-top:-9lvh}
 html.kb-open #giftStage[data-gift="palace"] .gift-vid{margin-top:0}
@@ -2983,7 +2916,7 @@ html[data-theme="castle"] #installGate{
 <div id="app" style="display:none">
   <header>
     <div class="title-wrap">
-      <span class="room-title" id="roomTitle" aria-label="اسم الغرفة: نجد ظفار"><img class="room-title-logo" src="data:image/webp;base64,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" alt="" aria-hidden="true" onerror="this.onerror=null;this.src=\'assets/app-logo-cut.webp?v=a1\'"><span class="room-title-div" aria-hidden="true"></span><span class="room-title-text" id="roomTitleText">نجد ظفار</span></span>
+      <span class="room-title" id="roomTitle" aria-label="اسم الغرفة: نجد ظفار"><img class="room-title-logo" src="data:image/webp;base64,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" alt="" aria-hidden="true"><span class="room-title-div" aria-hidden="true"></span><span class="room-title-text" id="roomTitleText">نجد ظفار</span></span>
     </div>
     <div role="button" class="online-pill" id="onlineBtn" aria-label="المتصلون الآن في الغرفة: 1، اضغط لعرض القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3 2.8-4.5 5.5-4.5S13.8 16 14.5 19"/><path d="M15.5 5.4a3.2 3.2 0 0 1 0 5.7M17.8 14.8c1.6.7 2.5 2 2.9 4.2"/></svg><span class="online-num" id="onlineCount">1</span></div>
     <div role="button" class="balance-pill" id="balancePill" aria-label="نقاطي، اضغط لزيادة رصيدك"><span class="bal-num">0</span><span class="bal-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
@@ -3006,16 +2939,13 @@ html[data-theme="castle"] #installGate{
     <div role="button" class="round" id="imgBtn" aria-label="صورة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></div>
     <div role="button" class="round" id="giftBtn" aria-label="هدية"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></div>
     <div role="button" class="round" id="gameBtn" aria-label="ألعاب"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></div>
-    <!-- the composer display field is created in JS and inserted
-         here; tapping it opens the room's own in-app keyboard panel
-         flush under this bar. There is no native text field in the
-         page at all, so the system keyboard never appears. -->
+    <!-- the composer field is created in JS and inserted here: a
+         real native input in this glass pill, so tapping it opens
+         the device keyboard and this bar rides flush above it. -->
     <div role="button" id="sendBtn" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></div>
     <!-- the image picker is created on demand in JS, outside the
-         composer, and removed as soon as it returns, so it never
-         survives into a typing session. -->
+         composer, and removed as soon as it returns. -->
   </div>
-  <div id="kbSpacer"></div>
   </div>
 </div>
 
@@ -3267,7 +3197,6 @@ html[data-theme="castle"] #installGate{
 <div id="gameNotice" role="status" aria-live="polite"></div>
 
 <div id="reactPop"></div>
-<div id="clipMenu"><div role="button" data-clip="copy">نسخ</div><span class="clip-sep"></span><div role="button" data-clip="paste">لصق</div></div>
 <div id="imgView"><img id="imgViewImg" alt="صورة مكبرة"></div>
 <div id="giftStage"><canvas id="giftCanvas"></canvas><video id="giftVideo" muted playsinline preload="none" aria-label="هدية"></video><video id="giftVideoPoop" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoHeart" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoKiss" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><canvas id="giftKeyCanvas" width="1080" height="1920" aria-hidden="true"></canvas><div class="inner" id="giftInner"></div><div id="giftStageNotice" role="status" aria-live="polite"></div></div>
 
@@ -3410,7 +3339,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612338000";
+var MAJLIS_BUILD = "202612339000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3494,10 +3423,9 @@ function bindStyleRow(row, onPick){
     });
   });
 }
-/* الغرفة uses its own in-app keyboard (below): there is no native
-   text field in the page, so the system keyboard and its accessory
-   bar (checkmark + prev/next arrows) can never appear, and the page
-   is never panned by the OS. Buttons stay divs with no tabindex. */
+/* Writing fields are real native inputs inside their glass frames
+   (the device keyboard, below); buttons stay divs with no tabindex,
+   so nothing but a writing field can ever take focus. */
 function stripFocusable(root){
   var scope = root && root.querySelectorAll ? root : document;
   if(root && root.nodeType === 1 && root.removeAttribute) root.removeAttribute("tabindex");
@@ -3505,9 +3433,10 @@ function stripFocusable(root){
   scope.querySelectorAll("svg").forEach(function(el){ el.setAttribute("focusable","false"); });
 }
 function sweepFormControls(){
-  /* the only form control that ever exists is the transient image
-     file picker; make sure no stray one survives into the page */
-  document.querySelectorAll("input,textarea,select,form").forEach(function(el){
+  /* the writing fields are native inputs and stay; only the
+     transient image/video file picker is swept, so no stray one
+     survives into the page */
+  document.querySelectorAll('input[type="file"]').forEach(function(el){
     if(el.parentNode) el.parentNode.removeChild(el);
   });
 }
@@ -6498,479 +6427,233 @@ function applyMillionGrant(){
   return true;
 }
 
-/* ---------- in-app keyboard ----------
-   الغرفة has its OWN keyboard. There is no native text field anywhere
-   in the page — composer, game answer and entry fields are plain display
-   divs with a painted caret — so iOS/Android never open the system
-   keyboard, never paint the form accessory bar (checkmark + arrows),
-   and never pan/shrink the page to chase a caret. Tapping a field
-   opens our panel flush under the original transparent bar (chat /
-   game, inside the dock, so only the chat flex-shrinks and header,
-   seats and background stay exactly put) or fixed to the screen
-   bottom on the entry screen. Arabic layout mirrors the iPhone's,
-   with 123 numbers/symbols, an emoji page, space and enter/send;
-   tapping anywhere outside the keyboard and composer hides it; username/password open on English. The Arabic layout matches
-   the iPhone keyboard, return-arrow included, in transparent
-   frosted glass, minus the diacritics key — the space bar
-   stretches over its spot; English is reached
-   from the 123 page. */
-var kbEl = document.createElement("div");
-kbEl.id = "kb";
-kbEl.setAttribute("dir", "ltr");
-kbEl.setAttribute("aria-label", "لوحة مفاتيح الغرفة");
-kbEl.style.transform = "translateY(110%)";
-$("dock").appendChild(kbEl);
-var kbOpen = false, kbTarget = null, kbKind = "", kbPage = "ar", kbShift = false;
-var kbLettersPage = {chat:"ar", game:"ar", user:"en", pass:"en"};
+/* ---------- writing fields: the device keyboard for everyone ----------
+   Farah entered the room and could not write on the room's own
+   keyboard, so every writing place now uses the DEVICE keyboard —
+   the one each person is already used to on their own phone, with
+   its layout, suggestions, emoji and نسخ/لصق menu. Each field is a
+   real native input (حالتي a textarea) living inside its original
+   glass frame: composer pill, private-chat bar, game answer, entry
+   pills, name/room editors, account and owner-control fields all
+   keep their settled size, place and glass; only the writing
+   inside is the system's own. Layout rides the visual viewport
+   (syncKeyboard): the app and every sheet shrink above the rising
+   keyboard, header/seats/background stay put, the composer sits
+   flush on the keyboard/accessory top, and nothing pans.
+   kbOpen/kbTarget/kbKind name the focused field; kbVisualH and
+   kbPanelH are the system keyboard's height (the visual-viewport
+   inset), measured frame by frame in syncKeyboard. */
+var kbOpen = false, kbTarget = null, kbKind = "";
+var kbVisualH = 0, kbPanelH = 0;
 function isEntryKind(k){ return k === "user" || k === "pass"; }
-var kbBackDelay = null, kbBackRepeat = null;
-/* touch engine state: every finger on the panel is tracked by
-   pointerId; kbHitCache holds the key rects measured at press time
-   so a press anywhere on the panel — gaps and padding included —
-   resolves to the nearest key, and sliding corrects it */
-var kbPointers = {}, kbHitCache = null, kbSegmenter = null;
-try{ if(window.Intl && Intl.Segmenter) kbSegmenter = new Intl.Segmenter("ar", {granularity:"grapheme"}); }catch(e){}
-/* slide state: kbVisualH is how much of the panel is on screen;
-   the spacer under the composer is kbVisualH minus the resting
-   dock padding, so the composer rides the panel top flush and
-   the panel bottom stays on the screen bottom throughout */
-var kbVisualH = 0, kbPanelH = 0, kbAnimRaf = 0, kbClosingKind = "";
-/* a popover opened above the composer while the keyboard is up
-   (gifts, games) rides down with the composer as the panel
-   slides away: kbApplyVisual moves it by exactly the spacer
-   height given back each frame, so box and bar land together
-   at rest instead of the box popping in at its final spot over
-   the still-open keyboard while the bar drops to meet it */
-var sheetRide = null;
+function kbRestPad(){
+  return (typeof dockBottomPad !== "undefined" && dockBottomPad > 0) ? dockBottomPad : 44;
+}
 
-var KB_AR = [
-  ["ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج"],
-  ["ش","س","ي","ب","ل","ا","ت","ن","م","ك","ة"],
-  ["ء","ظ","ط","ذ","د","ز","ر","و","ى"]
-];
-var KB_EN = [
-  ["q","w","e","r","t","y","u","i","o","p"],
-  ["a","s","d","f","g","h","j","k","l"],
-  ["z","x","c","v","b","n","m"]
-];
-var KB_NUM = [
-  ["1","2","3","4","5","6","7","8","9","0"],
-  ["-","/",":",";","(",")","$","&","@","\""],
-  [".",",","?","!","'","+","="]
-];
-var KB_SYM = [
-  ["[","]","{","}","#","%","^","*","+","="],
-  ["_","\\","|","~","<",">","€","£","¥","•"],
-  ["أ","إ","آ","ؤ","ئ","لا","؛"]
-];
-var KB_EMOJI = ["😀","😂","😍","🥰","😘","😊","😎","🤔","😴","🥺","😢","😭","😡","🙈","❤️","🧡",
-  "💛","💚","💙","💜","🖤","🤍","💔","💕","💖","✨","🔥","🌹","🌸","🌙","⭐","☀️",
-  "🌊","🐱","🦁","👏","👍","👌","🙏","💪","🎉","🎁","☕","🍰","⚽","🚗","✈️","🏠","📷","🎵",
-  /* flags + decorative symbols, for names written exactly as
-     their owner wants them (room name included) */
-  "🇴🇲","🇸🇦","🇦🇪","🇰🇼","🇶🇦","🇧🇭","🇵🇸","🇪🇬","🇯🇴","🇮🇶","🇾🇪","🇸🇾","🇱🇧","🇲🇦","🇩🇿","🇹🇳",
-  "✦","✧","❀","❁","✿","♡","♥","★","☆","☾","☀","♪","♫","⚜","❖","◆","◇","✚","☘","🌺","🦋","🕊️","👑","💎"];
-var KB_SVG = {
-  back:'<svg viewBox="0 0 24 24"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7z"/><path d="M12.5 9.5l5 5m0-5l-5 5"/></svg>',
-  emoji:'<svg viewBox="0 0 24 24" class="kb-face"><circle cx="12" cy="12" r="9.5"/><circle class="eye" cx="8.6" cy="10" r="1.35"/><circle class="eye" cx="15.4" cy="10" r="1.35"/><path class="mouth" d="M7.6 14.2c1.2 1.9 2.7 2.8 4.4 2.8s3.2-.9 4.4-2.8"/></svg>',
-  shift:'<svg viewBox="0 0 24 24"><path d="M12 4l6 6h-3.5v7h-5v-7H6l6-6z"/></svg>',
-  enter:'<svg viewBox="0 0 24 24" class="kb-enter-icon"><path d="M6 4v8a3 3 0 0 0 3 3h9.5"/><path d="M14.8 11.3 18.5 15l-3.7 3.7"/></svg>'
-};
-
-/* ---------- display fields with a painted caret ---------- */
+/* per-field device-keyboard manners: chat/private/game/bio write
+   exactly as the person writes everywhere else (their keyboard,
+   their suggestions); names keep their exact letters (no
+   autocapitalise/correct rewriting a decorated name); username,
+   password and amount are plain LTR with the right autocomplete
+   and return-key hint, so the device keychain can offer itself */
+function fieldConfig(el, kind){
+  var id = el.id || "";
+  var cfg = {dir:"auto", hint:"done", auto:"off", align:null,
+    cap:null, correct:null, spell:null, mode:null};
+  /* the account/profile editors write right-aligned as they always
+     have, whatever language is typed; centred fields (entry, room
+     name, owner controls) and the chat bars keep their own */
+  if(id === "accNameField" || id === "profNameField" ||
+     id.indexOf("accUser") === 0 || id.indexOf("accPass") === 0)
+    cfg.align = "right";
+  if(kind === "chat" || kind === "dm" || kind === "game") cfg.hint = "send";
+  if(kind === "name"){ cfg.cap = "none"; cfg.correct = "off"; cfg.spell = "false"; }
+  if(kind === "user" || kind === "pass"){
+    cfg.dir = "ltr"; cfg.cap = "none"; cfg.correct = "off"; cfg.spell = "false";
+  }
+  if(id === "userInput"){ cfg.auto = "username"; cfg.hint = "next"; }
+  else if(id === "passInput"){ cfg.auto = "current-password"; cfg.hint = "go"; }
+  else if(id === "passConfirmInput"){ cfg.auto = "new-password"; cfg.hint = "go"; }
+  else if(id === "accUserField"){ cfg.auto = "username"; }
+  else if(id === "accUserPass"){ cfg.auto = "current-password"; }
+  else if(id === "accPassCur"){ cfg.auto = "current-password"; cfg.hint = "next"; }
+  else if(id === "accPassNew"){ cfg.auto = "new-password"; cfg.hint = "next"; }
+  else if(id === "accPassConf"){ cfg.auto = "new-password"; }
+  else if(id === "grantAmtField"){ cfg.mode = "numeric"; }
+  return cfg;
+}
 function makeField(el, opts){
   opts = opts || {};
+  var kind = opts.kind || "";
   el.classList.add("field");
-  el.innerHTML = '<span class="fwrap"><span class="ftext"></span><span class="caret"></span></span>';
-  el._els = {wrap:el.querySelector(".fwrap"), txt:el.querySelector(".ftext"),
-    caret:el.querySelector(".caret")};
-  el._f = {value:opts.value || "", caret:(opts.value || "").length, selS:-1, selE:-1,
-    placeholder:opts.placeholder || "", max:opts.max || 0,
-    maxGraphemes:opts.maxGraphemes || 0, mask:!!opts.mask,
-    onInput:opts.onInput || null, onEnter:opts.onEnter || null, kind:opts.kind || ""};
-  el._shift = 0; el._caretRaf = 0;
-  el.setAttribute("role", "textbox");
-  el.setAttribute("aria-label", opts.placeholder || "نص");
+  var inp = document.createElement(kind === "bio" ? "textarea" : "input");
+  inp.className = "field-input";
+  if(kind !== "bio") inp.type = opts.mask ? "password" : "text";
+  var cfg = fieldConfig(el, kind);
+  inp.setAttribute("dir", cfg.dir);
+  inp.setAttribute("enterkeyhint", cfg.hint);
+  inp.setAttribute("autocomplete", cfg.auto);
+  if(cfg.cap) inp.setAttribute("autocapitalize", cfg.cap);
+  if(cfg.correct) inp.setAttribute("autocorrect", cfg.correct);
+  if(cfg.spell) inp.setAttribute("spellcheck", cfg.spell);
+  if(cfg.mode) inp.setAttribute("inputmode", cfg.mode);
+  if(cfg.align) inp.style.textAlign = cfg.align;
+  inp.placeholder = opts.placeholder || "";
+  inp.value = opts.value || "";
+  inp.setAttribute("aria-label", opts.placeholder || "نص");
+  el.innerHTML = "";
+  el.appendChild(inp);
+  el._inp = inp;
+  el._f = {kind:kind, placeholder:opts.placeholder || "",
+    max:opts.max || 0, maxGraphemes:opts.maxGraphemes || 0,
+    mask:!!opts.mask, onInput:opts.onInput || null,
+    onEnter:opts.onEnter || null};
+  inp.addEventListener("focus", function(){
+    kbTarget = el; kbKind = kind; kbOpen = true;
+    document.documentElement.classList.add("kb-open");
+    document.documentElement.classList.toggle("game-typing", kind === "game");
+    renderField(el);
+    if(typeof startKbTracking === "function") startKbTracking(1200);
+    scheduleFieldReveal(el);
+  });
+  inp.addEventListener("blur", function(){
+    if(kbTarget === el){
+      kbOpen = false; kbTarget = null; kbKind = "";
+      document.documentElement.classList.remove("kb-open", "game-typing");
+    }
+    renderField(el);
+    if(typeof startKbTracking === "function") startKbTracking(900);
+  });
+  inp.addEventListener("compositionstart", function(){ el._composing = true; });
+  inp.addEventListener("compositionend", function(){
+    el._composing = false;
+    fieldTyped(el);
+  });
+  inp.addEventListener("input", function(){
+    if(el._composing) return;
+    fieldTyped(el);
+  });
+  /* pasting keeps the text exactly as copied — decoration, emoji,
+     flags and spacing — in every field. The only adaptation is
+     line breaks, as before: حالتي takes them as they are; one-line
+     fields turn each break into one space; username/password drop
+     them (a copied trailing break is never part of them) */
+  inp.addEventListener("paste", function(e){
+    if(kind === "bio") return;
+    var t = e.clipboardData && e.clipboardData.getData("text");
+    if(!t || !/[\r\n]/.test(t)) return;
+    e.preventDefault();
+    var text = (kind === "user" || kind === "pass")
+      ? t.replace(/[\r\n]+/g, "")
+      : t.replace(/\r\n|\r|\n/g, " ");
+    var a = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+    var b = inp.selectionEnd == null ? a : inp.selectionEnd;
+    inp.setRangeText(text, a, b, "end");
+    fieldTyped(el);
+  });
+  inp.addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.isComposing && e.keyCode !== 229){
+      e.preventDefault();
+      kbEnter();
+    }else if(e.key === "Escape"){
+      e.preventDefault();
+      kbHide();
+    }
+  });
   renderField(el);
   return el;
 }
-function fieldText(el){ return el && el._f ? el._f.value : ""; }
-function fieldSel(f){
-  return (f && f.selS >= 0 && f.selE > f.selS)
-    ? [Math.min(f.selS, f.value.length), Math.min(f.selE, f.value.length)] : null;
+/* one keystroke (or paste, or dictation) landed: hold the length
+   caps grapheme-safe — a flag, decorated letter or emoji sequence
+   is never cut in half — then tell the field's owner */
+function fieldTyped(el){
+  enforceFieldCap(el);
+  if(el._f && el._f.onInput) el._f.onInput();
+  if(el._f && el._f.kind === "bio" &&
+     typeof positionMoodSheet === "function") positionMoodSheet();
 }
-function clearSel(f){ if(f){ f.selS = -1; f.selE = -1; } }
-function selectAllField(el){
-  if(!el || !el._f || !el._f.value) return;
-  el._f.selS = 0; el._f.selE = el._f.value.length; el._f.caret = el._f.selE;
-  renderField(el);
+function enforceFieldCap(el){
+  var f = el._f, inp = el._inp;
+  if(!f || !inp || (!f.max && !f.maxGraphemes)) return;
+  var v = inp.value, nv = v;
+  if(f.maxGraphemes){
+    var parts = graphemeList(v);
+    if(parts.length > f.maxGraphemes)
+      nv = parts.slice(0, f.maxGraphemes).join("");
+  }else if(v.length > f.max){
+    var kept = "", list = graphemeList(v);
+    for(var i = 0; i < list.length; i++){
+      if(kept.length + list[i].length > f.max) break;
+      kept += list[i];
+    }
+    nv = kept;
+  }
+  if(nv !== v){
+    var caret = Math.min(
+      inp.selectionStart == null ? nv.length : inp.selectionStart,
+      nv.length);
+    inp.value = nv;
+    try{ inp.setSelectionRange(caret, caret); }catch(e){}
+  }
 }
+function fieldText(el){ return el && el._inp ? el._inp.value : ""; }
 function setFieldText(el, v){
-  if(!el || !el._f) return;
-  el._f.value = v || "";
-  el._f.caret = el._f.value.length;
-  clearSel(el._f);
+  if(!el || !el._inp) return;
+  el._inp.value = v || "";
+  if(document.activeElement === el._inp){
+    var end = el._inp.value.length;
+    try{ el._inp.setSelectionRange(end, end); }catch(e){}
+  }
   renderField(el);
 }
 function renderField(el){
   if(!el || !el._f) return;
-  var f = el._f, txt = el._els ? el._els.txt : el.querySelector(".ftext");
-  if(!txt) return;
-  var sel = fieldSel(f), active = kbOpen && kbTarget === el;
-  if(f.value){
-    txt.classList.remove("ph");
-    /* password field: same length, painted as bullets — caret and
-       selection offsets stay exact, the secret never shows */
-    var shown = f.mask ? new Array(f.value.length + 1).join("•") : f.value;
-    if(sel && active){
-      txt.textContent = "";
-      txt.appendChild(document.createTextNode(shown.slice(0, sel[0])));
-      var s = document.createElement("span");
-      s.className = "fsel"; s.textContent = shown.slice(sel[0], sel[1]);
-      txt.appendChild(s);
-      txt.appendChild(document.createTextNode(shown.slice(sel[1])));
-    }else txt.textContent = shown;
-  }
-  else { txt.textContent = f.placeholder; txt.classList.add("ph"); }
-  el.classList.toggle("active", active);
-  el.classList.toggle("has-sel", !!(sel && active));
-  positionCaret(el);
-}
-/* text nodes of a field, in order (the selection highlight splits
-   the text into before / selected / after nodes) */
-function fieldTextNodes(txt){
-  var nodes = [];
-  (function walk(n){
-    for(var i = 0; i < n.childNodes.length; i++){
-      var c = n.childNodes[i];
-      if(c.nodeType === 3) nodes.push(c); else walk(c);
+  el.classList.toggle("active", kbOpen && kbTarget === el);
+  if(el._inp){
+    if(el._inp.placeholder !== el._f.placeholder){
+      el._inp.placeholder = el._f.placeholder;
+      el._inp.setAttribute("aria-label", el._f.placeholder || "نص");
     }
-  })(txt);
-  return nodes;
-}
-function fieldLocate(txt, pos){
-  var nodes = fieldTextNodes(txt), acc = 0;
-  for(var i = 0; i < nodes.length; i++){
-    var len = nodes[i].nodeValue.length;
-    if(pos <= acc + len) return {node:nodes[i], off:pos - acc};
-    acc += len;
-  }
-  var last = nodes[nodes.length - 1];
-  return last ? {node:last, off:last.nodeValue.length} : null;
-}
-function positionCaret(el){
-  var els = el._els || {}, wrap = els.wrap, txt = els.txt, caret = els.caret;
-  if(!wrap || !txt || !caret) return;
-  if(!(kbOpen && kbTarget === el)){ wrap.style.transform = ""; caret.style.top = ""; el._shift = 0; return; }
-  /* coalesce: fast typing queues one caret pass per frame, reading
-     the latest value — and no forced reflow to restart the blink,
-     which used to stall every keystroke */
-  if(el._caretRaf) return;
-  el._caretRaf = requestAnimationFrame(function(){
-    el._caretRaf = 0;
-    if(!(kbOpen && kbTarget === el)) return;
-    var f = el._f, er = el.getBoundingClientRect();
-    if(!er.width) return;
-    var cs = getComputedStyle(el);
-    var padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
-    var shift = el._shift || 0, x0, r = null;
-    if(!f.value){
-      x0 = (cs.textAlign === "center")
-        ? txt.getBoundingClientRect().right - er.left - shift + 3
-        : er.width - padR;
-    }else{
-      var c = Math.max(0, Math.min(f.caret, f.value.length));
-      var a = fieldLocate(txt, 0), b = fieldLocate(txt, c === 0 ? Math.min(1, f.value.length) : c);
-      if(a && b){
-        try{
-          var range = document.createRange();
-          range.setStart(a.node, a.off); range.setEnd(b.node, b.off);
-          var rects = range.getClientRects();
-          r = rects[rects.length - 1];
-        }catch(e){}
-      }
-      if(!r){ x0 = er.width - padR; }
-      else{
-        var ch = f.value.charAt(c === 0 ? 0 : c - 1);
-        var rtl = /[\u0600-\u06FF]/.test(ch);
-        /* caret sits on the trailing edge of the text before it:
-           left edge for Arabic, right edge for Latin/digits */
-        var edge = (c === 0) ? (rtl ? r.right : r.left) : (rtl ? r.left : r.right);
-        x0 = edge - er.left - shift;
-      }
-    }
-    /* a wrapping field (the حالتي box) puts the caret on the
-       line it is really on, not the box middle */
-    if(r) caret.style.top = (r.top - wrap.getBoundingClientRect().top + r.height / 2) + "px";
-    else caret.style.top = "";
-    var textW = txt.getBoundingClientRect().width;
-    if(textW <= er.width - padL - padR + 2) shift = 0;
-    else if(x0 + shift < 14) shift = 14 - x0;
-    else if(x0 + shift > er.width - 14) shift = er.width - 14 - x0;
-    el._shift = shift;
-    wrap.style.transform = shift ? "translateX(" + shift + "px)" : "";
-    caret.style.left = (x0 - padL) + "px";
-  });
-}
-function snapCaret(f, pos){
-  pos = Math.max(0, Math.min(pos, f.value.length));
-  var acc = 0, parts = graphemeList(f.value);
-  for(var i = 0; i < parts.length; i++){
-    var next = acc + parts[i].length;
-    if(pos < next) return (pos - acc <= next - pos) ? acc : next;
-    acc = next;
-  }
-  return f.value.length;
-}
-function caretFromPoint(el, x, y){
-  var f = el._f;
-  if(!f.value) return 0;
-  var txt = el._els ? el._els.txt : el.querySelector(".ftext");
-  if(!txt) return f.value.length;
-  function offsetIn(node, off){
-    if(!node || !txt.contains(node)) return null;
-    var nodes = fieldTextNodes(txt), acc = 0;
-    for(var i = 0; i < nodes.length; i++){
-      if(nodes[i] === node) return Math.max(0, Math.min(acc + off, f.value.length));
-      acc += nodes[i].nodeValue.length;
-    }
-    return null;
-  }
-  try{
-    if(document.caretRangeFromPoint){
-      var r = document.caretRangeFromPoint(x, y);
-      if(r){ var o = offsetIn(r.startContainer, r.startOffset); if(o != null) return o; }
-    }else if(document.caretPositionFromPoint){
-      var p = document.caretPositionFromPoint(x, y);
-      if(p){ var o2 = offsetIn(p.offsetNode, p.offset); if(o2 != null) return o2; }
-    }
-  }catch(e){}
-  return f.value.length;
-}
-/* one tap opens the keyboard / places the caret; a double tap or a
-   long press selects the whole text so one backspace clears it */
-/* ---------- glass نسخ / لصق ----------
-   One tap on the writing place only opens the keyboard / places
-   the caret — لصق never appears on a single tap. A double tap or
-   a long press selects the whole text and brings up the glass
-   pill AT ONCE, لصق included, in every field (password fields
-   get لصق only, never نسخ). The pill must not wait on reading
-   the system clipboard first: iOS refuses that read from a
-   long-press timer (not a user gesture) and answers a double-tap
-   read with its own Paste prompt or a refusal, so gating لصق on
-   a successful pre-check meant the pill simply never appeared —
-   worst in an empty field, where there is no نسخ to show either.
-   So the clipboard is read only when لصق itself is tapped (a
-   real click gesture; the pill hides first, then iOS may show
-   its own Paste button and tapping it completes the paste),
-   falling back to text copied inside الغرفة when the system
-   read is refused. The clipboard is NEVER read while the pill
-   is up: that put iOS's own لصق button beside the pill — لصق
-   twice on screen. No native field is ever focused, so the
-   system keyboard still never appears. */
-var clipField = null, clipInternal = "", clipPreferInternal = false;
-var clipToken = 0, clipPendingText = "", clipPasteShown = false,
-  clipReadInFlight = false;
-function positionClipMenu(){
-  var menu = $("clipMenu");
-  if(!clipField || !menu.classList.contains("show")) return;
-  var r = clipField.getBoundingClientRect();
-  if(!r.width) return;
-  var w = menu.offsetWidth, h = menu.offsetHeight;
-  var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8));
-  var top = r.top - h - 10;
-  if(top < 8) top = r.bottom + 10;
-  menu.style.left = left + "px";
-  menu.style.top = top + "px";
-}
-function renderClipMenu(){
-  var menu = $("clipMenu");
-  if(!clipField || !clipField._f){ menu.classList.remove("show"); return; }
-  /* a password field can receive a paste but never copies out */
-  var hasText = !!clipField._f.value && !clipField._f.mask, hasPaste = clipPasteShown;
-  menu.querySelector('[data-clip="copy"]').style.display = hasText ? "" : "none";
-  menu.querySelector('[data-clip="paste"]').style.display = hasPaste ? "" : "none";
-  menu.querySelector(".clip-sep").style.display = (hasText && hasPaste) ? "" : "none";
-  if(!hasText && !hasPaste){ menu.classList.remove("show"); return; }
-  if(!menu.classList.contains("show")){
-    menu.classList.remove("show"); void menu.offsetWidth;
-    menu.classList.add("show");
-  }
-  positionClipMenu();
-}
-/* No system-clipboard read while the pill is up, ever: iOS
-   answers such a read with its own لصق button, so both pills
-   sat on screen together. Only a copy made inside الغرفة is
-   already known here; the system clipboard is read on the
-   لصق tap itself, after the pill has hidden. */
-function checkClipPaste(token){
-  if(clipInternal && token === clipToken)
-    clipPendingText = clipPreferInternal ? clipInternal : "";
-}
-function showClipMenu(el){
-  if(!el || !el._f) return;
-  /* iOS's own Paste button is on screen for a read already in
-     flight: the pill must not come back beside it */
-  if(clipReadInFlight) return;
-  if(clipField === el && $("clipMenu").classList.contains("show")){
-    positionClipMenu();
-    return;
-  }
-  clipField = el;
-  clipPendingText = "";
-  /* لصق shows straight away on the double tap / long press,
-     empty field and password field included — never gated on
-     a clipboard read iOS would refuse or prompt for here */
-  clipPasteShown = true;
-  var token = ++clipToken;
-  renderClipMenu();
-  /* the composer may still be riding up with the opening
-     keyboard: settle the pill above it once the panel lands */
-  setTimeout(positionClipMenu, 400);
-  checkClipPaste(token);
-}
-function hideClipMenu(){
-  clipToken++;
-  clipPendingText = "";
-  clipPasteShown = false;
-  var menu = $("clipMenu");
-  if(menu) menu.classList.remove("show");
-  clipField = null;
-}
-async function clipCopy(){
-  var el = clipField || kbTarget;
-  if(!el || !el._f || el._f.mask) return;
-  var sel = fieldSel(el._f);
-  var text = sel ? el._f.value.slice(sel[0], sel[1]) : el._f.value;
-  if(!text){ hideClipMenu(); return; }
-  clipInternal = text;
-  hideClipMenu();
-  var ok = false;
-  try{ await navigator.clipboard.writeText(text); ok = true; }catch(e){}
-  clipPreferInternal = !ok;
-  toast("تم نسخ النص.");
-}
-/* pasting keeps the text exactly as copied — decoration, emoji,
-   flags and spacing, leading/trailing/internal — in every field.
-   The only adaptation is line breaks: حالتي wraps, so it takes
-   them as they are; one-line fields (names, room, chat, game)
-   turn each break into one space and keep every space around
-   it; username/password drop breaks (they can never be typed
-   there and a copied trailing break is never part of them). */
-function pasteTextFor(el, text){
-  var t = String(text == null ? "" : text);
-  var kind = el && el._f ? el._f.kind : "";
-  if(kind === "bio") return t;
-  if(kind === "user" || kind === "pass") return t.replace(/[\r\n]+/g, "");
-  return t.replace(/\r\n|\r|\n/g, " ");
-}
-async function clipPaste(){
-  if(clipReadInFlight) return;
-  var el = clipField || kbTarget;
-  if(!el || !el._f) return;
-  /* text already confirmed by the silent pre-check (or a copy
-     الغرفة made that never reached the system clipboard) pastes
-     straight away, with no second clipboard read */
-  var pending = clipPendingText;
-  hideClipMenu();
-  if(!(kbOpen && kbTarget === el)) openKb(el, el._f.kind || "chat");
-  if(pending){ kbInsert(pasteTextFor(el, pending)); return; }
-  var text = "", refused = false;
-  if(clipPreferInternal) text = clipInternal;
-  if(!text){
-    /* this read runs on the لصق tap itself — a real gesture, so
-       iOS allows it (its own Paste button may appear; tapping
-       that completes the read and the text lands here). The
-       pill already hid above, and clipReadInFlight keeps it
-       from returning beside iOS's button until this settles */
-    clipReadInFlight = true;
-    try{ text = await navigator.clipboard.readText(); }
-    catch(e){ refused = true; }
-    clipReadInFlight = false;
-  }
-  if(!text) text = clipInternal;
-  if(!text){
-    toast(refused ? "ما قدرت أقرأ الحافظة. انسخ النص وحاول مرة ثانية."
-                  : "لا يوجد نص متاح للصق.");
-    return;
-  }
-  kbInsert(pasteTextFor(el, text));
-}
-(function(){
-  var menu = $("clipMenu");
-  stripFocusable(menu);
-  menu.addEventListener("pointerdown", function(e){ e.preventDefault(); });
-  menu.querySelectorAll("[data-clip]").forEach(function(b){
-    b.addEventListener("click", function(){
-      if(b.getAttribute("data-clip") === "copy") clipCopy(); else clipPaste();
-    });
-  });
-})();
-var kbFieldTap = {el:null, t:0, x:0, y:0, opening:false},
-    kbLongTimer = null, kbLongAt = null;
-function kbStopLongPress(){ clearTimeout(kbLongTimer); kbLongTimer = null; kbLongAt = null; }
-function handleFieldTap(el, kind, e){
-  var now = Date.now();
-  /* a double tap counts generously (480ms, 64px): a strict window
-     missed real double taps. When the first tap OPENED the
-     keyboard the field itself rode up with the panel, so the
-     second tap lands far from the first and later — that pair
-     still counts as the double tap it was (800ms, anywhere on
-     the same field), instead of needing a third tap */
-  var dbl = kbFieldTap.el === el && (
-    (now - kbFieldTap.t < 480 &&
-     Math.abs(e.clientX - kbFieldTap.x) < 64 &&
-     Math.abs(e.clientY - kbFieldTap.y) < 64) ||
-    (kbFieldTap.opening && now - kbFieldTap.t < 800));
-  var wasOpen = kbOpen && kbTarget === el;
-  kbFieldTap = {el:el, t:now, x:e.clientX, y:e.clientY, opening:!wasOpen};
-  if(!wasOpen) openKb(el, kind);
-  if(dbl){
-    if(el._f.value) selectAllField(el);
-    showClipMenu(el);
-  }else{
-    /* ضغطة وحدة للكتابة بس: ما يطلع لصق ولا أي قائمة */
-    hideClipMenu();
-    if(wasOpen){
-      clearSel(el._f);
-      el._f.caret = snapCaret(el._f, caretFromPoint(el, e.clientX, e.clientY));
-      renderField(el);
+    /* حالتي grows with its writing, whole and unwrapped-scroll,
+       whole, never an inner scroll */
+    if(el._f.kind === "bio"){
+      el._inp.style.height = "auto";
+      el._inp.style.height = el._inp.scrollHeight + "px";
     }
   }
-  kbStopLongPress();
-  kbLongAt = {x:e.clientX, y:e.clientY};
-  kbLongTimer = setTimeout(function(){
-    kbLongTimer = null;
-    if(kbOpen && kbTarget === el){
-      if(el._f.value) selectAllField(el);
-      /* already up from the double tap that started this press:
-         leave it (and its pending text) exactly as it is */
-      if(!(clipField === el && $("clipMenu").classList.contains("show")))
-        showClipMenu(el);
+}
+/* tapping a field focuses its native input by itself — the device
+   keyboard, caret placement, double-tap select and the long-press
+   نسخ/لصق menu are all the system's. Kept for the call sites. */
+function bindFieldTap(el, kind){}
+/* while the keyboard rises, bring the field (and, on entry, the
+   دخول button under it) clear of the keys inside its own scroller
+   — entry page or the sheet the field lives in */
+var fieldRevealTimer = 0;
+function scheduleFieldReveal(el){
+  clearTimeout(fieldRevealTimer);
+  fieldRevealTimer = setTimeout(function(){
+    if(!kbOpen || kbTarget !== el) return;
+    var vv = window.visualViewport;
+    var vvBottom = vv ? Math.round((vv.offsetTop || 0) + vv.height)
+                      : window.innerHeight;
+    var entry = $("entry"), scroller = null, target = el;
+    if(entry && entry.classList.contains("show") && entry.contains(el)){
+      scroller = entry;
+      target = $("enterBtn") || el;
+    }else if(el.closest){
+      scroller = el.closest(".sheet");
+    }
+    if(!scroller || !target) return;
+    var oy = getComputedStyle(scroller).overflowY;
+    if(oy !== "auto" && oy !== "scroll") return;
+    var over = target.getBoundingClientRect().bottom - (vvBottom - 16);
+    if(over > 0){
+      if(scroller !== entry)
+        scroller.style.paddingBottom = ((kbPanelH || 340) + 44) + "px";
+      scroller.scrollTop += over;
     }
   }, 450);
-}
-document.addEventListener("pointerup", kbStopLongPress);
-document.addEventListener("pointercancel", kbStopLongPress);
-document.addEventListener("pointermove", function(e){
-  /* a resting finger drifts a little; only a real slide cancels */
-  if(kbLongAt && (Math.abs(e.clientX - kbLongAt.x) > 20 || Math.abs(e.clientY - kbLongAt.y) > 20))
-    kbStopLongPress();
-});
-function bindFieldTap(el, kind){
-  el.addEventListener("pointerdown", function(e){
-    e.preventDefault();
-    handleFieldTap(el, kind, e);
-  });
-  el.addEventListener("contextmenu", function(e){
-    e.preventDefault();
-    /* some browsers fire contextmenu for the long press itself
-       (and desktop right-click): same pill, same field */
-    if(!el._f) return;
-    if(!(kbOpen && kbTarget === el)) openKb(el, kind);
-    if(el._f.value) selectAllField(el);
-    showClipMenu(el);
-  });
 }
 
 /* ---------- the fields (composer / account / game) ---------- */
@@ -7025,126 +6708,47 @@ function activateGameAnswer(slot, ev){
       onEnter:function(){ kbEnter(); },
       onInput:function(){ gameDraft = fieldText(slot); }});
   }
-  if(ev) handleFieldTap(slot, "game", ev);
-  else openKb(slot, "game");
+  openKb(slot, "game");
 }
 
 /* ---------- open / close ---------- */
-function kbRestPad(){
-  return (typeof dockBottomPad !== "undefined" && dockBottomPad > 0) ? dockBottomPad : 44;
-}
-function kbApplyVisual(){
-  var H = kbPanelH || kbEl.offsetHeight || 0;
-  /* whole pixels only: fractional transform/spacer heights left the
-     settled panel on a sub-pixel boundary that repainted a hair up
-     or down between keystrokes */
-  var vis = Math.round(kbVisualH);
-  kbEl.style.transform = "translateY(" + Math.max(0, H - vis) + "px)";
-  var kind = kbOpen ? kbKind : kbClosingKind;
-  var spacer = $("kbSpacer");
-  var spacerH = (isEntryKind(kind) || kind === "name" || kind === "bio" || kind === "dm") ? 0 : Math.max(0, vis - Math.round(kbRestPad()));
-  document.documentElement.style.setProperty("--dm-kb", kind === "dm" ? vis + "px" : "0px");
-  if(spacer) spacer.style.height = spacerH + "px";
-  if(sheetRide)
-    sheetRide.sheet.style.top = (sheetRide.baseTop + (sheetRide.startSpacer - spacerH)) + "px";
-  if(isEntryKind(kind)){
-    var en = $("entry");
-    if(en) en.style.paddingBottom = (kbVisualH + 28) + "px";
-  }
-  /* the glass لصق / نسخ pill rides up with the composer, frame by
-     frame, so it never sits over the keys while the panel opens */
-  if(typeof positionClipMenu === "function") positionClipMenu();
-  /* the floating private-message circle lifts above the composer
-     with the panel, frame by frame, and returns to its remembered
-     spot as the panel closes — never over the keys */
-  if(typeof syncDmNoticeKbLift === "function") syncDmNoticeKbLift();
-  /* a playing gift ends above the composer + keyboard, never over
-     them: clip the stage by the visible panel height plus the
-     composer bar riding on it, following the slide frame by frame */
-  var giftClip = vis > 0 ? vis + 58 : 0;
-  if(kbApplyVisual._giftClip !== giftClip){
-    kbApplyVisual._giftClip = giftClip;
-    document.documentElement.style.setProperty("--gift-clip", giftClip + "px");
-  }
-}
-function kbAnimDone(to){
-  if(to === 0){
-    kbEl.style.visibility = "hidden";
-    document.documentElement.classList.remove("kb-open", "kb-entry");
-    if(kbClosingKind === "game") document.documentElement.classList.remove("game-typing");
-    if(isEntryKind(kbClosingKind)) $("entry").style.paddingBottom = "";
-    kbClosingKind = "";
-  }
-  if(typeof syncKeyboard === "function") syncKeyboard();
-}
-function kbAnimateTo(to, dur){
-  cancelAnimationFrame(kbAnimRaf); kbAnimRaf = 0;
-  var from = kbVisualH, dist = Math.abs(to - from);
-  var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(dist < 0.5 || reduced){
-    kbVisualH = to; kbApplyVisual(); kbAnimDone(to); return;
-  }
-  dur = Math.max(120, dur * Math.min(1, Math.max(0.55, dist / Math.max(kbPanelH, 1))));
-  var t0 = performance.now();
-  function frame(now){
-    var q = Math.min(1, (now - t0) / dur);
-    var e = q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
-    kbVisualH = from + (to - from) * e;
-    kbApplyVisual();
-    if(q < 1) kbAnimRaf = requestAnimationFrame(frame);
-    else { kbAnimRaf = 0; kbAnimDone(to); }
-  }
-  kbAnimRaf = requestAnimationFrame(frame);
-}
 function openKb(el, kind){
-  if(!el || !el._f) return;
-  if(kbOpen && kbTarget === el){ renderField(el); return; }
-  var prev = kbTarget;
-  kbTarget = el; kbKind = kind || el._f.kind || "chat"; kbOpen = true; kbClosingKind = "";
-  kbPage = kbLettersPage[kbKind] || "ar"; kbShift = false;
-  document.documentElement.classList.add("kb-open");
-  document.documentElement.classList.toggle("game-typing", kbKind === "game");
-  document.documentElement.classList.toggle("kb-entry", isEntryKind(kbKind));
-  if(isEntryKind(kbKind) || kbKind === "name" || kbKind === "bio" || kbKind === "dm"){
-    kbEl.classList.add("kb-fixed");
-    document.body.appendChild(kbEl);
-  }else{
-    kbEl.classList.remove("kb-fixed");
-    $("dock").appendChild(kbEl);
-    $("entry").style.paddingBottom = "";
+  if(!el || !el._f || !el._inp) return;
+  if(document.activeElement === el._inp){
+    kbTarget = el; kbKind = kind || el._f.kind || "chat"; kbOpen = true;
+    document.documentElement.classList.add("kb-open");
+    document.documentElement.classList.toggle("game-typing", kbKind === "game");
+    renderField(el);
+    return;
   }
-  renderKb();
-  kbEl.style.visibility = "visible";
-  kbPanelH = kbEl.offsetHeight;
-  kbApplyVisual();
-  if(prev && prev !== el) renderField(prev);
-  renderField(el);
-  kbAnimateTo(kbPanelH, 340);
-  if(typeof syncKeyboard === "function") syncKeyboard();
-  if(isEntryKind(kbKind)){
-    setTimeout(function(){
-      if(!kbOpen || !isEntryKind(kbKind)) return;
-      var entry = $("entry"), btn = $("enterBtn");
-      var over = btn.getBoundingClientRect().bottom - (window.innerHeight - kbPanelH - 14);
-      if(over > 0) entry.scrollTop += over;
-    }, 370);
-  }else if(typeof chatEl !== "undefined" && chatEl && chatNearBottom){
-    chatEl.scrollTop = chatEl.scrollHeight;
+  /* focus inside the tap/click that asked for it, so iOS raises
+     the device keyboard in the same gesture; preventScroll keeps
+     the OS from panning the page to chase the caret — the layout
+     already rides the visual viewport */
+  try{ el._inp.focus({preventScroll:true}); }
+  catch(e){ el._inp.focus(); }
+  if(document.activeElement !== el._inp){
+    kbTarget = el; kbKind = kind || el._f.kind || "chat"; kbOpen = true;
+    document.documentElement.classList.toggle("game-typing", kbKind === "game");
+    renderField(el);
   }
+  if(typeof startKbTracking === "function") startKbTracking(1200);
 }
 function closeKb(){
-  hideClipMenu();
-  if(!kbOpen) return;
   var prev = kbTarget;
-  kbClosingKind = kbKind;
   kbOpen = false; kbTarget = null; kbKind = "";
-  kbFieldTap.el = null; kbStopLongPress();
-  kbCancelPointers();
-  stopBackRepeat();
-  if(prev) renderField(prev);
-  kbPanelH = kbEl.offsetHeight || kbPanelH;
-  kbAnimateTo(0, 320);
-  if(typeof syncKeyboard === "function") syncKeyboard();
+  document.documentElement.classList.remove("kb-open", "game-typing");
+  if(prev){
+    renderField(prev);
+    /* a settings editor's reveal padding goes with the keyboard */
+    var sheet = prev.closest ? prev.closest(".sheet") : null;
+    var settings = $("settingsSheet");
+    if(sheet && settings && settings.contains(sheet))
+      sheet.style.paddingBottom = "";
+  }
+  var ae = document.activeElement;
+  if(ae && ae.classList && ae.classList.contains("field-input")) ae.blur();
+  if(typeof startKbTracking === "function") startKbTracking(900);
 }
 function kbHide(){
   if(kbKind === "game"){
@@ -7153,104 +6757,6 @@ function kbHide(){
     renderGame();
   }else closeKb();
   updateTypingGlow();
-}
-
-/* ---------- typing into the active field ---------- */
-function kbInsert(str){
-  var el = kbTarget;
-  if(!el || !el._f || !str) return;
-  hideClipMenu();
-  var f = el._f, sel = fieldSel(f);
-  var base = sel ? f.value.slice(0, sel[0]) + f.value.slice(sel[1]) : f.value;
-  var at = sel ? sel[0] : f.caret;
-  if(f.maxGraphemes){
-    /* decorated letters, flags and emoji sequences count as one
-       character each and are never split by the length cap */
-    var roomLeft = f.maxGraphemes - graphemeList(base).length;
-    if(roomLeft <= 0) return;
-    str = graphemeList(str).slice(0, roomLeft).join("");
-  }else if(f.max && base.length + str.length > f.max){
-    var budget = Math.max(0, f.max - base.length), kept = "";
-    graphemeList(str).forEach(function(g){
-      if(kept.length + g.length <= budget) kept += g;
-    });
-    str = kept;
-  }
-  if(!str) return;
-  f.value = base.slice(0, at) + str + base.slice(at);
-  f.caret = at + str.length;
-  clearSel(f);
-  renderField(el);
-  if(f.onInput) f.onInput();
-}
-function kbDeleteSelection(el){
-  var f = el._f, sel = fieldSel(f);
-  if(!sel) return false;
-  f.value = f.value.slice(0, sel[0]) + f.value.slice(sel[1]);
-  f.caret = sel[0];
-  clearSel(f);
-  renderField(el);
-  if(f.onInput) f.onInput();
-  return true;
-}
-function kbBackspace(){
-  var el = kbTarget;
-  if(!el || !el._f) return;
-  hideClipMenu();
-  if(kbDeleteSelection(el)) return;
-  if(el._f.caret <= 0) return;
-  var f = el._f, before = f.value.slice(0, f.caret), cut = 1;
-  var lastCode = before.charCodeAt(before.length - 1);
-  if((lastCode >= 0x064B && lastCode <= 0x0652) || lastCode === 0x0670){
-    f.value = before.slice(0, before.length - 1) + f.value.slice(f.caret);
-    f.caret -= 1;
-    renderField(el);
-    if(f.onInput) f.onInput();
-    return;
-  }
-  try{
-    if(kbSegmenter){
-      var parts = Array.from(kbSegmenter.segment(before));
-      if(parts.length) cut = parts[parts.length - 1].segment.length;
-    }else{
-      var code = before.charCodeAt(before.length - 1);
-      if(code >= 0xDC00 && code <= 0xDFFF && before.length > 1) cut = 2;
-    }
-  }catch(e){}
-  f.value = before.slice(0, before.length - cut) + f.value.slice(f.caret);
-  f.caret -= cut;
-  renderField(el);
-  if(f.onInput) f.onInput();
-}
-function kbDeleteForward(){
-  var el = kbTarget;
-  if(!el || !el._f) return;
-  if(kbDeleteSelection(el)) return;
-  var f = el._f;
-  if(f.caret >= f.value.length) return;
-  var after = f.value.slice(f.caret), cut = 1;
-  try{
-    if(kbSegmenter){
-      var parts = Array.from(kbSegmenter.segment(after));
-      if(parts.length) cut = parts[0].segment.length;
-    }else{
-      var code = after.charCodeAt(0);
-      if(code >= 0xD800 && code <= 0xDBFF && after.length > 1) cut = 2;
-    }
-  }catch(e){}
-  f.value = f.value.slice(0, f.caret) + after.slice(cut);
-  renderField(el);
-  if(f.onInput) f.onInput();
-}
-function startBackRepeat(){
-  stopBackRepeat();
-  kbBackDelay = setTimeout(function(){
-    kbBackRepeat = setInterval(kbBackspace, 55);
-  }, 420);
-}
-function stopBackRepeat(){
-  clearTimeout(kbBackDelay); clearInterval(kbBackRepeat);
-  kbBackDelay = kbBackRepeat = null;
 }
 function kbEnter(){
   var el = kbTarget;
@@ -7263,318 +6769,16 @@ function kbEnter(){
     submitAnswer(v);
   }else if(el._f.onEnter) el._f.onEnter();
 }
-
-/* ---------- keyboard rendering ---------- */
-function kbKey(label, act, ins, cls, grow, aria){
-  return '<div role="button" class="kb-key ' + (cls || "") + '"' +
-    ' aria-label="' + esc(aria || ins || label.replace(/<[^>]*>/g, "")) + '"' +
-    (act ? ' data-act="' + act + '"' : "") +
-    (ins != null ? ' data-ins="' + esc(ins) + '"' : "") +
-    (grow ? ' style="flex-grow:' + grow + '"' : "") + '>' + label + '</div>';
-}
-function kbRow(keys, pad, last){
-  return '<div class="kb-row' + (last ? " kb-last" : "") + '"' +
-    (pad ? ' style="padding:0 ' + pad + '"' : "") + '>' + keys.join("") + '</div>';
-}
-function kbSpaceKey(lang, grow){
-  return kbKey('<span class="kb-space-lang">' + lang + '</span>', "space", null, "space", grow, "مسافة");
-}
-function kbBottom(){
-  var letters = kbLettersPage[kbKind] || "ar";
-  var lang = (kbPage === "en" || (kbPage !== "ar" && letters === "en")) ? "EN" : "ع";
-  var keys = [];
-  if(kbPage === "ar" || kbPage === "en"){
-    keys.push(kbKey("123", "page-num", null, "fn", 1.3));
-    keys.push(kbKey(KB_SVG.emoji, "page-emoji", null, "fn", 1.3, "إيموجي"));
-    if(kbPage === "ar"){
-      /* no diacritics key (Haitham's order): the space bar stretches
-         over its old spot, 4.2 + 1.3, so enter keeps its place */
-      keys.push(kbSpaceKey(lang, 5.5));
-    }else{
-      keys.push(kbSpaceKey(lang, 4.2));
-      keys.push(kbKey("ع", "page-ar", null, "fn", 1.3));
-    }
-  }else if(kbPage === "emoji"){
-    keys.push(kbKey(letters === "ar" ? "ع" : "EN", "page-" + letters, null, "fn", 1.3));
-    keys.push(kbKey(KB_SVG.back, "back", null, "fn", 1.3, "حذف"));
-    keys.push(kbSpaceKey(lang, 4.2));
-  }else{
-    keys.push(kbKey(letters === "ar" ? "EN" : "ع", letters === "ar" ? "page-en" : "page-ar", null, "fn", 1.3));
-    keys.push(kbKey(KB_SVG.emoji, "page-emoji", null, "fn", 1.3, "إيموجي"));
-    keys.push(kbSpaceKey(lang, 4.2));
-  }
-  var enterLabel = (kbTarget && kbTarget.id === "modUserField") ? "تعيين"
-    : (kbTarget && (kbTarget.id === "grantUserField" ||
-        kbTarget.id === "grantAmtField")) ? "إعطاء"
-    : (kbTarget && kbTarget.id === "accPassConf") ? "تغيير"
-    : (kbTarget && kbTarget.id && kbTarget.id.indexOf("accPass") === 0) ? "التالي"
-    : isEntryKind(kbKind) ? "دخول" : (kbKind === "name" || kbKind === "bio") ? "حفظ" : "إرسال";
-  keys.push(kbKey(KB_SVG.enter, "enter", null, "enter", 2.7, enterLabel));
-  return kbRow(keys, "", true);
-}
-function renderKb(){
-  var h = "";
-  if(kbPage === "emoji"){
-    h += '<div class="kb-emoji-scroll">' + KB_EMOJI.map(function(e){
-      return kbKey(e, null, e, "kb-emoji-key");
-    }).join("") + '</div>';
-  }else{
-    var rows = kbPage === "ar" ? KB_AR : kbPage === "en" ? KB_EN : kbPage === "num" ? KB_NUM : KB_SYM;
-    rows.forEach(function(row, i){
-      var keys = [];
-      if(kbPage === "en" && i === 2)
-        keys.push(kbKey(KB_SVG.shift, "shift", null, "fn" + (kbShift ? " on" : ""), 1.45, "حرف كبير"));
-      if((kbPage === "num" || kbPage === "sym") && i === 2)
-        keys.push(kbKey(kbPage === "num" ? "#+=" : "123", kbPage === "num" ? "page-sym" : "page-num", null, "fn", 1.45));
-      row.forEach(function(ch){
-        var label = (kbPage === "en" && kbShift) ? ch.toUpperCase() : ch;
-        keys.push(kbKey(esc(label), null, ch, ch === "لا" ? "kb-dia-mark" : ""));
-      });
-      if(i === 2) keys.push(kbKey(KB_SVG.back, "back", null, "fn", 1.55, "حذف"));
-      h += kbRow(keys, kbPage === "en" && i === 1 ? "5%" : "");
-    });
-  }
-  h += kbBottom();
-  kbEl.innerHTML = h;
-  stripFocusable(kbEl);
-  /* keys were rebuilt: any finger still down was aiming at the old
-     page, so its pending press is cancelled, never mistyped */
-  kbHitCache = null;
-  kbCancelPointers();
-}
-function kbRemeasure(){
-  kbPanelH = kbEl.offsetHeight;
-  if(kbOpen) kbAnimateTo(kbPanelH, 240);
-  else kbApplyVisual();
-}
-/* ---------- touch engine ----------
-   The whole panel is live: a press anywhere — on a key, in the gaps
-   between keys, on the padding — resolves to the NEAREST key, so no
-   tap is ever swallowed. The key under the finger highlights with an
-   enlarged preview above it; sliding moves both, and the key under
-   the finger at RELEASE is what types (iPhone behaviour), so a
-   slightly-off landing is corrected by sliding before lifting.
-   Sliding well off the panel cancels. Backspace deletes on press
-   and repeats while the finger stays on it. A second finger landing
-   first commits the pending key, so fast two-thumb typing keeps its
-   order. touch-action:none (emoji grid: pan-y for scrolling) stops
-   the browser stealing the gesture mid-press. */
-function kbBuildHits(){
-  var list = [];
-  kbEl.querySelectorAll(".kb-key").forEach(function(k){
-    var r = k.getBoundingClientRect();
-    list.push({el:k, act:k.getAttribute("data-act") || "", ins:k.getAttribute("data-ins"),
-      l:r.left, t:r.top, r:r.right, b:r.bottom,
-      emoji:k.classList.contains("kb-emoji-key")});
-  });
-  var pr = kbEl.getBoundingClientRect();
-  var sc = kbEl.querySelector(".kb-emoji-scroll");
-  var sr = sc ? sc.getBoundingClientRect() : null;
-  kbHitCache = {list:list, visualH:kbVisualH,
-    panel:{l:pr.left, t:pr.top, r:pr.right, b:pr.bottom},
-    emojiBox:sr ? {l:sr.left, t:sr.top, r:sr.right, b:sr.bottom} : null};
-}
-function kbHit(x, y){
-  if(!kbHitCache) kbBuildHits();
-  var c = kbHitCache, dy = kbVisualH - c.visualH, p = c.panel;
-  /* rects were measured at press time; the panel may still be
-     sliding, which shifts every rect up by the visual-height gain */
-  if(x < p.l - 24 || x > p.r + 24 || y < p.t - dy - 30 || y > p.b - dy + 24) return null;
-  var eb = c.emojiBox;
-  var inEmoji = !!(eb && x >= eb.l && x <= eb.r && y >= eb.t - dy && y <= eb.b - dy);
-  var best = null, bestD = Infinity;
-  for(var i = 0; i < c.list.length; i++){
-    var k = c.list[i];
-    if(eb && k.emoji !== inEmoji) continue;
-    if(k.emoji && eb && (k.b - dy <= eb.t - dy + 2 || k.t - dy >= eb.b - dy - 2)) continue;
-    var dx = x < k.l ? k.l - x : (x > k.r ? x - k.r : 0);
-    var dyy = y < k.t - dy ? (k.t - dy) - y : (y > k.b - dy ? y - (k.b - dy) : 0);
-    var d = dx * dx + dyy * dyy;
-    if(d < bestD){ bestD = d; best = k; }
-  }
-  return best;
-}
-function kbShowPreview(p, entry){
-  var label = null;
-  if(entry && !entry.act && entry.ins && !entry.emoji){
-    label = entry.ins;
-    if(kbPage === "en" && kbShift && /^[a-z]$/.test(label)) label = label.toUpperCase();
-    var code = label.charCodeAt(0);
-    if((code >= 0x064B && code <= 0x0652) || code === 0x0670) label = "\u25CC" + label;
-  }
-  if(!label){
-    if(p.preview){ p.preview.remove(); p.preview = null; }
-    return;
-  }
-  if(!p.preview){
-    p.preview = document.createElement("div");
-    p.preview.className = "kb-preview";
-    p.preview.setAttribute("aria-hidden", "true");
-    kbEl.appendChild(p.preview);
-  }
-  if(p.preview.textContent !== label) p.preview.textContent = label;
-  var panel = kbHitCache.panel;
-  p.preview.style.left = ((entry.l + entry.r) / 2 - panel.l) + "px";
-  p.preview.style.top = (entry.t - panel.t) + "px";
-}
-function kbClearPointerVisual(p){
-  if(p.preview){ p.preview.remove(); p.preview = null; }
-  if(p.backActive){ p.backActive = false; stopBackRepeat(); }
-  if(p.key){
-    var key = p.key; p.key = null;
-    var stillUsed = Object.keys(kbPointers).some(function(id){
-      var q = kbPointers[id];
-      return q !== p && !q.committed && q.key === key;
-    });
-    if(!stillUsed && key.el) key.el.classList.remove("pressed");
-  }
-}
-function kbCancelPointers(){
-  Object.keys(kbPointers).forEach(function(id){
-    var p = kbPointers[id];
-    delete kbPointers[id];
-    if(p) kbClearPointerVisual(p);
-  });
-}
-function kbSetPointerKey(p, entry){
-  if(p.key === entry) return;
-  var old = p.key;
-  p.key = entry;
-  if(old){
-    var stillUsed = Object.keys(kbPointers).some(function(id){
-      var q = kbPointers[id];
-      return q !== p && !q.committed && q.key === old;
-    });
-    if(!stillUsed && old.el) old.el.classList.remove("pressed");
-  }
-  if(entry && entry.el) entry.el.classList.add("pressed");
-  kbShowPreview(p, entry);
-  if(entry && entry.act === "back"){
-    if(!p.backActive){ p.backActive = true; kbBackspace(); startBackRepeat(); }
-  }else if(p.backActive){ p.backActive = false; stopBackRepeat(); }
-}
-function kbCommit(entry){
-  if(!entry || !kbOpen) return;
-  var act = entry.act;
-  if(act === "back") return; /* already deleted on press */
-  else if(act === "space") kbInsert(" ");
-  else if(act === "enter") kbEnter();
-  else if(act === "shift"){ kbShift = !kbShift; renderKb(); }
-  else if(act.indexOf("page-") === 0){
-    kbPage = act.slice(5);
-    if(kbPage === "ar" || kbPage === "en") kbLettersPage[kbKind] = kbPage;
-    kbShift = false;
-    renderKb(); kbRemeasure();
-  }else if(entry.ins){
-    if(kbPage === "en" && kbShift && /^[a-z]$/.test(entry.ins)){
-      kbShift = false;
-      kbInsert(entry.ins.toUpperCase());
-      renderKb();
-    }else kbInsert(entry.ins);
-  }
-}
-function kbFlushPointers(){
-  Object.keys(kbPointers).forEach(function(id){
-    var p = kbPointers[id];
-    if(!p || p.committed) return;
-    p.committed = true;
-    var entry = p.key;
-    kbClearPointerVisual(p);
-    kbCommit(entry);
-  });
-}
-kbEl.addEventListener("pointerdown", function(e){
-  e.preventDefault();
-  hideClipMenu();
-  if(!kbOpen) return;
-  kbFlushPointers();
-  if(!kbOpen) return; /* the flushed key was enter/send */
-  kbBuildHits();
-  var entry = kbHit(e.clientX, e.clientY);
-  if(!entry) return;
-  var p = {key:null, preview:null, committed:false, backActive:false};
-  kbPointers[e.pointerId] = p;
-  try{ if(!entry.emoji) kbEl.setPointerCapture(e.pointerId); }catch(err){}
-  kbSetPointerKey(p, entry);
-});
-document.addEventListener("pointermove", function(e){
-  var p = kbPointers[e.pointerId];
-  if(!p || p.committed) return;
-  kbSetPointerKey(p, kbHit(e.clientX, e.clientY));
-});
-document.addEventListener("pointerup", function(e){
-  var p = kbPointers[e.pointerId];
-  if(!p) return;
-  delete kbPointers[e.pointerId];
-  if(p.committed){ kbClearPointerVisual(p); return; }
-  var entry = kbHit(e.clientX, e.clientY);
-  kbClearPointerVisual(p);
-  kbCommit(entry);
-});
-document.addEventListener("pointercancel", function(e){
-  var p = kbPointers[e.pointerId];
-  if(!p) return;
-  delete kbPointers[e.pointerId];
-  kbClearPointerVisual(p);
-});
+/* tapping anywhere outside the writing place and its own bar
+   dismisses the device keyboard, as the room's panel hid before;
+   the composer/game/private bars, the gift and games boxes, the
+   entry controls and the name-style row keep it up */
 document.addEventListener("pointerdown", function(e){
   if(!kbOpen) return;
   var t = e.target;
-  /* the gift/games box sits above the open keyboard: taps on it or
-     its backdrop close the box only, the keyboard stays up */
-  if(t && t.closest && t.closest("#kb,#composer,#gameCard,#enterBtn,#guestConfirm,#guestBack,#guestPanel,.acct-tabs,#entryGuest,.field,#clipMenu,#giftSheet,#gameSheet,#dmComposer,#dmNotice")) return;
+  if(t && t.closest && t.closest("#composer,#gameCard,#enterBtn,#guestConfirm,#guestBack,#guestPanel,.acct-tabs,#entryGuest,.field,#giftSheet,#gameSheet,#dmComposer,#dmNotice,.name-style-row")) return;
   kbHide();
 }, true);
-kbEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
-
-/* a real hardware keyboard (desktop) types into the same field */
-document.addEventListener("keydown", function(e){
-  if(typeof pkgStartHeld !== "undefined" && pkgStartHeld){ e.preventDefault(); return; }
-  if(!kbOpen) return;
-  var f = kbTarget && kbTarget._f;
-  if(!f) return;
-  if((e.metaKey || e.ctrlKey) && (e.key === "a" || e.key === "A")){
-    e.preventDefault(); selectAllField(kbTarget); return;
-  }
-  if((e.metaKey || e.ctrlKey) && (e.key === "c" || e.key === "C")){
-    e.preventDefault(); clipField = kbTarget; clipCopy(); return;
-  }
-  if((e.metaKey || e.ctrlKey) && (e.key === "v" || e.key === "V")){
-    e.preventDefault(); clipField = kbTarget; clipPaste(); return;
-  }
-  if(e.metaKey || e.ctrlKey || e.altKey) return;
-  if(e.key === "Backspace"){ e.preventDefault(); kbBackspace(); }
-  else if(e.key === "Delete"){ e.preventDefault(); kbDeleteForward(); }
-  else if(e.key === "Enter"){ e.preventDefault(); kbEnter(); }
-  else if(e.key === "Escape"){ e.preventDefault(); kbHide(); }
-  else if(e.key === "Home"){ e.preventDefault(); clearSel(f); f.caret = 0; renderField(kbTarget); }
-  else if(e.key === "End"){ e.preventDefault(); clearSel(f); f.caret = f.value.length; renderField(kbTarget); }
-  else if(e.key === "ArrowLeft" || e.key === "ArrowRight"){
-    e.preventDefault();
-    var rtl = kbPage === "ar";
-    var delta = (e.key === "ArrowLeft") === rtl ? 1 : -1;
-    clearSel(f);
-    var bounds = [0], accB = 0;
-    graphemeList(f.value).forEach(function(g){
-      accB += g.length; bounds.push(accB);
-    });
-    var cur = bounds.indexOf(snapCaret(f, f.caret));
-    cur = Math.max(0, Math.min(bounds.length - 1, cur + delta));
-    f.caret = bounds[cur];
-    renderField(kbTarget);
-  }
-  else if(e.key && e.key.length === 1){ e.preventDefault(); kbInsert(e.key); }
-});
-document.addEventListener("paste", function(e){
-  if(typeof pkgStartHeld !== "undefined" && pkgStartHeld){ e.preventDefault(); return; }
-  if(!kbOpen) return;
-  var t = e.clipboardData && e.clipboardData.getData("text");
-  if(t){ e.preventDefault(); kbInsert(pasteTextFor(kbTarget, t)); }
-});
-window.addEventListener("resize", function(){
-  if(kbTarget) renderField(kbTarget);
-  if(kbOpen){ kbPanelH = kbEl.offsetHeight; kbVisualH = kbPanelH; kbApplyVisual(); }
-});
 
 /* ---------- crypto ----------
    One public room: everybody enters the same room, so the MQTT
@@ -8994,6 +8198,12 @@ function paintEntryChrome(){
   $("passInput").style.display = guestPanelOn ? "none" : "";
   $("passConfirmInput").style.display =
     (!guestPanelOn && entryMode === "create") ? "" : "none";
+  if(passInputEl && passInputEl._inp){
+    passInputEl._inp.setAttribute("autocomplete",
+      entryMode === "create" ? "new-password" : "current-password");
+    passInputEl._inp.setAttribute("enterkeyhint",
+      entryMode === "create" ? "next" : "go");
+  }
   $("enterBtn").style.display = guestPanelOn ? "none" : "";
   $("guestConfirm").style.display = guestPanelOn ? "" : "none";
   $("entryGuest").style.display = guestPanelOn ? "none" : "";
@@ -10315,8 +9525,8 @@ function fillProfile(id){
     });
   });
 }
-/* name editing: own profile only, الغرفة keyboard fixed above the
-   card, cover shrinks so the field stays clear of the keys */
+/* name editing: own profile only, the card lifted to the top so
+   the field stays clear of the device keyboard */
 var profNameFieldEl = null;
 function startNameEdit(){
   if(profileOf !== me) return;
@@ -12684,17 +11894,15 @@ function applyDmNoticePos(pos){
   el.style.bottom = "auto";
   syncDmNoticeKbLift();
 }
-/* while the in-app keyboard is up, a dropped notice low on the
+/* while the device keyboard is up, a dropped notice low on the
    screen lifts so its whole circle (✕ and count included) sits
-   just above the composer bar riding over the panel — never
-   over the keys, never over the composer. Driven frame by frame
-   from kbApplyVisual, so it rises and settles with the slide and
-   lands back exactly on the remembered spot when the panel
-   closes; the remembered spot itself is never rewritten. The
-   dock top is the barrier: it is the composer (plus any quote /
-   game bar) flush over the panel, and for the fixed keyboards
-   (entry, name, private chat) the dock never moves, so a spot
-   above the resting composer is left exactly where it is. */
+   just above the composer bar riding over the keys — never over
+   the keys, never over the composer. Driven frame by frame from
+   syncKeyboard, so it rises and settles with the keyboard and
+   lands back exactly on the remembered spot when the keys fall;
+   the remembered spot itself is never rewritten. The dock top is
+   the barrier: it is the composer (plus any quote / game bar)
+   flush over the keys. */
 function dmNoticeKbBarrier(){
   var dock = $("dock");
   return dock ? dock.getBoundingClientRect().top : Infinity;
@@ -12711,7 +11919,7 @@ function syncDmNoticeKbLift(){
     var maxTop = dmNoticeKbBarrier() - 8 - (el.offsetHeight || 48);
     maxTop = Math.max(r.top + 6, maxTop);
     if(top > maxTop){
-      /* ease the lift in over the panel's first resting-pad of
+      /* ease the lift in over the keyboard's first resting-pad of
          travel (and back out over its last), so the circle is
          already clear before the keys reach it and never snaps
          the last few pixels onto its spot at the end */
@@ -13215,7 +12423,6 @@ function openDmGifts(){
 /* ---------- private photo / video ---------- */
 function pickDmMedia(){
   if(!dmOpenConv) return;
-  hideClipMenu();
   var picker = document.createElement("input");
   picker.type = "file"; picker.accept = "image/*,video/*";
   picker.hidden = true;
@@ -13824,6 +13031,7 @@ function sendDmFromField(){
   sendDm(v);
 }
 $("dmSend").addEventListener("pointerdown", function(e){ e.preventDefault(); });
+$("dmGiftBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
 $("dmSend").addEventListener("click", sendDmFromField);
 $("dmMediaBtn").addEventListener("click", pickDmMedia);
 $("dmGiftBtn").addEventListener("click", openDmGifts);
@@ -15865,18 +15073,21 @@ function renderGame(){
   stripFocusable(card);
   gameAnswerEl = slot || null;
   if(slot){
-    /* display field like the composer: tapping it opens the room's own
+    /* native field like the composer: tapping it opens the device
        keyboard under the game card, composer bar hidden meanwhile */
     makeField(slot, {kind:"game", placeholder:"إجابتك…", maxGraphemes:300, value:gameDraft,
       onEnter:function(){ kbEnter(); },
       onInput:function(){ gameDraft = fieldText(slot); }});
-    /* same tap/long-press/double-tap handling as every field,
-       نسخ/لصق pill included */
     bindFieldTap(slot, "game");
     if(kbOpen && kbKind === "game"){
+      /* the card was rebuilt under the typist: hand focus and the
+         caret straight to the new field so the keyboard stays up */
       kbTarget = slot;
       document.documentElement.classList.add("game-typing");
       renderField(slot);
+      try{ slot._inp.focus({preventScroll:true}); }catch(e){ slot._inp.focus(); }
+      var end = slot._inp.value.length;
+      try{ slot._inp.setSelectionRange(end, end); }catch(e){}
     }
   }
   if(send) send.addEventListener("click", function(){
@@ -15954,21 +15165,20 @@ $("imgView").addEventListener("click", function(){ $("imgView").classList.remove
 
 /* ---------- sheets & modal ---------- */
 function openSheet(id, anchor){
-  /* The gift and games boxes open exactly above the keyboard when
-     it is open: the composer already sits flush on the panel, so
-     anchoring above its button puts the box right over the keys
-     and the keyboard stays up — nothing drops. Without the
-     keyboard the same anchor is the box's current resting place.
-     Every other sheet still closes the keyboard as before, and
-     its box rides down with the composer (sheetRide below). */
+  /* The gift and games boxes open exactly above the device
+     keyboard when it is up: the composer already rides flush on
+     the keys, so anchoring above its button puts the box right
+     over them and the field keeps focus — nothing drops. Without
+     the keyboard the same anchor is the box's resting place.
+     Every other sheet dismisses the keyboard as before. */
   var keepKb = (id === "giftSheet" || id === "gameSheet") &&
     kbOpen && (kbKind === "chat" ||
       (id === "giftSheet" && typeof dmGiftMode !== "undefined" &&
        dmGiftMode && kbKind === "dm"));
-  var kbDrop = ($("kbSpacer") && $("kbSpacer").offsetHeight) || 0;
-  if(keepKb) hideClipMenu(); /* no لصق pill floating over the box */
-  else exitTypingNow();
-  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if(!keepKb){
+    exitTypingNow();
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
   /* the account page is pushed OVER settings: settings stays
      shown underneath it while the page slides in (positioned
      first if it was not open); going back closes settings first,
@@ -16022,7 +15232,6 @@ function openSheet(id, anchor){
       pg.style.animation = "none";
     });
     $("settingsSheet").classList.remove("show", "page-cover");
-    sheetRide = null;
     startKbTracking(900);
     return;
   }
@@ -16034,7 +15243,6 @@ function openSheet(id, anchor){
     sheet.style.boxShadow = "";
     var under = $("settingsSheet").querySelector(".sheet");
     if(under) under.style.animation = "none"; /* settled under the page */
-    sheetRide = null;
     sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
     startKbTracking(900);
     return;
@@ -16049,7 +15257,6 @@ function openSheet(id, anchor){
     sheet.style.top = (Math.max(8, (vh - h)/2) - wr.top) + "px";
     sheet.style.setProperty("--pop-origin", "50% 50%");
     sheet.style.setProperty("--pop-dy", "10px");
-    sheetRide = null; /* centred boxes do not ride the composer */
     sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
     startKbTracking(900);
     return;
@@ -16061,13 +15268,10 @@ function openSheet(id, anchor){
   top = Math.max(10, Math.min(top, vh - h - 10));
   sheet.style.left = (left - wr.left) + "px";
   sheet.style.top = (top - wr.top) + "px";
-  /* only a box above a bottom button rides the spacer: while the
-     keyboard stays open the spacer never moves, so the gift/games
-     box holds exactly above it; if the panel is still opening or
-     closing, the box follows the composer frame by frame.
-     Top-anchored boxes (settings, mood) stay put. */
-  sheetRide = (kbDrop > 0 && above)
-    ? {sheet:sheet, baseTop:(top - wr.top), startSpacer:kbDrop} : null;
+  /* while the device keyboard is still rising or falling, the
+     gift/games box follows the composer frame by frame
+     (syncKeyboard moves it by the inset change); top-anchored
+     boxes (settings, mood) stay put */
   var ox = Math.max(26, Math.min(cx - left, w - 26));
   sheet.style.setProperty("--pop-origin", ox + "px " + (above ? "100%" : "0%"));
   sheet.style.setProperty("--pop-ox", ox + "px");
@@ -16076,7 +15280,7 @@ function openSheet(id, anchor){
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
   startKbTracking(900);
 }
-function closeSheets(keepId){ sheetRide = null; var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
+function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
 document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", function(){
   if(el.closest && el.closest("#giftSheet") &&
      typeof dmGiftMode !== "undefined" && dmGiftMode){
@@ -16643,18 +15847,20 @@ var lastTypingSent = 0;
    viewport (top = vv.offsetTop, height = vv.height plus the
    standalone gap at rest, so it reaches the physical screen bottom
    with no navy band under the sea image; the background layer is
-   sized to the full screen independently and never moves). Since
-   the room's own keyboard is a panel inside the dock, opening it only
-   flex-shrinks the chat — header, seats and background stay put,
-   the composer bar sits flush on the panel, and nothing pans. */
+   sized to the full screen independently and never moves). When
+   the device keyboard rises the visual viewport shrinks and the
+   app — and every sheet — shrinks with it frame by frame: only
+   the chat flex-shrinks, header, seats and background stay put,
+   the composer bar sits flush on the keyboard/accessory top, and
+   nothing pans. */
 var dock = $("dock"), chatEl = $("chat"), kbInset = 0;
 /* Physical-height shortfall: in iOS standalone the layout viewport can
    stop short of the screen bottom (the navy band under the sea image
    and under the keyboard). Measure it live — at head-script time
    innerHeight may still equal screen.height, which is why the old
    one-shot measure missed it — and size the document, background,
-   app and keyboard panel to screen.height so everything paints to
-   the physical bottom edge, safe-area inside the panel padding. */
+   app to screen.height so everything paints to the physical
+   bottom edge, safe-area inside the dock padding. */
 function physicalGap(){
   try{
     var standalone = navigator.standalone ||
@@ -16686,6 +15892,13 @@ var vvBoxEls = [$("app"), $("entry"), $("giftStage"), $("imgView"), $("modal")]
 chatEl.addEventListener("scroll", function(){
   chatNearBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 90;
 }, {passive:true});
+/* the private thread pins its last message the same way while the
+   device keyboard rises and falls under it */
+var dmNearBottom = true;
+$("dmThread").addEventListener("scroll", function(){
+  var th = $("dmThread");
+  dmNearBottom = th.scrollHeight - th.scrollTop - th.clientHeight < 120;
+}, {passive:true});
 function dockPad(){
   /* Cache the two measurements syncKeyboard needs (standalone gap,
      resting dock bottom padding) so the per-frame tracker never
@@ -16703,11 +15916,11 @@ function dockPad(){
   if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
 }
 function resetKeyboardVars(){
-  kbInset = 0; /* kb-open is removed when the slide finishes */
+  kbInset = 0; kbVisualH = 0; kbPanelH = 0;
 }
 var kbRaf = 0, kbTrackUntil = 0;
 function kbFieldFocused(){
-  return false; /* no native field is ever focused: our keyboard is in-app */
+  return kbOpen; /* a writing field holds focus: keep tracking */
 }
 function kbTrackFrame(){
   kbRaf = 0;
@@ -16730,8 +15943,8 @@ function exitTypingNow(){
   if(wasGame && !$("entry").classList.contains("show")) renderGame();
 }
 function clearGameTyping(){
-  /* the game card no longer offers an answer field: if our keyboard
-     is open for it, close it (the composer bar comes back) */
+  /* the game card no longer offers an answer field: if the device
+     keyboard is up for it, dismiss it (the composer bar returns) */
   if(kbOpen && kbKind === "game" &&
      (!activeGame || activeGame.state === "waiting" || gameAnswerPair().mine !== undefined)){
     closeKb();
@@ -16760,15 +15973,54 @@ function syncKeyboard(){
       vvBoxEls[i].style.height = h + "px";
     }
     if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
+    if(dmNearBottom){
+      var th = $("dmThread");
+      if(th) th.scrollTop = th.scrollHeight;
+    }
   }
-  /* toast floats above the dock and our keyboard, wherever they are */
-  $("toast").style.bottom = (window.innerHeight - (appTop + appH) + 86 + pad + kbVisualH) + "px";
+  /* toast floats above the dock, which already rides the device
+     keyboard top through the shrunken app — no extra lift */
+  $("toast").style.bottom = (window.innerHeight - (appTop + appH) + 86 + pad) + "px";
   if(Math.abs(pad - dockPadNow) > 0.01){
     dockPadNow = pad;
     dock.style.paddingBottom = pad + "px";
   }
   var inset = Math.round(insetPx);
-  if(inset !== kbInset) kbInset = inset;
+  if(inset !== kbInset){
+    /* the gift/games box, opened above the composer while the
+       keyboard was up, follows the composer as the keys rise or
+       fall — it lands exactly above the bar, never floating */
+    var delta = kbInset - inset;
+    ["giftSheet", "gameSheet"].forEach(function(id){
+      var wrap = $(id);
+      if(!wrap || !wrap.classList.contains("show")) return;
+      var sheet = wrap.querySelector(".sheet");
+      var cur = sheet ? parseFloat(sheet.style.top) : NaN;
+      if(sheet && isFinite(cur)) sheet.style.top = (cur + delta) + "px";
+    });
+    kbInset = inset;
+  }
+  kbVisualH = inset;
+  kbPanelH = inset;
+  /* the floating private-message circle lifts above the composer
+     as the keys rise and settles back as they fall */
+  if(typeof syncDmNoticeKbLift === "function") syncDmNoticeKbLift();
+  /* حالتي's card rides just above the keys, whole and clear */
+  if(typeof positionMoodSheet === "function") positionMoodSheet();
+  /* centred boxes (profile, points store, backgrounds) stay
+     centred in the visible box while the keys rise or fall —
+     opened in the same tap that dismisses the keyboard, they
+     would otherwise settle off-centre by the keyboard's travel */
+  ["profileSheet", "storeSheet", "themeSheet"].forEach(function(id){
+    var wrap = $(id);
+    if(!wrap || !wrap.classList.contains("show")) return;
+    if(id === "profileSheet" && wrap.classList.contains("editing")) return;
+    var sheet = wrap.querySelector(".sheet");
+    if(!sheet) return;
+    var wr = wrap.getBoundingClientRect();
+    sheet.style.left = ((window.innerWidth - sheet.offsetWidth) / 2 - wr.left) + "px";
+    sheet.style.top = (Math.max(8, top + (vvH - sheet.offsetHeight) / 2) - wr.top) + "px";
+  });
 }
 if(window.visualViewport){
   /* every vv scroll/resize re-syncs immediately and (re)arms the
@@ -16787,9 +16039,9 @@ window.addEventListener("orientationchange", function(){ setTimeout(function(){
 if(window.ResizeObserver) new ResizeObserver(function(){
   if(chatNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
 }).observe(dock);
-/* One tap on the field opens the room's keyboard (bindFieldTap in the
-   keyboard module); tapping anywhere outside it and the composer,
-   a sheet, or sending from the game closes it. Nothing here ever focuses a native field. */
+/* One tap on a field focuses it and the device keyboard rises;
+   tapping anywhere outside the writing place and its bar, opening
+   a sheet, or sending from the game dismisses it. */
 dockPad();
 syncKeyboard();
 setTimeout(function(){ dockPad(); startKbTracking(600); }, 450);
@@ -16798,22 +16050,26 @@ setTimeout(function(){ dockPad(); startKbTracking(600); }, 1400);
    chat, sheets, entry and the field itself keep their own scrolling. */
 document.addEventListener("touchmove", function(e){
   var t = e.target;
-  if(t && t.closest && t.closest("#chat,.sheet,#entry,#input,.game-answer,.kb-emoji-scroll")) return;
+  if(t && t.closest && t.closest("#chat,.sheet,#entry,#input,.game-answer")) return;
   if(e.cancelable) e.preventDefault();
 }, {passive:false});
 function doSend(){
   var v = fieldText(input); if(!v.trim()) return;
   setFieldText(input, ""); updateTypingGlow();
   sendChat({kind:"text", text:v});
-  /* our keyboard stays open and the caret is back at the start */
+  /* the field keeps focus: the device keyboard stays up and the
+     caret is back at the start */
 }
-/* tapping send keeps our keyboard open */
+/* tapping send/gift/games/image keeps the field's focus, so the
+   device keyboard stays up under them exactly as before */
 $("sendBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
+$("giftBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
+$("gameBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
+$("imgBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
 $("sendBtn").addEventListener("click", doSend);
 $("imgBtn").addEventListener("click", function(){
-  /* like gifts/games: the keyboard stays up under the picker, so
+  /* like gifts/games: the field keeps focus under the picker, so
      nothing drops when the picker returns */
-  hideClipMenu();
   /* The file picker is created on demand and removed as soon as it
      returns; it is the only form control that ever exists here. */
   var picker = document.createElement("input");
@@ -16847,8 +16103,8 @@ $("imgBtn").addEventListener("click", function(){
   document.body.appendChild(picker);
   picker.click();
 });
-/* gift/games stay tappable while our keyboard is open; their box
-   opens exactly above it and the keyboard stays up */
+/* gift/games stay tappable while the device keyboard is up; their
+   box opens exactly above it and the keyboard stays up */
 $("giftBtn").addEventListener("click", function(){ openGiftsFor(null); });
 $("gameBtn").addEventListener("click", function(){ openSheet("gameSheet", $("gameBtn")); });
 /* tapping the balance pill opens the points store */
@@ -16903,13 +16159,24 @@ function openBioEditor(anchor){
   bioCountPaint();
   openSheet("moodSheet", anchor || $("settingsBtn"));
   openKb($("bioField"), "bio");
-  /* the card sits centred just above the keyboard, whole and
-     clear of the keys, wherever it was opened from */
-  var wrap = $("moodSheet"), sheet = wrap.querySelector(".sheet");
+  positionMoodSheet();
+}
+/* the card sits centred just above the device keyboard, whole and
+   clear of the keys, wherever it was opened from; driven frame by
+   frame from syncKeyboard while the keys rise and fall, and again
+   as حالتي grows with its writing */
+function positionMoodSheet(){
+  var wrap = $("moodSheet");
+  if(!wrap || !wrap.classList.contains("show")) return;
+  var sheet = wrap.querySelector(".sheet");
+  if(!sheet) return;
   var wr = wrap.getBoundingClientRect();
+  var vv = window.visualViewport;
+  var vvBottom = vv ? Math.round((vv.offsetTop || 0) + vv.height)
+                    : window.innerHeight;
   sheet.style.left = ((window.innerWidth - sheet.offsetWidth) / 2 - wr.left) + "px";
   sheet.style.top = (Math.max(10,
-    window.innerHeight - (kbPanelH || 0) - sheet.offsetHeight - 14) - wr.top) + "px";
+    vvBottom - sheet.offsetHeight - 14) - wr.top) + "px";
 }
 function bioReturn(){
   if(moodFromAccount){ moodFromAccount = false; openAccount(); }
@@ -17969,7 +17236,7 @@ $("accSession").addEventListener("click", function(){
 
 /* ---------- settings ---------- */
 /* اسم الغرفة editor: opens inline in the الغرفة group like the
-   account name editor, on the room's own keyboard; saving paints
+   account name editor, on the device keyboard; saving paints
    the new name at once, broadcasts it live to everyone in the
    room, and retained-publishes it to both brokers so everyone
    who enters later sees the same name */
@@ -17980,12 +17247,19 @@ function fitRoomNameField(){
   var el = $("roomNameField");
   if(!el || !el._f) return;
   el.style.fontSize = "17px";
-  var txt = el._els && el._els.txt;
-  if(txt && el.clientWidth){
+  if(el.clientWidth){
     var sizes = [16,15,14,13,12,11];
-    for(var i = 0; i < sizes.length &&
-        txt.getBoundingClientRect().width > el.clientWidth - 36; i++)
+    var ctx = fitRoomNameField._ctx ||
+      (fitRoomNameField._ctx =
+        document.createElement("canvas").getContext("2d"));
+    var text = fieldText(el) || el._f.placeholder || "";
+    for(var i = 0; i < sizes.length; i++){
+      var cs = getComputedStyle(el);
+      ctx.font = cs.fontStyle + " " + cs.fontWeight + " " +
+        cs.fontSize + " " + cs.fontFamily;
+      if(ctx.measureText(text).width <= el.clientWidth - 36) break;
       el.style.fontSize = sizes[i] + "px";
+    }
   }
   renderField(el);
 }
