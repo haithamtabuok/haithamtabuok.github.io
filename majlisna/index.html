@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612350000">
+<meta name="majlis-build" content="202612351000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3514,7 +3514,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612350000";
+var MAJLIS_BUILD = "202612351000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -6700,6 +6700,25 @@ function makeField(el, opts){
     max:opts.max || 0, maxGraphemes:opts.maxGraphemes || 0,
     mask:!!opts.mask, onInput:opts.onInput || null,
     onEnter:opts.onEnter || null};
+  /* First tap on an unfocused field focuses it ourselves with
+     preventScroll: a native tap-focus lets iOS pan the whole page
+     up to reveal the field, then pan it back on close — the page
+     jumping up (header clipped) on open and dropping down on
+     close in his videos. With preventScroll there is no pan at
+     all: the visual viewport only shrinks, syncKeyboard shrinks
+     the app above the keys, and header/seats/background never
+     move. Once focused, taps stay native (caret placement,
+     selection, نسخ/لصق menu). */
+  inp.addEventListener("pointerdown", function(e){
+    if(document.activeElement === inp) return;
+    e.preventDefault();
+    try{ inp.focus({preventScroll:true}); }
+    catch(err){ inp.focus(); }
+    try{
+      var end = inp.value.length;
+      inp.setSelectionRange(end, end);
+    }catch(err){}
+  });
   inp.addEventListener("focus", function(){
     kbTarget = el; kbKind = kind; kbOpen = true;
     document.documentElement.classList.add("kb-open");
@@ -16778,25 +16797,10 @@ var appTop = -1, appH = -1, dockPadNow = -1;
    the visual-viewport bottom while the keys are up. */
 var restVvH = 0, restVvW = 0, restRectTop = null, restOffsetTop = 0;
 var kbCorrTop = 0, kbCorrH = 0;
-/* Applied app top while the keys rise/fall (see syncKeyboard):
-   kbTopSmooth is the value actually applied, animated to
-   vv.offsetTop on the iOS keyboard's own curve; kbAnim is that
-   animation {from,to,start,dur} while it runs. Null at rest. */
+/* kbTopSmooth/kbAnim stay null: the applied top follows
+   vv.offsetTop instantly and no pan is chased (see syncKeyboard).
+   kbBgShift is the background counter-shift already applied. */
 var kbTopSmooth = null, kbAnim = null, kbBgShift = 0;
-/* the iOS keyboard animation curve, cubic-bezier(.38,.7,.125,1):
-   the pan that reveals the composer rides the keyboard frame, so
-   following offsetTop on this curve keeps the header still */
-function kbEase(x){
-  if(x <= 0) return 0;
-  if(x >= 1) return 1;
-  var lo = 0, hi = 1, t = x, i, u;
-  for(i = 0; i < 24; i++){
-    t = (lo + hi) / 2; u = 1 - t;
-    if(3*u*u*t*0.38 + 3*u*t*t*0.125 + t*t*t < x) lo = t; else hi = t;
-  }
-  t = (lo + hi) / 2; u = 1 - t;
-  return 3*u*u*t*0.7 + 3*u*t*t + t*t*t;
-}
 function standaloneApp(){
   try{
     return !!(navigator.standalone ||
@@ -16911,84 +16915,21 @@ function syncKeyboard(){
      have eaten into the resting visible height */
   var shrink = restVvH ? Math.max(0, restVvH - vvH) : insetPx;
   var kbUp = kbOpen || shrink > 4;
-  /* The pan, measured from his videos. While the keys are up iOS
-     pans the visual viewport down by roughly the keyboard's height
-     and KEEPS it there the whole time the keyboard is open:
-     vv.offsetTop stays elevated by that amount at settle, it does
-     not return to rest. The app box must therefore follow
-     offsetTop (top = offsetTop, height = vv.height) or the header
-     and seats sit a keyboard-height above the screen for as long
-     as he types — build 202612348000 cancelled the offsetTop
-     excursion instead, on the wrong assumption that it settles
-     back to rest, and the whole top of the page disappeared
-     whenever the keyboard opened (his video). What IS transient
-     is the rise: iOS reports the full offsetTop almost at once
-     while the compositor's pan animates with the keyboard frame
-     (~250ms), so following offsetTop instantly dragged the header
-     down the screen mid-rise and back up at settle (the first
-     video) — and the closed loop below could not see it, because
-     getBoundingClientRect is visual-viewport-relative and reported
-     the box on its resting top throughout. Build 202612349000
-     chased offsetTop exponentially (~110ms time constant): too
-     fast at the start, so the header still dropped, then too slow
-     in the tail, so it overshot above the screen and settled back
-     down — and on close the chase was dropped the moment the keys
-     fell, snapping the top to rest while the pan was still
-     returning, so the header vanished upward and came back (his
-     "الصفحة صارت غبيه" video). So the applied top now animates to
-     offsetTop on the keyboard's own curve and duration
-     (cubic-bezier(.38,.7,.125,1), 250ms for a full keyboard
-     travel, scaled for a partial one), in both directions: it
-     tracks the pan itself, so on screen the header, seats and —
-     via --kb-top — the background picture never move, and at
-     settle the applied top equals offsetTop exactly, the
-     known-good settled geometry. A refined target mid-animation
-     (offsetTop reported in steps) only retargets the same
-     animation, keeping its start, so it cannot lag behind. The
-     height grows by the animation lag so the box bottom (composer
-     flush on the accessory top) is the same as following
-     offsetTop instantly, every frame, and the closed loop's dTop
-     is un-shifted by the lag so the loop never bakes the
-     transient into kbCorrTop. In a browser tab the pan is
-     followed instantly, as before. */
+  /* No pan to chase: every field now focuses with preventScroll
+     (see makeField/openKb), so iOS does not pan the page to reveal
+     the field and vv.offsetTop stays at its resting value while
+     the keys are up — only vv.height shrinks. The app top follows
+     offsetTop instantly as a fallback if a pan ever happens.
+     Builds 202612349000/202612350000 instead animated the applied
+     top after offsetTop (exponential chase, then a 45ms-delayed
+     ease): the applied top lagged the pan in both directions, so
+     on open the page shot up and the header clipped off-screen,
+     and on close the page dropped down, then snapped back — his
+     videos. Instant follow plus no pan removes both movements;
+     the closed loop below still settles the box flush. */
   var lag = 0, kbAnimRunning = false;
-  if(vv && standaloneApp() &&
-     (kbUp || kbAnim ||
-      (kbTopSmooth !== null && Math.abs(top - kbTopSmooth) > 0.75))){
-    var nowMs = Date.now();
-    if(kbTopSmooth === null) kbTopSmooth = restOffsetTop;
-    if(!kbAnim && Math.abs(top - kbTopSmooth) > 0.75)
-      /* opening only: iOS reports the final offsetTop ~45ms before
-         the compositor pan actually moves (measured frame by frame
-         from his video: header +81px down, then -40px clipped,
-         under the old exponential chase), so the animation starts
-         that much late and then rides the pan; on close the report
-         lags the returning pan instead, so no delay there */
-      kbAnim = {from: kbTopSmooth, to: top,
-        start: nowMs + (top > kbTopSmooth ? 45 : 0), dur: 250};
-    if(kbAnim){
-      if(Math.abs(top - kbAnim.to) > 0.75) kbAnim.to = top;
-      kbAnim.dur = Math.max(120,
-        Math.min(250, 250 * Math.abs(kbAnim.to - kbAnim.from) / 300));
-      var kbP = (nowMs - kbAnim.start) / kbAnim.dur;
-      if(kbP >= 1){
-        kbTopSmooth = kbAnim.to;
-        kbAnim = null;
-      }else{
-        kbTopSmooth = kbAnim.from +
-          (kbAnim.to - kbAnim.from) * kbEase(kbP);
-        kbAnimRunning = true;
-      }
-    }else{
-      kbTopSmooth = top;
-    }
-    lag = top - kbTopSmooth;
-    top = kbTopSmooth;
-    if(!kbUp && !kbAnim) kbTopSmooth = null; /* settled back at rest */
-  }else{
-    kbTopSmooth = null; kbAnim = null;
-  }
-  if(!kbUp && !kbAnimRunning){ kbCorrTop = 0; kbCorrH = 0; }
+  kbTopSmooth = null; kbAnim = null;
+  if(!kbUp){ kbCorrTop = 0; kbCorrH = 0; }
   /* resting extension to the physical bottom, fading out as the
      keyboard rises; the closed-loop correction below then takes
      the box the rest of the way to exactly flush */
