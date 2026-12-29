@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612351000">
+<meta name="majlis-build" content="202612352000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3514,7 +3514,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612351000";
+var MAJLIS_BUILD = "202612352000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -11598,7 +11598,10 @@ function closeRoomConnection(){
    wake-up, never a leave: wakeRoom re-announces presence,
    flushes the outbox, asks for missed messages and revives any
    socket iOS killed while we were away */
-window.addEventListener("pageshow", function(){ wakeRoom(); });
+window.addEventListener("pageshow", function(){
+  wakeRoom();
+  if(typeof resyncLayoutOnReturn === "function") resyncLayoutOnReturn();
+});
 function markSeen(upTo){
   var changed = false;
   messages.forEach(function(m){ if(msgOwn(m) && m.ts<=upTo && !m.seen){ m.seen=true; changed=true; } });
@@ -16440,14 +16443,21 @@ document.addEventListener("visibilitychange", function(){
     return;
   }
   wakeRoom();
+  if(typeof resyncLayoutOnReturn === "function") resyncLayoutOnReturn();
 });
 window.addEventListener("online", wakeRoom);
-window.addEventListener("focus", wakeRoom);
+window.addEventListener("focus", function(){
+  wakeRoom();
+  if(typeof resyncLayoutOnReturn === "function") resyncLayoutOnReturn();
+});
 document.addEventListener("freeze", function(){
   lastHiddenAt = Date.now(); publishHistNow(); flushOutbox();
   flushAllUrgent();
 });
-document.addEventListener("resume", function(){ wakeRoom(); });
+document.addEventListener("resume", function(){
+  wakeRoom();
+  if(typeof resyncLayoutOnReturn === "function") resyncLayoutOnReturn();
+});
 window.addEventListener("pagehide", function(){
   publishHistNow(); flushOutbox(); flushAllUrgent();
 });
@@ -16870,6 +16880,73 @@ function startKbTracking(settleMs){
   kbTrackUntil = Math.max(kbTrackUntil, Date.now() + (settleMs || 900));
   syncKeyboard();
   if(!kbRaf) kbRaf = requestAnimationFrame(kbTrackFrame);
+}
+/* Returning from another app (تداخل after طلعت ورجعت): iOS
+   dismisses or restores the keyboard and restores the visual
+   viewport while the page is suspended, so the vv resize/scroll
+   events syncKeyboard rides may fire unseen, coalesce, or never
+   arrive — and until now nothing on the return path re-synced
+   the layout at all (wakeRoom only revives the connection). The
+   app box, background shift, dock padding and sheet positions
+   then kept their pre-exit keyboard geometry over the restored
+   full-height screen: composer and sheets overlapping the chat.
+   On every return, reconcile the keyboard state with the field
+   that really holds focus, drop the cached geometry so the next
+   sync reapplies from the live visual viewport even when the
+   numbers happen to match the stale cache, re-measure the
+   standalone gap/dock padding, and track per frame while iOS
+   settles (keyboard rising back, viewport restoring). */
+var lastLayoutResyncAt = 0, kbStuckTimer = 0;
+function resyncLayoutOnReturn(){
+  if(document.hidden) return;
+  var now = Date.now();
+  if(now - lastLayoutResyncAt < 300) return;
+  lastLayoutResyncAt = now;
+  var ae = document.activeElement;
+  var aeField = (ae && ae.classList &&
+    ae.classList.contains("field-input")) ? ae.parentNode : null;
+  if(kbOpen && (!kbTarget || !kbTarget._inp ||
+     ae !== kbTarget._inp)){
+    /* focus was taken while away and no blur ever fired */
+    var prev = kbTarget;
+    kbOpen = false; kbTarget = null; kbKind = "";
+    document.documentElement.classList.remove("kb-open", "game-typing");
+    if(prev) renderField(prev);
+  }else if(!kbOpen && aeField && aeField._f){
+    kbTarget = aeField; kbKind = aeField._f.kind || "chat";
+    kbOpen = true;
+    document.documentElement.classList.add("kb-open");
+    document.documentElement.classList.toggle("game-typing",
+      kbKind === "game");
+    renderField(aeField);
+  }
+  appTop = -1; appH = -1; dockPadNow = -1; dmPadNow = -1;
+  if(!kbOpen){ kbCorrTop = 0; kbCorrH = 0; }
+  dockPad();
+  startKbTracking(1600);
+  /* iOS sometimes returns with the field still focused but the
+     keyboard gone for good: kbOpen then stays true over a
+     full-height viewport, the closed loop pins the app bottom
+     to the visual-viewport bottom instead of the physical one,
+     and the resting geometry can never re-capture. Give the
+     keyboard its chance to rise back; if the viewport is still
+     unshrunk after it would have, the keyboard is not coming —
+     close the field cleanly and settle at rest. */
+  clearTimeout(kbStuckTimer);
+  kbStuckTimer = setTimeout(function(){
+    if(document.hidden || !kbOpen || !kbTarget) return;
+    if(!(window.matchMedia &&
+         matchMedia("(pointer: coarse)").matches)) return;
+    var vv = window.visualViewport;
+    if(!vv || !restVvH) return;
+    if(restVvH - Math.round(vv.height) <= 4 &&
+       document.activeElement === kbTarget._inp){
+      closeKb();
+      appTop = -1; appH = -1; dockPadNow = -1; dmPadNow = -1;
+      dockPad();
+      startKbTracking(900);
+    }
+  }, 750);
 }
 function exitTypingNow(){
   var wasGame = kbOpen && kbKind === "game";
