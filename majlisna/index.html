@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612341000">
+<meta name="majlis-build" content="202612342000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1005,44 +1005,110 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 #entryGuest{margin-top:16px;font-size:13px;color:var(--muted);text-shadow:var(--text-shadow);
   cursor:pointer;padding:6px}
 #entryGuest.busy{opacity:.5;pointer-events:none}
-/* saved accounts on this device: every account that signed in
-   here keeps its picture on the entry screen — one tap on the
-   picture signs straight back in, no username or password.
-   The small ✕ only forgets the account on this device; the
-   account itself is never touched. */
-#savedAccounts{margin:0 0 20px}
-.saved-label{margin:0 0 14px;font-size:13.5px;font-weight:600;color:var(--muted);
-  text-shadow:var(--text-shadow)}
-#savedList{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 14px}
-.saved-acct{position:relative;width:86px;cursor:pointer;
-  transition:transform .15s ease,opacity .2s ease}
-.saved-acct:active{transform:scale(.95)}
-.saved-acct .saved-ava{position:relative;width:74px;height:74px;margin:0 auto;
+/* saved accounts on this device — design 3, Premium Card:
+   every account that signed in here keeps a navy-and-gold card
+   on the entry screen with its real picture in a double gold
+   ring, its name and username, and one gold button; tapping
+   the card signs straight back in, no username or password.
+   Removing the card only forgets the account on this device;
+   the account itself is never touched. */
+#savedAccounts{margin:0 0 22px}
+#savedList{display:flex;flex-direction:column;gap:14px}
+.saved-acct{position:relative;width:100%;padding:18px 18px 6px;
+  border-radius:28px;overflow:hidden;color:#fff;
+  background:radial-gradient(115% 58% at 50% 0%,rgba(240,199,94,.17),transparent 58%),
+    linear-gradient(180deg,rgba(13,36,76,.88),rgba(5,18,42,.92) 72%);
+  border:1px solid rgba(232,189,85,.58);
+  box-shadow:0 24px 54px rgba(2,10,30,.52),0 0 30px rgba(232,189,85,.14),
+    inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter:blur(18px) saturate(1.3);
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);
+  transition:opacity .2s ease,border-color .2s ease}
+.saved-acct::before{content:"";position:absolute;inset:7px;border-radius:22px;
+  border:1px solid rgba(232,189,85,.16);pointer-events:none}
+.saved-main{position:relative;display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;transition:transform .15s ease}
+.saved-main:active{transform:scale(.985)}
+.saved-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 13px;
+  border-radius:999px;border:1px solid rgba(232,189,85,.48);
+  background:rgba(232,189,85,.08);color:var(--gold2);
+  font-size:12px;font-weight:700;line-height:1.5}
+.saved-badge svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.saved-ava-wrap{position:relative;width:104px;height:104px;margin-top:17px;flex:none}
+.saved-ava-wrap::before{content:"";position:absolute;inset:-8px;border-radius:50%;
+  border:1px solid rgba(232,189,85,.38);
+  box-shadow:0 0 34px rgba(232,189,85,.28)}
+.saved-acct .saved-ava{position:relative;width:104px;height:104px;
   border-radius:50%;overflow:hidden;display:grid;place-items:center;
-  border:2px solid rgba(236,211,160,.75);
-  box-shadow:0 10px 26px rgba(2,10,24,.45),inset 0 1px 0 rgba(255,255,255,.35);
+  border:2px solid rgba(240,199,94,.92);
+  box-shadow:0 14px 32px rgba(2,10,24,.50),inset 0 1px 0 rgba(255,255,255,.35);
   background:var(--composer-bg)}
 .saved-acct .saved-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .saved-acct .saved-ava .guest-ava-ic{width:100%;height:100%}
-.saved-acct .saved-name{display:block;margin-top:8px;font-size:13px;font-weight:600;
-  line-height:1.45;color:#fff;text-shadow:var(--text-shadow);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.saved-acct .saved-x{position:absolute;top:-4px;inset-inline-end:2px;z-index:2;
-  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
-  background:rgba(6,16,36,.72);border:1px solid rgba(255,255,255,.35);
-  color:rgba(255,255,255,.85);font-size:11px;font-weight:700;line-height:1;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.saved-check{position:absolute;bottom:0;inset-inline-start:0;z-index:2;
+  width:29px;height:29px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(150deg,#f6e3b4,#d9a83e);color:#241a05;
+  border:2px solid #0a1e40;box-shadow:0 5px 14px rgba(2,10,24,.45)}
+.saved-check svg{width:15px;height:15px;stroke:currentColor;fill:none;
+  stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.saved-name{display:block;max-width:100%;margin-top:15px;
+  font-family:var(--name-font);font-size:23px;font-weight:600;line-height:1.45;
+  color:#fff;white-space:pre;unicode-bidi:isolate;
+  overflow:hidden;text-overflow:ellipsis}
+.saved-divider{position:relative;width:76px;height:1px;margin:9px 0 8px;
+  background:linear-gradient(90deg,transparent,rgba(232,189,85,.75),transparent)}
+.saved-divider i{position:absolute;left:50%;top:50%;width:5px;height:5px;
+  background:var(--gold2);transform:translate(-50%,-50%) rotate(45deg)}
+.saved-meta{display:flex;align-items:center;justify-content:center;gap:6px;
+  max-width:100%;font-size:12.5px;font-weight:600;line-height:1.6;
+  color:rgba(220,234,255,.78);white-space:nowrap;overflow:hidden}
+.saved-meta .saved-user{direction:ltr;unicode-bidi:isolate;color:rgba(236,211,160,.92)}
+.saved-cta{position:relative;display:flex;align-items:center;justify-content:center;
+  width:100%;height:52px;margin-top:15px;padding:0 48px;border-radius:999px;
+  background:linear-gradient(160deg,#f3d27c,#d9a83e);color:#241a05;
+  font-size:16px;font-weight:800;line-height:1.4;
+  box-shadow:0 12px 28px rgba(217,168,62,.30),inset 0 1px 0 rgba(255,255,255,.55)}
+.saved-cta-arrow{position:absolute;left:8px;top:50%;width:36px;height:36px;
+  transform:translateY(-50%);border-radius:50%;display:grid;place-items:center;
+  background:#fffdf6;color:#241a05;box-shadow:0 4px 12px rgba(58,44,7,.24)}
+.saved-cta-arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;
+  stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.saved-secure{display:flex;align-items:center;justify-content:center;gap:6px;
+  margin-top:12px;font-size:11.5px;font-weight:600;line-height:1.6;
+  color:rgba(220,234,255,.68)}
+.saved-secure svg{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.saved-remove{position:relative;display:flex;align-items:center;justify-content:center;
+  gap:6px;margin-top:11px;padding:10px 6px 5px;cursor:pointer;
+  border-top:1px solid rgba(255,255,255,.10);
+  font-size:12px;font-weight:600;line-height:1.5;color:rgba(255,196,196,.76);
+  transition:opacity .15s ease,transform .15s ease}
+.saved-remove svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.saved-remove:active{opacity:.65;transform:scale(.97)}
+/* several saved accounts: the same card, a touch more compact,
+   stacked most recent first */
+#savedList.multi .saved-acct{padding:15px 16px 4px}
+#savedList.multi .saved-ava-wrap,
+#savedList.multi .saved-acct .saved-ava{width:88px;height:88px}
+#savedList.multi .saved-ava-wrap{margin-top:14px}
+#savedList.multi .saved-name{font-size:20px;margin-top:12px}
 #savedAccounts.busy .saved-acct{pointer-events:none;opacity:.45}
-#savedAccounts.busy .saved-acct.busy{opacity:1}
+#savedAccounts.busy .saved-acct.busy{opacity:1;border-color:rgba(240,199,94,.85)}
 #savedAccounts.busy .saved-acct.busy .saved-ava{
   animation:savedPulse 1s ease-in-out infinite}
+#savedAccounts.busy .saved-acct.busy .saved-cta-arrow svg{
+  animation:savedArrow .8s ease-in-out infinite}
 @keyframes savedPulse{
-  0%,100%{box-shadow:0 10px 26px rgba(2,10,24,.45),0 0 0 0 rgba(236,211,160,.55)}
-  50%{box-shadow:0 10px 26px rgba(2,10,24,.45),0 0 0 9px rgba(236,211,160,0)}}
+  0%,100%{box-shadow:0 14px 32px rgba(2,10,24,.50),0 0 0 0 rgba(236,211,160,.55)}
+  50%{box-shadow:0 14px 32px rgba(2,10,24,.50),0 0 0 10px rgba(236,211,160,0)}}
+@keyframes savedArrow{50%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){
-  #savedAccounts.busy .saved-acct.busy .saved-ava{animation:none}
-  .saved-acct{transition:none}}
-#entry.has-saved{padding-top:calc(6lvh + env(safe-area-inset-top,0px))}
+  #savedAccounts.busy .saved-acct.busy .saved-ava,
+  #savedAccounts.busy .saved-acct.busy .saved-cta-arrow svg{animation:none}
+  .saved-acct,.saved-main,.saved-remove{transition:none}}
+#entry.has-saved{padding-top:calc(5lvh + env(safe-area-inset-top,0px))}
 /* guest identity picker: the design-2 default icons — a filled
    slate silhouette on a pale blue circle, no photo — رجل /
    امرأة, then the ages بالغ / مراهق / صغير; the chosen one
@@ -2902,7 +2968,6 @@ html[data-theme="castle"] #installGate{
      code is asked for, ever. -->
 <div id="entry"><div class="wrap">
   <div id="savedAccounts" style="display:none">
-    <div class="saved-label">اضغط على صورتك للدخول مباشرة</div>
     <div id="savedList"></div>
   </div>
   <div class="acct-tabs" role="tablist" aria-label="الحساب">
@@ -3381,7 +3446,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612341000";
+var MAJLIS_BUILD = "202612342000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8275,6 +8340,25 @@ function seedSavedAccounts(){
     if(added) writeSavedAccounts(list);
   }catch(e){}
 }
+/* آخر دخول on the premium card, from the saved entry's own
+   timestamp (stamped at every sign-in on this device) */
+function savedLastLogin(ts){
+  if(!ts) return "";
+  var then = new Date(ts), now = new Date();
+  var day = 86400000;
+  var start = function(d){
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  };
+  var days = Math.round((start(now) - start(then)) / day);
+  if(days <= 0) return "اليوم";
+  if(days === 1) return "أمس";
+  if(days === 2) return "قبل يومين";
+  if(days <= 10) return "قبل " + days + " أيام";
+  try{
+    return then.toLocaleDateString("ar-u-nu-latn",
+      {day:"numeric", month:"long"});
+  }catch(e){ return ""; }
+}
 function paintSavedAccounts(){
   var wrap = $("savedAccounts"), listEl = $("savedList");
   if(!wrap || !listEl) return;
@@ -8282,32 +8366,64 @@ function paintSavedAccounts(){
   var list = savedAccounts();
   var show = list.length && !guestPanelOn && entryMode === "login";
   wrap.style.display = show ? "" : "none";
-  /* an account known from before saved accounts existed has no
-     key on this device yet — its first tap asks for the
-     password once, so until every shown account can enter
-     directly the label promises only what the tap does */
-  var label = wrap.querySelector(".saved-label");
-  if(label) label.textContent =
-    list.length && list.every(function(e){ return e.k; })
-      ? "اضغط على صورتك للدخول مباشرة"
-      : list.length > 1 ? "حساباتك المحفوظة على هذا الجهاز"
-      : "حسابك محفوظ على هذا الجهاز";
   $("entry").classList.toggle("has-saved", !!show);
   if(!show){ listEl.innerHTML = ""; return; }
+  listEl.classList.toggle("multi", list.length > 1);
+  var shield = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M12 3l7 2.6v5.2c0 4.6-3 8-7 9.7-4-1.7-7-5.1-7-9.7V5.6z"/>' +
+    '<path d="M9 11.6l2.1 2.1L15.4 9.4"/></svg>';
+  var check = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var lock = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/>' +
+    '<path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
+  var arrow = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M4 12h15M13.5 6l6 6-6 6"/></svg>';
+  var trash = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M4 6.5h16M9.5 6V4.8A.8.8 0 0 1 10.3 4h3.4a.8.8 0 0 1 .8.8V6"/>' +
+    '<path d="M6.5 6.5l.9 12.2A1.8 1.8 0 0 0 9.2 20.4h5.6a1.8 1.8 0 0 0 1.8-1.7l.9-12.2"/>' +
+    '<path d="M10 10.5v6M14 10.5v6"/></svg>';
   listEl.innerHTML = list.map(function(e){
+    /* the account's real picture, exactly as saved — never a
+       monogram or a stand-in; only an account with no picture
+       at all falls back to its guest icon / seat portrait */
     var ava = e.photo
       ? '<img src="' + e.photo + '" alt="" decoding="sync">'
       : e.guest
         ? '<span class="guest-ava-ic">' + guestIconSvg(e.gender, e.age) + '</span>'
         : '<img src="' + (DEFAULT_AVATAR[e.seat] || DEFAULT_AVATAR.haitham) +
           '" alt="" decoding="sync">';
-    return '<div role="button" class="saved-acct" data-u="' + esc(e.u) +
-      '" aria-label="الدخول إلى حساب ' + esc(e.name) + '">' +
-      '<span role="button" class="saved-x" data-forget="' + esc(e.u) +
+    /* an account known from before saved accounts existed has
+       no key on this device yet — its first tap asks for the
+       password once, so its card promises only what the tap
+       does until direct entry is armed */
+    var direct = !!e.k;
+    var last = direct ? savedLastLogin(e.ts) : "";
+    var meta = '<span class="saved-user">@' + esc(e.u) + '</span>' +
+      (last ? '<span aria-hidden="true">•</span><span>آخر دخول: ' +
+        esc(last) + '</span>' : "");
+    return '<div class="saved-acct" data-u="' + esc(e.u) + '">' +
+      '<div role="button" class="saved-main" aria-label="الدخول إلى حساب ' +
+        esc(e.name) + '">' +
+      '<span class="saved-badge">' + shield + 'الحساب المحفوظ</span>' +
+      '<span class="saved-ava-wrap"><span class="saved-ava">' + ava +
+        '</span><span class="saved-check" aria-hidden="true">' +
+        (direct ? check : lock) + '</span></span>' +
+      '<span class="saved-name">' + esc(e.name) + '</span>' +
+      '<span class="saved-divider" aria-hidden="true"><i></i></span>' +
+      '<span class="saved-meta">' + meta + '</span>' +
+      '<span class="saved-cta"><span class="saved-cta-text">' +
+        (direct ? "اضغط لتسجيل الدخول" : "أدخل كلمة المرور للمتابعة") +
+        '</span><span class="saved-cta-arrow" aria-hidden="true">' +
+        arrow + '</span></span>' +
+      '<span class="saved-secure">' + lock +
+        (direct ? "دخول مباشر، محفوظ على هذا الجهاز فقط"
+                : "كلمة المرور مطلوبة مرة واحدة لحفظ الدخول المباشر") +
+        '</span></div>' +
+      '<div role="button" class="saved-remove" data-forget="' + esc(e.u) +
       '" aria-label="إزالة حساب ' + esc(e.name) +
-      ' المحفوظ من هذا الجهاز">✕</span>' +
-      '<span class="saved-ava">' + ava + '</span>' +
-      '<span class="saved-name">' + esc(e.name) + '</span></div>';
+      ' المحفوظ من هذا الجهاز">' + trash +
+      '<span>إزالة الحساب من هذا الجهاز</span></div></div>';
   }).join("");
   sweepLoadedImgs(listEl);
   if(!savedListWired){
@@ -8348,7 +8464,11 @@ async function loginSavedAccount(entry, chip){
   }
   closeKb();
   setEntryBusy(true, "جارٍ تسجيل الدخول…");
-  if(chip) chip.classList.add("busy");
+  if(chip){
+    chip.classList.add("busy");
+    var ctaText = chip.querySelector(".saved-cta-text");
+    if(ctaText) ctaText.textContent = "جارٍ تسجيل الدخول…";
+  }
   entryMsg("");
   var clients = [];
   try{
