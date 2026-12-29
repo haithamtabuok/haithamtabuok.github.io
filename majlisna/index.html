@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612340000">
+<meta name="majlis-build" content="202612341000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1005,6 +1005,44 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 #entryGuest{margin-top:16px;font-size:13px;color:var(--muted);text-shadow:var(--text-shadow);
   cursor:pointer;padding:6px}
 #entryGuest.busy{opacity:.5;pointer-events:none}
+/* saved accounts on this device: every account that signed in
+   here keeps its picture on the entry screen — one tap on the
+   picture signs straight back in, no username or password.
+   The small ✕ only forgets the account on this device; the
+   account itself is never touched. */
+#savedAccounts{margin:0 0 20px}
+.saved-label{margin:0 0 14px;font-size:13.5px;font-weight:600;color:var(--muted);
+  text-shadow:var(--text-shadow)}
+#savedList{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 14px}
+.saved-acct{position:relative;width:86px;cursor:pointer;
+  transition:transform .15s ease,opacity .2s ease}
+.saved-acct:active{transform:scale(.95)}
+.saved-acct .saved-ava{position:relative;width:74px;height:74px;margin:0 auto;
+  border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  border:2px solid rgba(236,211,160,.75);
+  box-shadow:0 10px 26px rgba(2,10,24,.45),inset 0 1px 0 rgba(255,255,255,.35);
+  background:var(--composer-bg)}
+.saved-acct .saved-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.saved-acct .saved-ava .guest-ava-ic{width:100%;height:100%}
+.saved-acct .saved-name{display:block;margin-top:8px;font-size:13px;font-weight:600;
+  line-height:1.45;color:#fff;text-shadow:var(--text-shadow);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saved-acct .saved-x{position:absolute;top:-4px;inset-inline-end:2px;z-index:2;
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(6,16,36,.72);border:1px solid rgba(255,255,255,.35);
+  color:rgba(255,255,255,.85);font-size:11px;font-weight:700;line-height:1;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#savedAccounts.busy .saved-acct{pointer-events:none;opacity:.45}
+#savedAccounts.busy .saved-acct.busy{opacity:1}
+#savedAccounts.busy .saved-acct.busy .saved-ava{
+  animation:savedPulse 1s ease-in-out infinite}
+@keyframes savedPulse{
+  0%,100%{box-shadow:0 10px 26px rgba(2,10,24,.45),0 0 0 0 rgba(236,211,160,.55)}
+  50%{box-shadow:0 10px 26px rgba(2,10,24,.45),0 0 0 9px rgba(236,211,160,0)}}
+@media (prefers-reduced-motion:reduce){
+  #savedAccounts.busy .saved-acct.busy .saved-ava{animation:none}
+  .saved-acct{transition:none}}
+#entry.has-saved{padding-top:calc(6lvh + env(safe-area-inset-top,0px))}
 /* guest identity picker: the design-2 default icons — a filled
    slate silhouette on a pale blue circle, no photo — رجل /
    امرأة, then the ages بالغ / مراهق / صغير; the chosen one
@@ -2863,6 +2901,10 @@ html[data-theme="castle"] #installGate{
      anywhere restores that same profile and balance. No room
      code is asked for, ever. -->
 <div id="entry"><div class="wrap">
+  <div id="savedAccounts" style="display:none">
+    <div class="saved-label">اضغط على صورتك للدخول مباشرة</div>
+    <div id="savedList"></div>
+  </div>
   <div class="acct-tabs" role="tablist" aria-label="الحساب">
     <div role="button" id="tabLogin" aria-selected="false">تسجيل دخول</div>
     <div role="button" id="tabCreate" aria-selected="false">إنشاء حساب</div>
@@ -3339,7 +3381,7 @@ try{window.__asset("assets/gift-palace.mp4");window.__asset("assets/gift-bra.mp4
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612340000";
+var MAJLIS_BUILD = "202612341000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -3721,6 +3763,8 @@ function storeName(id, name, ts){
     if(name) localStorage.setItem("majlis-name-" + id, name); else localStorage.removeItem("majlis-name-" + id);
     localStorage.setItem("majlis-name-ts-" + id, String(ts || Date.now()));
   }catch(e){}
+  if(id === me && !guest && typeof refreshSavedProfile === "function")
+    refreshSavedProfile();
 }
 /* ---------- room name: one name for the one public room ----------
    Editable in الإعدادات ← الغرفة ← اسم الغرفة. The name + its
@@ -4933,6 +4977,8 @@ function storePhoto(id, data, ts){
     else localStorage.removeItem("majlis-photo-" + id);
     localStorage.setItem("majlis-photo-ts-" + id, String(ts || 0));
   }catch(e){}
+  if(id === me && !guest && typeof refreshSavedProfile === "function")
+    refreshSavedProfile();
 }
 /* a field is "fresh" when this phone never held it: no timestamp
    and no key at boot — the deleted-icon case. Fresh fields take
@@ -5901,6 +5947,7 @@ function saveGuestProfile(){
       JSON.stringify(guest));
     localStorage.setItem("majlis-guest-profile", JSON.stringify(guest));
   }catch(e){}
+  if(typeof refreshSavedProfile === "function") refreshSavedProfile();
 }
 function loadGuestProfile(username){
   try{
@@ -8012,6 +8059,361 @@ function accountPublish(clients, topicName, payload, minAcks){
 function accountCloseClients(clients){
   clients.forEach(function(c){ try{ c.end(true); }catch(e){} });
 }
+/* ---------- saved accounts on this device ----------
+   Every secured account that signs in on this device is kept
+   here with its picture and its session key, so after logging
+   out its picture stays on the entry screen and one tap signs
+   straight back in — no username, no password. All accounts
+   used on the device sit side by side, most recent first.
+   A guest who never created a password is never saved: logging
+   out deletes that guest for good, exactly as before. Accounts
+   this device already knew before this build (the seat owner's
+   profile, secured guest profiles) appear with their picture
+   too; their key was never kept, so the first tap asks for the
+   password once and every tap after that is direct. The ✕ on a
+   picture only forgets the account on this device. */
+var SAVED_ACCOUNTS_KEY = "majlis-saved-accounts-v1";
+var SAVED_FORGOTTEN_KEY = "majlis-saved-forgotten-v1";
+var savedSeeded = false, savedListWired = false;
+function savedAccounts(){
+  try{
+    var list = JSON.parse(localStorage.getItem(SAVED_ACCOUNTS_KEY) || "[]");
+    if(!Array.isArray(list)) return [];
+    return list.filter(function(e){
+      return e && validUsername(normUsername(e.u)) &&
+        normUsername(e.u) === e.u;
+    }).map(function(e){
+      return {u:e.u, k:typeof e.k === "string" ? e.k : "",
+        seat:(e.seat === "haitham" || e.seat === "farah") ? e.seat : "",
+        name:cleanName(e.name) || e.u, photo:safeImg(e.photo),
+        photoTs:typeof e.photoTs === "number" ? e.photoTs : 0,
+        gender:guestGender(e.gender), age:guestAge(e.age),
+        guest:e.guest ? 1 : 0, official:e.official ? 1 : 0,
+        ts:typeof e.ts === "number" ? e.ts : 0};
+    }).sort(function(a, b){ return b.ts - a.ts; }).slice(0, 8);
+  }catch(e){ return []; }
+}
+function writeSavedAccounts(list){
+  list = (list || []).slice().sort(function(a, b){
+    return (b.ts || 0) - (a.ts || 0);
+  }).slice(0, 8);
+  try{
+    localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(list));
+  }catch(e){
+    /* a full device store must not lose the saved accounts
+       themselves: drop the pictures of the older ones, then
+       every picture, before giving up */
+    try{
+      var slim = list.map(function(en, i){
+        var c = Object.assign({}, en);
+        if(i > 0) c.photo = "";
+        return c;
+      });
+      localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(slim));
+    }catch(e2){
+      try{
+        localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(
+          list.map(function(en){
+            var c = Object.assign({}, en); c.photo = ""; return c;
+          })));
+      }catch(e3){}
+    }
+  }
+  paintSavedAccounts();
+}
+function savedForgotten(){
+  try{
+    var list = JSON.parse(localStorage.getItem(SAVED_FORGOTTEN_KEY) || "[]");
+    var set = {};
+    if(Array.isArray(list)) list.forEach(function(u){ set[u] = 1; });
+    return set;
+  }catch(e){ return {}; }
+}
+function setSavedForgotten(u, on){
+  try{
+    var set = savedForgotten();
+    if(on) set[u] = 1; else delete set[u];
+    localStorage.setItem(SAVED_FORGOTTEN_KEY,
+      JSON.stringify(Object.keys(set).slice(-24)));
+  }catch(e){}
+}
+function forgetSavedAccount(u){
+  setSavedForgotten(u, true);
+  writeSavedAccounts(savedAccounts().filter(function(e){
+    return e.u !== u;
+  }));
+}
+/* the password changed somewhere else: the picture stays, the
+   stale key goes, and the next tap asks for the new password
+   once before direct entry works again */
+function clearSavedKey(u){
+  var list = savedAccounts(), changed = false;
+  list.forEach(function(e){
+    if(e.u === u && e.k){ e.k = ""; changed = true; }
+  });
+  if(changed) writeSavedAccounts(list);
+}
+function savedSnapshot(username){
+  if(guest && guest.username === username){
+    if(!guest.secured) return null; /* a passwordless guest is never saved */
+    return {name:guest.name || username,
+      photo:guest.official ? safeImg(guest.photo) : "",
+      photoTs:guest.photoTs || 0,
+      gender:guestGender(guest.gender), age:guestAge(guest.age),
+      guest:1, official:guest.official ? 1 : 0, seat:me};
+  }
+  if(guest) return {}; /* another identity is live: keep the old fields */
+  return {name:seatName(me), photo:photoOf(me), photoTs:photoTsOf(me),
+    gender:"", age:"", guest:0, official:1, seat:me};
+}
+async function rememberSavedAccount(username, keyB64){
+  username = normUsername(username);
+  if(!validUsername(username) || !keyB64) return;
+  var snap = savedSnapshot(username);
+  if(snap === null) return;
+  var list = savedAccounts();
+  var entry = null;
+  list.forEach(function(e){ if(e.u === username) entry = e; });
+  if(!entry){
+    entry = {u:username, k:"", seat:"", name:username, photo:"",
+      photoTs:0, gender:"man", age:"adult", guest:0, official:0, ts:0};
+    list.push(entry);
+  }
+  entry.k = keyB64;
+  entry.ts = Date.now();
+  if(snap.name) entry.name = snap.name;
+  if(snap.seat) entry.seat = snap.seat;
+  if(snap.gender) entry.gender = snap.gender;
+  if(snap.age) entry.age = snap.age;
+  if(snap.guest !== undefined){
+    entry.guest = snap.guest; entry.official = snap.official;
+  }
+  if(snap.photo !== undefined){
+    if(!snap.photo){ entry.photo = ""; entry.photoTs = snap.photoTs || 0; }
+    else if(snap.photoTs !== entry.photoTs || !entry.photo){
+      var small = await downscaleAccountPhoto(snap.photo, snap.photoTs);
+      if(small){ entry.photo = small; entry.photoTs = snap.photoTs || 0; }
+    }
+  }
+  setSavedForgotten(username, false);
+  writeSavedAccounts(list);
+}
+/* name/photo edits while signed in keep the saved picture
+   current, so the entry screen always shows the account as it
+   is now — never an older name or picture */
+function refreshSavedProfile(){
+  try{
+    if(!accountUser) return;
+    var entry = null;
+    savedAccounts().forEach(function(e){
+      if(e.u === accountUser) entry = e;
+    });
+    if(!entry || !entry.k) return;
+    var snap = savedSnapshot(accountUser);
+    if(!snap || !snap.name) return;
+    if(snap.name === entry.name &&
+       (snap.photoTs || 0) === (entry.photoTs || 0) &&
+       (!snap.photo || entry.photo)) return;
+    rememberSavedAccount(accountUser, entry.k);
+  }catch(e){}
+}
+/* accounts this device already knew before saved accounts
+   existed: the seat owner's own profile (only when the seat
+   keys provably belong to the last signed-in username) and
+   every secured guest profile kept on the device. Their key
+   was never stored, so they carry no k: the first tap asks
+   for the password once, then rememberSavedAccount upgrades
+   the entry and every later tap is direct. */
+function seedSavedAccounts(){
+  if(savedSeeded) return;
+  savedSeeded = true;
+  try{
+    var list = savedAccounts(), have = {}, forgotten = savedForgotten();
+    list.forEach(function(e){ have[e.u] = 1; });
+    var added = false;
+    function add(entry){
+      if(!entry.u || have[entry.u] || forgotten[entry.u] ||
+         !validUsername(entry.u)) return;
+      have[entry.u] = 1; list.push(entry); added = true;
+    }
+    var lastUser = normUsername(localStorage.getItem("majlis-last-user") || "");
+    var seatOwner = normUsername(localStorage.getItem("majlis-seat-owner") || "");
+    var seat = localStorage.getItem("majlis-seat") || "";
+    if(lastUser && lastUser === seatOwner &&
+       (seat === "haitham" || seat === "farah")){
+      add({u:lastUser, k:"", seat:seat, name:seatName(seat),
+        photo:"", photoTs:photoTsOf(seat), gender:"man", age:"adult",
+        guest:0, official:1, ts:Date.now()});
+      var seedPhoto = photoOf(seat);
+      if(seedPhoto && have[lastUser]){
+        downscaleAccountPhoto(seedPhoto, photoTsOf(seat)).then(function(small){
+          if(!small) return;
+          var now = savedAccounts(), changed = false;
+          now.forEach(function(e){
+            if(e.u === lastUser && !e.photo){ e.photo = small; changed = true; }
+          });
+          if(changed) writeSavedAccounts(now);
+        }).catch(function(){});
+      }
+    }
+    for(var i = 0; i < localStorage.length; i++){
+      var key = localStorage.key(i);
+      if(!key || key.indexOf("majlis-guest-profile-") !== 0) continue;
+      var gu = normUsername(key.slice("majlis-guest-profile-".length));
+      if(!gu || have[gu] || forgotten[gu]) continue;
+      var raw = null;
+      try{ raw = JSON.parse(localStorage.getItem(key) || "null"); }catch(e){}
+      if(!raw || raw.username !== gu || !raw.secured) continue;
+      var g = normalizeGuest(raw, gu);
+      if(!g) continue;
+      add({u:gu, k:"", seat:g.seat || "", name:g.name || gu,
+        photo:g.official ? safeImg(g.photo) : "",
+        photoTs:g.photoTs || 0, gender:g.gender, age:g.age,
+        guest:1, official:g.official ? 1 : 0,
+        ts:g.createdAt || 0});
+    }
+    if(added) writeSavedAccounts(list);
+  }catch(e){}
+}
+function paintSavedAccounts(){
+  var wrap = $("savedAccounts"), listEl = $("savedList");
+  if(!wrap || !listEl) return;
+  seedSavedAccounts();
+  var list = savedAccounts();
+  var show = list.length && !guestPanelOn && entryMode === "login";
+  wrap.style.display = show ? "" : "none";
+  /* an account known from before saved accounts existed has no
+     key on this device yet — its first tap asks for the
+     password once, so until every shown account can enter
+     directly the label promises only what the tap does */
+  var label = wrap.querySelector(".saved-label");
+  if(label) label.textContent =
+    list.length && list.every(function(e){ return e.k; })
+      ? "اضغط على صورتك للدخول مباشرة"
+      : list.length > 1 ? "حساباتك المحفوظة على هذا الجهاز"
+      : "حسابك محفوظ على هذا الجهاز";
+  $("entry").classList.toggle("has-saved", !!show);
+  if(!show){ listEl.innerHTML = ""; return; }
+  listEl.innerHTML = list.map(function(e){
+    var ava = e.photo
+      ? '<img src="' + e.photo + '" alt="" decoding="sync">'
+      : e.guest
+        ? '<span class="guest-ava-ic">' + guestIconSvg(e.gender, e.age) + '</span>'
+        : '<img src="' + (DEFAULT_AVATAR[e.seat] || DEFAULT_AVATAR.haitham) +
+          '" alt="" decoding="sync">';
+    return '<div role="button" class="saved-acct" data-u="' + esc(e.u) +
+      '" aria-label="الدخول إلى حساب ' + esc(e.name) + '">' +
+      '<span role="button" class="saved-x" data-forget="' + esc(e.u) +
+      '" aria-label="إزالة حساب ' + esc(e.name) +
+      ' المحفوظ من هذا الجهاز">✕</span>' +
+      '<span class="saved-ava">' + ava + '</span>' +
+      '<span class="saved-name">' + esc(e.name) + '</span></div>';
+  }).join("");
+  sweepLoadedImgs(listEl);
+  if(!savedListWired){
+    savedListWired = true;
+    listEl.addEventListener("click", function(ev){
+      if(entryBusy) return;
+      var x = ev.target.closest ? ev.target.closest("[data-forget]") : null;
+      if(x){
+        forgetSavedAccount(x.getAttribute("data-forget"));
+        entryMsg("أُزيل هذا الحساب من هذا الجهاز فقط، وحسابك نفسه لم يُحذف.");
+        return;
+      }
+      var chip = ev.target.closest ? ev.target.closest(".saved-acct") : null;
+      if(!chip) return;
+      var u = chip.getAttribute("data-u"), entry = null;
+      savedAccounts().forEach(function(e){ if(e.u === u) entry = e; });
+      if(entry) loginSavedAccount(entry, chip);
+    });
+  }
+}
+/* one tap on the picture: the saved key opens the account
+   record exactly like a password login does — the record is
+   authoritative, so name, picture and balance land exactly as
+   they are on every device, and a different account than the
+   last one on this device stays strictly isolated */
+async function loginSavedAccount(entry, chip){
+  if(entryBusy) return;
+  if(!entry.k){
+    setEntryMode("login");
+    setFieldText(userInputEl, entry.u);
+    entryMsg("أدخل كلمة المرور مرة واحدة لحفظ حسابك على هذا الجهاز، وبعدها تدخل بالضغط على صورتك مباشرة.");
+    openKb(passInputEl, "pass");
+    return;
+  }
+  if(!(window.crypto && crypto.subtle)){
+    entryMsg("هذا المتصفح لا يدعم التشفير. افتح الغرفة عبر رابط آمن من متصفح سفاري.");
+    return;
+  }
+  closeKb();
+  setEntryBusy(true, "جارٍ تسجيل الدخول…");
+  if(chip) chip.classList.add("busy");
+  entryMsg("");
+  var clients = [];
+  try{
+    if(!await ensureMqtt()){
+      entryMsg("تعذر تحميل مكوّن الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+      return;
+    }
+    var username = entry.u;
+    var key = await crypto.subtle.importKey("raw", unb64(entry.k),
+      {name:"AES-GCM", length:256}, false, ["encrypt", "decrypt"]);
+    var topicName = await accountTopicFor(username);
+    var opened = await accountOpenClients(topicName);
+    clients = opened.clients;
+    if(!opened.connected){
+      entryMsg("تعذر الاتصال بخادم الغرفة. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+      return;
+    }
+    var records = [];
+    for(var i = 0; i < opened.raws.length; i++){
+      var rec = await decodeWithKey(key, opened.raws[i]);
+      if(rec && rec.t === "account" && rec.username === username)
+        records.push(rec);
+    }
+    if(!opened.raws.length){
+      if(opened.connected >= 2){
+        forgetSavedAccount(username);
+        entryMsg("هذا الحساب لم يعد موجودًا، فأُزيل من الحسابات المحفوظة على هذا الجهاز.");
+      }else
+        entryMsg("تعذر التحقق من الحساب حاليًا. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+      return;
+    }
+    records.sort(function(a, b){
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+    var best = records[0];
+    var newerLocked = !best ||
+      opened.raws.some(function(raw){
+        return accountEnvelopeTs(raw) > (best.updatedAt || 0) + 1000;
+      });
+    if(newerLocked){
+      clearSavedKey(username);
+      setFieldText(userInputEl, username);
+      entryMsg("تغيّرت كلمة مرور هذا الحساب. أدخل كلمة المرور الجديدة مرة واحدة، وبعدها تدخل بالضغط على صورتك مباشرة.");
+      openKb(passInputEl, "pass");
+      return;
+    }
+    if(best.deleted){
+      forgetSavedAccount(username);
+      entryMsg("هذا الحساب حُذف، فأُزيل من الحسابات المحفوظة على هذا الجهاز.");
+      return;
+    }
+    if(best.seat !== "haitham" && best.seat !== "farah"){
+      entryMsg("بيانات الحساب غير مكتملة. حاول مرة أخرى.");
+      return;
+    }
+    await enterWithAccountRecord(best, username, key, topicName,
+      clients, opened);
+  }catch(e){
+    entryMsg("حدث خطأ غير متوقع. حاول مرة أخرى.");
+  }finally{
+    accountCloseClients(clients);
+    setEntryBusy(false);
+    paintSavedAccounts();
+  }
+}
 async function saveAccountSession(username, key, isGuest){
   accountDeleting = false;
   accountRecordSeen = true; accountStale = false; accountWaitStart = 0;
@@ -8034,7 +8436,13 @@ async function saveAccountSession(username, key, isGuest){
       localStorage.setItem("majlis-seat-owner", username);
     }
     var check = JSON.parse(localStorage.getItem("majlis-account") || "null");
-    return !!(check && check.u === username && check.k);
+    var ok = !!(check && check.u === username && check.k);
+    /* the account also joins this device's saved accounts, so
+       logging out leaves its picture on the entry screen for
+       one-tap direct entry (a passwordless guest is skipped
+       inside rememberSavedAccount) */
+    if(ok) await rememberSavedAccount(username, b64(raw));
+    return ok;
   }catch(e){ return false; }
 }
 function clearAccountSession(){
@@ -8105,6 +8513,10 @@ function restoreAccountSession(){
       accountTopic = await accountTopicFor(accountUser);
       accountKey = await crypto.subtle.importKey("raw", unb64(saved.k),
         {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+      /* a session restored from before saved accounts existed
+         joins them now, so logging out after this update still
+         leaves the picture on the entry screen */
+      await rememberSavedAccount(accountUser, saved.k);
       if(me) queueAccountSync();
       if(client && connected){
         subscribeProfiles(client);
@@ -8179,6 +8591,8 @@ function setEntryBusy(on, label){
   }
   btn.textContent = on ? (label || "جارٍ التحقق…")
     : (entryMode === "create" ? "إنشاء الحساب والدخول" : "تسجيل الدخول");
+  var sa = $("savedAccounts");
+  if(sa) sa.classList.toggle("busy", on);
 }
 function paintGuestPick(){
   var man = guestPickGender === "man";
@@ -8224,6 +8638,7 @@ function paintEntryChrome(){
       forCreate ? "إنشاء الحساب والدخول" : "الدخول كزائر";
   $("guestBack").textContent = forCreate
     ? "العودة إلى بيانات الحساب" : "العودة إلى تسجيل الدخول";
+  paintSavedAccounts(); /* saved pictures live on تسجيل دخول only */
 }
 function openGuestPanel(){
   if(entryBusy) return;
@@ -8288,7 +8703,9 @@ function setEntryMode(mode){
     ? (legacyMigrationSeat()
       ? "أنشئ حسابك مرة واحدة من هذا الجهاز: سيُحفظ اسمك وصورتك ونقاطك الحالية في حسابك، وبعدها يمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي مكان. إذا كان لديك حساب بالفعل، سجّل الدخول بدل إنشاء حساب جديد."
       : "أنشئ حسابًا جديدًا بهوية مستقلة. الاسم والصورة والنقاط تُحفظ داخل هذا الحساب، ويمكنك تسجيل الدخول به من أي جهاز. احفظ كلمة المرور؛ لا يمكن استعادتها إذا نسيتها.")
-    : "سجّل الدخول باسم المستخدم وكلمة المرور، وستجد اسمك وصورتك ونقاطك كما هي من أي جهاز.";
+    : savedAccounts().length
+      ? "أو سجّل الدخول بحساب آخر باسم المستخدم وكلمة المرور."
+      : "سجّل الدخول باسم المستخدم وكلمة المرور، وستجد اسمك وصورتك ونقاطك كما هي من أي جهاز.";
   entryMsg("");
   setEntryBusy(false);
 }
@@ -8492,65 +8909,74 @@ async function submitEntry(){
       entryFail("بيانات الحساب غير مكتملة. حاول مرة أخرى.");
       return;
     }
-    /* any room code an old record carries is ignored: the account
-       lands in the one public room, seat/profile/balance intact,
-       and the healed record below is republished without it */
-    me = best.seat; pickedSeat = me;
-    var localGuest = best.guest ? loadGuestProfile(username) : null;
-    guest = best.guest
-      ? (localGuest ||
-         normalizeGuest(Object.assign({}, best, {username:username}), username))
-      : null;
-    accountUser = username; accountKey = key; accountTopic = topicName;
-    /* the account is authoritative on explicit login: this is
-       what makes name, photo and balance identical everywhere.
-       Switching to a DIFFERENT account than the one last used on
-       this device is strict: nothing of the previous account
-       (photo, gift stats, running package) may leak into this
-       one through the shared seat keys */
-    var lastUser = "", seatOwner = "";
-    try{
-      lastUser = localStorage.getItem("majlis-last-user") || "";
-      seatOwner = localStorage.getItem("majlis-seat-owner") || "";
-    }catch(e){}
-    /* a guest/official local profile with this same username
-       merges newest-field-wins, so an unsynced edit or the
-       claimed 100 on this device is never erased by an older
-       broker copy; seat profiles stay account-authoritative
-       because their local keys may belong to another account */
-    applyAccountRecord(best, !best.guest || !localGuest,
-      !!((lastUser && lastUser !== username) ||
-         (!best.guest && seatOwner && seatOwner !== username)));
-    try{
-      localStorage.setItem("majlis-seat", me);
-    }catch(e){}
-    var loginSessionSaved =
-      await saveAccountSession(username, key, !!best.guest);
-    if(guest){ maybeConvertGuest(); saveGuestProfile(); }
-    setFieldText(passInputEl, "");
-    setFieldText(passConfirmEl, "");
-    /* heal both brokers with the unified record, then enter;
-       the room restore afterwards republishes if it merges newer */
-    var healed = await buildAccountRecord();
-    var healedPayload = await encodeWithKey(key, healed);
-    if(await accountPublish(clients, topicName, healedPayload,
-         Math.min(2, opened.connected))){
-      lastAccountHash = accountCore(healed);
-      lastAccountPublish = Date.now();
-      lastAccountRecordTs = healed.updatedAt || Date.now();
-      accountHealNeeded = opened.connected < 2;
-    }else accountHealNeeded = true;
-    startApp();
-    if(!loginSessionSaved)
-      setTimeout(function(){
-        toast("تعذر حفظ جلستك على هذا الجهاز. قد تحتاج إلى تسجيل الدخول من جديد لاحقًا.");
-      }, 600);
+    await enterWithAccountRecord(best, username, key, topicName,
+      clients, opened);
   }catch(e){
     entryFail("حدث خطأ غير متوقع. حاول مرة أخرى.");
   }finally{
     accountCloseClients(clients);
     setEntryBusy(false);
   }
+}
+/* entering with a verified account record — shared by the
+   password login and by one tap on a saved account's picture,
+   so both land on exactly the same account, profile and
+   balance with the same strict isolation between accounts */
+async function enterWithAccountRecord(best, username, key, topicName,
+    clients, opened){
+  /* any room code an old record carries is ignored: the account
+     lands in the one public room, seat/profile/balance intact,
+     and the healed record below is republished without it */
+  me = best.seat; pickedSeat = me;
+  var localGuest = best.guest ? loadGuestProfile(username) : null;
+  guest = best.guest
+    ? (localGuest ||
+       normalizeGuest(Object.assign({}, best, {username:username}), username))
+    : null;
+  accountUser = username; accountKey = key; accountTopic = topicName;
+  /* the account is authoritative on explicit login: this is
+     what makes name, photo and balance identical everywhere.
+     Switching to a DIFFERENT account than the one last used on
+     this device is strict: nothing of the previous account
+     (photo, gift stats, running package) may leak into this
+     one through the shared seat keys */
+  var lastUser = "", seatOwner = "";
+  try{
+    lastUser = localStorage.getItem("majlis-last-user") || "";
+    seatOwner = localStorage.getItem("majlis-seat-owner") || "";
+  }catch(e){}
+  /* a guest/official local profile with this same username
+     merges newest-field-wins, so an unsynced edit or the
+     claimed 100 on this device is never erased by an older
+     broker copy; seat profiles stay account-authoritative
+     because their local keys may belong to another account */
+  applyAccountRecord(best, !best.guest || !localGuest,
+    !!((lastUser && lastUser !== username) ||
+       (!best.guest && seatOwner && seatOwner !== username)));
+  try{
+    localStorage.setItem("majlis-seat", me);
+  }catch(e){}
+  var loginSessionSaved =
+    await saveAccountSession(username, key, !!best.guest);
+  if(guest){ maybeConvertGuest(); saveGuestProfile(); }
+  setFieldText(passInputEl, "");
+  setFieldText(passConfirmEl, "");
+  /* heal both brokers with the unified record, then enter;
+     the room restore afterwards republishes if it merges newer */
+  var healed = await buildAccountRecord();
+  var healedPayload = await encodeWithKey(key, healed);
+  if(await accountPublish(clients, topicName, healedPayload,
+       Math.min(2, opened.connected))){
+    lastAccountHash = accountCore(healed);
+    lastAccountPublish = Date.now();
+    lastAccountRecordTs = healed.updatedAt || Date.now();
+    accountHealNeeded = opened.connected < 2;
+  }else accountHealNeeded = true;
+  startApp();
+  if(!loginSessionSaved)
+    setTimeout(function(){
+      toast("تعذر حفظ جلستك على هذا الجهاز. قد تحتاج إلى تسجيل الدخول من جديد لاحقًا.");
+    }, 600);
 }
 /* الدخول كزائر: no username or password to invent — the system
    creates a real account automatically, named Guest + numbers
@@ -8662,6 +9088,15 @@ async function logoutAccount(skipFlush){
              accountSyncBusy))
         await new Promise(function(r){ setTimeout(r, 120); });
       await flushAllUrgent();
+    }catch(e){}
+  }
+  /* the account stays saved on this device with its current
+     picture: logging out leaves it on the entry screen, and
+     one tap on the picture signs straight back in */
+  if(accountUser && accountKey && !accountDeleting){
+    try{
+      var rawKey = await crypto.subtle.exportKey("raw", accountKey);
+      await rememberSavedAccount(accountUser, b64(rawKey));
     }catch(e){}
   }
   clearRoomChat();
@@ -16928,6 +17363,7 @@ async function changeGuestUsername(){
     accountHealNeeded = false;
     saveGuestProfile();
     var userSessionSaved = await saveAccountSession(newUser, newKey, true);
+    forgetSavedAccount(prev.user); /* the old username no longer opens anything */
     if(!userSessionSaved)
       setTimeout(function(){
         toast("تم تغيير اسم المستخدم، لكن تعذر حفظ جلستك على هذا الجهاز.");
@@ -17317,6 +17753,7 @@ async function deleteGuestAccount(){
     if(localStorage.getItem("majlis-last-user") === accountUser)
       localStorage.removeItem("majlis-last-user");
   }catch(e){}
+  forgetSavedAccount(accountUser); /* a deleted account leaves no picture behind */
   return true;
 }
 function confirmLeave(onCancel){
@@ -17338,7 +17775,7 @@ function confirmLeave(onCancel){
   }
   showModal("الخروج من الغرفة",
     accountUser
-      ? "تسجيل الخروج من @" + accountUser + "؟ حسابك ورصيدك محفوظان، ويمكنك الدخول من أي جهاز. ستُحذف محادثة الغرفة الحالية."
+      ? "تسجيل الخروج من @" + accountUser + "؟ حسابك ورصيدك محفوظان، وستجد صورتك محفوظة على هذا الجهاز للدخول بضغطة واحدة، ويمكنك الدخول من أي جهاز. ستُحذف محادثة الغرفة الحالية."
       : "الخروج من الغرفة؟ ستُحذف محادثة الغرفة الحالية.",
     "خروج", "إلغاء", function(){
       if(accountUser){ logoutAccount(); return; }
