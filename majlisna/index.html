@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612450000">
+<meta name="majlis-build" content="202612452000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3642,6 +3642,24 @@ body:has(#composePage.show) #roomLiveMini{opacity:0;visibility:hidden;pointer-ev
 .post-del svg{width:16px;height:16px;stroke:currentColor;fill:none;
   stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .post-del:active{color:#f09a9a;transform:scale(.92)}
+.post-menu-btn{flex:none;width:32px;height:32px;min-height:32px;border-radius:50%;
+  display:grid;place-items:center;color:rgba(255,255,255,.78);cursor:pointer;
+  transition:transform .15s ease}
+.post-menu-btn svg{width:19px;height:19px;fill:currentColor}
+.post-menu-btn:active{transform:scale(.9)}
+#postMenu{position:fixed;z-index:95;display:none;width:172px;padding:6px;
+  border-radius:16px;background:var(--pop-bg);
+  border:1px solid var(--composer-border);box-shadow:0 18px 44px rgba(0,0,0,.42);
+  backdrop-filter:blur(24px) saturate(1.4);
+  -webkit-backdrop-filter:blur(24px) saturate(1.4)}
+#postMenu.show{display:block}
+#postMenu .post-menu-item{display:flex;align-items:center;gap:9px;
+  min-height:42px;padding:0 12px;border-radius:11px;cursor:pointer;
+  color:#fff;font-size:14.5px;font-weight:700}
+#postMenu .post-menu-item svg{width:17px;height:17px;stroke:currentColor;
+  fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#postMenu .post-menu-item:active{background:rgba(255,255,255,.1)}
+#postMenu .post-menu-item.danger{color:#f09a9a}
 .post-text{margin-top:9px;font-size:15.5px;font-weight:500;line-height:1.75;
   color:#fff;white-space:pre-wrap;word-break:break-word;unicode-bidi:isolate;
   text-shadow:var(--msg-text-shadow);
@@ -4166,6 +4184,8 @@ html[data-theme="castle"] #installGate{
   </div>
 </div></div>
 
+<div id="postMenu" role="menu" aria-label="خيارات المنشور"></div>
+
 <!-- إشعارات الساحة: replies and likes on my own posts, newest
      first; tapping one lands on that post -->
 <div class="sheet-wrap" id="arenaNotifSheet"><div class="backdrop" data-close></div><div class="sheet" aria-label="إشعارات الساحة">
@@ -4603,7 +4623,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612450000";
+var MAJLIS_BUILD = "202612452000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -19628,6 +19648,8 @@ function cleanPost(raw){
   replies.sort(function(x, y){ return x.ts - y.ts; });
   if(replies.length > 40) replies = replies.slice(-40);
   return Object.assign({id:id, ts:ts, text:text, media:media,
+    editTs:(typeof raw.editTs === "number" && isFinite(raw.editTs))
+      ? raw.editTs : 0,
     replies:replies, likes:cleanPostLikes(raw.likes)}, a);
 }
 function mergePost(raw){
@@ -19649,6 +19671,13 @@ function mergePost(raw){
     cur.media = incoming.media; changed = true;
   }
   if(!cur.text && incoming.text){ cur.text = incoming.text; changed = true; }
+  /* an edit carries its own stamp: the newer wording wins on
+     every phone, an older retained copy can never undo it */
+  if((incoming.editTs || 0) > (cur.editTs || 0)){
+    cur.text = incoming.text;
+    cur.editTs = incoming.editTs;
+    changed = true;
+  }
   cur.replies.forEach(function(r){ byId[r.id] = r; });
   incoming.replies.forEach(function(r){
     var old = byId[r.id];
@@ -19717,7 +19746,8 @@ try{
 }catch(e){}
 function postsFingerprint(list){
   return list.map(function(p){
-    return p.id + ":" + (p.delTs || 0) + ":" +
+    return p.id + ":" + (p.delTs || 0) + ":" + (p.editTs || 0) +
+      ":" + (p.text || "").length + ":" +
       (p.media || []).map(function(m){ return m.id; }).join(".") + ":" +
       (p.replies || []).map(function(r){
         return r.id + (r.deleted ? "x" : "");
@@ -19784,6 +19814,7 @@ function applyPosts(obj, brokerI){
 function applyPostEvent(obj){
   var changed = false;
   if(obj.ev === "add" && obj.post) changed = mergePost(obj.post);
+  else if(obj.ev === "edit" && obj.post) changed = mergePost(obj.post);
   else if(obj.ev === "reply" && obj.postId && obj.reply){
     var cur = postsStore[cleanPostId(obj.postId)];
     if(cur && !cur.deleted)
@@ -19898,9 +19929,9 @@ function arenaNotifUnread(list){
     return n.ts > seen;
   }).length;
 }
-/* a reply/like landing while the app is open announces itself
-   once; the first feed load only sets the baseline, so old
-   notifications wait quietly under the bell */
+/* no instant toast for a reply/like (his order 2026-12-30):
+   the bell up top already carries them — this only keeps the
+   known set true so the badge count stays honest */
 function syncArenaNotifs(liveId){
   var list = arenaNotifications(), ids = {};
   list.forEach(function(n){ ids[n.id] = true; });
@@ -19917,12 +19948,7 @@ function syncArenaNotifs(liveId){
       (n.id === liveId || now - n.ts < 10 * 60 * 1000);
   });
   arenaNotifKnownIds = ids;
-  if(fresh.length){
-    var n = fresh[0];
-    toast(n.name + (n.kind === "reply"
-      ? " رد على منشورك في الساحة"
-      : " أعجب بمنشورك في الساحة"));
-  }
+  void fresh;
 }
 function paintArenaBadge(){
   var notifs = arenaNotifications();
@@ -20427,7 +20453,10 @@ function postMediaHtml(p){
   }).join("") + '</div>';
 }
 var TRASH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg>';
-function postHeadHtml(a, ts, delAttr){
+var DOTS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+  '<circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/>' +
+  '<circle cx="12" cy="19" r="1.9"/></svg>';
+function postHeadHtml(a, ts, tailHtml){
   var pid = postProfileId(a);
   return '<span class="post-ava"' +
     (pid ? ' role="button" data-post-profile="' + esc(pid) +
@@ -20438,8 +20467,7 @@ function postHeadHtml(a, ts, delAttr){
     (a.role ? roleBadgeHtml(a.role, true) : "") +
     '</span><span class="post-when">' + esc(postWhen(ts)) +
     '</span></span>' +
-    (delAttr ? '<span role="button" class="post-del" ' + delAttr +
-      ' aria-label="حذف">' + TRASH_SVG + '</span>' : "");
+    (tailHtml || "");
 }
 function postCardHtml(p, inPage){
   var replies = (p.replies || []).filter(function(r){
@@ -20454,7 +20482,10 @@ function postCardHtml(p, inPage){
     '" data-post="' + esc(p.id) + '">' +
     '<div class="post-head">' +
     postHeadHtml(p, p.ts,
-      canDel ? 'data-del-post="' + esc(p.id) + '"' : "") +
+      canDel ? '<span role="button" class="post-menu-btn" ' +
+        'data-post-menu="' + esc(p.id) + '" data-can-edit="' +
+        (postMine(p) ? "1" : "0") +
+        '" aria-label="خيارات المنشور">' + DOTS_SVG + '</span>' : "") +
     '</div>' +
     (p.text ? '<div class="post-text">' + esc(p.text) + '</div>' : "") +
     postMediaHtml(p) +
@@ -20530,7 +20561,7 @@ function bindPostActions(root){
     if(el.classList.contains("post-page-card")) return;
     el.addEventListener("click", function(e){
       if(e.target.closest &&
-         e.target.closest("[data-like-post],[data-del-post]," +
+         e.target.closest("[data-like-post],[data-post-menu]," +
            "[data-post-profile],[data-post-media],[data-open-post]"))
         return;
       openPostPage(el.getAttribute("data-post"));
@@ -20542,10 +20573,10 @@ function bindPostActions(root){
       togglePostLike(el.getAttribute("data-like-post"));
     });
   });
-  root.querySelectorAll("[data-del-post]").forEach(function(el){
+  root.querySelectorAll("[data-post-menu]").forEach(function(el){
     el.addEventListener("click", function(e){
       e.stopPropagation();
-      deletePost(el.getAttribute("data-del-post"));
+      openPostMenu(el);
     });
   });
   root.querySelectorAll("[data-del-reply]").forEach(function(el){
@@ -20819,6 +20850,7 @@ function paintPostComposer(){
 }
 /* ---------- write card: text + photos/videos ---------- */
 var postDraftMedia = [], postPublishing = false;
+var editingPostId = "", editDraftStash = null;
 function postCountPaint(){
   var n = graphemeList(fieldText($("postField"))).length;
   $("postCount").textContent = n + " / " + POST_MAX;
@@ -20866,6 +20898,7 @@ function renderPostDraft(){
     }else{
       h += '<img src="' + m.data + '" alt="صورة مرفقة بالمنشور">';
     }
+    if(m.kept) return h + "</div>";
     return h + '<span role="button" class="draft-x" data-draft-x="' +
       esc(m.id) + '" aria-label="حذف المرفق">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true">' +
@@ -21186,8 +21219,57 @@ function paintComposeHead(){
     '</span><span class="post-when">الآن</span></span>';
   sweepLoadedImgs(head);
 }
+function paintComposeMode(){
+  var editing = !!editingPostId;
+  var title = document.querySelector(".compose-head h2");
+  if(title) title.textContent = editing ? "تعديل المنشور" : "منشور جديد";
+  var pub = $("postPublish");
+  if(pub) pub.innerHTML = (editing ? "حفظ" : "نشر") +
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg>';
+  var attach = $("postAttachMedia");
+  if(attach) attach.style.display = editing ? "none" : "";
+}
+function openEditPost(postId){
+  var p = postsStore[postId];
+  if(!p || p.deleted || !postMine(p)) return;
+  stopAllPostVideos();
+  /* his unsent new-post draft waits untouched behind the edit
+     and comes back exactly as it was when he leaves */
+  editDraftStash = {text:fieldText($("postField")),
+    media:postDraftMedia};
+  editingPostId = postId;
+  paintComposeHead();
+  paintComposeMode();
+  setFieldText($("postField"), p.text || "");
+  postDraftMedia = (p.media || []).map(function(m){
+    return {id:m.id, kind:m.kind, mime:m.mime, kept:true,
+      data:postMediaCache[m.id] || m.poster || "",
+      poster:m.poster, dur:m.dur, w:m.w, h:m.h};
+  });
+  $("composePage").classList.add("show");
+  var sc = $("composeScroll");
+  if(sc) sc.scrollTop = 0;
+  renderPostDraft();
+  paintPostComposer();
+  openKb($("postField"), "post");
+}
+function leaveEditMode(){
+  editingPostId = "";
+  if(editDraftStash){
+    setFieldText($("postField"), editDraftStash.text);
+    postDraftMedia = editDraftStash.media;
+    editDraftStash = null;
+  }else{
+    setFieldText($("postField"), "");
+    postDraftMedia = [];
+  }
+  paintComposeMode();
+  renderPostDraft();
+}
 function openComposePage(){
   stopAllPostVideos();
+  paintComposeMode();
   paintComposeHead();
   $("composePage").classList.add("show");
   var sc = $("composeScroll");
@@ -21201,6 +21283,7 @@ function closeComposePage(){
   if(!page || !page.classList.contains("show")) return;
   if(kbOpen && kbKind === "post") exitTypingNow();
   page.classList.remove("show");
+  if(editingPostId) leaveEditMode();
   /* the draft stays exactly as he left it, gold dot on the
      write mark; الساحة beneath is untouched */
   postCountPaint();
@@ -21222,6 +21305,21 @@ $("postPublish").addEventListener("pointerdown", function(e){
 });
 $("postPublish").addEventListener("click", publishPost);
 async function publishPost(){
+  if(editingPostId){
+    var host = postsStore[editingPostId];
+    var newText = fieldText($("postField")).trim();
+    if(!host || host.deleted){ closeComposePage(); return; }
+    if(!newText && !(host.media || []).length) return;
+    var updated = Object.assign({}, host,
+      {text:newText, editTs:Date.now()});
+    mergePost(updated);
+    storePostsLocal();
+    renderPosts(true);
+    publish({t:"post", ev:"edit", post:postsStore[host.id]});
+    queuePostsPublish(300);
+    closeComposePage();
+    return;
+  }
   var text = fieldText($("postField")).trim();
   if((!text && !postDraftMedia.length) || !me || postPublishing) return;
   postPublishing = true;
@@ -21329,6 +21427,60 @@ async function togglePostLike(postId){
     post:postsStore[postId]});
   queuePostsPublish(300);
 }
+/* ⋮ on his post (his order 2026-12-30): تعديل / حذف in one
+   small menu standing under the dots, nothing else crowding
+   the card head */
+function closePostMenu(){
+  var m = $("postMenu");
+  if(m) m.classList.remove("show");
+}
+function openPostMenu(btn){
+  var menu = $("postMenu");
+  if(!menu || !btn) return;
+  var postId = btn.getAttribute("data-post-menu");
+  var canEdit = btn.getAttribute("data-can-edit") === "1";
+  if(menu.classList.contains("show") &&
+     menu.getAttribute("data-for") === postId){
+    closePostMenu();
+    return;
+  }
+  menu.setAttribute("data-for", postId);
+  menu.innerHTML =
+    (canEdit
+      ? '<div role="button" class="post-menu-item" data-menu-edit>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/>' +
+        '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+        'تعديل</div>'
+      : "") +
+    '<div role="button" class="post-menu-item danger" data-menu-del>' +
+    TRASH_SVG + 'حذف</div>';
+  menu.classList.add("show");
+  var r = btn.getBoundingClientRect();
+  var w = menu.offsetWidth, h = menu.offsetHeight;
+  var left = Math.max(10, Math.min(r.left, window.innerWidth - w - 10));
+  var top = r.bottom + 6;
+  if(top + h > window.innerHeight - 10) top = r.top - h - 6;
+  menu.style.left = left + "px";
+  menu.style.top = Math.max(10, top) + "px";
+  var editEl = menu.querySelector("[data-menu-edit]");
+  if(editEl) editEl.addEventListener("click", function(){
+    closePostMenu();
+    openEditPost(postId);
+  });
+  menu.querySelector("[data-menu-del]")
+    .addEventListener("click", function(){
+      closePostMenu();
+      deletePost(postId);
+    });
+}
+document.addEventListener("pointerdown", function(e){
+  var menu = $("postMenu");
+  if(!menu || !menu.classList.contains("show")) return;
+  if(e.target.closest &&
+     e.target.closest("#postMenu,[data-post-menu]")) return;
+  closePostMenu();
+}, true);
+window.addEventListener("resize", closePostMenu);
 function deletePost(postId){
   showModal("حذف المنشور", "بينحذف المنشور وردوده عند الكل.",
     "احذف", "إلغاء", function(){
