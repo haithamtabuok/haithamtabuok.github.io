@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612491000">
+<meta name="majlis-build" content="202612492000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2369,12 +2369,24 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 #bannerSheet .sheet{width:min(400px,calc(100vw - 20px))}
 .banner-list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
 .banner-opt{position:relative;border-radius:18px;overflow:hidden;cursor:pointer;
+  background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(13,32,66,.18));
   border:1.5px solid rgba(255,255,255,.16);
   transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
 .banner-opt:active{transform:scale(.985)}
 .banner-opt.sel{border-color:var(--gold);
   box-shadow:0 0 0 1px var(--gold),0 10px 26px rgba(2,10,24,.38)}
-.banner-art{display:block;width:100%;aspect-ratio:18/5;object-fit:fill}
+/* the preview melts exactly as the post head does: strongest
+   on the left, fading right and down into the post colour */
+.banner-art{display:block;width:100%;aspect-ratio:18/5;object-fit:fill;
+  -webkit-mask-image:
+    linear-gradient(to right,#000 0%,#000 30%,rgba(0,0,0,.62) 58%,rgba(0,0,0,.22) 80%,transparent 98%),
+    linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.55) 72%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:
+    linear-gradient(to right,#000 0%,#000 30%,rgba(0,0,0,.62) 58%,rgba(0,0,0,.22) 80%,transparent 98%),
+    linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.55) 72%,transparent 100%);
+  mask-composite:intersect}
+.banner-none{-webkit-mask-image:none;mask-image:none}
 .banner-none{background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(13,32,66,.30))}
 .banner-who{position:absolute;inset-inline-start:16px;top:50%;
   transform:translateY(-50%);display:flex;align-items:center;gap:18px;
@@ -2387,10 +2399,10 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 .banner-who-text small{font-size:11.5px;font-weight:700;
   color:rgba(255,255,255,.88);
   text-shadow:0 1px 8px rgba(2,8,24,.55)}
-.banner-opt.ink-dark .banner-who-text b{color:#43305e;
-  text-shadow:0 1px 8px rgba(255,255,255,.65)}
-.banner-opt.ink-dark .banner-who-text small{color:rgba(67,48,94,.8);
-  text-shadow:0 1px 8px rgba(255,255,255,.65)}
+.banner-opt.ink-dark .banner-who-text b{color:#fff;
+  text-shadow:0 1px 10px rgba(2,8,24,.55),0 1px 2px rgba(2,8,24,.6)}
+.banner-opt.ink-dark .banner-who-text small{color:rgba(255,255,255,.92);
+  text-shadow:0 1px 8px rgba(2,8,24,.55)}
 .banner-check{position:absolute;top:10px;inset-inline-end:10px;
   width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
   background:linear-gradient(145deg,#ecc987,#c9a35c);color:var(--btn-ink);
@@ -4473,30 +4485,54 @@ body:has(#postPage.show) #roomLiveMini{opacity:0;visibility:hidden;pointer-event
    ratio (the whole approved scene on the left, its own calm
    sky/sea/mist continuing under the name), so the picture
    fills the rectangle with no crop and no distortion at any
-   phone width. The name and picture stand on the calm side;
-   قلوب وسهم is a light sky, so its name stands dark on it. */
+   phone width. The artwork then melts into the post colour
+   (mask below), so the name and picture stand mostly on the
+   post itself, with no rectangle edge showing. */
 .post-head.has-banner{position:relative;isolation:isolate;
   margin:-13px -14px 11px;padding:14px 16px;aspect-ratio:18/5;
-  border-radius:22px 22px 18px 18px;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),
-    inset 0 -20px 30px -20px rgba(2,8,24,.5)}
+  border-radius:22px 22px 18px 18px}
+/* مدرّجة (his approval 2026-12-30): no visible rectangle —
+   the artwork stands strongest on the left and melts away
+   gradually toward the right (under the name) and downward
+   into the post colour, so no edge of the rectangle shows.
+   The same two-direction mask fades the picture and its
+   readability wash together. */
 .post-head.has-banner .banner-img{position:absolute;inset:0;
   width:100%;height:100%;object-fit:fill;border-radius:inherit;
-  pointer-events:none}
+  pointer-events:none;
+  -webkit-mask-image:
+    linear-gradient(to right,#000 0%,#000 30%,rgba(0,0,0,.62) 58%,rgba(0,0,0,.22) 80%,transparent 98%),
+    linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.55) 72%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:
+    linear-gradient(to right,#000 0%,#000 30%,rgba(0,0,0,.62) 58%,rgba(0,0,0,.22) 80%,transparent 98%),
+    linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.55) 72%,transparent 100%);
+  mask-composite:intersect}
 .post-head.has-banner::after{content:"";position:absolute;inset:0;
   border-radius:inherit;pointer-events:none;
-  background:linear-gradient(to left,rgba(3,8,24,.30),transparent 58%)}
+  background:linear-gradient(to left,rgba(3,8,24,.30),transparent 58%);
+  -webkit-mask-image:
+    linear-gradient(to right,#000 0%,#000 30%,rgba(0,0,0,.62) 58%,rgba(0,0,0,.22) 80%,transparent 98%),
+    linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.55) 72%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:
+    linear-gradient(to right,#000 0%,#000 30%,rgba(0,0,0,.62) 58%,rgba(0,0,0,.22) 80%,transparent 98%),
+    linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.55) 72%,transparent 100%);
+  mask-composite:intersect}
 .post-head.has-banner.ink-dark::after{
-  background:linear-gradient(to left,rgba(255,255,255,.36),transparent 58%)}
+  background:linear-gradient(to left,rgba(255,255,255,.20),transparent 58%)}
 .post-head.has-banner>*{position:relative;z-index:1}
 .post-head.has-banner .pname{color:#fff;
   text-shadow:0 1px 10px rgba(2,8,24,.55),0 1px 2px rgba(2,8,24,.6)}
 .post-head.has-banner .post-when{color:rgba(255,255,255,.9);
   text-shadow:0 1px 8px rgba(2,8,24,.55)}
-.post-head.has-banner.ink-dark .pname{color:#43305e;
-  text-shadow:0 1px 8px rgba(255,255,255,.65)}
-.post-head.has-banner.ink-dark .post-when{color:rgba(67,48,94,.82);
-  text-shadow:0 1px 8px rgba(255,255,255,.65)}
+/* قلوب وسهم: the light sky melts away under the name into
+   the post colour, so the name stands light like the rest;
+   only the menu dots stay dark, on the strong light left */
+.post-head.has-banner.ink-dark .pname{color:#fff;
+  text-shadow:0 1px 10px rgba(2,8,24,.55),0 1px 2px rgba(2,8,24,.6)}
+.post-head.has-banner.ink-dark .post-when{color:rgba(255,255,255,.92);
+  text-shadow:0 1px 8px rgba(2,8,24,.55)}
 .post-head.has-banner .post-menu-btn{color:rgba(255,255,255,.94);
   filter:drop-shadow(0 1px 5px rgba(2,8,24,.65))}
 .post-head.has-banner.ink-dark .post-menu-btn{
@@ -5465,7 +5501,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612491000";
+var MAJLIS_BUILD = "202612492000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
