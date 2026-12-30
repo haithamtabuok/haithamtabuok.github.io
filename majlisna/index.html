@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612436000">
+<meta name="majlis-build" content="202612437000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4429,7 +4429,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612436000";
+var MAJLIS_BUILD = "202612437000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -15078,13 +15078,51 @@ makeField(dmFieldEl, {kind:"dm", placeholder:"اكتب رسالتك الخاصة
   maxGraphemes:1000,
   onEnter:function(){ sendDmFromField(); }});
 bindFieldTap(dmFieldEl, "dm");
-function sendDmFromField(){
-  var v = fieldText(dmFieldEl);
-  if(!v.trim()) return;
-  setFieldText(dmFieldEl, "");
-  sendDm(v);
+/* sending in الخاص must never drop the keyboard (his video
+   2026-12-30: he taps the gold arrow, the message lands, and
+   the keys fall). The pointerdown preventDefault below was
+   meant to hold the field's focus, as it does in the room,
+   but on his iPhone the tap on the arrow still blurs the
+   private field — by the time the click lands, kbOpen is
+   already false and the keyboard is on its way down. So the
+   typing state is captured at pointerdown, before the blur
+   can take it, and the click that sends hands focus straight
+   back to the field inside the same tap: iOS keeps (or
+   instantly restores) the keyboard, and he can write the next
+   message without tapping the field again. A send tapped
+   with the keyboard already down raises nothing — keepKb is
+   only true when he was actually typing. The keyboard's own
+   send key (onEnter) takes the same path and simply finds
+   the field still focused. */
+var dmSendKeepKbAt = 0;
+function dmTypingNow(){
+  return (kbOpen && kbKind === "dm") ||
+    !!(dmFieldEl._inp && document.activeElement === dmFieldEl._inp);
 }
-$("dmSend").addEventListener("pointerdown", function(e){ e.preventDefault(); });
+function sendDmFromField(){
+  var keepKb = dmTypingNow() ||
+    (dmSendKeepKbAt && Date.now() - dmSendKeepKbAt < 1500);
+  dmSendKeepKbAt = 0;
+  var v = fieldText(dmFieldEl);
+  if(v.trim()){
+    setFieldText(dmFieldEl, "");
+    sendDm(v);
+  }
+  if(keepKb){
+    openKb(dmFieldEl, "dm");
+    if(dmFieldEl._inp && document.activeElement === dmFieldEl._inp){
+      try{
+        var end = dmFieldEl._inp.value.length;
+        dmFieldEl._inp.setSelectionRange(end, end);
+      }catch(err){}
+    }
+  }
+}
+$("dmSend").addEventListener("pointerdown", function(e){
+  dmSendKeepKbAt = dmTypingNow() ? Date.now() : 0;
+  e.preventDefault();
+});
+$("dmSend").addEventListener("mousedown", function(e){ e.preventDefault(); });
 $("dmGiftBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
 $("dmSend").addEventListener("click", sendDmFromField);
 $("dmMediaBtn").addEventListener("click", pickDmMedia);
@@ -19826,7 +19864,8 @@ function renderPosts(force){
       '" data-reply-toggle="' + esc(p.id) +
       '" aria-expanded="' + (openPostId === p.id) +
       '" aria-label="' + (openPostId === p.id
-        ? "إخفاء ردود منشور " : "الرد على منشور ") +
+        ? "إخفاء ردود منشور "
+        : (replies.length ? "عرض ردود منشور " : "الرد على منشور ")) +
       esc(p.name) + '">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>' +
       (replies.length ? "الردود · " + fmtPoints(replies.length)
@@ -19894,15 +19933,16 @@ function renderPosts(force){
       var closing = openPostId === id;
       openPostId = closing ? "" : id;
       replyDraft = "";
-      /* the arrow pointing up hides the replies and the
-         writing place, keyboard and all (his order
-         2026-12-30) */
-      if(closing && kbOpen && kbKind === "reply") exitTypingNow();
+      /* الردود is for reading (his order 2026-12-30): tapping
+         it opens or hides the replies and the writing place
+         without ever raising the keyboard — the keys come up
+         only when he taps the writing place itself (the
+         field's own focus, in makeField). A keyboard already
+         up falls first, so the replies stand clear to read
+         and the rebuild is not held back under a focused
+         reply field. */
+      if(kbOpen) exitTypingNow();
       renderPosts();
-      if(openPostId){
-        var f = feed.querySelector(".reply-field");
-        if(f) openKb(f, "reply");
-      }
     });
   });
   feed.querySelectorAll("[data-like-post]").forEach(function(el){
