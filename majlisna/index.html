@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612493000">
+<meta name="majlis-build" content="202612494000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1680,6 +1680,147 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 /* narrow phones: gift icons stop shrinking at 40px, so both
    boxes take the matching fixed height instead */
 @media (max-width:360px){#gameSheet .sheet{height:105px}}
+/* ---------- زر + : الصورة والهدية والألعاب واليوتيوب في مكان واحد
+   (2026-12-30: «بيصير زحمة بجانب الالعاب، جمعهم كلهم في مكان
+   واحد علامة + وحط معهم اليوتيوب») — one glass circle in the
+   composer where the three buttons stood; tapping it morphs a
+   glass box out of it, exactly like the gift/games boxes, above
+   the composer and above the open keyboard, and the + itself
+   turns into a × while the box is up. */
+#plusBtn svg{transition:transform .32s cubic-bezier(.22,.9,.28,1)}
+#plusBtn.open svg{transform:rotate(45deg)}
+#plusSheet .sheet,#ytSheet .sheet{width:min(560px,calc(100vw - 16px));height:auto;max-height:none;
+  padding:12px 12px 10px;border-radius:28px;overflow:visible;
+  background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(16,40,80,.20));border-color:rgba(255,255,255,.38);
+  box-shadow:0 18px 48px rgba(2,10,24,.40),inset 0 1px 0 rgba(255,255,255,.45)}
+.plus-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.plus-opt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 2px 4px;cursor:pointer;
+  font-size:12.5px;font-weight:600;color:#ffffff;text-shadow:var(--text-shadow);transition:transform .15s ease}
+.plus-opt:active{transform:scale(.93)}
+.plus-orb{position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;
+  background:var(--composer-btn);border:1px solid var(--composer-border);box-shadow:var(--glass-hi);
+  backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4)}
+.plus-orb svg{width:24px;height:24px;stroke:#ffffff;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.plus-orb .yt-live-dot{position:absolute;top:1px;inset-inline-end:1px;width:11px;height:11px;border-radius:50%;
+  background:#ff3b30;border:2px solid rgba(255,255,255,.85);display:none;z-index:2}
+.plus-opt.live .yt-live-dot{display:block;animation:ytPulse 1.6s ease-in-out infinite}
+@keyframes ytPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}
+/* يوتيوب sheet: paste a link, it plays for everyone at once */
+.yt-sheet-head{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:#ffffff}
+.yt-sheet-head svg{width:27px;height:27px;flex:none}
+#ytSheet .hint{margin:5px 0 10px}
+#ytLinkField{display:flex;align-items:center;height:46px;border-radius:999px;padding:0 16px;
+  background:var(--composer-bg);border:1px solid var(--composer-border);box-shadow:var(--glass-hi);
+  backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
+  font-size:15px;color:#ffffff;direction:ltr;text-align:left}
+#ytLinkField .field-input{font-size:15px;text-align:left}
+.yt-sheet-btns{display:flex;gap:8px;margin-top:10px}
+.yt-sheet-btns .btn{flex:1;text-align:center;border-radius:999px;cursor:pointer;transition:transform .15s ease}
+.yt-sheet-btns .btn:active{transform:scale(.97)}
+#ytRecent{margin-top:12px;display:none}
+#ytRecent.show{display:block}
+.yt-recent-head{font-size:12.5px;font-weight:700;color:var(--gold2);margin-bottom:7px}
+.yt-recent-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.yt-recent-row::-webkit-scrollbar{display:none}
+.yt-recent-item{flex:none;width:118px;cursor:pointer;transition:transform .15s ease}
+.yt-recent-item:active{transform:scale(.96)}
+.yt-recent-item img{width:118px;height:66px;object-fit:cover;border-radius:12px;
+  border:1px solid rgba(255,255,255,.3);display:block;background:#000000}
+.yt-recent-item span{margin-top:4px;font-size:11px;line-height:1.45;color:rgba(255,255,255,.92);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* ---------- شاشة اليوتيوب مكان المقاعد ----------
+   Tapping يوتيوب and starting a video: the seats give their
+   place to the screen with one smooth morph, the seated people
+   shrink into a slim strip of small circles directly under the
+   screen (tap = their profile, typing glow still alive), and
+   the chat + composer below never move — watch and write at
+   the same time, keyboard up or down. */
+#ytStage{flex:none;position:relative;z-index:3;padding:10px 12px 2px;display:none}
+#ytStage.show{display:block;animation:ytStageIn .48s cubic-bezier(.22,.9,.28,1) both}
+@keyframes ytStageIn{from{opacity:0;transform:translateY(-12px) scale(.965)}to{opacity:1;transform:none}}
+body.yt-on #seats{display:none}
+#seats.seats-in{animation:ytStageIn .42s cubic-bezier(.22,.9,.28,1) both}
+.yt-card{position:relative;max-width:520px;margin:0 auto;border-radius:20px;overflow:hidden;background:#000000;
+  transition:max-width .38s cubic-bezier(.22,.9,.28,1)}
+  border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 18px 44px rgba(2,10,24,.48),0 0 0 1px rgba(2,10,24,.25),inset 0 1px 0 rgba(255,255,255,.35)}
+.yt-screen{position:relative;aspect-ratio:16/9;background:#000000}
+.yt-screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#ytTap{position:absolute;inset:0;z-index:3;cursor:pointer}
+#ytJoin{position:absolute;inset:0;z-index:5;display:none;cursor:pointer}
+#ytJoin.show{display:block}
+#ytJoin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.yt-join-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,10,24,.18),rgba(2,10,24,.52))}
+.yt-join-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-58%);width:66px;height:66px;border-radius:50%;
+  display:grid;place-items:center;background:rgba(255,0,51,.92);border:1px solid rgba(255,255,255,.5);
+  box-shadow:0 10px 30px rgba(2,10,24,.5);animation:ytPulse 1.8s ease-in-out infinite}
+.yt-join-btn svg{width:28px;height:28px;fill:#ffffff;margin-inline-start:3px}
+.yt-join-txt{position:absolute;left:0;right:0;top:calc(50% + 34px);text-align:center;color:#ffffff;
+  font-size:14.5px;font-weight:700;text-shadow:0 2px 10px rgba(2,10,24,.8)}
+#ytControls{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:22px 12px 7px;
+  background:linear-gradient(180deg,transparent,rgba(2,10,24,.72));
+  opacity:0;pointer-events:none;transition:opacity .28s ease}
+#ytControls.show{opacity:1;pointer-events:auto}
+.yt-ctl-row{display:flex;align-items:center;gap:10px;direction:ltr}
+.yt-ctl-btn{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .15s ease}
+.yt-ctl-btn:active{transform:scale(.92)}
+.yt-ctl-btn svg{width:18px;height:18px;fill:#ffffff;stroke:#ffffff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#ytTime{color:#ffffff;font-size:12px;font-weight:600;letter-spacing:.3px;text-shadow:0 1px 6px rgba(2,10,24,.8);white-space:nowrap}
+.yt-ctl-spacer{flex:1}
+#ytSeek{position:relative;height:22px;margin-top:2px;cursor:pointer;direction:ltr;touch-action:none}
+#ytSeek::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;background:rgba(255,255,255,.32)}
+#ytSeekFill{position:absolute;left:0;top:9px;height:4px;width:0;border-radius:2px;background:#ff0033}
+#ytSeekKnob{position:absolute;top:11px;left:0;width:13px;height:13px;border-radius:50%;background:#ff0033;
+  border:2px solid #ffffff;transform:translate(-50%,-50%);box-shadow:0 2px 8px rgba(2,10,24,.55)}
+.yt-bar{display:flex;align-items:center;gap:9px;max-width:520px;margin:8px auto 0;padding:0 2px;
+  transition:max-width .38s cubic-bezier(.22,.9,.28,1)}
+/* writing while watching: the screen eases smaller, the chat
+   keeps its last messages in view above the keyboard, and the
+   screen grows back when the keys go down */
+html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
+.yt-card:fullscreen{display:flex;align-items:center;background:#000000;border:0;border-radius:0}
+.yt-card:fullscreen .yt-screen{width:100%}
+#ytMiniSeats{display:flex;align-items:center;flex:none;padding-inline-start:9px}
+.yt-mini{position:relative;width:32px;height:32px;border-radius:50%;margin-inline-start:-9px;cursor:pointer;
+  background:var(--avatar-bg);border:1.5px solid rgba(255,255,255,.55);display:grid;place-items:center;
+  font-size:13px;font-weight:700;color:var(--gold2);transition:transform .15s ease}
+.yt-mini:active{transform:scale(.92)}
+.yt-mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.yt-mini img.ava-frame{inset:auto;left:50%;top:50%;width:calc(100% * var(--fs,1.32));height:auto;
+  border-radius:0;object-fit:contain}
+.yt-mini.typing-glow{animation:typingGlow 1.15s ease-in-out infinite}
+.yt-meta{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35;text-shadow:var(--text-shadow)}
+.yt-meta b{font-size:13.5px;font-weight:700;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yt-meta span{font-size:11.5px;color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ytStopBtn{flex:none;padding:6px 13px;border-radius:999px;cursor:pointer;font-size:12.5px;font-weight:700;color:#ffb3ab;
+  background:rgba(224,52,47,.16);border:1px solid rgba(255,120,110,.5);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .15s ease;display:none}
+#ytStopBtn.show{display:block}
+#ytStopBtn:active{transform:scale(.95)}
+#ytHideBtn{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:var(--composer-btn);border:1px solid var(--composer-border);box-shadow:var(--glass-hi);
+  backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);transition:transform .15s ease}
+#ytHideBtn:active{transform:scale(.92)}
+#ytHideBtn svg{width:15px;height:15px;stroke:#ffffff;fill:none;stroke-width:1.8;stroke-linecap:round}
+/* session running but this phone went back to its seats: one slim
+   glass pill under the header, tap to rejoin the screen */
+#ytPill{flex:none;position:relative;z-index:3;display:none;align-items:center;gap:8px;
+  width:fit-content;margin:8px auto 0;padding:7px 14px;border-radius:999px;cursor:pointer;
+  background:var(--top-glass);border:1px solid var(--top-border);box-shadow:var(--glass-hi);
+  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);
+  color:#ffffff;font-size:13px;font-weight:600;text-shadow:var(--text-shadow);transition:transform .15s ease}
+#ytPill.show{display:flex;animation:ytStageIn .4s cubic-bezier(.22,.9,.28,1) both}
+#ytPill:active{transform:scale(.96)}
+.yt-pill-dot{width:9px;height:9px;border-radius:50%;background:#ff3b30;animation:ytPulse 1.6s ease-in-out infinite}
+.yt-pill-join{color:var(--gold2);font-weight:700}
+@media (prefers-reduced-motion:reduce){
+  #ytStage.show,#ytPill.show,#seats.seats-in{animation:none}
+  .yt-join-btn,.plus-opt.live .yt-live-dot,.yt-pill-dot{animation:none}
+  #plusBtn svg{transition:none}
+}
+
 @keyframes popIn{from{transform:scale(.68) translateY(var(--pop-dy,14px));opacity:0}60%{opacity:1}to{transform:scale(1) translateY(0);opacity:1}}
 .grab{display:none}
 .sheet h2{margin:0 0 4px;font-size:18px}
@@ -4878,6 +5019,35 @@ html[data-theme="castle"] #installGate{
   </header>
 
   <div id="seats"></div>
+  <div role="button" id="ytPill" aria-label="يوتيوب يعمل الآن في الغرفة، اضغط للانضمام للمشاهدة"><span class="yt-pill-dot" aria-hidden="true"></span><span>يوتيوب يعمل الآن</span><span class="yt-pill-join">انضم</span></div>
+  <div id="ytStage" aria-label="مشاهدة يوتيوب معًا">
+    <div class="yt-card"><div class="yt-screen" id="ytScreen">
+      <div id="ytPlayerHost"></div>
+      <div id="ytTap" aria-hidden="true"></div>
+      <div id="ytControls">
+        <div class="yt-ctl-row">
+          <div role="button" class="yt-ctl-btn" id="ytPlayBtn" aria-label="تشغيل أو إيقاف الفيديو"></div>
+          <span id="ytTime">0:00 / 0:00</span>
+          <span class="yt-ctl-spacer"></span>
+          <div role="button" class="yt-ctl-btn" id="ytMuteBtn" aria-label="كتم أو تشغيل الصوت"></div>
+          <div role="button" class="yt-ctl-btn" id="ytFullBtn" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none"/></svg></div>
+        </div>
+        <div id="ytSeek" role="slider" aria-label="تقدم الفيديو"><div id="ytSeekFill"></div><div id="ytSeekKnob"></div></div>
+      </div>
+      <div role="button" id="ytJoin" aria-label="اضغط للمشاهدة معًا">
+        <img id="ytThumb" alt="" onerror="this.style.opacity=0">
+        <div class="yt-join-shade"></div>
+        <div class="yt-join-btn"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></div>
+        <div class="yt-join-txt">اضغط للمشاهدة معًا</div>
+      </div>
+    </div></div>
+    <div class="yt-bar">
+      <div id="ytMiniSeats"></div>
+      <div class="yt-meta"><b id="ytTitle"></b><span id="ytBy"></span></div>
+      <div role="button" id="ytStopBtn" aria-label="إنهاء المشاهدة للكل">إنهاء</div>
+      <div role="button" id="ytHideBtn" aria-label="رجوع للمقاعد"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></div>
+    </div>
+  </div>
   <div id="typing"></div>
   <div id="chat"></div>
 
@@ -4888,9 +5058,7 @@ html[data-theme="castle"] #installGate{
 
 
   <div id="composer">
-    <div role="button" class="round" id="imgBtn" aria-label="صورة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></div>
-    <div role="button" class="round" id="giftBtn" aria-label="هدية"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></div>
-    <div role="button" class="round" id="gameBtn" aria-label="ألعاب"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></div>
+    <div role="button" class="round" id="plusBtn" aria-label="إضافة: صورة، هدية، ألعاب، يوتيوب"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
     <!-- the composer field is created in JS and inserted here: a
          real native input in this glass pill, so tapping it opens
          the device keyboard and this bar rides flush above it. -->
@@ -5107,6 +5275,28 @@ html[data-theme="castle"] #installGate{
     <div role="button" data-game="challenge"><span class="game-orb"><img data-icon="game-challenge" alt=""></span><b>تحدي سريع</b></div>
     <div role="button" data-game="trivia"><span class="game-orb"><img data-icon="game-trivia" alt=""></span><b>تحدي المعلومات</b></div>
   </div>
+</div></div>
+
+<!-- زر + : الصورة والهدية والألعاب واليوتيوب في صندوق واحد -->
+<div class="sheet-wrap" id="plusSheet"><div class="backdrop" data-close></div><div class="sheet" aria-label="إضافة">
+  <div class="plus-grid">
+    <div role="button" class="plus-opt" data-plus="image" aria-label="إرسال صورة"><span class="plus-orb"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></span><b>صورة</b></div>
+    <div role="button" class="plus-opt" data-plus="gift" aria-label="إرسال هدية"><span class="plus-orb"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M4 14h16M12 10c-4 0-5-2-4.2-3.8C8.6 4.4 12 5.4 12 10zm0 0c4 0 5-2 4.2-3.8C15.4 4.4 12 5.4 12 10z"/></svg></span><b>هدية</b></div>
+    <div role="button" class="plus-opt" data-plus="game" aria-label="الألعاب"><span class="plus-orb"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg></span><b>ألعاب</b></div>
+    <div role="button" class="plus-opt" data-plus="yt" id="plusYtOpt" aria-label="يوتيوب: مشاهدة معًا"><span class="plus-orb"><span class="yt-live-dot" aria-hidden="true"></span><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.2 9.3v5.4l4.8-2.7z" fill="#ffffff" stroke="none"/></svg></span><b>يوتيوب</b></div>
+  </div>
+</div></div>
+
+<!-- يوتيوب: الصق الرابط ويشتغل عند الكل بنفس الوقت -->
+<div class="sheet-wrap" id="ytSheet"><div class="backdrop" data-close></div><div class="sheet" aria-label="يوتيوب">
+  <div class="yt-sheet-head"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="#ff0033"/><path d="M10 8.8v6.4l5.6-3.2z" fill="#ffffff"/></svg><b>مشاهدة معًا</b></div>
+  <p class="hint">الصق رابط فيديو من يوتيوب، ويشتغل عند الكل في نفس الوقت، والمقاعد تتحول لشاشة والمحادثة والكتابة تحتها مثل ما هي.</p>
+  <div id="ytLinkField"></div>
+  <div class="yt-sheet-btns">
+    <div role="button" class="btn ghost" id="ytPasteBtn">لصق الرابط</div>
+    <div role="button" class="btn" id="ytStartBtn">تشغيل للكل</div>
+  </div>
+  <div id="ytRecent"><div class="yt-recent-head">شاهدناها من قبل</div><div class="yt-recent-row" id="ytRecentRow"></div></div>
 </div></div>
 
 <!-- حالتي: write about yourself; saved, it stands under your name -->
@@ -5501,7 +5691,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612493000";
+var MAJLIS_BUILD = "202612494000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -9574,6 +9764,8 @@ function fieldConfig(el, kind){
   if(kind === "chat" || kind === "dm" || kind === "game" ||
      kind === "reply") cfg.hint = "send";
   if(kind === "name"){ cfg.cap = "none"; cfg.correct = "off"; cfg.spell = "false"; }
+  if(kind === "yt"){ cfg.dir = "ltr"; cfg.hint = "go"; cfg.cap = "none";
+    cfg.correct = "off"; cfg.spell = "false"; cfg.mode = "url"; }
   if(kind === "user" || kind === "pass"){
     cfg.dir = "ltr"; cfg.cap = "none"; cfg.correct = "off"; cfg.spell = "false";
   }
@@ -9983,7 +10175,7 @@ function kbEnter(){
 document.addEventListener("pointerdown", function(e){
   if(!kbOpen) return;
   var t = e.target;
-  if(t && t.closest && t.closest("#composer,#gameCard,#enterBtn,#guestConfirm,#guestBack,#guestPanel,.acct-tabs,#entryGuest,.field,#giftSheet,#gameSheet,#dmComposer,#dmNotice,.name-style-row,.compose-bar,.draft-x,.post-page-write,#tabBar")) return;
+  if(t && t.closest && t.closest("#composer,#gameCard,#enterBtn,#guestConfirm,#guestBack,#guestPanel,.acct-tabs,#entryGuest,.field,#giftSheet,#gameSheet,#plusSheet,#ytSheet,#dmComposer,#dmNotice,.name-style-row,.compose-bar,.draft-x,.post-page-write,#tabBar")) return;
   kbHide();
 }, true);
 
@@ -13210,6 +13402,7 @@ function renderSeats(){
   }
   savePoints();
   if(typeof paintOnline === "function") paintOnline();
+  if(typeof ytPaintMini === "function") ytPaintMini();
 }
 /* one deliberate seat choice, everywhere it must land: this
    entry's stamp, the saved account/guest record, live presence
@@ -14011,7 +14204,7 @@ function openGiftsFor(id){
   startDeferredGiftPreload();
   preloadLazyGiftImages();
   rearmGiftVideos(); /* any clip قصر unloaded comes back now */
-  openSheet("giftSheet", $("giftBtn"));
+  openSheet("giftSheet", $("plusBtn"));
 }
 
 /* ---------- profile photo: pick, compress, store, sync ---------- */
@@ -15449,6 +15642,7 @@ async function onWire(raw, wireTopic, brokerI){
      invite must reach its person outside the room too (the
      small banner at the top), and its decline/cancel likewise */
   else if(obj.t === "game"){ onGameEvent(obj); }
+  else if(obj.t === "yt"){ onYtEvent(obj); }
   else if(obj.t === "point"){ awardPoints(obj.amount || 0, obj.reason); }
 }
 function showTyping(){
@@ -18798,6 +18992,8 @@ function sizeGiftPages(){
     var until = Date.now() + 420;
     (function follow(){
       positionComposerSheet("giftSheet");
+      positionComposerSheet("plusSheet");
+      positionComposerSheet("ytSheet");
       if(Date.now() < until) requestAnimationFrame(follow);
     })();
   }
@@ -19528,7 +19724,7 @@ function openGamePicker(type, anchor){
       inviteGame(gamePickType, p);
     });
   });
-  openSheet("gamePickSheet", anchor || $("gameBtn"));
+  openSheet("gamePickSheet", anchor || $("plusBtn"));
 }
 function inviteGame(type, target){
   loadGameState();
@@ -20295,7 +20491,8 @@ function openSheet(id, anchor, mode){
      over them and the field keeps focus — nothing drops. Without
      the keyboard the same anchor is the box's resting place.
      Every other sheet dismisses the keyboard as before. */
-  var keepKb = (id === "giftSheet" || id === "gameSheet") &&
+  var keepKb = (id === "giftSheet" || id === "gameSheet" ||
+      id === "plusSheet" || id === "ytSheet") &&
     kbOpen && (kbKind === "chat" ||
       (id === "giftSheet" && typeof dmGiftMode !== "undefined" &&
        dmGiftMode && kbKind === "dm"));
@@ -20333,6 +20530,8 @@ function openSheet(id, anchor, mode){
           $("settingsSheet").classList.contains("show"))
     keepSheets = ["settingsSheet"];
   closeSheets(keepSheets);
+  var pb0 = $("plusBtn");
+  if(pb0) pb0.classList.toggle("open", id === "plusSheet");
   var wrap = $(id), sheet = wrap.querySelector(".sheet");
   wrap._anchorEl = anchor || null;
   wrap.classList.add("show");
@@ -20434,13 +20633,13 @@ function openSheet(id, anchor, mode){
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
   startKbTracking(900);
 }
-function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover","full-page","room-scope","tab-page","leaving"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
+function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover","full-page","room-scope","tab-page","leaving"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); var pb=$("plusBtn"); if(pb && keep.indexOf("plusSheet") < 0) pb.classList.remove("open"); }
 /* closing the gift/games box by tapping outside it (including
    tapping its own button again, which the backdrop covers) must
    not blur the writing field: the box disappears and the device
    keyboard stays up, instead of the box sliding down with the
    falling keys and lingering over them */
-document.querySelectorAll("#giftSheet .backdrop, #gameSheet .backdrop")
+document.querySelectorAll("#giftSheet .backdrop, #gameSheet .backdrop, #plusSheet .backdrop, #ytSheet .backdrop")
   .forEach(function(el){ el.addEventListener("pointerdown", function(e){
     if(kbOpen && (kbKind === "chat" || kbKind === "dm")) e.preventDefault();
   }); });
@@ -20451,6 +20650,11 @@ document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListe
     return;
   }
   if(kbOpen && (kbKind === "name" || kbKind === "pass" || kbKind === "bio")) closeKb();
+  if(kbOpen && kbKind === "yt"){
+    if(typeof ytKbWasOpen !== "undefined" && ytKbWasOpen)
+      openKb(input, "chat");
+    else closeKb();
+  }
   closeRoomNameEdit();
   $("profileSheet").classList.remove("editing");
   /* a card over a full page closes alone, back onto that page;
@@ -21209,6 +21413,7 @@ function enterRoom(){
   if(profileReady){
     publish({t:"hello"});
     sendPresence(); sendPhoto(); requestSync(); flushOutbox();
+    if(typeof ytRequestState === "function") ytRequestState();
     announceMember(); notePresentMembers();
     if(typeof checkGrants === "function") checkGrants();
   }
@@ -21222,6 +21427,7 @@ function enterRoom(){
    the app (الرسائل / الساحة / الإعدادات keep working) */
 function leaveRoomToLobby(){
   closeSheets();
+  if(typeof ytOnLeaveRoom === "function") ytOnLeaveRoom();
   if(roomEntered){
     if(typeof activeGame !== "undefined" && activeGame &&
        !activeGame.done && typeof cancelGame === "function")
@@ -24830,9 +25036,9 @@ function positionComposerSheet(id){
   if(!sheet) return;
   var anchor = wrap._anchorEl;
   if(!anchor || !anchor.getBoundingClientRect || !anchor.offsetHeight)
-    anchor = $(id === "gameSheet" ? "gameBtn" :
-      (typeof dmGiftMode !== "undefined" && dmGiftMode ?
-        "dmGiftBtn" : "giftBtn"));
+    anchor = (id === "giftSheet" &&
+      typeof dmGiftMode !== "undefined" && dmGiftMode) ?
+      $("dmGiftBtn") : $("plusBtn");
   if(!anchor || !anchor.getBoundingClientRect) return;
   var ar = anchor.getBoundingClientRect();
   var wr = wrap.getBoundingClientRect();
@@ -25093,6 +25299,8 @@ function syncKeyboard(){
      above the composer through the whole keyboard travel */
   positionComposerSheet("giftSheet");
   positionComposerSheet("gameSheet");
+  positionComposerSheet("plusSheet");
+  positionComposerSheet("ytSheet");
   kbDropPrev = drop;
   kbVisualH = inset;
   kbPanelH = inset;
@@ -25136,6 +25344,8 @@ if(window.ResizeObserver) new ResizeObserver(function(){
   pinChatsBottom();
   positionComposerSheet("giftSheet");
   positionComposerSheet("gameSheet");
+  positionComposerSheet("plusSheet");
+  positionComposerSheet("ytSheet");
 }).observe(dock);
 /* One tap on a field focuses it and the device keyboard rises;
    tapping anywhere outside the writing place and its bar, opening
@@ -25148,7 +25358,7 @@ setTimeout(function(){ dockPad(); startKbTracking(600); }, 1400);
    chat, sheets, entry and the field itself keep their own scrolling. */
 document.addEventListener("touchmove", function(e){
   var t = e.target;
-  if(t && t.closest && t.closest("#chat,.sheet,#entry,#input,.game-answer,#arenaScroll,#postPageScroll,#composeScroll")) return;
+  if(t && t.closest && t.closest("#chat,.sheet,#entry,#input,.game-answer,#arenaScroll,#postPageScroll,#composeScroll,#ytSeek")) return;
   if(e.cancelable) e.preventDefault();
 }, {passive:false});
 /* sending in the room must never drop the keyboard (his
@@ -25184,18 +25394,36 @@ function doSend(){
     }
   }
 }
-/* tapping send/gift/games/image keeps the field's focus, so the
+/* tapping send / the + button keeps the field's focus, so the
    device keyboard stays up under them exactly as before */
 $("sendBtn").addEventListener("pointerdown", function(e){
   roomSendKeepKbAt = roomTypingNow() ? Date.now() : 0;
   e.preventDefault();
 });
 $("sendBtn").addEventListener("mousedown", function(e){ e.preventDefault(); });
-$("giftBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
-$("gameBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
-$("imgBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
+$("plusBtn").addEventListener("pointerdown", function(e){ e.preventDefault(); });
 $("sendBtn").addEventListener("click", doSend);
-$("imgBtn").addEventListener("click", function(){
+/* زر + : one circle gathers الصورة والهدية والألعاب واليوتيوب.
+   The box morphs out of the + above the composer (and above the
+   open keyboard, which never drops), the + turns into a ×, and
+   a second tap — or a tap outside — closes it. Every option
+   then opens exactly where its old button opened it. */
+$("plusBtn").addEventListener("click", function(){
+  if($("plusSheet").classList.contains("show")){ closeSheets(); return; }
+  if(typeof ytPaintPlus === "function") ytPaintPlus();
+  openSheet("plusSheet", $("plusBtn"));
+});
+document.querySelectorAll("[data-plus]").forEach(function(opt){
+  opt.addEventListener("pointerdown", function(e){ e.preventDefault(); });
+  opt.addEventListener("click", function(){
+    var kind = opt.getAttribute("data-plus");
+    if(kind === "image"){ closeSheets(); pickRoomImage(); }
+    else if(kind === "gift") openGiftsFor(null);
+    else if(kind === "game") openSheet("gameSheet", $("plusBtn"));
+    else if(kind === "yt" && typeof openYtSheet === "function") openYtSheet();
+  });
+});
+function pickRoomImage(){
   /* like gifts/games: the field keeps focus under the picker, so
      nothing drops when the picker returns */
   /* The file picker is created on demand and removed as soon as it
@@ -25230,20 +25458,7 @@ $("imgBtn").addEventListener("click", function(){
   });
   document.body.appendChild(picker);
   picker.click();
-});
-/* gift/games stay tappable while the device keyboard is up; their
-   box opens exactly above it and the keyboard stays up */
-$("giftBtn").addEventListener("click", function(){
-  if($("giftSheet").classList.contains("show") &&
-     !(typeof dmGiftMode !== "undefined" && dmGiftMode)){
-    closeSheets(); return;
-  }
-  openGiftsFor(null);
-});
-$("gameBtn").addEventListener("click", function(){
-  if($("gameSheet").classList.contains("show")){ closeSheets(); return; }
-  openSheet("gameSheet", $("gameBtn"));
-});
+}
 /* tapping the balance pill opens the points store */
 $("balancePill").addEventListener("click", openStore);
 $("storeProgress").addEventListener("click", openStore);
@@ -25518,7 +25733,7 @@ document.querySelectorAll("[data-icon]").forEach(function(img){
 });
 document.querySelectorAll("[data-game]").forEach(function(b){
   b.addEventListener("click", function(){
-    openGamePicker(b.getAttribute("data-game"), $("gameBtn"));
+    openGamePicker(b.getAttribute("data-game"), $("plusBtn"));
   });
 });
 /* ---------- حالتي editor: write about yourself, save, and it
@@ -27354,6 +27569,674 @@ function bootSplash(){
     scheduleUpdateCheck();
   }, 650);
 }
+/* ---------- يوتيوب: مشاهدة متزامنة مكان المقاعد ----------
+   One person pastes a link from the + box; the seats give their
+   place to the screen on every phone at once, the seated people
+   shrink into the slim strip under it, and the chat + composer
+   below never move — watch and write together, keyboard up or
+   down. The starter (and the owner/moderators) control play,
+   pause and seek for everyone; the controller re-anchors the
+   shared position every few seconds so no phone drifts, and a
+   late entry asks for the live state and lands on the same
+   second. Joining needs one tap on each phone (the browser
+   only allows sound after a tap), shown as the play overlay
+   on the thumbnail. Going back to the seats is local: the
+   session keeps running behind the slim «يوتيوب يعمل الآن»
+   pill until a controller ends it for everyone. */
+var yt = null;          /* {vid,title,by,ctrl,ctrlName,playing,pos,ts,seq} */
+var ytJoined = false;   /* this phone tapped join and hears it */
+var ytHidden = false;   /* this phone went back to its seats */
+var ytPlayer = null, ytPlayerReady = false, ytApiReady = false;
+var ytApiWaiters = [], ytProgressTimer = null, ytStateTimer = null;
+var ytMuted = false, ytEnded = false, ytCtlTimer = null;
+var YT_PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" stroke="none"/></svg>';
+var YT_PAUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" stroke="none"/></svg>';
+var YT_VOL_SVG = '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" stroke="none"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10" fill="none"/></svg>';
+var YT_MUTE_SVG = '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" stroke="none"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none"/></svg>';
+
+function ytMyKey(){
+  if(typeof dmPrimary !== "undefined" && dmPrimary) return "a:" + dmPrimary;
+  if(guest) return "g:" + (guest.name || "");
+  return "s:" + me;
+}
+function ytCanControl(){
+  if(!yt) return false;
+  var r = myRole();
+  return yt.ctrl === ytMyKey() || r === "owner" || r === "moderator";
+}
+function ytIsController(){ return !!yt && yt.ctrl === ytMyKey(); }
+function ytExpectedPos(){
+  if(!yt) return 0;
+  var p = yt.pos || 0;
+  if(yt.playing) p += Math.max(0, (Date.now() - (yt.ts || Date.now())) / 1000);
+  return p;
+}
+function ytParseId(text){
+  var t = String(text || "").trim();
+  if(!t) return "";
+  var m = t.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/|v\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})/);
+  if(m) return m[1];
+  m = t.match(/(?:^|[\s?&])v=([A-Za-z0-9_-]{11})/);
+  if(m) return m[1];
+  if(/^[A-Za-z0-9_-]{11}$/.test(t)) return t;
+  /* a shared message around the link: first youtube url inside */
+  m = t.match(/https?:\/\/[^\s]+/);
+  if(m && m[0] !== t) return ytParseId(m[0]);
+  return "";
+}
+function ytFetchTitle(vid){
+  return new Promise(function(resolve){
+    var done = false;
+    var timer = setTimeout(function(){
+      if(!done){ done = true; resolve(""); }
+    }, 2600);
+    try{
+      fetch("https://www.youtube.com/oembed?format=json&url=" +
+        encodeURIComponent("https://www.youtube.com/watch?v=" + vid))
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){
+          if(done) return; done = true; clearTimeout(timer);
+          resolve(j && j.title ? String(j.title).slice(0, 120) : "");
+        })
+        .catch(function(){
+          if(!done){ done = true; clearTimeout(timer); resolve(""); }
+        });
+    }catch(e){
+      if(!done){ done = true; clearTimeout(timer); resolve(""); }
+    }
+  });
+}
+/* recently watched together, newest first — one tap replays */
+function ytRecentList(){
+  try{
+    var list = JSON.parse(localStorage.getItem("majlis-yt-recent") || "[]");
+    return Array.isArray(list) ? list.filter(function(x){
+      return x && /^[A-Za-z0-9_-]{11}$/.test(x.vid || "");
+    }).slice(0, 8) : [];
+  }catch(e){ return []; }
+}
+function ytNoteRecent(vid, title){
+  try{
+    var list = ytRecentList().filter(function(x){ return x.vid !== vid; });
+    list.unshift({vid:vid, title:title || "فيديو يوتيوب", ts:Date.now()});
+    localStorage.setItem("majlis-yt-recent",
+      JSON.stringify(list.slice(0, 8)));
+  }catch(e){}
+}
+function ytPaintRecent(){
+  var list = ytRecentList(), box = $("ytRecent"), row = $("ytRecentRow");
+  if(!box || !row) return;
+  box.classList.toggle("show", list.length > 0);
+  row.innerHTML = list.map(function(x){
+    return '<div role="button" class="yt-recent-item" data-yt-vid="' +
+      x.vid + '" aria-label="تشغيل: ' + esc(x.title) + '">' +
+      '<img src="https://i.ytimg.com/vi/' + x.vid +
+      '/mqdefault.jpg" alt="" loading="lazy">' +
+      '<span>' + esc(x.title) + '</span></div>';
+  }).join("");
+  row.querySelectorAll("[data-yt-vid]").forEach(function(el){
+    el.addEventListener("pointerdown", function(e){ e.preventDefault(); });
+    el.addEventListener("click", function(){
+      var vid = el.getAttribute("data-yt-vid");
+      var item = ytRecentList().filter(function(x){
+        return x.vid === vid;
+      })[0];
+      ytStart(vid, item ? item.title : "");
+    });
+  });
+}
+function ytPaintPlus(){
+  var opt = $("plusYtOpt");
+  if(opt) opt.classList.toggle("live", !!yt);
+}
+var ytKbWasOpen = false;
+function openYtSheet(){
+  if(yt && ytHidden){
+    /* session already running behind the pill: + يوتيوب rejoins */
+    closeSheets();
+    ytHidden = false;
+    ytPaintStage();
+    if(ytJoined) ytLoadPlayer();
+    return;
+  }
+  if(myRole() === "guest" && !yt){
+    toast("المشاهدة للكل، وتشغيل الفيديو للأعضاء. سجّل حسابك وجرّب.");
+    return;
+  }
+  ytKbWasOpen = kbOpen && kbKind === "chat";
+  ytPaintRecent();
+  ytLoadApi(function(){}); /* warm the player API while pasting */
+  openSheet("ytSheet", $("plusBtn"));
+  /* the link field takes the keyboard straight away, so pasting
+     is one tap; the chat field gets it back after starting */
+  setTimeout(function(){
+    if($("ytSheet").classList.contains("show"))
+      openKb($("ytLinkField"), "yt");
+  }, 60);
+}
+makeField($("ytLinkField"), {kind:"yt",
+  placeholder:"الصق رابط اليوتيوب هنا",
+  onEnter:function(){ ytStartFromField(); }});
+function ytStartFromField(){
+  var vid = ytParseId(fieldText($("ytLinkField")));
+  if(!vid){
+    toast("هذا مو رابط يوتيوب صحيح. انسخ رابط الفيديو والصقه هنا.");
+    return;
+  }
+  ytStart(vid, "");
+}
+$("ytStartBtn").addEventListener("pointerdown", function(e){
+  e.preventDefault();
+});
+$("ytStartBtn").addEventListener("click", ytStartFromField);
+$("ytPasteBtn").addEventListener("pointerdown", function(e){
+  e.preventDefault();
+});
+$("ytPasteBtn").addEventListener("click", function(){
+  function fail(){ toast("الصق الرابط في الخانة فوق، ثم تشغيل للكل."); }
+  if(!navigator.clipboard || !navigator.clipboard.readText){ fail(); return; }
+  navigator.clipboard.readText().then(function(text){
+    var vid = ytParseId(text);
+    if(vid){ ytStart(vid, ""); return; }
+    if(text && $("ytLinkField")._inp){
+      $("ytLinkField")._inp.value = String(text).slice(0, 300);
+      toast("لصقته لك. اضغط تشغيل للكل.");
+    }else fail();
+  }).catch(fail);
+});
+
+function ytStart(vid, knownTitle){
+  if(myRole() === "guest"){
+    toast("المشاهدة للكل، وتشغيل الفيديو للأعضاء. سجّل حسابك وجرّب.");
+    return;
+  }
+  var state = {vid:vid, title:knownTitle || "فيديو يوتيوب",
+    by:dispName(me), ctrl:ytMyKey(), ctrlName:dispName(me),
+    playing:1, pos:0, ts:Date.now(), seq:Date.now()};
+  publish({t:"yt", ev:"start", vid:state.vid, title:state.title,
+    by:state.by, ctrl:state.ctrl, ctrlName:state.ctrlName,
+    playing:1, pos:0, seq:state.seq});
+  ytApplyStart(state, true);
+  if($("ytLinkField")._inp) $("ytLinkField")._inp.value = "";
+  closeSheets();
+  /* straight back to writing: the keyboard that was up for the
+     link now belongs to the chat again, under the screen; if it
+     was down before, it goes back down */
+  if(ytKbWasOpen) openKb(input, "chat");
+  else if(kbOpen && kbKind === "yt") closeKb();
+  if(!knownTitle) ytFetchTitle(vid).then(function(title){
+    if(!title || !yt || yt.vid !== vid || yt.title === title) return;
+    yt.title = title;
+    ytNoteRecent(vid, title);
+    ytPaintMeta();
+    ytBroadcast("state");
+  });
+}
+function ytApplyStart(state, mine){
+  var wasJoined = ytJoined;
+  yt = state; ytEnded = false; ytHidden = false;
+  ytJoined = !!mine || wasJoined;
+  ytNoteRecent(state.vid, state.title);
+  ytPaintStage();
+  ytPaintPlus();
+  if(ytJoined) ytLoadPlayer();
+  else ytDestroyPlayer();
+  ytArmStateTimer();
+  if(!mine)
+    sysMsg("▶ <b>" + esc(state.by || "") + "</b> بدأ مشاهدة يوتيوب" +
+      (state.title ? " — " + esc(state.title) : ""));
+}
+function ytApplyStop(byName, mine){
+  if(!yt) return;
+  yt = null; ytJoined = false; ytHidden = false; ytEnded = false;
+  ytDestroyPlayer();
+  ytPaintStage();
+  ytPaintPlus();
+  if(ytStateTimer){ clearInterval(ytStateTimer); ytStateTimer = null; }
+  sysMsg("انتهت مشاهدة اليوتيوب" +
+    (!mine && byName ? " — أنهاها " + esc(byName) : ""));
+}
+function ytStopForAll(){
+  if(!yt || !ytCanControl()) return;
+  publish({t:"yt", ev:"stop", seq:Date.now(), by:dispName(me)});
+  ytApplyStop("", true);
+}
+function ytBroadcast(ev){
+  if(!yt) return;
+  yt.seq = Date.now(); yt.ts = Date.now();
+  publish({t:"yt", ev:ev, vid:yt.vid, title:yt.title, by:yt.by,
+    ctrl:yt.ctrl, ctrlName:yt.ctrlName,
+    playing:yt.playing ? 1 : 0, pos:yt.pos, seq:yt.seq,
+    actor:dispName(me)});
+}
+function ytTogglePlay(){
+  if(!yt) return;
+  if(!ytCanControl()){
+    toast("التحكم بالمشاهدة عند " + (yt.ctrlName || "من بدأها") + ".");
+    return;
+  }
+  if(ytEnded){
+    ytEnded = false; yt.pos = 0; yt.playing = 1;
+    ytBroadcast("seek");
+    ytSyncPlayer(true);
+    return;
+  }
+  yt.pos = ytPlayerReady && ytPlayer && ytPlayer.getCurrentTime
+    ? ytPlayer.getCurrentTime() : ytExpectedPos();
+  yt.playing = yt.playing ? 0 : 1;
+  ytBroadcast(yt.playing ? "play" : "pause");
+  ytSyncPlayer(false);
+  ytPaintControls();
+}
+function ytSeekTo(sec){
+  if(!yt) return;
+  if(!ytCanControl()){
+    toast("التحكم بالمشاهدة عند " + (yt.ctrlName || "من بدأها") + ".");
+    return;
+  }
+  ytEnded = false;
+  yt.pos = Math.max(0, sec);
+  ytBroadcast("seek");
+  ytSyncPlayer(true);
+}
+function onYtEvent(obj){
+  if(!obj || typeof obj.ev !== "string") return;
+  if(obj.ev === "req"){
+    /* a fresh entry asks what is playing: whoever holds the
+       session answers with the live second */
+    if(yt && roomEntered){
+      publish({t:"yt", ev:"state", vid:yt.vid, title:yt.title,
+        by:yt.by, ctrl:yt.ctrl, ctrlName:yt.ctrlName,
+        playing:yt.playing ? 1 : 0,
+        pos:ytIsController() && ytPlayerReady && ytPlayer &&
+            ytPlayer.getCurrentTime
+          ? ytPlayer.getCurrentTime() : ytExpectedPos(),
+        seq:yt.seq, actor:dispName(me)});
+    }
+    return;
+  }
+  if(obj.ev === "stop"){
+    if(yt && (obj.seq || 0) >= (yt.seq || 0))
+      ytApplyStop(obj.by || obj.actor || "", false);
+    return;
+  }
+  var vid = /^[A-Za-z0-9_-]{11}$/.test(obj.vid || "") ? obj.vid : "";
+  if(!vid) return;
+  if(obj.ev === "start"){
+    if(yt && yt.vid === vid && (obj.seq || 0) <= (yt.seq || 0)) return;
+    ytApplyStart({vid:vid, title:String(obj.title || "فيديو يوتيوب").slice(0, 120),
+      by:String(obj.by || "").slice(0, 60),
+      ctrl:String(obj.ctrl || ""), ctrlName:String(obj.ctrlName || obj.by || "").slice(0, 60),
+      playing:obj.playing ? 1 : 0,
+      pos:Math.max(0, +obj.pos || 0), ts:Date.now(),
+      seq:obj.seq || Date.now()}, false);
+    return;
+  }
+  if(!yt || yt.vid !== vid){
+    /* a state answer for a session we had not seen (late entry):
+       adopt it quietly, join overlay up */
+    if(obj.ev === "state"){
+      yt = {vid:vid, title:String(obj.title || "فيديو يوتيوب").slice(0, 120),
+        by:String(obj.by || "").slice(0, 60),
+        ctrl:String(obj.ctrl || ""),
+        ctrlName:String(obj.ctrlName || obj.by || "").slice(0, 60),
+        playing:obj.playing ? 1 : 0,
+        pos:Math.max(0, +obj.pos || 0), ts:Date.now(),
+        seq:obj.seq || Date.now()};
+      ytEnded = false; ytHidden = false; ytJoined = false;
+      ytPaintStage(); ytPaintPlus(); ytArmStateTimer();
+    }
+    return;
+  }
+  if((obj.seq || 0) < (yt.seq || 0) && obj.ev !== "state") return;
+  if(obj.title) yt.title = String(obj.title).slice(0, 120);
+  if(obj.ctrl) yt.ctrl = String(obj.ctrl);
+  if(obj.ctrlName) yt.ctrlName = String(obj.ctrlName).slice(0, 60);
+  yt.playing = obj.playing ? 1 : 0;
+  yt.pos = Math.max(0, +obj.pos || 0);
+  yt.ts = Date.now();
+  if(obj.seq) yt.seq = Math.max(yt.seq || 0, obj.seq);
+  if(obj.ev === "pause" && obj.actor)
+    toast(obj.actor + " أوقف الفيديو.");
+  else if(obj.ev === "play" && obj.actor)
+    toast(obj.actor + " شغّل الفيديو.");
+  ytEnded = false;
+  ytSyncPlayer(obj.ev === "seek");
+  ytPaintControls();
+  ytPaintMeta();
+}
+function ytRequestState(){
+  setTimeout(function(){
+    if(roomEntered && !yt) publish({t:"yt", ev:"req"});
+  }, 700);
+}
+function ytOnLeaveRoom(){
+  if(!yt) return;
+  if(ytIsController()){
+    publish({t:"yt", ev:"stop", seq:Date.now(), by:dispName(me)});
+  }
+  yt = null; ytJoined = false; ytHidden = false; ytEnded = false;
+  ytDestroyPlayer();
+  ytPaintStage();
+  ytPaintPlus();
+  if(ytStateTimer){ clearInterval(ytStateTimer); ytStateTimer = null; }
+}
+/* the controller re-anchors everyone every few seconds; if the
+   controller's phone is gone, an owner/moderator present takes
+   over the anchor so the session never silently desyncs */
+function ytArmStateTimer(){
+  if(ytStateTimer) clearInterval(ytStateTimer);
+  ytStateTimer = setInterval(function(){
+    if(!yt || !roomEntered) return;
+    var mine = ytIsController();
+    if(!mine && !ytCanControl()) return;
+    if(!mine && Date.now() - (yt.ts || 0) < 9000) return;
+    var pos = ytPlayerReady && ytPlayer && ytPlayer.getCurrentTime
+      ? ytPlayer.getCurrentTime() : ytExpectedPos();
+    yt.pos = pos; yt.ts = Date.now();
+    publish({t:"yt", ev:"state", vid:yt.vid, title:yt.title,
+      by:yt.by, ctrl:yt.ctrl, ctrlName:yt.ctrlName,
+      playing:yt.playing ? 1 : 0, pos:pos, seq:yt.seq,
+      actor:dispName(me)});
+  }, 4000);
+}
+
+/* ---------- stage painting ---------- */
+function ytPaintStage(){
+  var stage = $("ytStage"), pill = $("ytPill");
+  var showStage = !!yt && !ytHidden;
+  var wasOn = document.body.classList.contains("yt-on");
+  document.body.classList.toggle("yt-on", showStage);
+  stage.classList.toggle("show", showStage);
+  pill.classList.toggle("show", !!yt && ytHidden);
+  if(wasOn && !showStage){
+    var seats = $("seats");
+    seats.classList.remove("seats-in"); void seats.offsetWidth;
+    seats.classList.add("seats-in");
+  }
+  if(yt){
+    var thumb = $("ytThumb");
+    thumb.style.opacity = "";
+    thumb.src = "https://i.ytimg.com/vi/" + yt.vid + "/hqdefault.jpg";
+    $("ytJoin").classList.toggle("show", !ytJoined);
+    ytPaintMeta();
+    ytPaintMini();
+    ytPaintControls();
+  }
+  if(typeof scheduleChatSettlePin === "function")
+    scheduleChatSettlePin();
+}
+function ytPaintMeta(){
+  if(!yt) return;
+  $("ytTitle").textContent = yt.title || "فيديو يوتيوب";
+  $("ytBy").textContent = ytEnded ? "انتهى الفيديو" :
+    "بدأها " + (yt.by || "") +
+    (yt.ctrlName && yt.ctrlName !== yt.by
+      ? " · التحكم عند " + yt.ctrlName : "");
+  $("ytStopBtn").classList.toggle("show", ytCanControl());
+}
+function ytPaintMini(){
+  var box = $("ytMiniSeats");
+  if(!box || !yt || ytHidden) return;
+  var occ = seatOccupants().filter(Boolean);
+  var html = occ.map(function(id){
+    var typing = (peerTypingSeatId && id === peerTypingSeatId &&
+        Date.now() < peerTypingUntil) ||
+      (id === me && typeof kbOpen !== "undefined" && kbOpen &&
+       typeof input !== "undefined" && fieldText(input).length > 0);
+    return '<div role="button" class="yt-mini' +
+      (typing ? " typing-glow" : "") + '" data-yt-seat="' + id +
+      '" aria-label="ملف ' + esc(dispName(id)) + '">' +
+      dispAvatar(id, true) + '</div>';
+  }).join("");
+  if(box._html === html) return;
+  box._html = html;
+  box.innerHTML = html;
+  box.querySelectorAll("[data-yt-seat]").forEach(function(el){
+    el.addEventListener("click", function(){
+      openProfile(el.getAttribute("data-yt-seat"), el);
+    });
+  });
+  if(typeof sweepLoadedImgs === "function") sweepLoadedImgs(box);
+}
+function ytFmtTime(sec){
+  sec = Math.max(0, Math.floor(sec || 0));
+  var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60),
+      s = sec % 60;
+  return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" +
+    (s < 10 ? "0" : "") + s;
+}
+function ytPaintControls(){
+  $("ytPlayBtn").innerHTML = yt && yt.playing && !ytEnded
+    ? YT_PAUSE_SVG : YT_PLAY_SVG;
+  $("ytMuteBtn").innerHTML = ytMuted ? YT_MUTE_SVG : YT_VOL_SVG;
+}
+function ytShowControls(hold){
+  var ctl = $("ytControls");
+  ctl.classList.add("show");
+  if(ytCtlTimer) clearTimeout(ytCtlTimer);
+  if(!hold && yt && yt.playing && ytJoined)
+    ytCtlTimer = setTimeout(function(){
+      ctl.classList.remove("show");
+    }, 3400);
+}
+function ytPaintProgress(){
+  if(!ytPlayerReady || !ytPlayer || !ytPlayer.getCurrentTime) return;
+  var cur = ytPlayer.getCurrentTime() || 0;
+  var dur = ytPlayer.getDuration ? (ytPlayer.getDuration() || 0) : 0;
+  $("ytTime").textContent = ytFmtTime(cur) + " / " + ytFmtTime(dur);
+  var pct = dur > 0 ? Math.min(100, cur / dur * 100) : 0;
+  $("ytSeekFill").style.width = pct + "%";
+  $("ytSeekKnob").style.left = pct + "%";
+}
+
+/* ---------- the player ---------- */
+function ytLoadApi(cb){
+  if(ytApiReady && window.YT && YT.Player){ cb(); return; }
+  ytApiWaiters.push(cb);
+  if(document.getElementById("ytApiScript")) return;
+  var prev = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = function(){
+    ytApiReady = true;
+    if(typeof prev === "function") prev();
+    var waiters = ytApiWaiters; ytApiWaiters = [];
+    waiters.forEach(function(fn){ fn(); });
+  };
+  var sc = document.createElement("script");
+  sc.id = "ytApiScript";
+  sc.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(sc);
+}
+function ytDestroyPlayer(){
+  if(ytProgressTimer){ clearInterval(ytProgressTimer); ytProgressTimer = null; }
+  if(ytPlayer){
+    try{ ytPlayer.destroy(); }catch(e){}
+    ytPlayer = null; ytPlayerReady = false;
+  }
+  $("ytPlayerHost").innerHTML = "";
+}
+function ytLoadPlayer(){
+  if(!yt) return;
+  var vid = yt.vid;
+  ytLoadApi(function(){
+    if(!yt || yt.vid !== vid || !ytJoined) return;
+    ytDestroyPlayer();
+    var host = document.createElement("div");
+    $("ytPlayerHost").appendChild(host);
+    ytPlayer = new YT.Player(host, {
+      videoId: vid,
+      playerVars: {autoplay:1, controls:0, rel:0, playsinline:1,
+        modestbranding:1, iv_load_policy:3, disablekb:1, fs:1,
+        start: Math.floor(ytExpectedPos())},
+      events: {
+        onReady: function(){
+          ytPlayerReady = true;
+          var fr = ytPlayer.getIframe && ytPlayer.getIframe();
+          if(fr) fr.setAttribute("allow",
+            "autoplay; fullscreen; encrypted-media; picture-in-picture");
+          if(ytMuted && ytPlayer.mute) ytPlayer.mute();
+          ytSyncPlayer(true);
+          setTimeout(function(){
+            if(yt && yt.playing && ytJoined && ytPlayerReady &&
+               ytPlayer && ytPlayer.getPlayerState &&
+               ytPlayer.getPlayerState() !== 1 &&
+               ytPlayer.getPlayerState() !== 3){
+              ytJoined = false;
+              ytPaintStage();
+            }
+          }, 1600);
+          ytPaintProgress();
+          if(ytProgressTimer) clearInterval(ytProgressTimer);
+          ytProgressTimer = setInterval(ytPaintProgress, 500);
+          ytShowControls(false);
+        },
+        onStateChange: function(ev){
+          if(!window.YT) return;
+          if(ev.data === YT.PlayerState.ENDED){
+            ytEnded = true;
+            if(yt){ yt.playing = 0; yt.pos = ytExpectedPos(); }
+            ytPaintMeta(); ytPaintControls(); ytShowControls(true);
+          }else if(ev.data === YT.PlayerState.PLAYING){
+            ytEnded = false;
+            ytPaintMeta(); ytPaintControls();
+          }
+        },
+        onError: function(ev){
+          if(ev && (ev.data === 101 || ev.data === 150)){
+            toast("هذا الفيديو ما يسمح بالتشغيل داخل الغرف. جرّب فيديو ثاني.");
+            if(ytCanControl()) ytStopForAll();
+          }else if(ev && ev.data === 100){
+            toast("الفيديو غير موجود أو خاص.");
+            if(ytCanControl()) ytStopForAll();
+          }
+        }
+      }
+    });
+  });
+}
+function ytSyncPlayer(forceSeek){
+  if(!ytJoined || !ytPlayerReady || !ytPlayer) return;
+  try{
+    var expected = ytExpectedPos();
+    var cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+    if(forceSeek || Math.abs(cur - expected) > 1.6)
+      ytPlayer.seekTo(expected, true);
+    if(yt.playing) ytPlayer.playVideo();
+    else ytPlayer.pauseVideo();
+  }catch(e){}
+  ytPaintControls();
+}
+
+/* ---------- stage controls ---------- */
+$("ytJoin").addEventListener("click", function(){
+  ytJoined = true; ytHidden = false;
+  ytPaintStage();
+  if(ytPlayerReady && ytPlayer) ytSyncPlayer(true);
+  else ytLoadPlayer();
+});
+$("ytPill").addEventListener("click", function(){
+  ytHidden = false;
+  ytPaintStage();
+  if(ytJoined) ytLoadPlayer();
+});
+$("ytHideBtn").addEventListener("click", function(){
+  /* back to the seats on this phone only; the session runs on
+     behind the pill and one tap rejoins at the live second */
+  ytHidden = true;
+  ytDestroyPlayer();
+  ytPaintStage();
+});
+$("ytStopBtn").addEventListener("click", function(){
+  if(typeof showModal === "function"){
+    showModal("إنهاء المشاهدة؟",
+      "بينتهي الفيديو عند الكل وترجع المقاعد.",
+      "إنهاء للكل", "إلغاء", ytStopForAll, null);
+  }else ytStopForAll();
+});
+$("ytPlayBtn").addEventListener("click", function(){
+  ytTogglePlay(); ytShowControls(false);
+});
+$("ytMuteBtn").addEventListener("click", function(){
+  ytMuted = !ytMuted;
+  if(ytPlayerReady && ytPlayer){
+    try{ ytMuted ? ytPlayer.mute() : ytPlayer.unMute(); }catch(e){}
+  }
+  ytPaintControls(); ytShowControls(false);
+});
+$("ytFullBtn").addEventListener("click", function(){
+  var card = document.querySelector(".yt-card");
+  var fr = ytPlayerReady && ytPlayer && ytPlayer.getIframe
+    ? ytPlayer.getIframe() : null;
+  var target = card || fr;
+  try{
+    if(target && target.requestFullscreen) target.requestFullscreen();
+    else if(fr && fr.webkitRequestFullscreen) fr.webkitRequestFullscreen();
+    else toast("ملء الشاشة غير متاح هنا.");
+  }catch(e){ toast("ملء الشاشة غير متاح هنا."); }
+});
+/* tap the screen: controls in/out; double-tap a side: ∓10s for
+   whoever controls, exactly like the YouTube app */
+var ytTapAt = 0, ytTapTimer = null;
+$("ytTap").addEventListener("click", function(e){
+  var now = Date.now();
+  var rect = $("ytScreen").getBoundingClientRect();
+  var side = (e.clientX - rect.left) / Math.max(1, rect.width);
+  if(now - ytTapAt < 320){
+    if(ytTapTimer){ clearTimeout(ytTapTimer); ytTapTimer = null; }
+    ytTapAt = 0;
+    if(side < 0.38) ytSeekTo(ytExpectedPos() - 10);
+    else if(side > 0.62) ytSeekTo(ytExpectedPos() + 10);
+    else ytTogglePlay();
+    ytShowControls(false);
+    return;
+  }
+  ytTapAt = now;
+  ytTapTimer = setTimeout(function(){
+    ytTapTimer = null;
+    var ctl = $("ytControls");
+    if(ctl.classList.contains("show")) ctl.classList.remove("show");
+    else ytShowControls(false);
+  }, 330);
+});
+/* seek bar: drag to the second, release broadcasts it to all */
+(function(){
+  var bar = $("ytSeek"), dragging = false;
+  function ratio(e){
+    var r = bar.getBoundingClientRect();
+    return Math.max(0, Math.min(1,
+      (e.clientX - r.left) / Math.max(1, r.width)));
+  }
+  function paint(r){
+    $("ytSeekFill").style.width = (r * 100) + "%";
+    $("ytSeekKnob").style.left = (r * 100) + "%";
+  }
+  bar.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    dragging = true;
+    try{ bar.setPointerCapture(e.pointerId); }catch(err){}
+    paint(ratio(e));
+    ytShowControls(true);
+  });
+  bar.addEventListener("pointermove", function(e){
+    if(dragging) paint(ratio(e));
+  });
+  function release(e){
+    if(!dragging) return;
+    dragging = false;
+    var dur = ytPlayerReady && ytPlayer && ytPlayer.getDuration
+      ? ytPlayer.getDuration() : 0;
+    if(dur > 0) ytSeekTo(ratio(e) * dur);
+    ytShowControls(false);
+  }
+  bar.addEventListener("pointerup", release);
+  bar.addEventListener("pointercancel", function(){ dragging = false; });
+})();
+/* returning to the app mid-video: land back on the live second */
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden && yt && ytJoined) ytSyncPlayer(false);
+});
+ytPaintControls();
+
 /* boot on DOM-ready, never on window "load": load waits for every
    picture, font and preloaded clip, which after an update (cold
    cache) left the splash stuck for tens of seconds */
