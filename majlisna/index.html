@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612462000">
+<meta name="majlis-build" content="202612463000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3766,9 +3766,15 @@ body:has(#postPage.show) #roomLiveMini{opacity:0;visibility:hidden;pointer-event
   color:var(--muted);font-size:14px;line-height:1.9}
 .post-page-empty b{display:block;color:#fff;font-size:15.5px;
   margin-bottom:2px}
+/* raised a little off the bottom edge (his order 2026-12-30:
+   «ارفعيه شوي يكون متناسق ماياكل الحواف») — the resting
+   clearance under the bar matches the 14px the page keeps at
+   its sides, on top of the home-indicator safe area, so the
+   bar stands balanced clear of every edge like the private
+   conversation's writing bar */
 .post-page-write{flex:none;display:flex;align-items:center;gap:8px;
   padding-top:8px;
-  padding-bottom:calc(10px +
+  padding-bottom:calc(14px +
     max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .reply-to-btn{flex:none;min-height:28px;display:inline-flex;align-items:center;
   padding:0 9px;border-radius:999px;cursor:pointer;color:rgba(255,255,255,.82);
@@ -4634,7 +4640,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612462000";
+var MAJLIS_BUILD = "202612463000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -22295,10 +22301,26 @@ function syncKeyboard(){
      the pill), or to a 6px breathing edge elsewhere — instead of
      floating a safe-area's height above the keys */
   if(postWriteEl){
-    if(shrink === 0)
-      postWriteRestPad = parseFloat(
-        getComputedStyle(postWriteEl).paddingBottom) || 0;
-    if(postWriteRestPad > 0){
+    if(shrink === 0){
+      /* at rest the bar stands on its stylesheet clearance
+         again: clear the padding the keys ate and re-measure
+         the resting value from the stylesheet itself. Reading
+         the computed style with the eaten inline padding still
+         in place (the old way) cached that eaten floor as the
+         resting value, so after the first keyboard use the
+         bar never rose back and sat eating the bottom edge
+         (his screenshot 2026-12-30) */
+      if(postWriteEl.style.paddingBottom){
+        postWriteEl.style.paddingBottom = "";
+        postWritePadNow = -1;
+        postWriteRestPad = parseFloat(
+          getComputedStyle(postWriteEl).paddingBottom) ||
+          postWriteRestPad;
+      }else if(!postWriteRestPad){
+        postWriteRestPad = parseFloat(
+          getComputedStyle(postWriteEl).paddingBottom) || 0;
+      }
+    }else if(postWriteRestPad > 0){
       var pwPad = Math.round(Math.max(
         iosAccessoryDrop ? 0 : Math.min(8, postWriteRestPad),
         postWriteRestPad - shrink));
