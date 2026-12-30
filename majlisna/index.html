@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612506000">
+<meta name="majlis-build" content="202612507000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4321,10 +4321,16 @@ body.room-morphing #roomLiveMini{
    looks right. The back mark (or the right-to-left swipe)
    returns to الساحة with the draft kept behind the write
    mark. No bottom bar inside it, like صفحة المنشور. ------ */
+/* the compose page is one opaque white full page (his
+   correction 2026-12-31): syncKeyboard keeps this box at
+   the full resting height while the keyboard rises, so
+   the room picture can never show under it or between it
+   and the keys; only .compose-inner below shrinks to the
+   visible height above the keyboard/accessory pill */
 #composePage{position:absolute;top:0;left:0;right:0;height:var(--full-h);
   z-index:62;display:none;overflow:hidden;
-  background:var(--pop-bg);
-  backdrop-filter:blur(28px) saturate(1.45);-webkit-backdrop-filter:blur(28px) saturate(1.45)}
+  background:#fff;color:#111;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
 #composePage.show{display:block}
 body:has(#composePage.show) #tabBar{display:none!important}
 body:has(#composePage.show) #roomLiveMini{opacity:0;visibility:hidden;pointer-events:none}
@@ -4900,7 +4906,6 @@ body.room-morphing[data-morph-to="arena"]
 @media (prefers-reduced-motion:reduce){
   #tabBar [data-tab],.games-grid [role="button"],#postPublish,
   .post-attach{transition:none}}
-
 /* full-width posts (his order 2026-12-30: «ماريد فراغ
    بالجوانب»): a post stands edge to edge across the whole
    screen — no side margin, square corners, no side border
@@ -4947,7 +4952,6 @@ body.room-morphing[data-morph-to="arena"]
 #postPage .reply-target,#postPage .reply-emoji-panel{
   margin-inline:14px}
 .post-page-write{padding-left:14px;padding-right:14px}
-
 
 /* ---------- الغرفة page (his approved design 2026-12-30):
    tapping الغرفة in the bottom bar never enters the room
@@ -5483,15 +5487,25 @@ body:has(#arenaNotifSheet.show) #roomLiveMini{
   opacity:0;visibility:hidden;pointer-events:none}
 body:has(#arenaNotifSheet.show) #arenaPage{
   visibility:hidden;pointer-events:none}
-/* ONE clean white identity everywhere (his order 2026-12-31:
-   «كل شي كان مش ابيض حوله ابيض وحد الهوية بالكامل ابيض
-   نظيف»): every page, window, card and menu stands white
-   with black writing — the room's chosen background picture
-   and the gift show stay as they are, and everything
-   standing on them (header, seats' names, bubbles, composer,
-   capsule) is white with black writing too. Gold stays only
-   as the accent: buttons, prices, the chosen mark. */
-html[data-theme]{
+/* ONE clean white identity on every page EXCEPT the room
+   (his orders 2026-12-31: «وحد الهوية بالكامل ابيض نظيف»
+   then «الروم لاتغير فيه شي خليه مثل قبل ماريده يدخل في
+   توحيد الهوية البيضاء. رجّع الروم كامل مثل قبل، والهوية
+   البيضاء لباقي الصفحات بس»): الساحة, الرسائل, الألعاب,
+   الإعدادات, صفحة الغرفة, الدخول and every window standing
+   on them are white with black writing, gold only as the
+   accent. The room itself — #app whole: header, seats,
+   chat, composer, entry notice, gift show — and every
+   window opened from inside it keep the themed glass and
+   white writing exactly as they stood before. The white
+   variables therefore land only on the pages and windows
+   outside the room, never on #app, so the room keeps its
+   theme variables whole even while it shrinks into its
+   capsule over a white page. */
+body:not(.room-inside)>:not(#app):not(#splash):not(#giftStage),
+#settingsSheet,#accountSheet,#dmSheet,#arenaPage,#gamesPage,
+#postPage,#composePage,#arenaNotifSheet,#roomLobby,#entry,
+#installGate{
   --bg:#fff;--bg2:#fff;--ink:#111;--muted:rgba(0,0,0,.55);
   --gold:#b98a3e;--gold2:#8a6d1f;
   --glass:#fff;--glass2:#fff;--line:rgba(0,0,0,.10);
@@ -5519,91 +5533,146 @@ html[data-theme]{
   --composer-bg:#fff;--composer-btn:#fff;
   --composer-border:rgba(0,0,0,.14);--send-ink:#8a6d1f;
   --text-shadow:none}
-/* every sheet, card, menu and notice: white, black writing */
-#giftSheet .sheet,#storeSheet .sheet,#gameSheet .sheet,
-#plusSheet .sheet,#ytSheet .sheet,#moodSheet .sheet,
-#profileSheet .sheet,#profileSheet.peer .sheet,
-#profileSheet.own .sheet,#onlineSheet .sheet,
-#gamePickSheet .sheet,#themeSheet .sheet,#frameSheet .sheet,
-#bannerSheet .sheet,.modal .card,.modal.exit-gold .card,
-.store-done-card,.grant-card,.dm-grant-card,#gameCard,
-.invite-box,#gameInvite,#gameNotice,#toast,#pkgNotice,
-#giftNotice,.gift-notice-pill,#entryNotice,#dmNotice,
-#reactPop,#quoteBar,#updateCapsule,.account-created-bar,
-.guest-claim-bar,#postMenu,.theme-panel,.saved-acct,
-.sys.gres-wrap,.gift-note{
+/* the ground itself (his correction 2026-12-31: «صلح خطاء
+   الخلفية بالهوية الجديده البيضاء. خلفية الغرفة لا تظهر
+   خلف أي صفحة بيضاء ولا حول النوافذ»): the room picture
+   paints only inside the room. Everywhere else — behind
+   الساحة / الرسائل / الألعاب / الإعدادات, around every
+   window and its backdrop, under a page while the keyboard
+   stands — the ground is plain white, so the picture can
+   never show through a gap, a shrunk page box or a sheet's
+   surround. The splash keeps its own picture, and the
+   shrinking room keeps its own background while it morphs
+   into its capsule over the white page. */
+html:has(body:not(.room-inside)){background:#fff}
+body:not(.room-inside){background:#fff}
+body:not(.room-inside)::before{background:#fff;
+  background-image:none}
+body:not(.room-inside) .backdrop{background:#fff!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important}
+/* every sheet, card, menu and notice standing on a white
+   page: white, black writing. The same windows opened
+   from inside the room keep their themed glass exactly
+   as before, so each rule is scoped outside the room */
+body:not(.room-inside) #giftSheet .sheet,
+body:not(.room-inside) #storeSheet .sheet,
+body:not(.room-inside) #gameSheet .sheet,
+body:not(.room-inside) #plusSheet .sheet,
+body:not(.room-inside) #ytSheet .sheet,
+body:not(.room-inside) #moodSheet .sheet,
+body:not(.room-inside) #profileSheet .sheet,
+body:not(.room-inside) #onlineSheet .sheet,
+body:not(.room-inside) #gamePickSheet .sheet,
+body:not(.room-inside) #themeSheet .sheet,
+body:not(.room-inside) #frameSheet .sheet,
+body:not(.room-inside) #bannerSheet .sheet,
+body:not(.room-inside) .modal .card,
+body:not(.room-inside) .store-done-card,
+body:not(.room-inside) .grant-card,
+#dmSheet .dm-grant-card,
+body:not(.room-inside) #gameInvite,
+body:not(.room-inside) #gameNotice,
+body:not(.room-inside) #toast,
+body:not(.room-inside) #pkgNotice,
+body:not(.room-inside) #giftNotice,
+body:not(.room-inside) .gift-notice-pill,
+body:not(.room-inside) #reactPop,
+body:not(.room-inside) #updateCapsule,
+body:not(.room-inside) .account-created-bar,
+body:not(.room-inside) .guest-claim-bar,
+#postMenu,body:not(.room-inside) .theme-panel,.saved-acct{
   background:#fff;color:#111;border-color:rgba(0,0,0,.10);
   box-shadow:0 18px 48px rgba(0,0,0,.18);text-shadow:none;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 #pkgNotice.start{background:none;box-shadow:none;border:0}
-.modal .card h3,.modal .card p{color:#111;text-shadow:none}
-.modal .row .btn.ghost,.btn.ghost{background:#fff;color:#111;
+body:not(.room-inside) .modal .card h3,
+body:not(.room-inside) .modal .card p{color:#111;text-shadow:none}
+body:not(.room-inside) .modal .row .btn.ghost,
+#settingsSheet .btn.ghost,#accountSheet .btn.ghost{
+  background:#fff;color:#111;
   border:1px solid rgba(0,0,0,.14)}
-#toast{border:1px solid rgba(0,0,0,.10)}
-/* black writing inside them all (accents keep their colour) */
-.online-name,.online-empty,.mod-person .who b,.member-row .m-name,
-.prof-name,.prof-gifts-head b,.prof-gstat b,.prof-gift-row .nm,
-.prof-gift-row .ct,.prof-seat-btn,.grant-title,.dm-grant-title,
-.game-invite-text b,.game-pick-title,.gift-tabs [role="button"],
-.plus-opt,.yt-sheet-head,.yt-recent-item span,.pkg-tier,
-.pkg-info .cond .phrase,#storeProgress .phrase,.game-list [role="button"],
+body:not(.room-inside) #toast{border:1px solid rgba(0,0,0,.10)}
+/* black writing inside them all (accents keep their
+   colour), outside the room only */
+body:not(.room-inside) .online-name,
+body:not(.room-inside) .online-empty,
+#settingsSheet .mod-person .who b,
+#settingsSheet .member-row .m-name,
+body:not(.room-inside) .prof-name,
+body:not(.room-inside) .prof-gifts-head b,
+body:not(.room-inside) .prof-gstat b,
+body:not(.room-inside) .prof-gift-row .nm,
+body:not(.room-inside) .prof-gift-row .ct,
+body:not(.room-inside) .prof-seat-btn,
+body:not(.room-inside) .grant-title,.dm-grant-title,
+body:not(.room-inside) .game-invite-text b,
+body:not(.room-inside) .game-pick-title,
+body:not(.room-inside) .gift-tabs [role="button"],
+body:not(.room-inside) .plus-opt,
+body:not(.room-inside) .yt-sheet-head,
+body:not(.room-inside) .yt-recent-item span,
+body:not(.room-inside) .pkg-tier,
+body:not(.room-inside) .pkg-info .cond .phrase,
+body:not(.room-inside) .game-list [role="button"],
 .guest-title,.guest-card.sel,.guest-age,.guest-age.sel,
-.saved-name,.account-created-bar b,.theme-wheel b,
-#gameCard .gq,#gameCard .gwait,#gameCard .gresult,
-.dm-prev-title,.banner-who-text b,.banner-opt.ink-dark .banner-who-text b{
+.saved-name,body:not(.room-inside) .account-created-bar b,
+body:not(.room-inside) .theme-wheel b,
+.dm-prev-title,
+body:not(.room-inside) .banner-who-text b{
   color:#111;text-shadow:none}
-.online-status,.grant-sub,.dm-grant-sub,.dm-grant-meta,
-.banner-who-text small,.banner-opt.ink-dark .banner-who-text small{
+body:not(.room-inside) .online-status,
+body:not(.room-inside) .grant-sub,
+.dm-grant-sub,.dm-grant-meta,
+body:not(.room-inside) .banner-who-text small{
   color:rgba(0,0,0,.55);text-shadow:none}
-.grant-amount,.dm-grant-amount,.grant-bal-num{color:#8a6d1f}
-.grant-bal{background:rgba(201,163,92,.14);
+body:not(.room-inside) .grant-amount,.dm-grant-amount,
+body:not(.room-inside) .grant-bal-num{color:#8a6d1f}
+body:not(.room-inside) .grant-bal{
+  background:rgba(201,163,92,.14);
   border-color:rgba(185,138,62,.45)}
-.grant-x{background:#fff;color:#111;border-color:rgba(0,0,0,.12)}
-.btn.grant-ok{background:#fff;color:#111;
-  border:1px solid rgba(0,0,0,.14)}
-.game-pick-btn{color:#8a6d1f}
-.game-pick-btn.locked{background:rgba(0,0,0,.05);
-  border-color:rgba(0,0,0,.12);color:rgba(0,0,0,.45)}
-.game-invite-btn.no{background:#fff;color:#111;
-  border-color:rgba(0,0,0,.14)}
-.btn.ghost.invite-cancel{background:#fff;color:#111;
-  border-color:rgba(0,0,0,.14)}
-#gameCard.show.play .choice,#gameCard.show.play .gplayer,
-#gameCard.show.play .gphase,.gres-side,.gres-row{
-  background:#fff;border-color:rgba(0,0,0,.12);color:#111}
-#gameCard.show.play .game-answer{background:#fff;
-  border-color:rgba(0,0,0,.14);color:#111}
-#gameCard.show.play .choice.picked{
-  background:linear-gradient(150deg,rgba(236,211,160,.55),rgba(201,163,92,.38));
-  color:#111}
-#gameCard.show.play .choice.right{color:#14532d}
-#gameCard.show.play .choice.wrong{color:#7f1d1d}
-#gameCard.show.play .gplayer.done{color:#1e7d46}
-.gres-head,.gres-pts,.gres-q,.gres-line{color:#111;text-shadow:none}
-.gres-win .gres-who,.gres-win .gres-pts,.gres-fast{color:#8a6d1f}
-.gres-ok{color:#1e7d46}.gres-bad{color:#c62828}
-.gift-card-meta{border-top-color:rgba(0,0,0,.09)}
-/* profile card */
-.prof-pill,#profileSheet.peer .prof-pill{background:rgba(0,0,0,.05);
-  color:#111;border-color:rgba(0,0,0,.10)}
-#profileSheet.peer .prof-round .orb{background:#fff;
+body:not(.room-inside) .grant-x{background:#fff;color:#111;
   border-color:rgba(0,0,0,.12)}
-/* gifts / store / plus / youtube sheets */
-.gift-tabs [role="button"].on{color:#8a6d1f}
-.gift-grid .glock{background:#fff;border-color:rgba(0,0,0,.12)}
-.pkg.featured{background:linear-gradient(150deg,rgba(236,211,160,.35),#fff 60%);
+body:not(.room-inside) .btn.grant-ok{background:#fff;color:#111;
+  border:1px solid rgba(0,0,0,.14)}
+body:not(.room-inside) .game-pick-btn{color:#8a6d1f}
+body:not(.room-inside) .game-pick-btn.locked{
+  background:rgba(0,0,0,.05);
+  border-color:rgba(0,0,0,.12);color:rgba(0,0,0,.45)}
+body:not(.room-inside) .game-invite-btn.no{
+  background:#fff;color:#111;
+  border-color:rgba(0,0,0,.14)}
+body:not(.room-inside) .btn.ghost.invite-cancel{
+  background:#fff;color:#111;
+  border:1px solid rgba(0,0,0,.14)}
+#dmSheet .gift-card-meta{border-top-color:rgba(0,0,0,.09)}
+/* profile card, on a white page */
+body:not(.room-inside) .prof-pill{
+  background:rgba(0,0,0,.05);
+  color:#111;border-color:rgba(0,0,0,.10)}
+body:not(.room-inside) #profileSheet.peer .prof-round .orb{
+  background:#fff;border-color:rgba(0,0,0,.12)}
+/* gifts / store / plus / youtube sheets, outside the room */
+body:not(.room-inside) .gift-tabs [role="button"].on{
+  color:#8a6d1f}
+body:not(.room-inside) .gift-grid .glock{background:#fff;
+  border-color:rgba(0,0,0,.12)}
+body:not(.room-inside) .pkg.featured{
+  background:linear-gradient(150deg,rgba(236,211,160,.35),#fff 60%);
   border-color:rgba(185,138,62,.55)}
-#storeProgress{background:#fff;border:1px solid rgba(0,0,0,.10);
-  box-shadow:0 8px 24px rgba(0,0,0,.12)}
-#storeProgress .sp-count{background:rgba(201,163,92,.20);
-  border-color:rgba(185,138,62,.5);color:#8a6d1f}
-#ytLinkField{background:#fff;border:1px solid rgba(0,0,0,.14);color:#111}
-.yt-recent-item img{border-color:rgba(0,0,0,.12)}
-/* backgrounds wheel + banner picker */
-.theme-panel{border-top-color:rgba(0,0,0,.10);
+body:not(.room-inside) #ytLinkField{background:#fff;
+  border:1px solid rgba(0,0,0,.14);color:#111}
+body:not(.room-inside) .yt-recent-item img{
+  border-color:rgba(0,0,0,.12)}
+/* backgrounds wheel + banner picker, outside the room */
+body:not(.room-inside) .theme-panel{
+  border-top-color:rgba(0,0,0,.10);
   border-bottom-color:rgba(0,0,0,.10)}
-.theme-dots .tchev{color:rgba(0,0,0,.55)}
-.banner-opt,.banner-none{background:#fff;border-color:rgba(0,0,0,.12)}
+body:not(.room-inside) .theme-dots .tchev{
+  color:rgba(0,0,0,.55)}
+body:not(.room-inside) .banner-opt,
+body:not(.room-inside) .banner-none{background:#fff;
+  border-color:rgba(0,0,0,.12)}
 /* entry page, install gate, splash name */
 #entry{background:#fff;color:#111}
 #entry::before{background:#fff}
@@ -5638,76 +5707,15 @@ html.install-gate #installGate{background:#fff;color:#111}
 .lobby-row .lobby-val{color:#8a6d1f;text-shadow:none}
 .lobby-person{background:#fff;color:#111;
   border-color:rgba(0,0,0,.12);text-shadow:none}
-/* the room itself: picture stays, everything on it is white
-   with black writing */
-.room-title{background:#fff;border:1px solid rgba(0,0,0,.10);
-  border-radius:999px;padding:0 12px 0 10px;
-  box-shadow:0 4px 14px rgba(0,0,0,.10)}
-.room-title-text{color:#111;text-shadow:none}
-.room-title-div{background:rgba(0,0,0,.18)}
-.room-title-logo{filter:none}
-.online-pill{background:#fff;color:#111;text-shadow:none;
-  border:1px solid rgba(0,0,0,.10);border-radius:999px;
-  padding:0 12px;box-shadow:0 4px 14px rgba(0,0,0,.10)}
-.online-pill svg{stroke:#111;filter:none}
-.icon-btn{background:#fff;border-color:rgba(0,0,0,.12);
-  box-shadow:0 4px 14px rgba(0,0,0,.10);
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-.icon-btn svg{stroke:#111}
-.balance-pill{background:#fff;border:1px solid rgba(0,0,0,.12);
-  box-shadow:0 4px 14px rgba(0,0,0,.10)}
-.balance-pill .bal-num{color:#8a6d1f}
-.balance-pill .bal-plus{background:rgba(201,163,92,.20);
-  border-color:rgba(185,138,62,.5)}
-.balance-pill .bal-plus svg{stroke:#8a6d1f}
-.seat .nm{background:#fff;color:#111;border-radius:999px;
-  padding:1px 10px;box-shadow:0 3px 10px rgba(0,0,0,.12);
-  max-width:100%}
-.seat.empty .avatar{background:#fff;border-color:rgba(0,0,0,.16);
-  color:#111;box-shadow:0 4px 14px rgba(0,0,0,.10)}
-.seat.empty .avatar svg{filter:none}
-.avatar{background:#fff;color:#8a6d1f;
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-#typing{color:#111;background:#fff;border-radius:999px;
-  width:fit-content;margin:2px auto 0;padding:2px 14px;
-  box-shadow:0 3px 10px rgba(0,0,0,.10);text-shadow:none}
-.msg{backdrop-filter:none;-webkit-backdrop-filter:none}
-.msg-name{background:#fff;color:#111;border-color:rgba(0,0,0,.10);
-  box-shadow:0 3px 10px rgba(0,0,0,.10);
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-.msg-ava{background:#fff;color:#8a6d1f;
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-.day,.sys{background:#fff;color:rgba(0,0,0,.55);
-  border:1px solid rgba(0,0,0,.09);
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-.reacts span{background:#fff;border-color:rgba(0,0,0,.10);
-  box-shadow:0 4px 14px rgba(0,0,0,.10);
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-.swipe-hint{background:#fff;border-color:rgba(0,0,0,.10);
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-#composer .round,#sendBtn{background:#fff;
-  border-color:rgba(0,0,0,.14);box-shadow:0 4px 14px rgba(0,0,0,.10);
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-#composer .round svg{stroke:#111}
-#input{background:#fff;border-color:rgba(0,0,0,.14);color:#111;
-  box-shadow:0 4px 14px rgba(0,0,0,.08);
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-#quoteBar{background:#fff;color:#111;border-color:rgba(0,0,0,.10);
-  text-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-#entryNotice{background:#fff;color:#111;
-  border:1px solid rgba(0,0,0,.10);
-  box-shadow:0 10px 30px rgba(0,0,0,.16);text-shadow:none}
-#entryNotice.banner::before,#entryNotice.banner.gold::before,
-#entryNotice.banner.pink::before,#entryNotice.banner.blue::before{
-  background:#fff;filter:none}
-.entry-banner-text span{color:rgba(0,0,0,.6)}
-/* youtube bar under the video, media viewers */
-.yt-bar{background:#fff;color:#111}
-.yt-meta b{color:#111;text-shadow:none}
-.yt-meta span{color:#8a6d1f}
-#ytPill{background:#fff;color:#111;border:1px solid rgba(0,0,0,.12);
-  box-shadow:0 6px 20px rgba(0,0,0,.14)}
-#imgView,#dmMediaPreview{background:#fff}
+/* the room itself stands exactly as it stood before the
+   white identity: no rule here touches #app, so the header
+   pills, seats, chat bubbles, composer and entry notice
+   keep their themed glass over the chosen picture. Only
+   the private-media preview (الرسائل, a white page) and
+   an image opened from a white page stand white; an image
+   opened from the room chat keeps its dark viewer. */
+#dmMediaPreview{background:#fff}
+body:not(.room-inside) #imgView{background:#fff}
 .dm-prev-x{background:#fff;color:#111;border:1px solid rgba(0,0,0,.12)}
 .dm-prev-cancel{background:#fff;color:#111;
   border:1px solid rgba(0,0,0,.14)}
@@ -6586,7 +6594,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612506000";
+var MAJLIS_BUILD = "202612507000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10910,7 +10918,12 @@ function scheduleFieldReveal(el){
     var limit = vvBottom - 16;
     if(el.closest && el.closest("#composePage")){
       var cbar = $("composeBar");
-      if(cbar) limit = cbar.getBoundingClientRect().top - 10;
+      /* the bar rides inside the preview: keep the writing
+         clear of it when it stands above the keys, and
+         clear of the keys themselves when a long preview
+         puts the bar below them */
+      if(cbar) limit = Math.min(limit,
+        cbar.getBoundingClientRect().top - 10);
     }
     var over = target.getBoundingClientRect().bottom - limit;
     if(over > 0){
@@ -24783,8 +24796,11 @@ function postCountPaint(){
       var sc = $("composeScroll"), bar = $("composeBar"),
           pf = $("postField");
       if(!sc || !bar || !pf) return;
-      var over = pf.getBoundingClientRect().bottom -
-        (bar.getBoundingClientRect().top - 10);
+      var vv = window.visualViewport;
+      var limit = Math.min(
+        bar.getBoundingClientRect().top - 10,
+        (vv ? Math.round(vv.height) : window.innerHeight) - 16);
+      var over = pf.getBoundingClientRect().bottom - limit;
       if(over > 0) sc.scrollTop += over;
     });
   }
@@ -25159,6 +25175,8 @@ function openEditPost(postId){
       data:postMediaCache[m.id] || m.poster || "",
       poster:m.poster, dur:m.dur, w:m.w, h:m.h};
   });
+  /* settle the full white page box before the keys rise */
+  if(typeof syncKeyboard === "function") syncKeyboard();
   $("composePage").classList.add("show");
   var sc = $("composeScroll");
   if(sc) sc.scrollTop = 0;
@@ -25183,6 +25201,8 @@ function openComposePage(){
   stopAllPostVideos();
   paintComposeMode();
   paintComposeHead();
+  /* settle the full white page box before the keys rise */
+  if(typeof syncKeyboard === "function") syncKeyboard();
   $("composePage").classList.add("show");
   var sc = $("composeScroll");
   if(sc) sc.scrollTop = 0;
@@ -25653,6 +25673,7 @@ var postWriteEl = $("postPageWrite");
 var postWriteRestPad = 0, postWritePadNow = -1;
 var composeBarEl = $("composeBar");
 var composeBarRestPad = 0, composeBarPadNow = -1;
+var composeInnerEl = document.querySelector(".compose-inner");
 function vvAnchorEl(){
   var app = $("app");
   if(app && app.offsetHeight > 100) return app;
@@ -26051,20 +26072,29 @@ function syncKeyboard(){
   }
   var applyBox = function(){
     appTop = top; appH = h;
-    /* the private page is the one box that never shrinks with
-       the keys: its top counter-follows any visual-viewport pan
-       so the header stays on its resting line, but its height
-       stays the full resting height, so the page background,
-       header and thread frame never move or compress. Only the
-       writing box lifts (below). Shrinking this wrap with the
-       app was the real cause of «صفحة الخاص تتحرك» — the whole
-       page, gradient and all, rode the keyboard travel. */
+    /* the private page and صفحة كتابة المنشور are the boxes
+       that never shrink with the keys: their top follows any
+       visual-viewport pan so the header stays on its resting
+       line, but their height stays the full resting height,
+       so the page background never moves or compresses.
+       Shrinking the private wrap with the app was the real
+       cause of «صفحة الخاص تتحرك», and shrinking the compose
+       page was the cause of the room picture showing under
+       its white page and between it and the keyboard (his
+       screenshots 2026-12-31): the white page now stands
+       whole behind the keys, and only its inner column —
+       head, preview scroll and نشر bar — shrinks to the
+       visible height above the keyboard/accessory pill, so
+       the writing and the bar stay clear of the keys while
+       no room background can appear under the page. */
     var dmH = restVvH ? restVvH + standaloneGap : h;
     for(var i = 0; i < vvBoxEls.length; i++){
       vvBoxEls[i].style.top = top + "px";
       vvBoxEls[i].style.height =
-        (vvBoxEls[i].id === "dmSheet" ? dmH : h) + "px";
+        ((vvBoxEls[i].id === "dmSheet" ||
+          vvBoxEls[i].id === "composePage") ? dmH : h) + "px";
     }
+    if(composeInnerEl) composeInnerEl.style.height = h + "px";
   };
   if(Math.abs(top - appTop) > 0.01 || Math.abs(h - appH) > 0.01){
     applyBox();
