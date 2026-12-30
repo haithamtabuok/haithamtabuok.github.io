@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612463000">
+<meta name="majlis-build" content="202612464000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -923,6 +923,13 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
   text-shadow:0 1px 3px rgba(2,10,24,.88),0 0 12px rgba(2,10,24,.60)}
 #gameCard.show.play .gscore .gside{display:inline-flex;align-items:center;gap:5px;min-width:0}
 #gameCard.show.play .gscore .gside b{color:var(--gold2);font-weight:800;white-space:nowrap}
+#gameCard.show.play .gphase{padding:4px 16px;border-radius:999px;
+  font-size:13px;font-weight:800;color:var(--gold2);
+  background:rgba(8,22,46,.34);border:1px solid rgba(236,211,160,.45);
+  text-shadow:0 1px 3px rgba(2,10,24,.88)}
+#gameCard.show.play .secret-back{font-size:12.5px;font-weight:700;
+  color:var(--muted);cursor:pointer;padding:2px 10px;
+  text-shadow:0 1px 3px rgba(2,10,24,.88)}
 #gameCard.show.play .choice.right{background:linear-gradient(150deg,rgba(87,217,154,.55),rgba(46,160,110,.40));
   border-color:rgba(87,217,154,.9);color:#fff;opacity:1}
 #gameCard.show.play .choice.wrong{background:linear-gradient(150deg,rgba(240,120,120,.45),rgba(190,70,70,.35));
@@ -3438,11 +3445,15 @@ body.room-morphing #roomLiveMini{
   fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* ---------- الألعاب: their own full page (his order
    2026-12-30: «الالعاب احذفها وحطها بمكان جديد بصفحة جديده
-   كاملة مابين الساحة والاعدادات في الشريط») — the four games
-   as large glass cards in a 2×2 grid under the same fixed top
-   bar, each with its brief and an العب pill; tapping one
-   lands in the room with the waiting card, exactly as the
-   old ألعاب الساحة circles did. ---------- */
+   كاملة مابين الساحة والاعدادات في الشريط»), laid out the
+   way he showed the same day («شوفي طريقة صفحة الالعاب هذي
+   كيف حلوه بالعابنا»): the تحدي اليوم wide card first —
+   صندوق الأسرار, the new daily game, نقاط مضاعفة 2x riding
+   its top edge, its golden chest at the far side and العب
+   الآن under its name — then الألعاب التفاعلية, our four
+   games as large glass cards in a 2×2 grid, golden orb,
+   brief, points pill and an العب pill each; tapping one
+   lands in the room with the waiting card. ---------- */
 #gamesPage{position:absolute;top:0;left:0;right:0;height:var(--full-h);
   z-index:60;display:none;overflow:hidden;
   background:var(--pop-bg);
@@ -3451,39 +3462,103 @@ body.room-morphing #roomLiveMini{
 #gamesPage.show{display:flex;flex-direction:column}
 #gamesScroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-  touch-action:pan-y;padding:18px 14px 18px}
+  touch-action:pan-y;padding:26px 14px 20px}
 .games-inner{max-width:560px;margin:0 auto}
+/* تحدي اليوم: the label and the 2x pill ride the card's top
+   edge, the pill breaking the border exactly as shown */
+.games-daily{position:relative;margin-top:4px}
+.games-daily-head{position:absolute;top:-15px;inset-inline-start:16px;z-index:2;
+  display:flex;align-items:center;gap:9px}
+.games-daily-head b{font-size:16px;font-weight:800;color:var(--gold2);
+  text-shadow:var(--text-shadow)}
+.games-daily-x2{padding:3px 13px;border-radius:999px;font-size:12px;font-weight:800;
+  color:var(--gold2);background:rgba(8,24,52,.92);
+  border:1px solid rgba(236,211,160,.65);
+  box-shadow:0 6px 16px rgba(2,10,24,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+.games-daily-card{display:flex;align-items:center;gap:12px;width:100%;
+  text-align:start;color:#fff;cursor:pointer;
+  padding:20px 18px 18px;border-radius:26px;
+  background:radial-gradient(90% 130% at 12% 50%,rgba(236,211,160,.20),transparent 55%),
+    linear-gradient(160deg,rgba(255,255,255,.11),rgba(13,32,66,.22));
+  border:1px solid rgba(236,211,160,.55);
+  box-shadow:var(--glass-hi),0 0 26px rgba(220,178,96,.18);
+  backdrop-filter:blur(18px) saturate(1.35);
+  -webkit-backdrop-filter:blur(18px) saturate(1.35);
+  transition:transform .15s ease}
+.games-daily-card:active{transform:scale(.98)}
+.games-daily-text{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.games-daily-text b{font-size:27px;font-weight:800;line-height:1.45;
+  text-shadow:var(--text-shadow)}
+.games-daily-sub{font-size:14.5px;font-weight:600;line-height:1.6;color:var(--muted)}
+.games-daily-meta{margin-top:3px;font-size:12px;font-weight:700;line-height:1.6;
+  color:var(--gold2)}
+.games-daily-art{flex:none;width:min(42%,188px);aspect-ratio:1/1;
+  border-radius:20px;overflow:hidden;
+  border:1px solid rgba(236,211,160,.45);
+  box-shadow:0 12px 28px rgba(2,10,24,.42),0 0 22px rgba(220,178,96,.30)}
+.games-daily-art img{width:100%;height:100%;object-fit:cover;display:block}
+.game-play{display:inline-flex}
+.game-play>span{display:inline-flex;align-items:center;gap:7px;
+  padding:8px 30px;border-radius:999px;font-size:14.5px;font-weight:800;
+  color:var(--btn-ink);
+  background:linear-gradient(145deg,#f0d69a,#c9a35c);
+  box-shadow:0 8px 20px rgba(2,10,24,.32),0 0 16px rgba(220,178,96,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.game-play svg{width:12px;height:12px;fill:currentColor;transform:scaleX(-1)}
+.games-daily-text .game-play{margin-top:13px}
+.games-daily-text .game-play>span{padding:9px 34px;font-size:15.5px}
+.games-sec-head{display:flex;align-items:center;justify-content:space-between;
+  gap:10px;margin:24px 2px 13px}
+.games-sec-head h3{margin:0;font-size:19px;font-weight:800;color:#fff;
+  text-shadow:var(--text-shadow)}
+.games-all{font-size:13.5px;font-weight:700;color:var(--gold2);
+  cursor:pointer;padding:4px 2px;text-shadow:var(--text-shadow)}
+.games-cats{display:flex;align-items:center;gap:22px;margin:26px 2px 4px;
+  padding-top:16px;border-top:1px solid rgba(236,211,160,.22)}
+.games-cats [role="button"]{font-size:17px;font-weight:800;color:var(--muted);
+  cursor:pointer;padding:2px 0 7px;position:relative;white-space:nowrap;
+  text-shadow:var(--text-shadow);transition:color .15s ease}
+.games-cats [role="button"].on{color:#fff}
+.games-cats [role="button"].on::after{content:"";position:absolute;bottom:0;
+  inset-inline-start:0;width:100%;height:2.5px;border-radius:2px;
+  background:linear-gradient(90deg,var(--gold),transparent)}
 .games-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.games-grid [hidden]{display:none!important}
 .games-grid [role="button"]{display:flex;flex-direction:column;
   align-items:center;text-align:center;color:#fff;cursor:pointer;
-  padding:20px 14px 16px;border-radius:26px;
+  padding:20px 13px 17px;border-radius:26px;
   background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(13,32,66,.18));
   border:1px solid rgba(236,211,160,.38);box-shadow:var(--glass-hi);
   backdrop-filter:blur(18px) saturate(1.35);
   -webkit-backdrop-filter:blur(18px) saturate(1.35);
   transition:transform .15s ease}
 .games-grid [role="button"]:active{transform:scale(.96)}
-.games-grid .game-orb{width:84px;height:84px;
+.games-grid .game-orb{width:96px;height:96px;
   background:linear-gradient(165deg,rgba(255,255,255,.14),rgba(13,32,66,.28));
   border:1.5px solid rgba(236,211,160,.55);
   box-shadow:0 10px 26px rgba(2,10,24,.42),0 0 20px rgba(220,178,96,.30),inset 0 1px 0 rgba(255,255,255,.45)}
-.games-grid b{margin-top:12px;font-size:16.5px;font-weight:800;
+.games-grid b{margin-top:13px;font-size:17px;font-weight:800;
   line-height:1.4;text-shadow:var(--text-shadow)}
-.games-grid .game-brief{margin-top:5px;font-size:12.5px;font-weight:600;
-  line-height:1.75;color:var(--muted)}
-.games-grid .game-play{margin-top:auto;padding-top:14px}
-.games-grid .game-play span{display:inline-flex;align-items:center;gap:6px;
-  padding:6px 20px;border-radius:999px;font-size:13.5px;font-weight:800;
-  color:var(--btn-ink);
-  background:linear-gradient(145deg,#ecc987,#c9a35c);
-  box-shadow:0 8px 20px rgba(2,10,24,.32),inset 0 1px 0 rgba(255,255,255,.45)}
-.games-grid .game-play svg{width:12px;height:12px;fill:currentColor;
-  transform:scaleX(-1)}
-@media (max-width:360px){.games-grid{gap:9px}
-  .games-grid [role="button"]{padding:16px 10px 13px;border-radius:22px}
+.games-grid .game-brief{margin-top:5px;min-height:42px;font-size:12.5px;font-weight:600;
+  line-height:1.7;color:var(--muted)}
+.game-points{margin-top:9px;padding:3px 15px;border-radius:999px;
+  font-size:12.5px;font-weight:800;color:var(--gold2);
+  background:rgba(8,24,52,.42);border:1px solid rgba(236,211,160,.45)}
+.games-grid .game-play{margin-top:auto;padding-top:13px}
+@media (max-width:380px){
+  .games-daily-text b{font-size:23px}
+  .games-daily-sub{font-size:13.5px}
+  .games-daily-art{width:40%}
+  .games-grid .game-orb{width:82px;height:82px}}
+@media (max-width:340px){.games-grid{gap:9px}
+  .games-grid [role="button"]{padding:16px 9px 14px;border-radius:22px}
   .games-grid .game-orb{width:70px;height:70px}
   .games-grid b{font-size:15px}
-  .games-grid .game-brief{font-size:11.5px}}
+  .games-grid .game-brief{font-size:11.5px;min-height:39px}
+  .game-play>span{padding:7px 22px}
+  .games-daily-card{padding:18px 14px 16px;gap:9px}
+  .games-daily-text b{font-size:21px}}
+@media (prefers-reduced-motion:reduce){
+  .games-daily-card,.games-grid [role="button"]{transition:none}}
 /* ---------- صفحة كتابة المنشور (his order 2026-12-30:
    «صفحة كاملة بس الكتابة بالكيبورد والباقي يعتبر معاينة
    لصور الي احطها والكتابة اذا شفته مناسب ارسل») — tapping
@@ -4143,19 +4218,34 @@ html[data-theme="castle"] #installGate{
   <div id="postFeed"></div>
 </div></div></div>
 
-<!-- الألعاب: صفحة كاملة جديدة بين الساحة والإعدادات في
-     الشريط (his order 2026-12-30) — الشريط العلوي ثابت فوق
-     مثل الساحة، والألعاب الأربع بطاقات كبيرة تحتها -->
+<!-- الألعاب: صفحة كاملة بين الساحة والإعدادات في الشريط،
+     بطريقته اللي ورّاها (2026-12-30): تحدي اليوم فوق —
+     صندوق الأسرار لعبة جديدة من خمسة أسئلة وبعدها يتحدد
+     الفائز — وتحت الألعاب التفاعلية بألعابنا الأربع -->
 <div id="gamesPage" aria-label="الألعاب">
   <div class="page-topbar"><div class="arena-head">
     <h2>الألعاب</h2>
   </div></div>
   <div id="gamesScroll"><div class="games-inner">
-  <div class="games-grid" aria-label="الألعاب">
-    <div role="button" data-arena-game="wyr" aria-label="لعبة لو خيّروك"><span class="game-orb"><img data-icon="game-wyr" alt=""></span><b>لو خيّروك</b><span class="game-brief">كل واحد يختار بين خيارين. الاتفاق ✦ +15 لكل واحد، والاختلاف ✦ +5.</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
-    <div role="button" data-arena-game="qa" aria-label="لعبة أسئلة عن بعض"><span class="game-orb"><img data-icon="game-qa" alt=""></span><b>أسئلة عن بعض</b><span class="game-brief">كل واحد يجاوب على السؤال، وبعدها تطلع إجاباتكم. ✦ +10 لكل واحد.</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
-    <div role="button" data-arena-game="challenge" aria-label="لعبة تحدي سريع"><span class="game-orb"><img data-icon="game-challenge" alt=""></span><b>تحدي سريع</b><span class="game-brief">نفّذوا التحدي في المحادثة، وأول واحد يخلص يضغط «انتهيت». الأسرع ✦ +15 والثاني ✦ +5.</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
-    <div role="button" data-arena-game="trivia" aria-label="لعبة تحدي المعلومات"><span class="game-orb"><img data-icon="game-trivia" alt=""></span><b>تحدي المعلومات</b><span class="game-brief">خمسة أسئلة، ولكل سؤال ثلاث خيارات. الأسرع بالإجابة الصحيحة ياخذ ✦ +15 وحده.</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+  <div class="games-daily">
+    <div class="games-daily-head"><b>تحدي اليوم</b><span class="games-daily-x2">نقاط مضاعفة 2x</span></div>
+    <div role="button" class="games-daily-card" data-arena-game="secret" aria-label="لعبة اليوم: صندوق الأسرار">
+      <span class="games-daily-text"><b>صندوق الأسرار</b><span class="games-daily-sub">تحدي الثنائي المثير</span><span class="games-daily-meta">5 أسئلة · التخمين الصح ✦ +30</span><span class="game-play"><span>العب الآن<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></span>
+      <span class="games-daily-art"><img data-icon="game-secret" alt=""></span>
+    </div>
+  </div>
+  <div class="games-sec-head"><h3>الألعاب التفاعلية</h3><span role="button" class="games-all" id="gamesAll" aria-label="شاهد كل الألعاب">شاهد الكل</span></div>
+  <div class="games-grid" aria-label="الألعاب التفاعلية">
+    <div role="button" data-cat="meet" data-arena-game="wyr" aria-label="لعبة لو خيّروك"><span class="game-orb"><img data-icon="game-wyr" alt=""></span><b>لو خيّروك</b><span class="game-brief">اختر بين خيارين وشوف الاتفاق!</span><span class="game-points">+15 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+    <div role="button" data-cat="meet" data-arena-game="qa" aria-label="لعبة أسئلة عن بعض"><span class="game-orb"><img data-icon="game-qa" alt=""></span><b>أسئلة عن بعض</b><span class="game-brief">جاوبوا على سؤال عن بعض واكشفوا إجاباتكم!</span><span class="game-points">+10 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+    <div role="button" data-cat="speed" data-arena-game="challenge" aria-label="لعبة تحدي سريع"><span class="game-orb"><img data-icon="game-challenge" alt=""></span><b>تحدي سريع</b><span class="game-brief">نفّذ التحدي بسرعة واضغط «انتهيت»!</span><span class="game-points">+15 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+    <div role="button" data-cat="speed" data-arena-game="trivia" aria-label="لعبة تحدي المعلومات"><span class="game-orb"><img data-icon="game-trivia" alt=""></span><b>تحدي المعلومات</b><span class="game-brief">خمسة أسئلة، والأسرع بالإجابة الصحيحة يفوز!</span><span class="game-points">+15 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+    <div role="button" data-cat="luck" data-arena-game="secret" hidden aria-label="لعبة صندوق الأسرار"><span class="game-orb"><img data-icon="game-secret" alt=""></span><b>صندوق الأسرار</b><span class="game-brief">اختر سرّك وخمّن سرّ الطرف الثاني!</span><span class="game-points">+30 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+  </div>
+  <div class="games-cats" aria-label="أقسام الألعاب">
+    <span role="button" data-games-cat="meet" aria-pressed="false">ألعاب تعارف</span>
+    <span role="button" data-games-cat="speed" aria-pressed="false">تحديات سرعة</span>
+    <span role="button" data-games-cat="luck" aria-pressed="false">ألعاب حظ</span>
   </div>
   </div></div>
 </div>
@@ -4546,7 +4636,7 @@ var BUILD="202612300500";
    (gift-palace.mp4 re-encoded with a keyframe every second in
    202612320500) so the phone refetches just that clip, not all */
 var STAMPS={"assets/gift-palace.mp4":"202612336000","assets/gift-palace-hero.webp":"202612336000","assets/frame-pink.webp":"202612324000","assets/frame-pink-anim.webp":"202612324000","assets/frame-fire-real.webp":"202612324000","assets/frame-fire-real-anim.webp":"202612324000","assets/gift-blueroses-alpha.mp4":"202612370000","assets/gift-boxer-alpha.mp4":"202612370000","assets/gift-boxer-icon.webp":"202612370000","assets/gift-boxer.webp":"202612370000","assets/gift-bra-alpha.mp4":"202612370000","assets/gift-cake-alpha.mp4":"202612370000","assets/gift-candy-alpha.mp4":"202612370000","assets/gift-ferrari-alpha.mp4":"202612370000","assets/gift-halwa-alpha.mp4":"202612370000","assets/gift-kabsa-alpha.mp4":"202612370000","assets/gift-loverskiss-alpha.mp4":"202612370000","assets/gift-loverskiss-icon.webp":"202612370000","assets/gift-loverskiss.webp":"202612370000","assets/gift-matcha-alpha.mp4":"202612370000","assets/gift-palace-alpha.mp4":"202612370000","assets/gift-pearl-alpha.mp4":"202612370000","assets/gift-sound-boxer.m4a":"202612370000","assets/gift-sound-loverskiss.m4a":"202612370000","assets/gift-sound-sport.m4a":"202612370000","assets/gift-sound-v60.m4a":"202612370000","assets/gift-sound-yacht.m4a":"202612370000","assets/gift-sport-alpha.mp4":"202612370000","assets/gift-sport-icon.webp":"202612370000","assets/gift-sport.webp":"202612370000","assets/gift-v60-alpha.mp4":"202612370000","assets/gift-v60-icon.webp":"202612370000","assets/gift-v60.webp":"202612370000","assets/gift-yacht-alpha.mp4":"202612370000","assets/gift-yacht-icon.webp":"202612370000","assets/gift-yacht.webp":"202612370000","assets/frame-rose.webp":"202612420000","assets/frame-rose-anim.webp":"202612420000","assets/frame-royal.webp":"202612420000","assets/frame-royal-anim.webp":"202612420000","assets/frame-ruby.webp":"202612420000","assets/frame-ruby-anim.webp":"202612420000"};
-var MANIFEST={"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":26,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":22,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/game-trivia.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":7,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":3,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":2,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":4,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":2,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":1,"assets/gift-palace-icon.webp":2,"assets/gift-palace.mp4":26,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":2,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26,"assets/entry-bg.webp":5,"assets/gift-sound-heart.mp3":-1,"assets/gift-sound-kiss.mp3":-1,"assets/gift-sound-rose.mp3":2,"assets/gift-sound-cat.mp3":-1,"assets/gift-sound-batman.mp3":2,"assets/gift-sound-fireworks.mp3":-1,"assets/gift-sound-poop.mp3":-1,"assets/gift-sound-palace.mp3":-1,"assets/gift-sound-bra.mp3":-1,"assets/gift-sound2-heart.mp3":-1,"assets/gift-sound2-kiss.mp3":2,"assets/gift-sound2-rose.mp3":2,"assets/gift-sound2-cat.mp3":-1,"assets/gift-sound2-batman.mp3":2,"assets/gift-sound2-fireworks.mp3":-1,"assets/gift-sound2-poop.mp3":-1,"assets/gift-sound2-palace.mp3":2,"assets/gift-sound2-bra.mp3":-1,"assets/gift-sound3-heart.mp3":2,"assets/gift-sound3-kiss.mp3":-1,"assets/gift-sound3-rose.mp3":2,"assets/gift-sound3-cat.mp3":2,"assets/gift-sound3-batman.mp3":2,"assets/gift-sound3-fireworks.mp3":2,"assets/gift-sound3-poop.mp3":2,"assets/gift-sound3-palace.mp3":2,"assets/gift-sound3-bra.mp3":2,"assets/gift-sound4-batman.mp3":2,"assets/gift-sound4-bra.mp3":2,"assets/gift-sound4-heart.mp3":2,"assets/gift-sound4-palace.mp3":2,"assets/gift-sound4-poop.mp3":2,"assets/gift-sound5-rose.mp3":2,"assets/gift-sound5-cat.mp3":2,"assets/gift-sound6-cat.mp3":2,"assets/gift-sound7-cat.mp3":2,"assets/app-logo-cut.webp":-1,"assets/gift-sound8-kiss.mp3":-1,"assets/gift-sound9-rose.mp3":2,"assets/gift-blueroses-hero.webp":-1,"assets/gift-blueroses-icon.webp":-1,"assets/gift-blueroses.mp4":23,"assets/gift-blueroses.webp":-1,"assets/gift-cake-hero.webp":-1,"assets/gift-cake-icon.webp":-1,"assets/gift-cake.mp4":38,"assets/gift-cake.webp":-1,"assets/gift-candy-hero.webp":-1,"assets/gift-candy-icon.webp":-1,"assets/gift-candy.mp4":34,"assets/gift-candy.webp":-1,"assets/gift-ferrari-hero.webp":-1,"assets/gift-ferrari-icon.webp":-1,"assets/gift-ferrari.mp4":26,"assets/gift-ferrari.webp":-1,"assets/gift-grandfireworks-hero.webp":-1,"assets/gift-grandfireworks-icon.webp":-1,"assets/gift-grandfireworks.mp4":30,"assets/gift-grandfireworks.webp":-1,"assets/gift-halwa-hero.webp":-1,"assets/gift-halwa-icon.webp":-1,"assets/gift-halwa.mp4":26,"assets/gift-halwa.webp":-1,"assets/gift-kabsa-hero.webp":-1,"assets/gift-kabsa-icon.webp":-1,"assets/gift-kabsa.mp4":33,"assets/gift-kabsa.webp":-1,"assets/gift-matcha-hero.webp":-1,"assets/gift-matcha-icon.webp":-1,"assets/gift-matcha.mp4":19,"assets/gift-matcha.webp":-1,"assets/gift-pearl-hero.webp":-1,"assets/gift-pearl-icon.webp":-1,"assets/gift-pearl.mp4":36,"assets/gift-pearl.webp":-1,"assets/gift-sound-blueroses.m4a":-1,"assets/gift-sound-cake.m4a":-1,"assets/gift-sound-candy.m4a":-1,"assets/gift-sound-ferrari.m4a":-1,"assets/gift-sound-grandfireworks.m4a":-1,"assets/gift-sound-halwa.m4a":-1,"assets/gift-sound-kabsa.m4a":-1,"assets/gift-sound-matcha.m4a":-1,"assets/gift-sound-pearl.m4a":-1,"assets/gift-blueroses-alpha.mp4":12,"assets/gift-boxer-alpha.mp4":8,"assets/gift-boxer-icon.webp":-1,"assets/gift-boxer.webp":-1,"assets/gift-cake-alpha.mp4":13,"assets/gift-candy-alpha.mp4":12,"assets/gift-ferrari-alpha.mp4":9,"assets/gift-halwa-alpha.mp4":10,"assets/gift-kabsa-alpha.mp4":11,"assets/gift-loverskiss-alpha.mp4":6,"assets/gift-loverskiss-icon.webp":-1,"assets/gift-loverskiss.webp":-1,"assets/gift-matcha-alpha.mp4":7,"assets/gift-palace-alpha.mp4":2,"assets/gift-pearl-alpha.mp4":12,"assets/gift-sound-boxer.m4a":-1,"assets/gift-sound-loverskiss.m4a":-1,"assets/gift-sound-sport.m4a":1,"assets/gift-sound-v60.m4a":-1,"assets/gift-sound-yacht.m4a":-1,"assets/gift-sport-alpha.mp4":5,"assets/gift-sport-icon.webp":-1,"assets/gift-sport.webp":-1,"assets/gift-v60-alpha.mp4":6,"assets/gift-v60-icon.webp":-1,"assets/gift-v60.webp":-1,"assets/gift-yacht-alpha.mp4":8,"assets/gift-yacht-icon.webp":-1,"assets/gift-yacht.webp":-1,"assets/frame-rose.webp":3,"assets/frame-rose-anim.webp":24,"assets/frame-royal.webp":3,"assets/frame-royal-anim.webp":26,"assets/frame-ruby.webp":3,"assets/frame-ruby-anim.webp":22};
+var MANIFEST={"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":26,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":22,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/game-trivia.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":7,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":3,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":2,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":4,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":2,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":1,"assets/gift-palace-icon.webp":2,"assets/gift-palace.mp4":26,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":2,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26,"assets/entry-bg.webp":5,"assets/gift-sound-heart.mp3":-1,"assets/gift-sound-kiss.mp3":-1,"assets/gift-sound-rose.mp3":2,"assets/gift-sound-cat.mp3":-1,"assets/gift-sound-batman.mp3":2,"assets/gift-sound-fireworks.mp3":-1,"assets/gift-sound-poop.mp3":-1,"assets/gift-sound-palace.mp3":-1,"assets/gift-sound-bra.mp3":-1,"assets/gift-sound2-heart.mp3":-1,"assets/gift-sound2-kiss.mp3":2,"assets/gift-sound2-rose.mp3":2,"assets/gift-sound2-cat.mp3":-1,"assets/gift-sound2-batman.mp3":2,"assets/gift-sound2-fireworks.mp3":-1,"assets/gift-sound2-poop.mp3":-1,"assets/gift-sound2-palace.mp3":2,"assets/gift-sound2-bra.mp3":-1,"assets/gift-sound3-heart.mp3":2,"assets/gift-sound3-kiss.mp3":-1,"assets/gift-sound3-rose.mp3":2,"assets/gift-sound3-cat.mp3":2,"assets/gift-sound3-batman.mp3":2,"assets/gift-sound3-fireworks.mp3":2,"assets/gift-sound3-poop.mp3":2,"assets/gift-sound3-palace.mp3":2,"assets/gift-sound3-bra.mp3":2,"assets/gift-sound4-batman.mp3":2,"assets/gift-sound4-bra.mp3":2,"assets/gift-sound4-heart.mp3":2,"assets/gift-sound4-palace.mp3":2,"assets/gift-sound4-poop.mp3":2,"assets/gift-sound5-rose.mp3":2,"assets/gift-sound5-cat.mp3":2,"assets/gift-sound6-cat.mp3":2,"assets/gift-sound7-cat.mp3":2,"assets/app-logo-cut.webp":-1,"assets/gift-sound8-kiss.mp3":-1,"assets/gift-sound9-rose.mp3":2,"assets/gift-blueroses-hero.webp":-1,"assets/gift-blueroses-icon.webp":-1,"assets/gift-blueroses.mp4":23,"assets/gift-blueroses.webp":-1,"assets/gift-cake-hero.webp":-1,"assets/gift-cake-icon.webp":-1,"assets/gift-cake.mp4":38,"assets/gift-cake.webp":-1,"assets/gift-candy-hero.webp":-1,"assets/gift-candy-icon.webp":-1,"assets/gift-candy.mp4":34,"assets/gift-candy.webp":-1,"assets/gift-ferrari-hero.webp":-1,"assets/gift-ferrari-icon.webp":-1,"assets/gift-ferrari.mp4":26,"assets/gift-ferrari.webp":-1,"assets/gift-grandfireworks-hero.webp":-1,"assets/gift-grandfireworks-icon.webp":-1,"assets/gift-grandfireworks.mp4":30,"assets/gift-grandfireworks.webp":-1,"assets/gift-halwa-hero.webp":-1,"assets/gift-halwa-icon.webp":-1,"assets/gift-halwa.mp4":26,"assets/gift-halwa.webp":-1,"assets/gift-kabsa-hero.webp":-1,"assets/gift-kabsa-icon.webp":-1,"assets/gift-kabsa.mp4":33,"assets/gift-kabsa.webp":-1,"assets/gift-matcha-hero.webp":-1,"assets/gift-matcha-icon.webp":-1,"assets/gift-matcha.mp4":19,"assets/gift-matcha.webp":-1,"assets/gift-pearl-hero.webp":-1,"assets/gift-pearl-icon.webp":-1,"assets/gift-pearl.mp4":36,"assets/gift-pearl.webp":-1,"assets/gift-sound-blueroses.m4a":-1,"assets/gift-sound-cake.m4a":-1,"assets/gift-sound-candy.m4a":-1,"assets/gift-sound-ferrari.m4a":-1,"assets/gift-sound-grandfireworks.m4a":-1,"assets/gift-sound-halwa.m4a":-1,"assets/gift-sound-kabsa.m4a":-1,"assets/gift-sound-matcha.m4a":-1,"assets/gift-sound-pearl.m4a":-1,"assets/gift-blueroses-alpha.mp4":12,"assets/gift-boxer-alpha.mp4":8,"assets/gift-boxer-icon.webp":-1,"assets/gift-boxer.webp":-1,"assets/gift-cake-alpha.mp4":13,"assets/gift-candy-alpha.mp4":12,"assets/gift-ferrari-alpha.mp4":9,"assets/gift-halwa-alpha.mp4":10,"assets/gift-kabsa-alpha.mp4":11,"assets/gift-loverskiss-alpha.mp4":6,"assets/gift-loverskiss-icon.webp":-1,"assets/gift-loverskiss.webp":-1,"assets/gift-matcha-alpha.mp4":7,"assets/gift-palace-alpha.mp4":2,"assets/gift-pearl-alpha.mp4":12,"assets/gift-sound-boxer.m4a":-1,"assets/gift-sound-loverskiss.m4a":-1,"assets/gift-sound-sport.m4a":1,"assets/gift-sound-v60.m4a":-1,"assets/gift-sound-yacht.m4a":-1,"assets/gift-sport-alpha.mp4":5,"assets/gift-sport-icon.webp":-1,"assets/gift-sport.webp":-1,"assets/gift-v60-alpha.mp4":6,"assets/gift-v60-icon.webp":-1,"assets/gift-v60.webp":-1,"assets/gift-yacht-alpha.mp4":8,"assets/gift-yacht-icon.webp":-1,"assets/gift-yacht.webp":-1,"assets/frame-rose.webp":3,"assets/frame-rose-anim.webp":24,"assets/frame-royal.webp":3,"assets/frame-royal-anim.webp":26,"assets/frame-ruby.webp":3,"assets/frame-ruby-anim.webp":22,"assets/game-secret.webp":4};
 var cache={};
 var TYPES={m4a:"audio/mp4",mp3:"audio/mpeg",mp4:"video/mp4",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",json:"application/json",webmanifest:"application/manifest+json"};
 function typeOf(u){var e=(u.split(".").pop()||"").toLowerCase();return TYPES[e]||"application/octet-stream";}
@@ -4640,7 +4730,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612463000";
+var MAJLIS_BUILD = "202612464000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -4893,7 +4983,8 @@ var ICONS = {
   "game-wyr":"assets/game-wyr.webp?v=a1",
   "game-qa":"assets/game-qa.webp?v=a1",
   "game-challenge":"assets/game-challenge.webp?v=a1",
-  "game-trivia":"assets/game-trivia.webp?v=a1"
+  "game-trivia":"assets/game-trivia.webp?v=a1",
+  "game-secret":"assets/game-secret.webp?v=a1"
 };
 var GIFTS = {
   heart:{price:10, band:1, name:"قلب", phrase:"قلب ينبض لك", img:"assets/gift-heart.webp?v=a1", hero:"assets/gift-heart-icon.webp?v=a1", cut:"assets/gift-heart-icon.webp?v=a1", video:"assets/gift-heart-alpha.mp4?v=a1", dur:4300, fade:3650},
@@ -4988,7 +5079,34 @@ var GAMES = {
     ["كم عدد أركان الإسلام؟",["خمسة","أربعة","ستة"],0],
     ["وش المحيط اللي تطل عليه عُمان؟",["البحر الأحمر","المحيط الهندي","المحيط الأطلسي"],1],
     ["كم دقيقة في ساعتين؟",["90 دقيقة","100 دقيقة","120 دقيقة"],2],
-    ["وش عاصمة فرنسا؟",["باريس","لندن","روما"],0]]}
+    ["وش عاصمة فرنسا؟",["باريس","لندن","روما"],0]]},
+  /* صندوق الأسرار — لعبة اليوم (his pick 2026-12-30, five
+     questions then the winner): each question, both players
+     secretly pick the answer that is true for them from the
+     three, and guess the other's secret; a right guess takes
+     the doubled ✦ +30, and after the five the higher score
+     wins. */
+  secret:{title:"صندوق الأسرار", prompts:[
+    ["وش أقرب شي لقلبك الحين؟",["قهوة هادية","طلعة على البحر","سهرة مع اللي أحب"]],
+    ["إذا زعلت، وش يروّقك بسرعة؟",["كلمة حلوة","أجلس لحالي شوي","طلعة بالسيارة"]],
+    ["وش أمنيتك القريبة؟",["سفرة حلوة","هدية مفاجئة","يوم كامل راحة"]],
+    ["وش أكثر شي يضحّكك؟",["نكتة سريعة","موقف محرج","ضحكة اللي أحب"]],
+    ["لو عندك يوم فاضي، كيف تقضيه؟",["نوم وروقان","لفّة وتسوق","قعدة مع الأهل"]],
+    ["وش مشروبك اللي ما تستغني عنه؟",["قهوة","شاي","عصير طازج"]],
+    ["وش المكان اللي ترتاح فيه؟",["على البحر","في الجبل","في البيت"]],
+    ["إذا جاك مبلغ مفاجئ، وش أول شي تسويه؟",["أهدي اللي أحب","أسافر","أدّخره"]],
+    ["وش أكثر شي تخاف تخسره؟",["وقتي مع اللي أحب","صحتي","ذكرياتي"]],
+    ["وش طبعك إذا حبيت أحد؟",["أدلّعه بالهدايا","أقضي وقتي معه","أقوله كلام حلو"]],
+    ["وش أجمل وقت عندك في اليوم؟",["الفجر الهادي","العصر","آخر الليل"]],
+    ["لو تختار هدية الحين، وش بتكون؟",["عطر فاخر","ساعة","سفرة لشخصين"]],
+    ["وش الشي اللي يلفت نظرك أول؟",["الابتسامة","الصوت","الأسلوب"]],
+    ["إذا تعبت من الدنيا، وين تروح؟",["للبحر","لأهلي","للي أحب"]],
+    ["وش حلمك اللي ما قلته لأحد؟",["بيت على البحر","مشروعي الخاص","ألفّ العالم"]],
+    ["وش أكثر أكلة تضعف قدامها؟",["كبسة","حلويات","مشاوي"]],
+    ["وش سرّ سعادتك الصغير؟",["أغنية أحبها","قهوة الصباح","رسالة من اللي أحب"]],
+    ["لو ترجع بك الأيام، وش تغيّر؟",["أقضي وقت أكثر مع أهلي","أسافر أكثر","ما أغيّر شي"]],
+    ["وش أكثر شي تتمنى تسمعه؟",["أنا فخور فيك","اشتقت لك","أنت أجمل صدفة"]],
+    ["إذا اخترت لون يشبهك، وش بيكون؟",["ذهبي","كحلي","أبيض"]]]}
 };
 
 /* ---------- state ---------- */
@@ -13525,10 +13643,10 @@ async function onWire(raw, wireTopic, brokerI){
          another copy — answers merge under the answerer's
          account key, never under a shared internal seat, so two
          accounts on one seat can never overwrite each other */
-      if(activeGame.type === "trivia" && !activeGame.idxs &&
+      if(isRoundGame(activeGame.type) && !activeGame.idxs &&
          Array.isArray(sg.idxs)){
         activeGame.idxs = triviaIdxsOf(
-          {idx:activeGame.idx, idxs:sg.idxs});
+          {type:activeGame.type, idx:activeGame.idx, idxs:sg.idxs});
         gChanged = true;
       }
       var sgMine = sg.selfKey ? sg.selfKey === myGameKey() : false;
@@ -17371,6 +17489,8 @@ function gameBriefHtml(type){
     return "كل واحد يختار بين خيارين. الاتفاق ✦ +15 لكل واحد، والاختلاف ✦ +5.";
   if(type === "trivia")
     return "خمسة أسئلة، ولكل سؤال ثلاث خيارات. الأسرع بالإجابة الصحيحة ياخذ ✦ +15 وحده.";
+  if(type === "secret")
+    return "خمسة أسئلة: اختر سرّك من ثلاث خيارات، وخمّن سرّ الطرف الثاني. التخمين الصح ✦ +30، وبعد الخمسة يتحدد الفائز.";
   if(type === "qa")
     return "كل واحد يجاوب على السؤال، وبعدها تطلع إجاباتكم. ✦ +10 لكل واحد.";
   return "نفّذوا التحدي في المحادثة، وأول واحد يخلص يضغط «انتهيت». الأسرع ✦ +15 والثاني ✦ +5.";
@@ -17382,8 +17502,9 @@ function gameBriefHtml(type){
    question; the pair helpers below report the current
    question so the shared card state keeps working. */
 var TRIVIA_ROUNDS = 5;
+function isRoundGame(type){ return type === "trivia" || type === "secret"; }
 function triviaIdxsOf(g){
-  var total = GAMES.trivia.prompts.length, out = [];
+  var total = (GAMES[g && g.type] || GAMES.trivia).prompts.length, out = [];
   if(g && Array.isArray(g.idxs)){
     g.idxs.forEach(function(i){
       i = parseInt(i, 10);
@@ -17451,9 +17572,42 @@ function triviaInfo(){
     myScore:myScore, oppScore:oppScore,
     lastDone:lastDone, winners:winners};
 }
+/* صندوق الأسرار: five questions, both players hide a secret
+   pick and guess the other's in the same round; the answer
+   travels as one number (secret*3+guess) in the same per-round
+   array تحدي المعلومات uses, so invite/accept/answer/sync all
+   carry it unchanged. A right guess takes the doubled +30. */
+var secretPick = null;
+function secretInfo(){
+  var idxs = triviaIdxsOf(activeGame), total = idxs.length;
+  var ap = gameAnswerArrPair(), tp = gameAnswerTsArrPair();
+  var round = total, myScore = 0, oppScore = 0, lastDone = -1;
+  var rounds = [];
+  for(var r = 0; r < total; r++){
+    var a = ap.mine[r], b = ap.theirs[r];
+    if(a === undefined || b === undefined){
+      if(round === total) round = r;
+      rounds.push(null); continue;
+    }
+    lastDone = r;
+    var mySecret = Math.floor(a / 3), myGuess = a % 3;
+    var oppSecret = Math.floor(b / 3), oppGuess = b % 3;
+    var mine = myGuess === oppSecret, theirs = oppGuess === mySecret;
+    rounds.push({mySecret:mySecret, myGuess:myGuess,
+      oppSecret:oppSecret, oppGuess:oppGuess,
+      mine:mine, theirs:theirs});
+    if(mine) myScore += 30;
+    if(theirs) oppScore += 30;
+  }
+  return {idxs:idxs, total:total, round:round,
+    mine:ap.mine, theirs:ap.theirs,
+    myTs:tp.mine, theirTs:tp.theirs,
+    myScore:myScore, oppScore:oppScore,
+    lastDone:lastDone, rounds:rounds};
+}
 function gameAnswerPair(){
-  if(activeGame && activeGame.type === "trivia"){
-    var info = triviaInfo();
+  if(activeGame && isRoundGame(activeGame.type)){
+    var info = activeGame.type === "secret" ? secretInfo() : triviaInfo();
     var r = Math.min(info.round, info.total - 1);
     return {mine:info.mine[r], theirs:info.theirs[r]};
   }
@@ -17466,8 +17620,8 @@ function gameAnswerPair(){
   return {mine:mine, theirs:theirs};
 }
 function gameAnswerTsPair(){
-  if(activeGame && activeGame.type === "trivia"){
-    var info = triviaInfo();
+  if(activeGame && isRoundGame(activeGame.type)){
+    var info = activeGame.type === "secret" ? secretInfo() : triviaInfo();
     var r = Math.min(info.round, info.total - 1);
     return {mine:info.myTs[r] || 0, theirs:info.theirTs[r] || 0};
   }
@@ -17484,6 +17638,7 @@ function gameAnswerTsPair(){
    and the accepter's playing card alike */
 function cancelGame(announce){
   loadGameState();
+  secretPick = null;
   if(!activeGame) return;
   publish(Object.assign({t:"game", ev:"cancel",
     gameId:activeGame.id}, gameSenderFields()));
@@ -17512,7 +17667,7 @@ function inviteGame(type){
   var prompts = GAMES[type].prompts;
   var idx = Math.floor(Math.random() * prompts.length);
   var idxs = null;
-  if(type === "trivia"){
+  if(isRoundGame(type)){
     var pool = prompts.map(function(_, i){ return i; });
     for(var i = pool.length - 1; i > 0; i--){
       var j = Math.floor(Math.random() * (i + 1));
@@ -17522,6 +17677,7 @@ function inviteGame(type){
     idx = idxs[0];
   }
   var gameId = uid();
+  secretPick = null;
   activeGame = Object.assign({id:gameId, type:type, idx:idx,
     state:"waiting", answers:{}, startedBy:me,
     guestName:myGameName(),
@@ -17614,8 +17770,8 @@ function onGameEvent(obj){
         pendingGameInviteId = "";
         activeGame = Object.assign({id:obj.gameId, type:obj.type,
           idx:obj.idx,
-          idxs:obj.type === "trivia"
-            ? triviaIdxsOf({idx:obj.idx, idxs:obj.idxs}) : null,
+          idxs:isRoundGame(obj.type)
+            ? triviaIdxsOf({type:obj.type, idx:obj.idx, idxs:obj.idxs}) : null,
           state:"playing", answers:{},
           startedBy:sender.seat || peerId(), startedAt:Date.now(),
           guestName:sender.name,
@@ -17638,10 +17794,10 @@ function onGameEvent(obj){
     if(activeGame && activeGame.id === obj.gameId){
       var accepter = gameEventSender(obj);
       setGameOpponent(accepter);
-      if(activeGame.type === "trivia" && !activeGame.idxs &&
+      if(isRoundGame(activeGame.type) && !activeGame.idxs &&
          Array.isArray(obj.idxs))
         activeGame.idxs = triviaIdxsOf(
-          {idx:activeGame.idx, idxs:obj.idxs});
+          {type:activeGame.type, idx:activeGame.idx, idxs:obj.idxs});
       if(activeGame.state === "waiting"){
         activeGame.state = "playing"; activeGame.startedAt = Date.now();
       }
@@ -17670,7 +17826,7 @@ function onGameEvent(obj){
       }
       var aKey = answerer.key || activeGame.oppKey || peerId();
       activeGame.answerTs = activeGame.answerTs || {};
-      if(activeGame.type === "trivia"){
+      if(isRoundGame(activeGame.type)){
         var tArr = Array.isArray(activeGame.answers[aKey])
           ? activeGame.answers[aKey] : [];
         var tTs = Array.isArray(activeGame.answerTs[aKey])
@@ -17717,8 +17873,8 @@ function submitAnswer(answer){
   if(!activeGame) return;
   var round = null;
   activeGame.answerTs = activeGame.answerTs || {};
-  if(activeGame.type === "trivia"){
-    var info = triviaInfo();
+  if(isRoundGame(activeGame.type)){
+    var info = activeGame.type === "secret" ? secretInfo() : triviaInfo();
     if(info.round >= info.total) return;
     round = info.round;
     if(info.mine[round] !== undefined) return;
@@ -17773,8 +17929,9 @@ function maybeFinishGame(){
   loadGameState();
   if(!activeGame || activeGame.done) return;
   var pair = gameAnswerPair(), a = pair.mine, b = pair.theirs;
-  if(activeGame.type === "trivia"){
-    if(triviaInfo().round < triviaInfo().total) return;
+  if(isRoundGame(activeGame.type)){
+    var finInfo = activeGame.type === "secret" ? secretInfo() : triviaInfo();
+    if(finInfo.round < finInfo.total) return;
   }else if(a === undefined || b === undefined) return;
   activeGame.done = true;
   var type = activeGame.type, prompt = GAMES[type].prompts[activeGame.idx];
@@ -17834,6 +17991,58 @@ function maybeFinishGame(){
       rows, "تفاصيل الأسئلة", strip, false);
     chatHtml = gresHtml(triviaTitle, triviaHead, info.myScore, info.oppScore,
       rows, "تفاصيل الأسئلة", strip, true);
+  }else if(type === "secret"){
+    var sInfo = secretInfo();
+    myGain = sInfo.myScore;
+    var sRows = sInfo.idxs.map(function(qIdx, r){
+      var q = GAMES.secret.prompts[qIdx], opts = q[1] || [];
+      var rd = sInfo.rounds[r] || {};
+      return '<div class="gres-row">' +
+        '<span class="gres-num">' + (r + 1) + '</span>' +
+        '<span class="gres-q">' + esc(q[0]) +
+          '<span class="gres-a">سرّي: ' + esc(opts[rd.mySecret] || "—") +
+          ' · سرّ الطرف الثاني: ' + esc(opts[rd.oppSecret] || "—") +
+          '</span></span>' +
+        '<span class="gres-marks">' +
+          '<span class="gres-mark ' + (rd.mine ? "gres-ok" : "gres-bad") +
+            (rd.mine ? " gres-fast" : "") + '">' + gameMyHtml() + " " +
+            (rd.mine ? (gameMyFemale() ? "خمّنت صح ✓ ✦+30" : "خمّن صح ✓ ✦+30")
+            : (gameMyFemale() ? "خمّنت خطأ ✕" : "خمّن خطأ ✕")) + '</span>' +
+          '<span class="gres-mark ' + (rd.theirs ? "gres-ok" : "gres-bad") +
+            (rd.theirs ? " gres-fast" : "") + '">' + gameOppHtml() + " " +
+            (rd.theirs ? (oppF ? "خمّنت صح ✓ ✦+30" : "خمّن صح ✓ ✦+30")
+            : (oppF ? "خمّنت خطأ ✕" : "خمّن خطأ ✕")) + '</span>' +
+        '</span></div>';
+    }).join("");
+    var secretHead = sInfo.myScore > sInfo.oppScore
+        ? gameMyHtml() + (gameMyFemale() ? " فازت!" : " فاز!")
+      : sInfo.oppScore > sInfo.myScore
+        ? gameOppHtml() + (oppF ? " فازت!" : " فاز!")
+        : "تعادل بين " + gameMyHtml() + " و" + gameOppHtml() + "!";
+    var secretTitle = "صندوق الأسرار — " + sInfo.total + " أسئلة";
+    html = gresHtml(secretTitle, secretHead, sInfo.myScore, sInfo.oppScore,
+      sRows, "تفاصيل الأسئلة", "", false);
+    chatHtml = gresHtml(secretTitle, secretHead, sInfo.myScore, sInfo.oppScore,
+      sRows, "تفاصيل الأسئلة", "", true);
+    secretPick = null;
+  }else if(type === "secret"){
+    var sRd = tReveal >= 0 ? (tInfo.rounds[tReveal] || {}) : null;
+    var sGuess = sMine !== undefined ? sMine % 3 : null;
+    h += '<div class="grow">' + (prompt[1] || []).map(function(opt, i){
+      var cls = "";
+      if(sRd)
+        cls = i === sRd.oppSecret ? " right"
+          : i === sRd.myGuess ? " wrong" : " dim";
+      else if(sMine !== undefined)
+        cls = i === sGuess ? " picked" : " dim";
+      else if(sPick !== null)
+        cls = "";
+      return '<div role="button" class="choice' + cls +
+        '" data-c="' + i + '">' + esc(opt) + '</div>';
+    }).join("") + '</div>' +
+    (sPick !== null && sMine === undefined && tReveal < 0
+      ? '<div role="button" class="secret-back" id="secretBack">تغيير سرّي</div>'
+      : '');
   }else if(type === "qa"){
     myGain = 10;
     var qaDetail =
@@ -17946,14 +18155,15 @@ function renderGame(){
      of the finished question (correct answer lit, who took the
      points) before the next one — derived from the answer
      times, so both phones show it together */
-  var tInfo = type === "trivia" ? triviaInfo() : null;
+  var tInfo = type === "trivia" ? triviaInfo()
+    : type === "secret" ? secretInfo() : null;
   var tReveal = -1;
   if(tInfo && tInfo.lastDone >= 0 && tInfo.round < tInfo.total &&
      tInfo.mine[tInfo.round] === undefined &&
      tInfo.theirs[tInfo.round] === undefined){
     var doneAt = Math.max(tInfo.myTs[tInfo.lastDone] || 0,
                           tInfo.theirTs[tInfo.lastDone] || 0);
-    var revealLeft = 2800 - (Date.now() - doneAt);
+    var revealLeft = (type === "secret" ? 4200 : 2800) - (Date.now() - doneAt);
     if(revealLeft > 0){
       tReveal = tInfo.lastDone;
       clearTimeout(window.__gameRevealTimer);
@@ -17965,15 +18175,27 @@ function renderGame(){
   var tRound = tInfo
     ? (tReveal >= 0 ? tReveal
        : Math.min(tInfo.round, tInfo.total - 1)) : 0;
-  if(tInfo) prompt = GAMES.trivia.prompts[tInfo.idxs[tRound]];
+  if(tInfo) prompt = GAMES[type].prompts[tInfo.idxs[tRound]];
   var tDots = "";
   if(tInfo){
     for(var d = 0; d < tInfo.total; d++)
       tDots += (d <= tInfo.lastDone ? "●" : "○") +
         (d < tInfo.total - 1 ? " " : "");
   }
+  var sPick = (type === "secret" && secretPick &&
+    secretPick.id === activeGame.id && secretPick.round === tRound)
+    ? secretPick.value : null;
+  var sMine = type === "secret" ? tInfo.mine[tRound] : undefined;
+  var sPhase = "";
+  if(type === "secret" && tReveal < 0){
+    sPhase = sMine !== undefined
+      ? "سرّك: " + esc((prompt[1] || [])[Math.floor(sMine / 3)] || "—")
+      : sPick === null ? "١ · اختر سرّك"
+      : "٢ · خمّن سرّ الطرف الثاني";
+  }
   h += '<div class="gq">' +
-    esc(type === "wyr" ? "لو خيّروك…" : type === "trivia" ? prompt[0] : prompt) + '</div>' +
+    esc(type === "wyr" ? "لو خيّروك…" : isRoundGame(type) ? prompt[0] : prompt) + '</div>' +
+    (sPhase ? '<div class="gphase">' + sPhase + '</div>' : '') +
     (tInfo
       ? '<div class="gprog"><span>السؤال ' + (tRound + 1) + ' من ' +
         tInfo.total + '</span><span class="gdots">' + tDots + '</span></div>' +
@@ -17981,7 +18203,21 @@ function renderGame(){
         tInfo.myScore + '</b></span><span class="gside">' +
         gameOppHtml() + ' <b>✦ ' + tInfo.oppScore + '</b></span></div>'
       : '') +
-    (tReveal >= 0
+    (tReveal >= 0 && type === "secret"
+      ? '<div class="gwait">' +
+        (function(){
+          var rd = tInfo.rounds[tReveal] || {};
+          var opts = prompt[1] || [];
+          var lines = "سرّك كان: " + esc(opts[rd.mySecret] || "—") +
+            "<br>سرّ الطرف الثاني كان: " + esc(opts[rd.oppSecret] || "—") + "<br>";
+          if(rd.mine && rd.theirs) lines += "خمّنتوا صح الاثنين ✦ +30 لكل واحد";
+          else if(rd.mine) lines += "خمّنت سرّه صح ✦ +30";
+          else if(rd.theirs) lines += gameOppHtml() +
+            (oppF ? " خمّنت سرّك صح ✦ +30" : " خمّن سرّك صح ✦ +30");
+          else lines += "ما حد خمّن سرّ الثاني هالمرة";
+          return lines;
+        })() + '</div>'
+      : tReveal >= 0
       ? '<div class="gwait">' +
         (tInfo.winners[tReveal] === "mine"
           ? "إجابتك الصحيحة كانت الأسرع ✦ +15"
@@ -18025,9 +18261,27 @@ function renderGame(){
   card.querySelectorAll(".choice").forEach(function(b){
     b.addEventListener("click", function(){
       if(card.querySelector(".choice.right")) return;
-      if(gameAnswerPair().mine===undefined)
-        submitAnswer(parseInt(b.getAttribute("data-c"),10));
+      if(gameAnswerPair().mine !== undefined) return;
+      var c = parseInt(b.getAttribute("data-c"), 10);
+      if(activeGame && activeGame.type === "secret"){
+        var info = secretInfo();
+        if(!secretPick || secretPick.id !== activeGame.id ||
+           secretPick.round !== info.round){
+          secretPick = {id:activeGame.id, round:info.round, value:c};
+          renderGame();
+        }else{
+          var encoded = secretPick.value * 3 + c;
+          secretPick = null;
+          submitAnswer(encoded);
+        }
+        return;
+      }
+      submitAnswer(c);
     });
+  });
+  var secretBackBtn = $("secretBack");
+  if(secretBackBtn) secretBackBtn.addEventListener("click", function(){
+    secretPick = null; renderGame();
   });
   var gameCancelBtn = $("gameCancel");
   if(gameCancelBtn) gameCancelBtn.addEventListener("click", function(){
@@ -19509,6 +19763,26 @@ $("roomExitBtn").addEventListener("click", confirmLeaveRoom);
   }, true);
 })();
 $("lobbyEnter").addEventListener("click", enterRoom);
+/* الألعاب page categories, as in his picture: ألعاب تعارف /
+   تحديات سرعة / ألعاب حظ filter the grid, شاهد الكل brings
+   the four interactive games back */
+function filterGames(cat){
+  document.querySelectorAll(".games-grid [data-cat]").forEach(function(c){
+    c.hidden = cat ? c.getAttribute("data-cat") !== cat
+                    : c.getAttribute("data-cat") === "luck";
+  });
+  document.querySelectorAll("[data-games-cat]").forEach(function(t){
+    var on = t.getAttribute("data-games-cat") === cat;
+    t.classList.toggle("on", on);
+    t.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+document.querySelectorAll("[data-games-cat]").forEach(function(t){
+  t.addEventListener("click", function(){
+    filterGames(t.getAttribute("data-games-cat"));
+  });
+});
+$("gamesAll").addEventListener("click", function(){ filterGames(""); });
 document.querySelectorAll("[data-arena-game]").forEach(function(b){
   b.addEventListener("click", function(){
     /* the game card lives in the room: land there first (from
