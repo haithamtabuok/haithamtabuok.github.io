@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612467000">
+<meta name="majlis-build" content="202612468000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3367,6 +3367,17 @@ html[data-theme="sea"] body.room-morphing #app{
     max(calc(var(--full-h) + 50lvh),calc(100vw*2.1111))}
 body.room-morphing #arenaPage{pointer-events:none;
   padding-bottom:var(--tab-real-h)}
+/* the place he came from stands under the shrinking room,
+   whichever page it is — الرسائل / الألعاب / الإعدادات wear
+   the same still, uncovered geometry as الساحة, and on
+   الرسائل the capsule keeps its higher resting place so it
+   never jumps on landing */
+body.room-morphing #gamesPage{pointer-events:none;
+  padding-bottom:var(--tab-real-h)}
+body.room-morphing #dmSheet{z-index:60;pointer-events:none}
+body.room-morphing #settingsSheet{pointer-events:none}
+body.room-morphing[data-morph-to="dm"] #roomLiveMini{
+  bottom:calc(var(--tab-real-h) + 74px)}
 body.room-morphing #tabBar{display:flex!important;
   opacity:var(--room-morph-p,0);pointer-events:none}
 body.room-morphing #roomLiveMini{
@@ -4871,7 +4882,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612467000";
+var MAJLIS_BUILD = "202612468000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -19361,6 +19372,19 @@ function showEntry(mode){
    picture) rides the post itself, so it never shows another
    person's name or picture after its author leaves. */
 var currentTab = "room";
+/* the place he was standing in before he went into the room
+   (his order 2026-12-30: «اذا كنت في مكان ورحت الروم وبعدها
+   مررت بالاصبع اصغر الروم المفروض يرجعني المكان الي كنت
+   فيه لو كنت بالرسايل يرجعني هنا لو الاعدادات يرجعني
+   هناك») — swiping the room small lands back on that exact
+   page, never always on الساحة. Entering from the الغرفة
+   page itself keeps the settled الساحة landing. */
+var lastPlaceBeforeRoom = "arena";
+function roomReturnPlace(){
+  return ["dm", "arena", "games", "settings"]
+    .indexOf(lastPlaceBeforeRoom) >= 0
+    ? lastPlaceBeforeRoom : "arena";
+}
 var arenaSeenTs = 0;
 try{
   var _arenaSeen = localStorage.getItem("majlis-arena-seen");
@@ -19375,6 +19399,8 @@ function paintTabPage(tab){
      (his report 2026-12-30) */
   if(tab !== currentTab && typeof stopAllPostVideos === "function")
     stopAllPostVideos();
+  if(tab === "room" && currentTab && currentTab !== "room")
+    lastPlaceBeforeRoom = currentTab;
   currentTab = tab;
   document.body.dataset.tab = tab;
   /* inside the room itself: no bottom bar, and the chat with
@@ -19504,6 +19530,7 @@ function leaveRoomToLobby(){
     clearRoomChat(); chatRenderedOnce = false;
     renderChat(true);
   }
+  lastPlaceBeforeRoom = "arena";
   paintTabPage("room");
   renderSeats(); paintRoomLobby();
   $("roomLobbyScroll").scrollTop = 0;
@@ -19587,7 +19614,7 @@ var expandRoomFromMini = null;
 function returnToRoomFromCapsule(){
   if(!roomEntered || currentTab === "room") return;
   var mini = $("roomLiveMini");
-  if(currentTab === "arena" && expandRoomFromMini && mini){
+  if(expandRoomFromMini && mini){
     var r = mini.getBoundingClientRect();
     if(r.width > 0 && expandRoomFromMini({
       left:r.left, top:r.top, width:r.width, height:r.height
@@ -19723,7 +19750,9 @@ $("roomExitBtn").addEventListener("click", confirmLeaveRoom);
    reply swipe before the room takes over, so swipe-to-reply
    keeps working exactly as before. */
 (function(){
-  var app = $("app"), arena = $("arenaPage"), mini = $("roomLiveMini");
+  var app = $("app"), arena = $("arenaPage"), mini = $("roomLiveMini"),
+    games = $("gamesPage"), dm = $("dmSheet"),
+    settings = $("settingsSheet");
   if(!app || !arena || !mini) return;
   var sw = null, swipedAt = 0, animating = false, morph = null;
   var reduced = !!(window.matchMedia &&
@@ -19757,29 +19786,54 @@ $("roomExitBtn").addEventListener("click", confirmLeaveRoom);
      full room, `to` is the capsule standing on الساحة, and
      every frame of the drag (and of the settle after it) is
      the same interpolation between them */
-  function prepareMorph(toRect, skipArenaPaint){
+  function prepareMorph(toRect, skipPaint){
     if(morph) return morph;
-    if(!skipArenaPaint){
-      if(typeof renderPosts === "function") renderPosts();
-      if(typeof paintPostComposer === "function") paintPostComposer();
+    var target = roomReturnPlace();
+    if(!skipPaint){
+      if(target === "arena"){
+        if(typeof renderPosts === "function") renderPosts();
+        if(typeof paintPostComposer === "function")
+          paintPostComposer();
+      }else if(target === "dm"){
+        if(typeof renderDm === "function") renderDm();
+      }else if(target === "settings"){
+        if(typeof paintSettings === "function") paintSettings();
+      }
     }
     var from = app.getBoundingClientRect();
     document.body.classList.add("room-morphing");
+    document.body.dataset.morphTo = target;
     document.body.style.setProperty("--room-morph-p", "0");
-    arena.classList.add("show");
+    /* the place he came from stands still at full strength
+       under the room and is simply uncovered as the room
+       shrinks — fading or sliding it made its contents flash
+       and move from their places (his report 2026-12-30) */
+    arena.classList.toggle("show", target === "arena");
     arena.style.transition = "none";
-    /* الساحة stands still at full strength under the room
-       and is simply uncovered as the room shrinks — fading
-       or sliding it made the posts and games flash and move
-       from their places (his report 2026-12-30) */
     arena.style.opacity = "1";
     arena.style.transform = "none";
+    if(games) games.classList.toggle("show", target === "games");
+    if(dm){
+      dm.classList.remove("in-conv");
+      dm.classList.toggle("show", target === "dm");
+    }
+    if(settings){
+      settings.classList.toggle("show", target === "settings");
+      if(target === "settings"){
+        settings.classList.add("full-page", "tab-page");
+        settings.classList.remove("room-scope", "leaving");
+        var sTitle = $("settingsTitle");
+        if(sTitle) sTitle.textContent = "الإعدادات";
+        var sSheet = settings.querySelector(".sheet");
+        if(sSheet) sSheet.scrollTop = 0;
+      }
+    }
     mini.style.transition = "none";
     mini.style.opacity = "0";
     mini.style.transform = "none";
     var to = toRect || mini.getBoundingClientRect();
     morph = {
-      p:0, raf:0,
+      p:0, raf:0, target:target,
       from:{left:from.left, top:from.top,
         width:from.width, height:from.height},
       to:{left:to.left, top:to.top, width:to.width, height:to.height}
@@ -19819,17 +19873,25 @@ $("roomExitBtn").addEventListener("click", confirmLeaveRoom);
     document.body.style.setProperty("--room-morph-p",
       String(clamp01((q - .3) / .7)));
   }
-  function cleanupMorph(landedArena){
+  function cleanupMorph(landed){
     if(morph && morph.raf) cancelAnimationFrame(morph.raf);
+    var target = morph ? morph.target : "";
     morph = null; animating = false;
     clearDrag(false);
     arena.style.opacity = ""; arena.style.transform = "";
     arena.style.transition = "";
-    if(!landedArena && currentTab !== "arena")
-      arena.classList.remove("show");
+    if(!landed && currentTab !== target){
+      if(target === "arena") arena.classList.remove("show");
+      else if(target === "games" && games)
+        games.classList.remove("show");
+      else if(target === "dm" && dm) dm.classList.remove("show");
+      else if(target === "settings" && settings)
+        settings.classList.remove("show", "full-page", "tab-page");
+    }
     mini.style.opacity = ""; mini.style.transform = "";
     mini.style.transition = "";
     document.body.classList.remove("room-morphing");
+    delete document.body.dataset.morphTo;
     document.body.style.removeProperty("--room-morph-p");
   }
   function animateMorph(toP, done){
@@ -19847,15 +19909,25 @@ $("roomExitBtn").addEventListener("click", confirmLeaveRoom);
     }
     morph.raf = requestAnimationFrame(frame);
   }
+  function landOnReturnPlace(target){
+    /* الرسائل is already standing revealed under the morph:
+       paint it and refresh the inbox without closing it
+       first, so the room never flashes back for a frame */
+    if(target === "dm"){
+      paintTabPage("dm");
+      if(typeof openDmInbox === "function") openDmInbox();
+    }else switchTabPage(target);
+  }
   function minimizeToArena(){
     if(kbOpen) exitTypingNow();
+    var target = morph ? morph.target : roomReturnPlace();
     if(reduced || !morph){
       clearDrag(false);
-      switchTabPage("arena");
+      landOnReturnPlace(target);
       return;
     }
     animateMorph(1, function(){
-      switchTabPage("arena");
+      landOnReturnPlace(target);
       cleanupMorph(true);
     });
   }
@@ -19863,7 +19935,7 @@ $("roomExitBtn").addEventListener("click", confirmLeaveRoom);
      through the same rectangle, arena sinking away under it */
   expandRoomFromMini = function(toRect){
     if(reduced || animating || morph || kbOpen ||
-       !roomEntered || currentTab !== "arena") return false;
+       !roomEntered || currentTab === "room") return false;
     switchTabPage("room");
     prepareMorph(toRect, true);
     renderMorph(1);
