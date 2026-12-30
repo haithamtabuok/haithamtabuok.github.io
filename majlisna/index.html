@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612484000">
+<meta name="majlis-build" content="202612485000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -5219,7 +5219,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612484000";
+var MAJLIS_BUILD = "202612485000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -5703,19 +5703,22 @@ var localNewerThanRetained = {haitham:false, farah:false};
 var pendingAwards = [];
 var peerLastSeen = 0, peerMood = "", peerTypingUntil = 0;
 /* A seat exists ONLY while its account is present right now.
-   Live encrypted presence (heartbeat every 6s) is the sole proof:
+   Live encrypted presence (heartbeat every 3s) is the sole proof:
    a remembered/retained profile, an old message, a photo or a
    known real account never resurrects a seat. Presence is tracked
    per connection (cid), so the same account open in two copies
    keeps its seat until the last copy leaves; an explicit leave
    (logout / close) removes that copy at once, and silence longer
    than the freshness window removes it too. */
-/* freshness is deliberately generous (2 minutes): stepping out
-   briefly to reply elsewhere must never flip a person who is
-   still in the room to غير متصل or take their seat away. An
-   explicit logout still removes the seat at once (leave signal);
-   only a silent kill/network loss waits out this window. */
-var PRESENCE_FRESH_MS = 120000;
+/* freshness is short on purpose (his order 2026-12-30: the
+   online count must be live and exact — the moment فرح leaves
+   it drops, the moment she enters it rises). Heartbeat is
+   every 3s; an explicit exit drops her at once (leave signal,
+   sent twice), closing the page sends the same leave, and a
+   silent kill/backgrounding drops her within this 18s window.
+   Returning re-announces the same entry stamp, so the count
+   and seat come back with no repeat entry notice. */
+var PRESENCE_FRESH_MS = 18000;
 var presenceSources = {}; /* cid -> {kind, ts, enteredAt, seatPos, name} */
 var myEnteredAt = 0, roomSinceAt = 0, leavePayload = "", disconnectedAt = 0;
 /* in the app is not in the room: roomEntered turns true only
@@ -5724,9 +5727,15 @@ var myEnteredAt = 0, roomSinceAt = 0, leavePayload = "", disconnectedAt = 0;
    While it is false there is no presence, no seat and no entry
    notice — الرسائل / الساحة / الإعدادات still work. */
 var roomEntered = false;
-/* entry-notice memory: when each identity was last present and
-   last announced, so a reconnect or quick reopen never spams */
+/* entry-notice memory: the entry stamp (enteredAt) last seen
+   and last announced per identity. Each real entry carries a
+   fresh stamp and announces exactly once; a reconnect of the
+   same entry keeps its stamp and never repeats, while leaving
+   and re-entering — even seconds later — is a new stamp and
+   announces again. No time-based suppression: that was what
+   made فرح's notice show once and then never again. */
 var lastPresentByIdentity = {}, lastEntryNoticeAt = {};
+var seenEntryByIdentity = {}, announcedEntryByIdentity = {};
 var entryNoticeQueue = [], entryNoticeShowing = false, entryNoticeTimers = [];
 /* last non-guest presence from the peer seat's owner — the only
    proof that person themselves is in the room right now (a guest
@@ -8220,13 +8229,14 @@ function presentOthers(){
       enteredAt:earliestEnteredAt("owner")});
   return list;
 }
-/* ---------- entry notice: real entries only ----------
+/* ---------- entry notice: every real entry, exactly once ----------
    Shown for everyone who enters — including me: when I enter
-   I see my own notice too. For someone else it shows only
-   when they enter after me and were not already here: never
-   for people present when I arrived, never for a second copy
-   of an account already seated, and never for a reconnect /
-   quick reopen within a minute of last being seen. */
+   I see my own notice too. For someone else it shows on every
+   entry they make while I am inside: first entry, and every
+   leave-and-return after it, however soon. It never shows for
+   people already inside when I arrived, never for a second
+   copy of an account already inside, and never twice for the
+   same entry stamp (heartbeat / reconnect). */
 function noteIdentityPresent(key){ lastPresentByIdentity[key] = Date.now(); }
 function hideEntryNotice(){
   entryNoticeTimers.forEach(clearTimeout); entryNoticeTimers = [];
@@ -8299,16 +8309,42 @@ function showSelfEntryNotice(){
     role:(typeof myRole === "function" ? myRole() : "")});
   pumpEntryNotice();
 }
-function maybeEntryNotice(key, name, avatar, female, enteredAt, wasPresent, style, role){
-  var now = Date.now(), lastPresent = lastPresentByIdentity[key] || 0;
-  if(wasPresent || !myEnteredAt) return;
+function maybeEntryNotice(key, name, avatar, female, enteredAt, wasPresent, style, role, sameCopyReentry){
+  var now = Date.now();
+  if(enteredAt && enteredAt > (seenEntryByIdentity[key] || 0))
+    seenEntryByIdentity[key] = enteredAt;
+  if(!myEnteredAt) return; /* I am not inside: no notice */
   var app = $("app");
   if(!app || app.style.display !== "flex") return;
-  var effEntered = enteredAt ||
-    (now - myEnteredAt > 20000 ? now : 0); /* old build: late first sight */
-  if(!effEntered || effEntered <= myEnteredAt + 3000) return;
-  if(lastPresent && now - lastPresent < 60000) return;
-  if(lastEntryNoticeAt[key] && now - lastEntryNoticeAt[key] < 60000) return;
+  /* this exact entry already announced (or settled): heartbeats
+     and reconnects of the same entry never repeat it — unless
+     she was gone long enough that the count already dropped,
+     in which case coming back is an entry again */
+  var lastPresent = lastPresentByIdentity[key] || 0;
+  var repeatReturn = !!(enteredAt &&
+    announcedEntryByIdentity[key] === enteredAt && !wasPresent &&
+    lastPresent && now - lastPresent >= 25000 &&
+    now - myEnteredAt > 8000);
+  if(enteredAt && announcedEntryByIdentity[key] === enteredAt &&
+     !repeatReturn) return;
+  if(wasPresent && !sameCopyReentry){
+    /* a second copy of someone already inside is not a new
+       entry; settle its stamp so it never announces later */
+    if(enteredAt) announcedEntryByIdentity[key] = enteredAt;
+    return;
+  }
+  var enteredAfterMe = !!(enteredAt && enteredAt > myEnteredAt - 3000);
+  var arrivedWhileHere = !wasPresent && now - myEnteredAt > 8000;
+  if(!enteredAfterMe && !arrivedWhileHere){
+    /* already inside when I arrived: no notice for this entry */
+    if(enteredAt) announcedEntryByIdentity[key] = enteredAt;
+    return;
+  }
+  /* old build with no entry stamp: one notice per arrival,
+     with a short flap guard only */
+  if(!enteredAt && lastEntryNoticeAt[key] &&
+     now - lastEntryNoticeAt[key] < 15000) return;
+  if(enteredAt) announcedEntryByIdentity[key] = enteredAt;
   lastEntryNoticeAt[key] = now;
   entryNoticeQueue.push({name:name, avatar:avatar, female:!!female,
     style:cleanNameStyle(style), role:cleanRole(role)});
@@ -13671,13 +13707,12 @@ function sendPresence(){
     mic:"off", gifts:giftSummary(giftLedgerOf(me))});
 }
 /* The leave signal is encrypted ahead of time so an explicit
-   logout / seat swap can publish it synchronously. It is NOT
-   sent on pagehide/beforeunload/freeze anymore: iOS fires those
-   when the user merely steps out to another app to reply, which
-   used to take their seat away and show them غير متصل while
-   they were still in the room with the page open. Stepping out
-   now keeps the seat (presence freshness covers a real kill or
-   network loss), and returning re-announces presence at once. */
+   logout / seat swap / page close can publish it synchronously.
+   Closing the page sends it (the count must drop at once, his
+   order 2026-12-30); merely stepping out to another app does
+   not — that is visibility/freeze, and the short freshness
+   window covers a long absence. Returning re-announces the
+   same entry stamp at once, with no repeat entry notice. */
 async function prepareLeavePayload(){
   if(!me || !topic || !cryptoKey){ leavePayload = ""; return; }
   var payload = await encodePayload({t:"leave", cid:clientId, from:me,
@@ -13703,6 +13738,9 @@ function closeRoomConnection(){
      socket closes; the other phone drops my seat at once */
   publishHistNow();
   if(typeof publishPostsNow === "function") publishPostsNow();
+  if(roomEntered && myEnteredAt)
+    publish({t:"leave", enteredAt:myEnteredAt,
+      guest:guest ? 1 : 0, guestName:guest ? guest.name : ""});
   var targets = roomClients();
   if(leavePayload && topic) targets.forEach(function(c){
     try{ c.publish(topic, leavePayload, {qos:1}); }catch(e){}
@@ -13973,7 +14011,13 @@ async function onWire(raw, wireTopic, brokerI){
     var prevPeerPhotoTs = samePeerGuest ? (existingPeer.photoTs || 0) : 0;
     var peerPhotoTs = (typeof obj.photoTs === "number" && isFinite(obj.photoTs))
       ? obj.photoTs : 0;
-    var guestWasPresent = peerGuestFresh() && samePeerGuest;
+    var guestWasPresent = !!(existingPeer &&
+      Date.now() - (existingPeer.ts || 0) < PRESENCE_FRESH_MS);
+    var prevGuestSrc = obj.cid ? presenceSources[obj.cid] : null;
+    var guestSameCopyReentry = !!(prevGuestSrc &&
+      prevGuestSrc.enteredAt &&
+      typeof obj.enteredAt === "number" &&
+      obj.enteredAt > prevGuestSrc.enteredAt);
     peerGuest = {name:gSnap.name, nameStyle:gSnap.style,
       gender:gSnap.gender, age:gSnap.age,
       mood:gMood, points:gPoints, frame:gFrame, seatPos:gSeatPos,
@@ -13998,7 +14042,8 @@ async function onWire(raw, wireTopic, brokerI){
     maybeEntryNotice("guest:" + (gSnap.acct || gSnap.name), gSnap.name,
       guestAvatarHtml(peerGuest), gSnap.gender === "woman",
       peerGuest.enteredAt, guestWasPresent, gSnap.style,
-      roleOf(peerGuest.seat === "guest" ? "guest" : peerGuest.seat));
+      roleOf(peerGuest.seat === "guest" ? "guest" : peerGuest.seat),
+      guestSameCopyReentry);
     noteIdentityPresent("guest:" + (gSnap.acct || gSnap.name));
     resolveSeatConflict();
     renderSeats(); refreshProfileIfOpen("guest");
@@ -14010,6 +14055,11 @@ async function onWire(raw, wireTopic, brokerI){
     var presenceKind = !selfOther ? "peer" : guest ? "owner" : "self";
     var presenceWasPresent = presenceKind === "peer" ? peerOwnerPresent()
       : presenceKind === "owner" ? ownerPresent() : true;
+    var prevPresenceSrc = obj.cid ? presenceSources[obj.cid] : null;
+    var sameCopyReentry = !!(prevPresenceSrc &&
+      prevPresenceSrc.enteredAt &&
+      typeof obj.enteredAt === "number" &&
+      obj.enteredAt > prevPresenceSrc.enteredAt);
     var prevPeerSeatPos = peerSeatPos, peerWasKnown = peerSeatKnown;
     notePresenceSource(obj.cid, presenceKind, obj.enteredAt, obj.seat,
       seatDisplayName(selfOther ? me : peerId()),
@@ -14130,7 +14180,7 @@ async function onWire(raw, wireTopic, brokerI){
         (typeof obj.enteredAt === "number" && obj.enteredAt > 0)
           ? obj.enteredAt : 0,
         presenceWasPresent, nameStyleOf(enteredId),
-        roleOf(enteredId));
+        roleOf(enteredId), sameCopyReentry);
       noteIdentityPresent(enteredKey);
     }
     resolveSeatConflict();
@@ -14432,7 +14482,7 @@ setInterval(function(){
   /* keep the DM notice's sender picture current as presence lands */
   if($("dmNotice").classList.contains("show") &&
      typeof paintDmBadge === "function") paintDmBadge();
-}, 5000);
+}, 2000);
 
 
 /* ---------- private messages: الرسائل الخاصة ----------
@@ -18283,7 +18333,7 @@ function awardPoints(n, reason){
    the list who is reachable; room presence alone never could,
    because it stops at the room door. */
 var appPeople = {}; /* key -> {key,name,style,female,seat,inRoom,ts} */
-var APP_PEOPLE_FRESH_MS = 35000;
+var APP_PEOPLE_FRESH_MS = 20000;
 var lastAppPresenceAt = 0;
 function sendAppPresence(force){
   if(!me || !profileReady) return;
@@ -19410,7 +19460,7 @@ function onAnyBrokerUp(){
   syncConnectedFlag();
   if(wasDown && disconnectedAt === 0 &&
      typeof lastDownAt !== "undefined" && lastDownAt &&
-     Date.now() - lastDownAt >= PRESENCE_FRESH_MS && myEnteredAt){
+     Date.now() - lastDownAt >= 120000 && myEnteredAt){
     /* a long absence is a re-entry for seat priority; the
        catch-up window (roomSinceAt) deliberately does not move,
        so messages from the absence still arrive */
@@ -19575,12 +19625,13 @@ function connect(){
 }
 setInterval(function(){
   if(!me || !document.body.classList.contains("in-room")) return;
+  if(roomEntered && !leavePayload) prepareLeavePayload();
   if(anyRoomConnected()){ syncConnectedFlag(); sendPresence(); sendAppPresence(); }
   else if(typeof mqtt !== "undefined" && topic &&
           (!client || !profileClients[0] || !profileClients[1])){
     connect(); /* a socket object died entirely: rebuild */
   }
-}, 6000);
+}, 3000);
 /* periodic retained heal: whichever broker dropped/expired its
    copy gets it back while either phone is open */
 setInterval(function(){
@@ -19669,6 +19720,10 @@ document.addEventListener("resume", function(){
   if(typeof resyncLayoutOnReturn === "function") resyncLayoutOnReturn();
 });
 window.addEventListener("pagehide", function(){
+  /* closing the page is leaving the room: the leave signal
+     drops my seat and the online count on every other phone
+     at once instead of waiting out the freshness window */
+  if(roomEntered) sendLeave();
   publishHistNow(); flushOutbox(); flushAllUrgent();
 });
 /* while the room is open and visible, prove the socket is alive
@@ -20130,7 +20185,15 @@ function leaveRoomToLobby(){
        !activeGame.done && typeof cancelGame === "function")
       cancelGame(false);
     exitTypingNow();
+    var leftEnteredAt = myEnteredAt;
     sendLeave();
+    /* a second, freshly encrypted leave copy: if the prepared
+       payload was missing or its socket was a zombie, this one
+       still lands and the count drops at once. A stale copy can
+       never evict a later re-entry — the receiver ignores a
+       leave older than the entry it holds. */
+    publish({t:"leave", enteredAt:leftEnteredAt,
+      guest:guest ? 1 : 0, guestName:guest ? guest.name : ""});
     roomEntered = false; myEnteredAt = 0; roomSinceAt = 0;
     mySeatPos = -1; justMovedPos = -1; leavePayload = "";
     hideEntryNotice();
