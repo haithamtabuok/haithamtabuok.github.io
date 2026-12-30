@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612483000">
+<meta name="majlis-build" content="202612484000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1085,27 +1085,63 @@ html.kb-open #gameCard.show.play.result .invite-orb{width:34px;height:34px}
   background:rgba(8,22,46,.30);border:1px solid rgba(236,211,160,.52);color:var(--ink);
   text-shadow:0 1px 3px rgba(2,10,24,.88),0 0 12px rgba(2,10,24,.55);
   backdrop-filter:blur(6px) saturate(1.25);-webkit-backdrop-filter:blur(6px) saturate(1.25)}
-/* the invitation reaches the other player in the very same card
-   the inviter waits in — gold game name above the box, its icon,
-   the invitation words, then العب الآن / ليس الآن where إلغاء
-   الدعوة stands on the waiting side. Same place on screen too,
-   so both phones show one design. */
+/* the invitation is a SMALL banner at the top, never a big
+   card (Haitham, 2026-12-30: «اعتمد اهم شي مايكون كبير»):
+   game icon, «فلان يدعوك لدخول الغرفة للعب», then دخول /
+   إغلاق. It stands over whatever page he is on — inside the
+   room it simply says يدعوك للعب with العب — and nothing
+   under it is blocked or hidden. */
 #gameInvite{display:none}
-#gameInvite.show{display:block;position:fixed;left:50%;top:42%;z-index:75;
-  width:min(264px,calc(100vw - 72px));text-align:center;
-  transform:translate(-50%,-50%);
-  animation:inviteIn .38s cubic-bezier(.2,1.25,.32,1) both}
-.invite-actions{display:flex;gap:8px;width:100%}
-.invite-actions .btn{flex:1;min-width:0;min-height:38px;padding:8px 6px;
-  border-radius:999px;font-size:14px;display:grid;place-items:center;
-  cursor:pointer;transition:transform .14s ease}
-.invite-actions .btn:active{transform:scale(.96)}
-.invite-actions .btn.ghost.invite-cancel{padding:8px 6px}
-.btn.invite-play{background:linear-gradient(150deg,rgba(236,211,160,.42),rgba(201,163,92,.26));
-  border:1px solid rgba(236,211,160,.62);color:#fff;
-  text-shadow:0 1px 3px rgba(2,10,24,.88),0 0 12px rgba(2,10,24,.55);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
-  backdrop-filter:blur(6px) saturate(1.25);-webkit-backdrop-filter:blur(6px) saturate(1.25)}
+#gameInvite.show{display:flex;align-items:center;gap:8px;position:fixed;left:50%;
+  top:calc(env(safe-area-inset-top,0px) + 10px);z-index:92;
+  width:min(340px,calc(100vw - 24px));padding:7px 8px 7px 10px;border-radius:999px;
+  background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(10,28,58,.30));
+  border:1px solid rgba(236,211,160,.55);
+  box-shadow:0 12px 32px rgba(2,10,24,.38),inset 0 1px 0 rgba(255,255,255,.35);
+  backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+  transform:translateX(-50%);animation:gameInviteIn .34s cubic-bezier(.2,1.25,.32,1) both}
+@keyframes gameInviteIn{from{opacity:0;transform:translate(-50%,-14px) scale(.96)}
+  to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.game-invite-orb{width:34px;height:34px;flex:none}
+.game-invite-text{flex:1;min-width:0;display:flex;flex-direction:column;
+  line-height:1.35;text-align:start}
+.game-invite-text b{font-size:12.5px;font-weight:700;color:#fff;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(2,10,24,.7)}
+.game-invite-text>span{font-size:10.5px;font-weight:600;color:var(--gold2);
+  text-shadow:0 1px 4px rgba(2,10,24,.7)}
+.game-invite-btn{flex:none;min-height:32px;padding:6px 14px;border-radius:999px;
+  font-size:13px;font-weight:700;display:grid;place-items:center;cursor:pointer;
+  transition:transform .14s ease}
+.game-invite-btn:active{transform:scale(.95)}
+.game-invite-btn.yes{background:linear-gradient(150deg,rgba(236,211,160,.55),rgba(201,163,92,.38));
+  border:1px solid rgba(236,211,160,.7);color:#fff;
+  text-shadow:0 1px 3px rgba(2,10,24,.8)}
+.game-invite-btn.no{background:rgba(8,22,46,.35);
+  border:1px solid rgba(255,255,255,.28);color:rgba(234,242,255,.92)}
+/* اختيار شخص لدعوة اللعب: the online list's own glass, a
+   little wider for the دعوة pill — photo, name, داخل الغرفة /
+   خارج الغرفة / غير متصل, and دعوة locked while offline */
+#gamePickSheet .backdrop{background:transparent}
+#gamePickSheet .sheet{width:min(300px,calc(100vw - 32px));padding:8px;border-radius:24px;
+  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(10,28,58,.12));
+  border:1px solid rgba(255,255,255,.30);
+  box-shadow:0 14px 38px rgba(2,10,24,.28),inset 0 1px 0 rgba(255,255,255,.35);
+  backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35)}
+#gamePickList{max-height:min(56lvh,420px);overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch}
+.game-pick-head{display:flex;align-items:center;gap:9px;padding:4px 8px 8px}
+.game-pick-orb{width:36px;height:36px;flex:none}
+.game-pick-title{display:flex;flex-direction:column;line-height:1.35;
+  font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 6px rgba(3,16,44,.55)}
+.game-pick-title span{font-size:11px;font-weight:600;color:var(--gold2)}
+.game-pick-row.off{opacity:.55;cursor:default}
+.game-pick-row.off:active{background:transparent;transform:none}
+.game-pick-btn{flex:none;padding:5px 13px;border-radius:999px;font-size:12px;
+  font-weight:700;color:#fff;
+  background:linear-gradient(150deg,rgba(236,211,160,.55),rgba(201,163,92,.38));
+  border:1px solid rgba(236,211,160,.65);text-shadow:0 1px 3px rgba(2,10,24,.8)}
+.game-pick-btn.locked{background:rgba(255,255,255,.08);
+  border-color:rgba(255,255,255,.18);color:rgba(234,242,255,.55);text-shadow:none}
 /* «لا يستطيع اللعب حاليًا» in the room's own style, centred on
    the screen where the waiting card stood — the same gold name,
    icon and clear-glass box, never the dark pill at the bottom */
@@ -2493,7 +2529,7 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
    and الخلفيات were closing their parent page and popping
    over the room; every page keeps only its own content, and
    a card closes back onto the page it was opened from) */
-#frameSheet,#moodSheet,#themeSheet,#profileSheet,#onlineSheet,#storeSheet,#arenaNotifSheet{z-index:74}
+#frameSheet,#moodSheet,#themeSheet,#profileSheet,#onlineSheet,#storeSheet,#arenaNotifSheet,#gamePickSheet{z-index:74}
 /* opaque full-page cover for the account page's slide-in:
    the wrap itself is an opaque themed page behind the sheet,
    so the strip the sheet has not covered yet shows page
@@ -3373,7 +3409,7 @@ body.room-inside #dock{padding-bottom:calc(10px +
   max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 html.kb-open #tabBar,html.install-gate #tabBar{display:none!important}
 body:has(.sheet-wrap.show:not(#dmSheet):not(#settingsSheet.tab-page):not(#arenaNotifSheet)) #tabBar,
-body:has(#modal.show,#gameInvite.show,#imgView.show,#entry.show) #tabBar{visibility:hidden}
+body:has(#modal.show,#imgView.show,#entry.show) #tabBar{visibility:hidden}
 #tabBar [data-tab]{flex:1;min-width:0;min-height:47px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:2px;position:relative;
   color:rgba(255,255,255,.94);cursor:pointer;
@@ -4823,6 +4859,12 @@ html[data-theme="castle"] #installGate{
   <div id="onlineList"></div>
 </div></div>
 
+<!-- اختيار شخص لدعوة اللعب: الاسم والصورة وحالة داخل الغرفة /
+     خارج الغرفة / غير متصل، وزر دعوة مقفل لغير المتصل -->
+<div class="sheet-wrap" id="gamePickSheet"><div class="backdrop" data-close></div><div class="sheet" aria-label="اختيار شخص لدعوة اللعب">
+  <div id="gamePickList"></div>
+</div></div>
+
 <!-- private messages: two full pages in identity 1 (the
      settings glass background, gold hairlines — same
      formatting on both). The
@@ -5028,8 +5070,8 @@ html[data-theme="castle"] #installGate{
   <div class="row"><div role="button" class="btn ghost" id="modalNo">لا</div><div role="button" class="btn" id="modalYes">نعم</div></div>
 </div></div>
 
-<!-- game invitation, in the waiting card's own design -->
-<div id="gameInvite" role="dialog" aria-modal="true" aria-label="دعوة إلى لعبة"></div>
+<!-- game invitation: a small banner at the top, دخول / إغلاق -->
+<div id="gameInvite" role="dialog" aria-modal="false" aria-label="دعوة إلى لعبة"></div>
 <!-- centred room-style notice: لا يستطيع اللعب حاليًا -->
 <div id="gameNotice" role="status" aria-live="polite"></div>
 
@@ -5177,7 +5219,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612483000";
+var MAJLIS_BUILD = "202612484000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -13782,6 +13824,11 @@ async function onWire(raw, wireTopic, brokerI){
     ? wireAcct === dmPrimary : selfOther;
   if(sameAccountWire &&
      (obj.t === "typing" || obj.t === "game" || obj.t === "point")) return;
+  if(obj.t === "app-presence"){
+    if(!sameAccountWire && typeof noteAppPresence === "function")
+      noteAppPresence(obj);
+    return;
+  }
   /* leave: that connection's seat disappears at once. The same
      account in another copy (another cid) keeps its seat; a
      stale leave from a previous session on this cid, or from an
@@ -14194,6 +14241,7 @@ async function onWire(raw, wireTopic, brokerI){
         senderStyle:sg.selfStyle || "", senderFemale:sg.selfFemale,
         guestName:sg.guestName || "",
         guestGender:sg.guestGender || "",
+        toKey:sg.toKey || "",
         acctId:(sg.selfKey && sg.selfKey.indexOf("a:") === 0)
           ? sg.selfKey.slice(2) : ""});
     }
@@ -14357,7 +14405,10 @@ async function onWire(raw, wireTopic, brokerI){
       saveHistory(); renderChat(false);
     }
   }
-  else if(obj.t === "game" && roomEntered){ onGameEvent(obj); }
+  /* game events land wherever he stands in the app: a targeted
+     invite must reach its person outside the room too (the
+     small banner at the top), and its decline/cancel likewise */
+  else if(obj.t === "game"){ onGameEvent(obj); }
   else if(obj.t === "point"){ awardPoints(obj.amount || 0, obj.reason); }
 }
 function showTyping(){
@@ -18219,7 +18270,180 @@ function awardPoints(n, reason){
   sendPresence();
   if(reason) toast("+" + fmtPoints(n) + " نقطة — " + reason);
 }
-function inviteGame(type){
+/* ---------- targeted game invitations (Haitham, 2026-12-30:
+   «دعوة اللعب لازم يحدد الشخص مو سؤال عشوائي، وحتى لو كان
+   خارج الغرفة يجيه إشعار صغير فوق أنه فلان يدعوك لدخول
+   الغرفة للعب، مع زر دخول وإغلاق») ----------
+   The inviter picks ONE person from the list — photo, name,
+   داخل الغرفة / خارج الغرفة / غير متصل, with دعوة locked
+   while offline — and the invite names that account (toKey),
+   so it reaches that person alone, wherever they stand in
+   the app, and nobody else ever sees it. A light app-presence
+   heartbeat (in the app, in or out of the room) is what tells
+   the list who is reachable; room presence alone never could,
+   because it stops at the room door. */
+var appPeople = {}; /* key -> {key,name,style,female,seat,inRoom,ts} */
+var APP_PEOPLE_FRESH_MS = 35000;
+var lastAppPresenceAt = 0;
+function sendAppPresence(force){
+  if(!me || !profileReady) return;
+  var now = Date.now();
+  if(!force && now - lastAppPresenceAt < 5000) return;
+  lastAppPresenceAt = now;
+  publish(Object.assign({t:"app-presence",
+    inRoom:roomEntered ? 1 : 0}, gameSenderFields()));
+}
+function noteAppPresence(obj){
+  var acct = validDmId(obj.acctId) || validDmId(obj.dm);
+  var seat = (obj.from === "haitham" || obj.from === "farah")
+    ? obj.from : "";
+  var sender = gameEventSender(obj);
+  var key = acct ? "a:" + acct : seat ? "seat:" + seat
+    : sender.name ? "guestname:" + sender.name : "";
+  if(!key) return;
+  appPeople[key] = {key:key, name:sender.name, style:sender.style,
+    female:sender.female, seat:seat, inRoom:obj.inRoom === 1,
+    ts:Date.now()};
+}
+/* is this invite addressed to me? An untargeted invite is an
+   older build's broadcast and still lands; a targeted one
+   lands only on the named account — never on a bystander,
+   and never on another account sharing my seat. */
+function gameInviteForMe(obj){
+  var to = typeof obj.toKey === "string" ? obj.toKey : "";
+  if(!to) return true;
+  if(to === myGameKey()) return true;
+  if(to.indexOf("a:") === 0 && typeof dmIds !== "undefined" &&
+     dmIds.indexOf(to.slice(2)) >= 0) return true;
+  if((to === "seat:haitham" || to === "seat:farah") &&
+     !guest && me === to.slice(5)) return true;
+  if(to.indexOf("guestname:") === 0 && guest &&
+     guest.name === to.slice(10)) return true;
+  return false;
+}
+function gameKeysMatch(a, b){
+  if(!a || !b || a === b) return true;
+  /* only two account keys can prove a mismatch; a seat key and
+     an account key may still be the same person */
+  return !(a.indexOf("a:") === 0 && b.indexOf("a:") === 0);
+}
+function gameInvitePeople(){
+  var now = Date.now(), byKey = {}, out = [];
+  function add(p){
+    if(!p || !p.key || !p.name) return;
+    var cur = byKey[p.key], i;
+    if(!cur){
+      /* the same person under a seat key and an account key */
+      for(i = 0; i < out.length; i++){
+        var x = out[i];
+        if(x.name === p.name &&
+           (!x.seat || !p.seat || x.seat === p.seat)){ cur = x; break; }
+      }
+    }
+    if(!cur){ byKey[p.key] = p; out.push(p); return; }
+    if(p.inRoom) cur.inRoom = true;
+    if(p.inApp) cur.inApp = true;
+    if(p.female) cur.female = true;
+    if(p.avatar && !cur.avatar) cur.avatar = p.avatar;
+    if(p.seat && !cur.seat) cur.seat = p.seat;
+    if(p.style && !cur.style) cur.style = p.style;
+    if(p.key.indexOf("a:") === 0 && cur.key.indexOf("a:") !== 0){
+      delete byKey[cur.key]; cur.key = p.key; byKey[cur.key] = cur;
+    }
+  }
+  /* registered members first: the offline ones stand here too,
+     with دعوة locked until they are back inside the app */
+  memberList().forEach(function(m){
+    if(typeof dmPrimary !== "undefined" && dmPrimary &&
+       m.k === dmPrimary) return;
+    if(m.u && typeof accountUser !== "undefined" && accountUser &&
+       m.u === accountUser) return;
+    if(!guest && m.seat && m.seat === me && !m.u) return;
+    add({key:m.k.indexOf("seat:") === 0 ? m.k : "a:" + m.k,
+      name:m.n, style:m.s || "", female:m.seat === "farah",
+      seat:m.seat || "", inRoom:false, inApp:false,
+      avatar:m.seat ? avatarInner(m.seat, true)
+        : esc(graphemeList(m.n)[0] || "؟")});
+  });
+  Object.keys(appPeople).forEach(function(k){
+    var p = appPeople[k];
+    if(now - p.ts >= APP_PEOPLE_FRESH_MS){ delete appPeople[k]; return; }
+    add({key:p.key, name:p.name, style:p.style, female:p.female,
+      seat:p.seat, inRoom:p.inRoom, inApp:true, avatar:""});
+  });
+  presentPeople().forEach(function(x){
+    if(x.self) return;
+    var key = "", seat = "";
+    if(x.key === "peer"){
+      seat = peerId();
+      key = (typeof peerDm !== "undefined" && validDmId(peerDm))
+        ? "a:" + peerDm : "seat:" + seat;
+    }else if(x.key === "owner"){
+      seat = me;
+      key = (typeof ownerDm !== "undefined" && validDmId(ownerDm))
+        ? "a:" + ownerDm : "seat:" + seat;
+    }else if(x.modKey && x.modKey.indexOf("acct:") === 0){
+      key = "a:" + x.modKey.slice(5);
+    }else key = "guestname:" + x.name;
+    add({key:key, name:x.name, style:x.style || "", female:false,
+      seat:seat, inRoom:true, inApp:true, avatar:x.avatar});
+  });
+  out.sort(function(a, b){
+    var ra = a.inRoom ? 0 : a.inApp ? 1 : 2;
+    var rb = b.inRoom ? 0 : b.inApp ? 1 : 2;
+    return ra - rb || String(a.name).localeCompare(String(b.name));
+  });
+  return out;
+}
+var gamePickType = "";
+function openGamePicker(type, anchor){
+  if(!GAMES[type]) return;
+  loadGameState();
+  if(activeGame && !activeGame.done){
+    toast("توجد لعبة جارية حاليًا."); return;
+  }
+  gamePickType = type;
+  sendAppPresence(true);
+  var people = gameInvitePeople();
+  var head = '<div class="game-pick-head">' +
+    '<span class="game-orb game-pick-orb"><img src="' +
+    ICONS["game-" + type] + '" alt=""></span>' +
+    '<span class="game-pick-title">من تدعو للعب؟<span>' +
+    GAMES[type].title + '</span></span></div>';
+  var rows = people.length ? people.map(function(p, i){
+    var status = p.inRoom ? "داخل الغرفة"
+      : p.inApp ? "خارج الغرفة" : "غير متصل";
+    var off = !p.inRoom && !p.inApp;
+    return '<div role="button" class="online-row game-pick-row' +
+      (off ? " off" : "") + '" data-pick="' + i +
+      '" aria-disabled="' + off + '" aria-label="دعوة ' +
+      esc(p.name) + '، ' + status + '">' +
+      '<span class="online-ava">' +
+      (p.avatar || esc(graphemeList(p.name)[0] || "؟")) +
+      (off ? "" : '<span class="pres" aria-hidden="true"></span>') +
+      '</span><span class="online-who"><span class="online-name' +
+      nameStyleClass(p.style) + '">' + esc(p.name) +
+      '</span><span class="online-status">' + status +
+      '</span></span><span class="game-pick-btn' +
+      (off ? " locked" : "") + '">دعوة</span></div>';
+  }).join("")
+    : '<div class="online-empty"><span>لا أحد في القائمة بعد</span></div>';
+  var list = $("gamePickList");
+  list.innerHTML = head + rows;
+  sweepLoadedImgs(list);
+  stripFocusable(list);
+  list.querySelectorAll("[data-pick]").forEach(function(row){
+    row.addEventListener("click", function(){
+      var p = people[parseInt(row.getAttribute("data-pick"), 10)];
+      if(!p || (!p.inRoom && !p.inApp)) return; /* غير متصل: مقفلة */
+      closeSheets();
+      if(!roomEntered || currentTab !== "room") switchTabPage("room");
+      inviteGame(gamePickType, p);
+    });
+  });
+  openSheet("gamePickSheet", anchor || $("gameBtn"));
+}
+function inviteGame(type, target){
   loadGameState();
   if(activeGame && !activeGame.done){ toast("توجد لعبة جارية حاليًا."); return; }
   var prompts = GAMES[type].prompts;
@@ -18240,17 +18464,23 @@ function inviteGame(type){
     state:"waiting", answers:{}, startedBy:me,
     guestName:myGameName(),
     guestGender:myGameFemale() ? "woman" : "man",
-    oppName:"", oppStyle:"", oppFemale:0, oppKey:"", oppSeat:""},
+    oppName:target ? target.name : "",
+    oppStyle:target ? (target.style || "") : "",
+    oppFemale:target && target.female ? 1 : 0,
+    oppKey:target ? target.key : "",
+    oppSeat:target ? (target.seat || "") : "",
+    toKey:target ? target.key : ""},
     gameSelfFields());
   if(idxs) activeGame.idxs = idxs;
   saveGame(); renderGame();
   publish(Object.assign({t:"game", ev:"invite", gameId:gameId,
-    type:type, idx:idx, idxs:idxs}, gameSenderFields()));
+    type:type, idx:idx, idxs:idxs,
+    toKey:target ? target.key : "",
+    toName:target ? target.name : ""}, gameSenderFields()));
 }
-/* the invitation card the other player receives: exactly the
-   waiting card's design — gold game name above the clear-glass
-   box, the game icon inside, the invitation words, and the two
-   answers where إلغاء الدعوة stands for the inviter */
+/* the invitation the named player receives: the small banner
+   at the top — «فلان يدعوك لدخول الغرفة للعب» with دخول and
+   إغلاق, standing over whatever page he is on */
 function hideGameInvite(){
   var el = $("gameInvite");
   el.className = ""; el.innerHTML = "";
@@ -18258,26 +18488,20 @@ function hideGameInvite(){
 function showGameInvite(type, sender, onYes, onNo){
   hideGameNotice();
   var el = $("gameInvite");
+  var inside = roomEntered && currentTab === "room";
   el.innerHTML =
-    '<div class="invite-name">' + GAMES[type].title + '</div>' +
-    '<div class="invite-box">' +
-    '<span class="game-orb invite-orb"><img src="' + ICONS["game-" + type] + '" alt=""></span>' +
-    '<div class="invite-wait">' +
+    '<span class="game-orb game-invite-orb"><img src="' +
+    ICONS["game-" + type] + '" alt=""></span>' +
+    '<span class="game-invite-text"><b>' +
       styledNameHtml(sender.name || "الطرف الآخر", sender.style || "") +
-      (sender.female ? " تدعوك للعب، هل تريد اللعب؟"
-                     : " يدعوك للعب، هل تريد اللعب؟") +
-    '</div>' +
-    '<div class="invite-how">' + gameBriefHtml(type) + '</div>' +
-    '<div class="invite-actions">' +
-    '<div role="button" class="btn ghost invite-cancel" id="gameInviteNo">ليس الآن</div>' +
-    '<div role="button" class="btn invite-play" id="gameInviteYes">العب الآن</div>' +
-    '</div></div>';
-  exitTypingNow();
-  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  sweepFormControls();
+      (sender.female ? " تدعوك " : " يدعوك ") +
+      (inside ? "للعب" : "لدخول الغرفة للعب") + '</b>' +
+    '<span>' + GAMES[type].title + '</span></span>' +
+    '<span role="button" class="game-invite-btn yes" id="gameInviteYes">' +
+      (inside ? "العب" : "دخول") + '</span>' +
+    '<span role="button" class="game-invite-btn no" id="gameInviteNo">إغلاق</span>';
   el.className = "show";
   stripFocusable(el);
-  startKbTracking(900);
   $("gameInviteYes").addEventListener("click", function(){
     hideGameInvite();
     if(typeof switchTabPage === "function") switchTabPage("room");
@@ -18321,6 +18545,14 @@ function onGameEvent(obj){
     if(!GAMES[obj.type]) return;
     if(activeGame && activeGame.id === obj.gameId) return;
     if(pendingGameInviteId === obj.gameId) return;
+    if(!gameInviteForMe(obj)) return;
+    if(activeGame && !activeGame.done){
+      /* already in a game: decline at once so the inviter
+         never waits on a banner that cannot be answered */
+      publish(Object.assign({t:"game", ev:"decline",
+        gameId:obj.gameId}, gameSenderFields()));
+      return;
+    }
     var sender = gameEventSender(obj);
     pendingGameInviteId = obj.gameId;
     showGameInvite(obj.type, sender,
@@ -18351,6 +18583,8 @@ function onGameEvent(obj){
   else if(obj.ev === "accept"){
     if(activeGame && activeGame.id === obj.gameId){
       var accepter = gameEventSender(obj);
+      if(activeGame.toKey &&
+         !gameKeysMatch(activeGame.toKey, accepter.key)) return;
       setGameOpponent(accepter);
       if(isRoundGame(activeGame.type) && !activeGame.idxs &&
          Array.isArray(obj.idxs))
@@ -18370,6 +18604,8 @@ function onGameEvent(obj){
     if(activeGame && activeGame.id === obj.gameId &&
        activeGame.state === "waiting"){
       var decliner = gameEventSender(obj);
+      if(activeGame.toKey &&
+         !gameKeysMatch(activeGame.toKey, decliner.key)) return;
       var declinedType = activeGame.type;
       activeGame = null; saveGame(); renderGame();
       showGameDecline(declinedType, decliner);
@@ -19077,7 +19313,7 @@ function openSheet(id, anchor, mode){
     startKbTracking(900);
     return;
   }
-  if(id === "profileSheet" || id === "storeSheet" || id === "themeSheet" || id === "frameSheet"){
+  if(id === "profileSheet" || id === "storeSheet" || id === "themeSheet" || id === "frameSheet" || id === "gamePickSheet"){
     /* profile card, points store and the backgrounds wheel:
        centered on screen (the wheel band is full width, so its
        centre is the screen centre in both directions). The
@@ -19182,7 +19418,7 @@ function onAnyBrokerUp(){
     prepareLeavePayload();
   }
   if(profileReady){
-    sendPresence(); flushOutbox(); requestSync(); queueHistPublish();
+    sendPresence(); sendAppPresence(true); flushOutbox(); requestSync(); queueHistPublish();
     announceMember(); notePresentMembers(); queueMembersPublish();
     queueGrantsPublish(); checkGrants(); queuePostsPublish(1200);
     /* dynamic post-media subscriptions die with a socket:
@@ -19339,7 +19575,7 @@ function connect(){
 }
 setInterval(function(){
   if(!me || !document.body.classList.contains("in-room")) return;
-  if(anyRoomConnected()){ syncConnectedFlag(); sendPresence(); }
+  if(anyRoomConnected()){ syncConnectedFlag(); sendPresence(); sendAppPresence(); }
   else if(typeof mqtt !== "undefined" && topic &&
           (!client || !profileClients[0] || !profileClients[1])){
     connect(); /* a socket object died entirely: rebuild */
@@ -19391,7 +19627,7 @@ function wakeRoom(){
   subscribeProfiles(client);
   profileClients.forEach(subscribeProfiles);
   syncConnectedFlag();
-  sendPresence();
+  sendPresence(); sendAppPresence(true);
   if(roomEntered) publish({t:"seen", upTo:Date.now()});
   flushOutbox();
   requestSync();
@@ -19879,6 +20115,7 @@ function enterRoom(){
     announceMember(); notePresentMembers();
     if(typeof checkGrants === "function") checkGrants();
   }
+  sendAppPresence(true);
   showSelfEntryNotice();
   showGuestClaimIfNeeded();
 }
@@ -19902,6 +20139,7 @@ function leaveRoomToLobby(){
   }
   lastPlaceBeforeRoom = "arena";
   paintTabPage("room");
+  sendAppPresence(true);
   renderSeats(); paintRoomLobby();
   $("roomLobbyScroll").scrollTop = 0;
 }
@@ -20323,7 +20561,7 @@ $("roomExitBtn").addEventListener("click", confirmLeaveRoom);
       "header,#seats,#dock,#gameCard,input,textarea")) return;
     if(document.querySelector(
       ".sheet-wrap.show,#modal.show,#imgView.show,#entry.show," +
-      "#gameInvite.show,#grantCardWrap.show")) return;
+      "#grantCardWrap.show")) return;
     sw = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0,
       lock:false, t:Date.now(),
       onMsg:!!(e.target.closest &&
@@ -20433,24 +20671,23 @@ document.querySelectorAll("[data-games-cat]").forEach(function(t){
   });
 });
 $("gamesAll").addEventListener("click", function(){ filterGames(""); });
-function startArenaGame(type){
+function startArenaGame(type, anchor){
   if(!GAMES[type]) return;
-  /* the game card lives in the room: land there first (from
-     the الألعاب page), then the waiting card stands exactly
-     as it always has */
-  switchTabPage("room");
-  inviteGame(type);
+  /* pick the person first — name, photo, داخل/خارج الغرفة —
+     then the invite goes to them alone and the waiting card
+     stands in the room exactly as it always has */
+  openGamePicker(type, anchor);
 }
 document.querySelectorAll("[data-arena-game]").forEach(function(b){
   b.addEventListener("click", function(){
-    startArenaGame(b.getAttribute("data-arena-game"));
+    startArenaGame(b.getAttribute("data-arena-game"), b);
   });
   /* the العب and points pills inside a card are options of
      their own: they start the same game, once */
   b.querySelectorAll(".game-play,.game-points").forEach(function(pill){
     pill.addEventListener("click", function(e){
       e.stopPropagation();
-      startArenaGame(b.getAttribute("data-arena-game"));
+      startArenaGame(b.getAttribute("data-arena-game"), b);
     });
   });
 });
@@ -23675,7 +23912,7 @@ $("settingsBack").addEventListener("click", settingsBackAction);
      only then may the swipe start */
   function innerOpen(){
     if(shown("grantCardWrap") || shown("modal") ||
-       shown("imgView") || shown("gameInvite") ||
+       shown("imgView") ||
        shown("storeDone") || shown("composePage") ||
        shown("postPage")) return true;
     var found = false;
@@ -23695,11 +23932,6 @@ $("settingsBack").addEventListener("click", settingsBackAction);
     if(shown("modal")){ $("modalNo").click(); return true; }
     if(shown("imgView")){
       $("imgView").classList.remove("show"); return true;
-    }
-    if(shown("gameInvite")){
-      var no = $("gameInviteNo");
-      if(no){ no.click(); return true; }
-      return false;
     }
     if(shown("storeDone")){ hideStoreDone(); return true; }
     /* a card/sheet over the page is the top step: close only
@@ -23765,7 +23997,7 @@ $("settingsBack").addEventListener("click", settingsBackAction);
     if(document.body.classList.contains("room-inside") &&
        currentTab === "room" &&
        !(t.closest && t.closest(
-         ".sheet-wrap,#modal,#imgView,#gameInvite," +
+         ".sheet-wrap,#modal,#imgView," +
          "#grantCardWrap,#storeDone,#postPage,#composePage"))) return;
     sw = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0,
       lock:false, done:false, t:Date.now()};
@@ -23812,7 +24044,9 @@ document.querySelectorAll("[data-icon]").forEach(function(img){
   img.src = ICONS[img.getAttribute("data-icon")] || "";
 });
 document.querySelectorAll("[data-game]").forEach(function(b){
-  b.addEventListener("click", function(){ closeSheets(); inviteGame(b.getAttribute("data-game")); });
+  b.addEventListener("click", function(){
+    openGamePicker(b.getAttribute("data-game"), $("gameBtn"));
+  });
 });
 /* ---------- حالتي editor: write about yourself, save, and it
    stands under your name on your page (and in the account page
