@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612469000">
+<meta name="majlis-build" content="202612470000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2333,6 +2333,13 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
    page always covers the one it was pushed from */
 #dmSheet{z-index:71}
 #accountSheet{z-index:72}
+/* card sheets opened FROM a full page stand over that page
+   (his report 2026-12-30: «اذا ضغطت ع اعدادات الحساب ورحت
+   الاطارات يفتح لي في صفحة الروم» — the frame picker, حالتي
+   and الخلفيات were closing their parent page and popping
+   over the room; every page keeps only its own content, and
+   a card closes back onto the page it was opened from) */
+#frameSheet,#moodSheet,#themeSheet,#profileSheet,#onlineSheet,#storeSheet,#arenaNotifSheet{z-index:74}
 /* opaque full-page cover for the account page's slide-in:
    the wrap itself is an opaque themed page behind the sheet,
    so the strip the sheet has not covered yet shows page
@@ -4881,7 +4888,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612469000";
+var MAJLIS_BUILD = "202612470000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -18641,7 +18648,14 @@ function openSheet(id, anchor, mode){
      there), the gift box over the private page (and settings
      beneath that) */
   var keepSheets = null;
-  if(id === "accountSheet") keepSheets = ["settingsSheet"];
+  if(id === "frameSheet" || id === "moodSheet" ||
+     id === "themeSheet")
+    keepSheets = ["accountSheet", "settingsSheet"].filter(
+      function(p){ return $(p).classList.contains("show"); });
+  else if(id === "profileSheet" &&
+          $("onlineSheet").classList.contains("show"))
+    keepSheets = ["onlineSheet"];
+  else if(id === "accountSheet") keepSheets = ["settingsSheet"];
   else if(id === "giftSheet" && typeof dmGiftMode !== "undefined" &&
           dmGiftMode)
     keepSheets = $("settingsSheet").classList.contains("show")
@@ -18718,7 +18732,7 @@ function openSheet(id, anchor, mode){
     startKbTracking(900);
     return;
   }
-  if(id === "profileSheet" || id === "storeSheet" || id === "themeSheet"){
+  if(id === "profileSheet" || id === "storeSheet" || id === "themeSheet" || id === "frameSheet"){
     /* profile card, points store and the backgrounds wheel:
        centered on screen (the wheel band is full width, so its
        centre is the screen centre in both directions). The
@@ -18770,7 +18784,15 @@ document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListe
   if(kbOpen && (kbKind === "name" || kbKind === "pass" || kbKind === "bio")) closeKb();
   closeRoomNameEdit();
   $("profileSheet").classList.remove("editing");
-  closeSheets();
+  /* a card over a full page closes alone, back onto that page;
+     only a card standing on the room closes everything */
+  var wrap = el.closest ? el.closest(".sheet-wrap") : null;
+  var under = ["accountSheet", "settingsSheet", "dmSheet",
+    "onlineSheet"].some(function(p){
+      return (!wrap || p !== wrap.id) &&
+        $(p).classList.contains("show"); });
+  if(wrap && under) wrap.classList.remove("show");
+  else closeSheets();
 }); });
 var modalCb = null, modalNoCb = null;
 function showModal(title, body, yes, no, onYes, onNo){
@@ -19338,6 +19360,9 @@ async function startApp(){
 }
 function showEntry(mode){
   exitTypingNow();
+  closeSheets();
+  if(typeof closePostPage === "function") closePostPage();
+  if(typeof closeComposePage === "function") closeComposePage();
   resetKeyboardVars();
   document.body.classList.remove("in-room");
   if(typeof resetTabPage === "function") resetTabPage();
@@ -23370,12 +23395,15 @@ $("settingsBack").addEventListener("click", settingsBackAction);
     if(e.pointerType === "mouse" && e.button !== 0) return;
     if(sw) return;
     /* pages whose own swipe already owns right-to-left */
-    if(shown("entry") || shown("accountSheet")) return;
+    if(shown("entry")) return;
+    if(shown("accountSheet") && !document.querySelector(
+      "#frameSheet.show,#moodSheet.show")) return;
     /* first pages are fixed: without an inner page standing
        over them the gesture never starts */
     if(!innerOpen()) return;
     if(shown("settingsSheet") &&
-       $("settingsSheet").classList.contains("room-scope")) return;
+       $("settingsSheet").classList.contains("room-scope") &&
+       !shown("themeSheet")) return;
     if(shown("dmSheet") &&
        $("dmSheet").classList.contains("in-conv")) return;
     var t = e.target;
@@ -23483,7 +23511,12 @@ function positionMoodSheet(){
     vvBottom - sheet.offsetHeight - 14) - wr.top) + "px";
 }
 function bioReturn(){
-  if(moodFromAccount){ moodFromAccount = false; openAccount(); }
+  if(moodFromAccount){
+    moodFromAccount = false;
+    if($("accountSheet").classList.contains("show"))
+      $("moodSheet").classList.remove("show");
+    else openAccount();
+  }
   else closeSheets();
 }
 function cancelBio(){ closeKb(); bioReturn(); }
@@ -23539,7 +23572,9 @@ $("accFrame").addEventListener("click", function(){
 $("frameBack").addEventListener("click", function(){
   frameFromAccount = false;
   $("frameBack").style.display = "none";
-  openAccount();
+  if($("accountSheet").classList.contains("show"))
+    $("frameSheet").classList.remove("show");
+  else openAccount();
 });
 
 /* ---------- themes: horizontal drum wheel ----------
@@ -24463,12 +24498,10 @@ $("accUserRow").addEventListener("click", function(){
     accScrollTo($("accUserSave"));
     return;
   }
-  closeSheets();
   showModal("اسم المستخدم",
     "اسم المستخدم الخاص بك هو @" + accountUser + "، وهو ثابت ليبقى حسابك كما هو من أي جهاز." +
     " يمكنك تغيير الاسم الظاهر في الغرفة من «الاسم الظاهر».",
-    "حسنًا", "إغلاق", function(){ openAccount(); },
-    function(){ openAccount(); });
+    "حسنًا", "إغلاق", null, null);
 });
 $("accUserSave").addEventListener("click", changeGuestUsername);
 $("accUserCancel").addEventListener("click", closeAccEdits);
@@ -24549,7 +24582,6 @@ async function deleteGuestAccount(){
   return true;
 }
 function confirmLeave(onCancel){
-  closeSheets();
   if(guestNeedsPassword()){
     showModal("الخروج من الغرفة",
       "لم تنشئ كلمة مرور بعد. إذا خرجت الآن سيُحذف حساب الزائر @" + accountUser + " نهائيًا مع نقاطك. أنشئ كلمة مرور من إعدادات حسابك ← الأمان لحفظه.",
@@ -24579,7 +24611,7 @@ function confirmLeave(onCancel){
 }
 $("accSession").addEventListener("click", function(){
   if(!accountUser){ goCreateAccount(); return; }
-  confirmLeave(function(){ openAccount(); });
+  confirmLeave();
 });
 
 /* ---------- settings ---------- */
@@ -24939,7 +24971,6 @@ $("setMembers").addEventListener("click", function(){
 });
 $("setLeave").addEventListener("click", function(){ confirmLeave(); });
 $("setClear").addEventListener("click", function(){
-  closeSheets();
   showModal("حذف محادثة الغرفة",
     "هل تريد حذف محادثة الغرفة الحالية من هذا الجهاز؟ محادثة الغرفة لا تُحفظ بعد الخروج، ولن يؤثر الحذف في الطرف الآخر.",
     "حذف", "إلغاء", function(){
