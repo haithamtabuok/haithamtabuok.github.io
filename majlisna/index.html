@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612497000">
+<meta name="majlis-build" content="202612499000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1783,7 +1783,8 @@ body.yt-on #seats{display:none}
 #ytSeekFill{position:absolute;left:0;top:9px;height:4px;width:0;border-radius:2px;background:#ff0033}
 #ytSeekKnob{position:absolute;top:11px;left:0;width:13px;height:13px;border-radius:50%;background:#ff0033;
   border:2px solid #ffffff;transform:translate(-50%,-50%);box-shadow:0 2px 8px rgba(2,10,24,.55)}
-.yt-bar{display:flex;align-items:center;gap:9px;max-width:520px;margin:8px auto 0;padding:0 2px;
+.yt-bar{display:flex;align-items:center;flex-wrap:wrap;column-gap:9px;row-gap:2px;
+  max-width:520px;margin:8px auto 0;padding:0 2px;
   transition:max-width .38s cubic-bezier(.22,.9,.28,1)}
 /* writing while watching: the screen eases smaller, the chat
    keeps its last messages in view above the keyboard, and the
@@ -1791,16 +1792,48 @@ body.yt-on #seats{display:none}
 html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
 .yt-card:fullscreen{display:flex;align-items:center;justify-content:center;background:#000000;border:0;border-radius:0}
 .yt-card:fullscreen .yt-screen{width:100%;height:100%;padding-top:0}
-#ytMiniSeats{display:flex;align-items:center;flex:none;padding-inline-start:9px}
-.yt-mini{position:relative;width:32px;height:32px;border-radius:50%;margin-inline-start:-9px;cursor:pointer;
-  background:var(--avatar-bg);border:1.5px solid rgba(255,255,255,.55);display:grid;place-items:center;
+/* the mini seats stand in a row of their own under the screen,
+   each in a cell as wide as its frame's full outer size (the
+   32px picture ringed at the standard 1.635x = 52px), side by
+   side with clear air between them — never stacked over each
+   other, and the title line below spans the whole bar, so no
+   frame can cover the words (his screenshot 2026-12-30: the two
+   framed minis overlapped each other and hid «فيديو يوتيوب /
+   بدأها هيثم»). إنهاء and ✕ close the seats row at its far end;
+   four seated or the keyboard open wraps the row instead of
+   squeezing anything. */
+#ytMiniSeats{display:flex;align-items:center;flex:none;gap:8px}
+#ytMiniSeats:empty{display:none}
+.yt-mini{position:relative;isolation:isolate;flex:none;width:54px;height:54px;border-radius:50%;
+  cursor:pointer;display:grid;place-items:center;
   font-size:13px;font-weight:700;color:var(--gold2);transition:transform .15s ease}
+.yt-mini::before{content:"";position:absolute;left:50%;top:50%;z-index:-1;width:32px;height:32px;
+  border-radius:50%;box-sizing:border-box;background:var(--avatar-bg);
+  border:1.5px solid rgba(255,255,255,.55);
+  transform:translate(-50%,-50%) scale(var(--ps,1))}
+.yt-mini:has(>.ava-frame)::before{border-color:transparent}
+.yt-mini:has(>.frame-pink){--ps:1.086}
+.yt-mini:has(>.frame-snow){--ps:0.996}
+.yt-mini:has(>.frame-ice){--ps:1.061}
+.yt-mini:has(>.frame-fire){--ps:0.91}
+.yt-mini:has(>.frame-batman){--ps:1.182}
+.yt-mini:has(>.frame-batwoman){--ps:1.059}
+.yt-mini:has(>.frame-rose){--ps:0.84}
+.yt-mini:has(>.frame-royal){--ps:0.858}
+.yt-mini:has(>.frame-ruby){--ps:0.947}
 .yt-mini:active{transform:scale(.92)}
-.yt-mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
-.yt-mini img.ava-frame{inset:auto;left:50%;top:50%;width:calc(100% * var(--fs,1.32));height:auto;
-  border-radius:0;object-fit:contain}
+.yt-mini img{position:absolute;left:50%;top:50%;width:32px;height:32px;object-fit:cover;
+  border-radius:50%;transform:translate(-50%,-50%) scale(var(--ps,1))}
+.yt-mini .guest-ava-ic{position:absolute;left:50%;top:50%;width:32px;height:32px;
+  transform:translate(-50%,-50%) scale(var(--ps,1))}
+.yt-mini img.ava-frame{width:calc(32px * var(--fs,1.32));height:auto;
+  border-radius:0;object-fit:contain;
+  transform:translate(calc(-50% - var(--fx,0%)),calc(-50% - var(--fy,0%)))}
 .yt-mini.typing-glow{animation:typingGlow 1.15s ease-in-out infinite}
-.yt-meta{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35;text-shadow:var(--text-shadow)}
+.yt-meta{order:4;flex:1 1 100%;min-width:0;display:flex;flex-direction:column;line-height:1.35;text-shadow:var(--text-shadow)}
+#ytStopBtn{margin-inline-start:auto}
+#ytHideBtn{margin-inline-start:auto}
+.yt-bar:has(#ytStopBtn.show) #ytHideBtn{margin-inline-start:0}
 .yt-meta b{font-size:13.5px;font-weight:700;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yt-meta span{font-size:11.5px;color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ytStopBtn{flex:none;padding:6px 13px;border-radius:999px;cursor:pointer;font-size:12.5px;font-weight:700;color:#ffb3ab;
@@ -4734,6 +4767,136 @@ body:has(#postPage.show) #roomLiveMini{opacity:0;visibility:hidden;pointer-event
 .post-attach svg{stroke:#8a6d1f}
 #postCount{color:rgba(0,0,0,.5)}
 .post-reply:has(.ava-frame){gap:16px}
+/* white الساحة (his order 2026-12-30: «حول الخلفية ابيض»):
+   the whole arena stands white — the feed, صفحة المنشور and
+   صفحة كتابة المنشور alike, top bar to bottom bar — with
+   black writing and the gold marks darkened enough to read
+   clearly on white. The post cards stay white as settled
+   just above, now held apart from the page by a hairline
+   and a soft shadow; their banner artwork is untouched.
+   Every other page keeps its themed background exactly. */
+#arenaPage,#postPage,#composePage{background:#fff;color:#111;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+#arenaPage .arena-head{border-bottom-color:rgba(0,0,0,.09)}
+#arenaPage .arena-head h2{color:#111;text-shadow:none}
+#arenaNotifBtn,#arenaWriteBtn{color:#111;background:#fff;
+  border-color:rgba(0,0,0,.13);
+  box-shadow:0 4px 14px rgba(0,0,0,.07);
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+#arenaNotifBtn svg,#arenaWriteBtn svg{stroke:#8a6d1f}
+#arenaWriteBtn.has-draft::after{background:#c9a35c;
+  box-shadow:0 0 0 2px #fff,0 2px 8px rgba(138,109,31,.45)}
+.arena-sec-head h3{color:#111;text-shadow:none}
+.arena-sec-head h3::after{
+  background:linear-gradient(90deg,#b98a3e,transparent)}
+.arena-empty{color:rgba(0,0,0,.55)}
+.arena-empty b{color:#111}
+.post-card{border-color:rgba(0,0,0,.09);
+  box-shadow:0 6px 22px rgba(0,0,0,.07)}
+.post-ava{background:rgba(0,0,0,.06);color:#8a6d1f;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+/* صفحة المنشور on the same white: head, replies and the
+   reply writing place at the bottom */
+.post-page-head{border-bottom-color:rgba(0,0,0,.09)}
+.post-page-head h2{color:#111;text-shadow:none}
+.post-back{background:#fff;border-color:rgba(0,0,0,.13);
+  box-shadow:0 4px 14px rgba(0,0,0,.07)}
+.post-back svg{stroke:#111}
+.post-page-replies-head h3{color:#111;text-shadow:none}
+.post-page-replies-head h3::after{
+  background:linear-gradient(90deg,#b98a3e,transparent)}
+.post-page-replies-head span{color:rgba(0,0,0,.5)}
+.post-page-empty{color:rgba(0,0,0,.55)}
+.post-page-empty b{color:#111}
+#postPage .post-replies{border-inline-start-color:rgba(0,0,0,.10)}
+.post-reply-head .pname{color:#111}
+#postPage .post-when{color:rgba(0,0,0,.55)}
+.post-reply-text{color:#111;text-shadow:none}
+.post-reply .post-del{color:rgba(0,0,0,.5)}
+.post-reply .post-del:active{color:#c62828}
+.reply-quote{background:rgba(0,0,0,.05);
+  border-inline-start-color:#c9a35c;color:rgba(0,0,0,.62)}
+.reply-quote b{color:#111}
+.reply-to-btn{color:rgba(0,0,0,.68);background:rgba(0,0,0,.05);
+  border-color:rgba(0,0,0,.12)}
+.reply-target{background:#fff;border-color:rgba(0,0,0,.13);
+  box-shadow:0 6px 20px rgba(0,0,0,.08);color:rgba(0,0,0,.62)}
+.reply-target .rt-text b{color:#111}
+.reply-target .rt-x{color:#111}
+.reply-field{background:#fff;border-color:rgba(0,0,0,.14);
+  box-shadow:0 4px 14px rgba(0,0,0,.06);color:#111}
+.reply-field .field-input{caret-color:#111}
+.reply-field .field-input::placeholder{color:rgba(0,0,0,.45)}
+.reply-emoji-btn,.reply-send{background:#fff;
+  border-color:rgba(0,0,0,.13);
+  box-shadow:0 4px 14px rgba(0,0,0,.07)}
+.reply-emoji-btn svg{stroke:#111}
+.reply-emoji-btn.on svg{stroke:#8a6d1f}
+.reply-send svg{fill:#8a6d1f}
+.reply-emoji-panel{background:#fff;
+  border-color:rgba(0,0,0,.12);
+  box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.reply-emoji-panel span:active{background:rgba(0,0,0,.06)}
+/* إشعارات الساحة and the post menu stand white over the
+   white page, black writing, gold-dark marks */
+#arenaNotifSheet .sheet{background:#fff;color:#111;
+  border-color:rgba(0,0,0,.10);
+  box-shadow:0 18px 48px rgba(0,0,0,.18);text-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+.notif-head{border-bottom-color:rgba(0,0,0,.09)}
+.notif-head h3{color:#111}
+#arenaNotifReadAll{color:#8a6d1f}
+.notif-item{border-bottom-color:rgba(0,0,0,.07)}
+.notif-item:active{background:rgba(0,0,0,.05)}
+.notif-ava{background:rgba(0,0,0,.06);color:#8a6d1f;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.notif-kind{background:#fff;
+  box-shadow:0 0 0 2px #fff,inset 0 0 0 1px rgba(0,0,0,.10)}
+.notif-kind.like svg{stroke:#d81b60}
+.notif-kind.reply svg{stroke:#8a6d1f}
+.notif-line{color:rgba(0,0,0,.72)}
+.notif-line .pname{color:#111}
+.notif-excerpt{color:rgba(0,0,0,.55)}
+.notif-when{color:rgba(0,0,0,.5)}
+.notif-empty{color:rgba(0,0,0,.55)}
+.notif-empty b{color:#111}
+#postMenu{background:#fff;border-color:rgba(0,0,0,.12);
+  box-shadow:0 18px 44px rgba(0,0,0,.18);
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+#postMenu .post-menu-item{color:#111}
+#postMenu .post-menu-item:active{background:rgba(0,0,0,.06)}
+#postMenu .post-menu-item.danger{color:#c62828}
+/* the bottom bar on الساحة: white like the page, dark
+   icons and labels, the chosen page in dark gold — also
+   while the room is still shrinking into its capsule over
+   the white arena, so the bar never fades in white-on-white */
+body[data-tab="arena"] #tabBar,
+body.room-morphing[data-morph-to="arena"] #tabBar{
+  background:#fff;border-top:1px solid rgba(0,0,0,.09);
+  box-shadow:0 -6px 20px rgba(0,0,0,.05)}
+body[data-tab="arena"] #tabBar [data-tab],
+body.room-morphing[data-morph-to="arena"] #tabBar [data-tab]{
+  color:rgba(0,0,0,.62)}
+body[data-tab="arena"] #tabBar [data-tab] svg,
+body.room-morphing[data-morph-to="arena"] #tabBar [data-tab] svg{
+  filter:none}
+body[data-tab="arena"] #tabBar [data-tab] b,
+body.room-morphing[data-morph-to="arena"] #tabBar [data-tab] b{
+  text-shadow:none}
+body[data-tab="arena"] #tabBar [data-tab].on,
+body.room-morphing[data-morph-to="arena"] #tabBar [data-tab].on{
+  color:#8a6d1f}
+body[data-tab="arena"] #tabBar [data-tab].on::before,
+body.room-morphing[data-morph-to="arena"] #tabBar [data-tab].on::before{
+  background:linear-gradient(90deg,#c9a35c,#8a6d1f);
+  box-shadow:none}
+body.room-morphing[data-morph-to="arena"] #tabBar::before{
+  content:none}
+body.room-morphing[data-morph-to="arena"]
+  #tabBar [data-tab="room"].on svg{
+  fill:#8a6d1f;stroke:#8a6d1f;filter:none}
+body.room-morphing[data-morph-to="arena"]
+  #tabBar [data-tab="room"].on svg path:last-child{fill:#fff}
 @media (prefers-reduced-motion:reduce){
   #tabBar [data-tab],.games-grid [role="button"],#postPublish,
   .post-attach{transition:none}}
@@ -5746,7 +5909,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612497000";
+var MAJLIS_BUILD = "202612499000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -21351,6 +21514,22 @@ try{
     localStorage.setItem("majlis-arena-seen", String(arenaSeenTs));
   }else arenaSeenTs = parseInt(_arenaSeen, 10) || 0;
 }catch(e){ arenaSeenTs = Date.now(); }
+/* الساحة stands white (his order 2026-12-30), so the device
+   chrome over it goes white and light with it — صفحة المنشور
+   and صفحة الكتابة open only from الساحة, so they inherit
+   it — and every other page restores the theme's own bar */
+function paintArenaChrome(){
+  var mc = document.querySelector('meta[name="theme-color"]');
+  var cs = document.querySelector('meta[name="color-scheme"]');
+  if(currentTab === "arena"){
+    if(mc) mc.setAttribute("content", "#ffffff");
+    if(cs) cs.setAttribute("content", "light");
+  }else if(typeof THEMES !== "undefined" &&
+      typeof theme !== "undefined" && THEMES[theme]){
+    if(mc) mc.setAttribute("content", THEMES[theme].bar);
+    if(cs) cs.setAttribute("content", THEMES[theme].scheme);
+  }
+}
 function paintTabPage(tab){
   /* leaving الساحة for الرسائل or anywhere else stops a
      playing post video — its sound never follows him
@@ -21381,6 +21560,7 @@ function paintTabPage(tab){
   var lobby = $("roomLobby");
   if(lobby) lobby.classList.toggle("show", tab === "room" && !roomEntered);
   if(tab === "room" && !roomEntered) paintRoomLobby();
+  paintArenaChrome();
   paintRoomLiveMini();
 }
 /* the long room capsule: standing on الرسائل / الساحة /
@@ -26117,6 +26297,9 @@ function applyTheme(t, userEdit){
   if(mc) mc.setAttribute("content", THEMES[theme].bar);
   var cs = document.querySelector('meta[name="color-scheme"]');
   if(cs) cs.setAttribute("content", THEMES[theme].scheme);
+  /* a theme arriving while he stands on the white الساحة
+     must not paint the device chrome dark over it */
+  if(typeof paintArenaChrome === "function") paintArenaChrome();
   $("setThemeVal").textContent = THEMES[theme].name;
   themeCards.forEach(function(b){
     var on = b.getAttribute("data-theme") === theme;
