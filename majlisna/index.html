@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612478000">
+<meta name="majlis-build" content="202612479000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -651,25 +651,44 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
    the screen, the picture in a lit ring at its left end with
    a crown over it, stars around, «دخل الغرفة» + the name in
    white. Everyone else keeps the small glass pill above. */
-/* near the members' width, a little longer and much slimmer
-   (2026-12-30: «نفس مقاس العرض بس الطول نقصيه وخلي الواياره
-   الذهبيه مستطيل مكسور من النهاية نفس الصوره الي رسلتها لك
-   بس خليه اطول شوي بالعرض»): one line — picture, name,
-   «دخل إلى الغرفة» — on a coloured rectangle whose far end
-   is broken/slanted like his reference ribbon (the top corner
-   reaches furthest, the bottom corner is cut in), mirrored
-   to the left end because the picture sits at the right.
-   The slant lives on ::before so the crown, stars and worn
-   frame above the strip are never clipped. Gold for the
+/* near the members' width, a little longer and much slimmer:
+   one line — picture, name, «دخل إلى الغرفة». Approved
+   2026-12-30 («اعتمديه»): end option 3, a soft circular end
+   instead of the broken/slanted rectangle, with the improved
+   motion option 1 — a smooth slide in from the right that
+   settles with a slight spring, a soft sheen travelling
+   across the strip, and the crown and stars popping in as it
+   lands; it leaves with a quicker slide back to the right.
+   The coloured strip lives on ::before so the crown, stars
+   and worn frame above it are never clipped. Gold for the
    owner, pink for a girl moderator, blue for a boy
    moderator; members keep the small glass pill above. */
 #entryNotice.banner{z-index:64;
   min-width:min(58vw,196px);max-width:min(78vw,286px);
-  padding:4px 18px 4px 6px;padding-inline-start:6px;padding-inline-end:18px;
-  gap:9px;border:none;border-radius:0;background:none;box-shadow:none;
-  backdrop-filter:none;-webkit-backdrop-filter:none}
+  padding:4px 20px 4px 6px;padding-inline-start:6px;padding-inline-end:20px;
+  gap:9px;border:none;border-radius:999px;background:none;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  transform:translateX(calc(100% + 28px)) scale(.97);
+  transition:transform .48s cubic-bezier(.55,0,.85,.36),
+    opacity .34s ease,visibility 0s linear .48s}
+#entryNotice.banner.show{transform:translateX(0) scale(1);
+  transition:transform .66s cubic-bezier(.16,1.16,.3,1),
+    opacity .42s ease}
 #entryNotice.banner::before{content:"";position:absolute;inset:0;z-index:0;
-  clip-path:polygon(0 0,100% 0,100% 100%,13px 100%)}
+  border-radius:999px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),
+    inset 0 -8px 14px rgba(0,0,0,.12)}
+#entryNotice.banner::after{content:"";position:absolute;inset:0;z-index:0;
+  border-radius:999px;pointer-events:none;opacity:0;
+  background-image:linear-gradient(105deg,transparent 42%,
+    rgba(255,255,255,.38) 50%,transparent 58%);
+  background-size:240% 100%;background-position:120% 0}
+#entryNotice.banner.show::after{
+  animation:entryBannerSheen .9s ease-out .18s both}
+@keyframes entryBannerSheen{
+  0%{opacity:0;background-position:120% 0}
+  25%{opacity:1}
+  100%{opacity:0;background-position:-120% 0}}
 #entryNotice.banner.gold::before{
   background:linear-gradient(270deg,#8a5a08,#d99a1f 34%,#f2c14e 74%,rgba(242,193,78,.92));
   filter:drop-shadow(0 0 8px rgba(230,170,40,.5))}
@@ -696,7 +715,11 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
   box-shadow:0 0 8px rgba(77,163,255,.9)}
 .entry-crown{position:absolute;z-index:3;left:50%;top:-10px;
   width:18px;height:auto;transform:translateX(-50%);
-  pointer-events:none}
+  pointer-events:none;
+  animation:entryCrownSettle .66s cubic-bezier(.16,1.3,.3,1) .12s both}
+@keyframes entryCrownSettle{
+  0%{opacity:0;transform:translateX(-50%) translateY(5px) scale(.6)}
+  100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
 #entryNotice.banner.gold .entry-crown{
   filter:drop-shadow(0 0 7px rgba(242,193,78,.95))}
 #entryNotice.banner.pink .entry-crown{
@@ -704,9 +727,17 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 #entryNotice.banner.blue .entry-crown{
   filter:drop-shadow(0 0 7px rgba(77,163,255,.95))}
 .entry-star{position:absolute;z-index:3;pointer-events:none;
-  filter:drop-shadow(0 0 5px currentColor)}
+  filter:drop-shadow(0 0 5px currentColor);
+  animation:entryStarPop .7s cubic-bezier(.16,1.3,.3,1) .2s both}
+@keyframes entryStarPop{
+  0%{opacity:0;transform:scale(.3) rotate(-30deg)}
+  60%{opacity:1;transform:scale(1.25) rotate(8deg)}
+  100%{opacity:1;transform:scale(1) rotate(0)}}
 @media (prefers-reduced-motion:reduce){
-  #entryNotice.banner{transform:none}}
+  #entryNotice.banner,#entryNotice.banner.show{transform:none;
+    transition:opacity .3s ease,visibility 0s linear .3s}
+  #entryNotice.banner.show::after,.entry-crown,.entry-star{
+    animation:none}}
 
 /* retained-profile restore runs silently in the background:
    no pill, toast or notice is ever shown for it */
@@ -1599,10 +1630,14 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
   box-shadow:none}
 .balance-pill .bal-plus svg{width:10px;height:10px;stroke:#ffffff;fill:none;stroke-width:2.1;stroke-linecap:round}
 /* الخروج من الغرفة (his order 2026-12-30): one small white
-   exit circle at the far left of the room header, right beside
+   circle at the far left of the room header, right beside
    the balance — the deliberate way out now that the room has
    no bottom bar; same flat top glass as the balance pill, so
-   the pair reads as one quiet row over the picture */
+   the pair reads as one quiet row over the picture. The mark
+   inside is the same circular power icon as the minimised
+   room capsule's exit (his order 2026-12-30: «ايقونه الخروج
+   من الغرفة اريدها نفس الايقونه الي موجوده في الشاشة
+   المصغره للغرفة»), so leaving reads the same in both places */
 #roomExitBtn{width:34px;height:34px;min-height:34px;flex:none;
   border-radius:50%;display:grid;place-items:center;cursor:pointer;
   background:var(--top-glass);border:1px solid var(--top-border);
@@ -1612,7 +1647,7 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
   transition:transform .15s ease}
 #roomExitBtn:active{transform:scale(.92)}
 #roomExitBtn svg{width:17px;height:17px;stroke:#ffffff;fill:none;
-  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
   filter:drop-shadow(0 1px 4px rgba(3,16,44,.55))}
 @media (prefers-reduced-motion:reduce){#roomExitBtn{transition:none}}
 .gift-grid .gprice{font-size:10.5px;font-weight:700;color:var(--gold2);line-height:1.2}
@@ -4149,8 +4184,12 @@ body.in-room #roomLobby.show{display:block}
   padding:calc(10px + env(safe-area-inset-top,0px)) 14px 18px}
 .lobby-inner{max-width:560px;margin:0 auto;min-height:100%;
   display:flex;flex-direction:column}
+/* no divider line under the الغرفة title on this page only
+   (his order 2026-12-30: «الخط في صفحة الغرفة احذفية
+   ولاتغيري باقي الخطوط بس في صفحة الدخول للغرفة»); every
+   other page keeps its lines exactly as they are */
 .lobby-head{display:flex;align-items:center;gap:9px;min-height:56px;
-  padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.14)}
+  padding-bottom:12px}
 .lobby-head h2{margin:0;font-size:24px;font-weight:800;color:#fff;
   line-height:1.35;text-shadow:var(--text-shadow)}
 /* صفحة الدخول للغرفة exactly as his picture (2026-12-30:
@@ -4458,7 +4497,7 @@ html[data-theme="castle"] #installGate{
     </div>
     <div role="button" class="online-pill" id="onlineBtn" aria-label="المتصلون الآن في الغرفة: 1، اضغط لعرض القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3 2.8-4.5 5.5-4.5S13.8 16 14.5 19"/><path d="M15.5 5.4a3.2 3.2 0 0 1 0 5.7M17.8 14.8c1.6.7 2.5 2 2.9 4.2"/></svg><span class="online-num" id="onlineCount">1</span></div>
     <div role="button" class="balance-pill" id="balancePill" aria-label="نقاطي، اضغط لزيادة رصيدك"><span class="bal-num">0</span><span class="bal-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
-    <div role="button" id="roomExitBtn" aria-label="الخروج من الغرفة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" transform="scale(-1 1) translate(-24 0)"/><path d="M10 8l-4 4 4 4" transform="scale(-1 1) translate(-24 0)"/><path d="M6 12h11" transform="scale(-1 1) translate(-24 0)"/></svg></div>
+    <div role="button" id="roomExitBtn" aria-label="الخروج من الغرفة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></svg></div>
   </header>
 
   <div id="seats"></div>
@@ -5064,7 +5103,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612478000";
+var MAJLIS_BUILD = "202612479000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -19959,7 +19998,7 @@ $("roomLiveExit").addEventListener("click", function(e){
   e.stopPropagation();
   confirmLeaveRoom();
 });
-/* الخروج من الغرفة: the right-pointing exit circle at the far
+/* الخروج من الغرفة: the circular power icon at the far
    left of the header, beside the balance — his deliberate way
    out, asking for confirmation first; only «خروج» drops his
    presence and seat on every other phone and lands him on the
