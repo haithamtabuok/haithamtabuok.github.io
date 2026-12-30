@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612431000">
+<meta name="majlis-build" content="202612432000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1527,6 +1527,23 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
   background:rgba(14,38,78,.38);border:1px solid var(--top-border);
   box-shadow:none}
 .balance-pill .bal-plus svg{width:10px;height:10px;stroke:#ffffff;fill:none;stroke-width:2.1;stroke-linecap:round}
+/* الخروج من الغرفة (his order 2026-12-30): one small white
+   exit circle at the far left of the room header, right beside
+   the balance — the deliberate way out now that the room has
+   no bottom bar; same flat top glass as the balance pill, so
+   the pair reads as one quiet row over the picture */
+#roomExitBtn{width:34px;height:34px;min-height:34px;flex:none;
+  border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:var(--top-glass);border:1px solid var(--top-border);
+  box-shadow:none;
+  backdrop-filter:blur(18px) saturate(1.35);
+  -webkit-backdrop-filter:blur(18px) saturate(1.35);
+  transition:transform .15s ease}
+#roomExitBtn:active{transform:scale(.92)}
+#roomExitBtn svg{width:17px;height:17px;stroke:#ffffff;fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  filter:drop-shadow(0 1px 4px rgba(3,16,44,.55))}
+@media (prefers-reduced-motion:reduce){#roomExitBtn{transition:none}}
 .gift-grid .gprice{font-size:10.5px;font-weight:700;color:var(--gold2);line-height:1.2}
 .gift-grid .gorb{position:relative;display:block;line-height:0}
 .gift-grid [role="button"].locked{opacity:.42;filter:grayscale(.75)}
@@ -3826,6 +3843,7 @@ html[data-theme="castle"] #installGate{
     </div>
     <div role="button" class="online-pill" id="onlineBtn" aria-label="المتصلون الآن في الغرفة: 1، اضغط لعرض القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3 2.8-4.5 5.5-4.5S13.8 16 14.5 19"/><path d="M15.5 5.4a3.2 3.2 0 0 1 0 5.7M17.8 14.8c1.6.7 2.5 2 2.9 4.2"/></svg><span class="online-num" id="onlineCount">1</span></div>
     <div role="button" class="balance-pill" id="balancePill" aria-label="نقاطي، اضغط لزيادة رصيدك"><span class="bal-num">0</span><span class="bal-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
+    <div role="button" id="roomExitBtn" aria-label="الخروج من الغرفة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h11"/></svg></div>
   </header>
 
   <div id="seats"></div>
@@ -4322,7 +4340,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612431000";
+var MAJLIS_BUILD = "202612432000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -18530,6 +18548,137 @@ document.querySelectorAll("#tabBar [data-tab]").forEach(function(b){
 $("roomLiveMini").addEventListener("click", function(){
   if(roomEntered && currentTab !== "room") switchTabPage("room");
 });
+/* الخروج من الغرفة: the exit circle at the far left of the
+   header, beside the balance — his deliberate way out, exactly
+   like tapping الغرفة while standing inside it used to be:
+   presence and seat drop on every other phone, and he lands on
+   the الغرفة page still inside the app */
+$("roomExitBtn").addEventListener("click", function(){
+  if(roomEntered) leaveRoomToLobby();
+});
+/* التمرير من اليمين إلى اليسار داخل الغرفة (his order
+   2026-12-30): a clear right-to-left swipe shrinks the room
+   under the finger and lands on الساحة with the room standing
+   as the small live square — he never leaves it, presence,
+   seat and chat untouched, and tapping the square (or الغرفة)
+   brings him straight back. Anything short of the threshold
+   springs back. The header, seats, writing bar and game card
+   keep their own taps, vertical chat scrolling is untouched,
+   and a swipe that starts on a message must travel clearly
+   further than the reply swipe before it takes over, so
+   swipe-to-reply keeps working exactly as before. */
+(function(){
+  var app = $("app");
+  if(!app) return;
+  var sw = null, swipedAt = 0, shrinking = false;
+  var reduced = !!(window.matchMedia &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function clearDrag(animate){
+    app.style.transition = animate ?
+      "transform .28s cubic-bezier(.22,1,.36,1),opacity .28s ease" : "";
+    app.style.transform = ""; app.style.opacity = "";
+    app.style.transformOrigin = "";
+    if(animate) setTimeout(function(){
+      app.style.transition = ""; }, 300);
+  }
+  function resetBubble(){
+    var row = app.querySelector(".msg-row.swiping");
+    if(!row) return;
+    row.classList.remove("swiping", "swipe-left");
+    row.classList.add("swipe-back");
+    var bubble = row.querySelector(".msg");
+    if(bubble) bubble.style.transform = "";
+    var hint = row.querySelector(".swipe-hint");
+    if(hint){
+      hint.style.opacity = "0";
+      hint.style.transform = "scale(.6)";
+      hint.classList.remove("ready");
+    }
+    setTimeout(function(){ row.classList.remove("swipe-back"); }, 380);
+  }
+  function minimizeToArena(){
+    if(kbOpen) exitTypingNow();
+    if(reduced){
+      clearDrag(false);
+      switchTabPage("arena");
+      return;
+    }
+    shrinking = true;
+    app.style.transition =
+      "transform .26s cubic-bezier(.22,1,.36,1),opacity .26s ease";
+    app.style.transformOrigin = "50% 55%";
+    app.style.transform = "translateX(-22%) scale(.78)";
+    app.style.opacity = "0";
+    setTimeout(function(){
+      shrinking = false;
+      switchTabPage("arena");
+      clearDrag(false);
+    }, 260);
+  }
+  app.addEventListener("pointerdown", function(e){
+    if(shrinking || !roomEntered || currentTab !== "room" ||
+       !document.body.classList.contains("room-inside")) return;
+    if(e.pointerType === "mouse" && e.button !== 0) return;
+    if(e.target.closest && e.target.closest(
+      "header,#seats,#dock,#gameCard,input,textarea")) return;
+    if(document.querySelector(
+      ".sheet-wrap.show,#modal.show,#imgView.show,#entry.show," +
+      "#gameInvite.show,#grantCardWrap.show")) return;
+    sw = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0,
+      lock:false, t:Date.now(),
+      onMsg:!!(e.target.closest &&
+        e.target.closest(".msg-row,.gift-row"))};
+  });
+  app.addEventListener("pointermove", function(e){
+    if(!sw || e.pointerId !== sw.id) return;
+    var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if(!sw.lock){
+      if(dx < -14 && Math.abs(dx) > Math.abs(dy) * 1.4){
+        sw.lock = true;
+        app.style.transition = "none";
+      }else if(Math.abs(dy) > 14 || dx > 14){ sw = null; return; }
+      else return;
+    }
+    sw.dx = dx;
+    if(dx >= 0){ clearDrag(false); app.style.transition = "none"; return; }
+    /* past the reply swipe's reach the room takes the gesture
+       over: the bubble springs home and the room itself
+       shrinks away under the finger */
+    if(sw.onMsg && dx <= -80) resetBubble();
+    if(reduced) return;
+    var p = Math.min(1, -dx / 150);
+    app.style.transformOrigin = "50% 55%";
+    app.style.transform = "translateX(" + (dx * 0.38) +
+      "px) scale(" + (1 - 0.13 * p) + ")";
+    app.style.opacity = String(1 - 0.25 * p);
+  });
+  function swipeEnd(e){
+    if(!sw || e.pointerId !== sw.id) return;
+    var wasLock = sw.lock, dx = sw.dx, onMsg = sw.onMsg,
+      dt = Date.now() - sw.t;
+    sw = null;
+    if(!wasLock) return;
+    var done = e.type === "pointerup" && (onMsg ?
+      dx <= -104 :
+      (dx <= -72 || (dx <= -56 && dt < 260)));
+    if(done){
+      /* the room took this swipe: the message under the finger
+         must not also quote itself, and the tap that ends the
+         swipe never lands on anything underneath */
+      e.stopPropagation();
+      swipedAt = Date.now();
+      resetBubble();
+      minimizeToArena();
+    }else clearDrag(true);
+  }
+  app.addEventListener("pointerup", swipeEnd, true);
+  app.addEventListener("pointercancel", swipeEnd, true);
+  app.addEventListener("click", function(e){
+    if(Date.now() - swipedAt < 450){
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+})();
 $("lobbyEnter").addEventListener("click", enterRoom);
 document.querySelectorAll("[data-arena-game]").forEach(function(b){
   b.addEventListener("click", function(){
@@ -18668,11 +18817,22 @@ function cleanPost(raw){
   if(!text.trim() && !media.length) return null;
   var a = cleanPostAuthor(raw);
   if(!a.name.trim()) a.name = a.guest ? a.guest.name : "عضو";
+  /* replies collapse by id, and a delete tombstone ALWAYS wins
+     over the live copy of the same reply, whichever order they
+     arrive in: deleting appends the tombstone after the
+     original, so first-wins here silently dropped every reply
+     deletion and the reply could never be deleted */
   var replies = [], seen = {};
   (Array.isArray(raw.replies) ? raw.replies : [])
     .slice(0, 120).forEach(function(r){
       var c = cleanReply(r);
-      if(c && !seen[c.id]){ seen[c.id] = true; replies.push(c); }
+      if(!c) return;
+      var old = seen[c.id];
+      if(!old){ seen[c.id] = c; replies.push(c); }
+      else if(c.deleted && !old.deleted){
+        replies[replies.indexOf(old)] = c;
+        seen[c.id] = c;
+      }
     });
   replies.sort(function(x, y){ return x.ts - y.ts; });
   if(replies.length > 40) replies = replies.slice(-40);
