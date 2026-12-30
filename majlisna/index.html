@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612465000">
+<meta name="majlis-build" content="202612466000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2518,6 +2518,48 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 .dm-rec-send{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;
   background:linear-gradient(145deg,#d8b26e,#a9823f);box-shadow:var(--glass-hi)}
 .dm-rec-send svg{width:18px;height:18px;fill:#1a1206;transform:scaleX(-1)}
+/* معاينة صورة/فيديو الخاص قبل الإرسال (his order 2026-12-30:
+   «لو اخترت صوره بالغلط لازم تنرسل… خلي الصورة معاينة قبل
+   الإرسال مع إلغاء وإرسال»): the chosen media stands full
+   screen first, and nothing is sent until إرسال is tapped —
+   إلغاء (or the ✕) drops it and sends nothing at all */
+#dmMediaPreview{position:absolute;top:0;left:0;right:0;height:var(--full-h);
+  z-index:84;display:none;flex-direction:column;
+  background:rgba(3,7,16,.97);
+  padding:calc(14px + env(safe-area-inset-top,0px)) 16px
+    calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#dmMediaPreview.show{display:flex}
+.dm-prev-head{display:flex;align-items:center;gap:10px;flex:none;min-height:44px}
+.dm-prev-title{flex:1;min-width:0;color:#fff;font-size:16px;font-weight:800;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-prev-title small{display:block;font-size:12.5px;font-weight:600;color:var(--muted)}
+.dm-prev-x{width:40px;height:40px;flex:none;border-radius:50%;display:grid;
+  place-items:center;cursor:pointer;color:#fff;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22)}
+.dm-prev-x svg{width:17px;height:17px;stroke:currentColor;fill:none;
+  stroke-width:2;stroke-linecap:round}
+.dm-prev-x:active{transform:scale(.93)}
+.dm-prev-stage{flex:1;min-height:0;display:flex;align-items:center;
+  justify-content:center;padding:12px 0;overflow:hidden}
+.dm-prev-stage img,.dm-prev-stage video{max-width:100%;max-height:100%;
+  min-height:0;border-radius:16px;object-fit:contain;background:#04101f;
+  box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.dm-prev-actions{flex:none;display:flex;gap:12px}
+.dm-prev-actions [role="button"]{flex:1;min-height:52px;border-radius:999px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:16px;font-weight:800;cursor:pointer;
+  transition:transform .15s ease,opacity .15s ease}
+.dm-prev-actions [role="button"]:active{transform:scale(.97)}
+.dm-prev-cancel{color:#fff;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.28)}
+.dm-prev-send{color:#2a1e07;border:0;
+  background:linear-gradient(160deg,#f5dc9c 0%,#e3bc72 55%,#cfa357 100%);
+  box-shadow:0 10px 26px rgba(0,0,0,.4),0 0 18px rgba(220,178,96,.35)}
+.dm-prev-send svg{width:17px;height:17px;fill:currentColor;transform:scaleX(-1)}
+#dmMediaPreview.sending .dm-prev-actions [role="button"]{
+  opacity:.55;pointer-events:none}
+@media (prefers-reduced-motion:reduce){
+  .dm-prev-actions [role="button"]{transition:none}}
 /* the gift box over the private page: same box, no recipient
    row (the conversation itself is the recipient), and the gift
    show itself rides over the private page too */
@@ -3463,28 +3505,37 @@ body.room-morphing #roomLiveMini{
   background:radial-gradient(130% 55% at 50% 0%,#0e2b31 0%,#082027 52%,#05161b 100%);
   padding-bottom:var(--tab-h)}
 #gamesPage.show{display:flex;flex-direction:column}
-#gamesPage .arena-head{min-height:66px;padding-bottom:15px;
+#gamesPage .page-topbar .arena-head{max-width:430px}
+#gamesPage .arena-head{min-height:54px;padding-bottom:8px;
   border-bottom:1px solid rgba(255,255,255,.13)}
-#gamesPage .arena-head h2{font-size:27px;font-weight:800;
+#gamesPage .arena-head h2{font-size:27px;font-weight:800;line-height:1.3;
   text-shadow:0 0 20px rgba(236,211,160,.38),0 2px 10px rgba(0,0,0,.45)}
-#gamesScroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
-  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-  touch-action:pan-y;padding:38px 14px 18px}
-.games-inner{max-width:560px;margin:0 auto}
+/* one page, no scrolling (his correction 2026-12-30: «كلهم
+   في صفحة وحده بدون تمرير نفس الصوره»): the daily card, the
+   four games and the category row all stand on the screen
+   together at his picture's own measurements — on his phone
+   the صندوق الأسرار card is 374×120 and each game card
+   181×203 with a 12px gap, never the tall cards before */
+#gamesScroll{flex:1;min-height:0;overflow:hidden;
+  display:flex;align-items:center;padding:24px 14px 6px}
+.games-inner{width:100%;max-width:430px;margin:0 auto;
+  height:min(100%,652px,calc(var(--full-h)*.728));
+  display:flex;flex-direction:column;min-height:0}
 /* تحدي اليوم: the label and the 2x pill ride the card's top
    edge, the pill breaking the border exactly as shown */
-.games-daily{position:relative}
-.games-daily-head{position:absolute;top:-16px;inset-inline-start:16px;z-index:2;
-  display:flex;align-items:center;gap:10px}
-.games-daily-head b{font-size:17px;font-weight:800;color:#eccf95;
+.games-daily{position:relative;flex:none}
+.games-daily-head{position:absolute;top:-14px;inset-inline-start:16px;z-index:2;
+  display:flex;align-items:center;gap:9px;min-height:0;cursor:pointer}
+.games-daily-head b{font-size:16px;font-weight:800;color:#eccf95;
   text-shadow:0 0 14px rgba(236,211,160,.35)}
-.games-daily-x2{padding:4px 15px;border-radius:999px;font-size:12.5px;font-weight:800;
+.games-daily-x2{padding:3px 13px;border-radius:999px;font-size:12px;font-weight:800;
   color:#eccf95;background:#0b2127;
   border:1px solid rgba(236,211,160,.62);
   box-shadow:0 0 14px rgba(220,178,96,.22),inset 0 1px 0 rgba(255,255,255,.14)}
-.games-daily-card{position:relative;display:flex;align-items:center;gap:4px;width:100%;
-  text-align:start;color:#fff;cursor:pointer;
-  padding:22px 20px 20px;border-radius:18px;
+.games-daily-card{position:relative;display:flex;align-items:center;gap:6px;width:100%;
+  height:clamp(88px,calc(var(--full-h)*.137),124px);min-height:0;
+  text-align:start;color:#fff;cursor:pointer;overflow:hidden;
+  padding:11px 18px;border-radius:16px;
   background:radial-gradient(75% 130% at 16% 50%,rgba(236,211,160,.16),transparent 58%),
     linear-gradient(155deg,#14333b 0%,#0c242c 58%,#0a1f26 100%);
   border:1px solid rgba(236,211,160,.44);
@@ -3499,71 +3550,97 @@ body.room-morphing #roomLiveMini{
 .games-daily-card::after{bottom:-1px;left:30%;right:18%}
 .games-daily-card:active{transform:scale(.98)}
 .games-daily-text{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
-.games-daily-text b{font-size:29px;font-weight:800;line-height:1.4;
+.games-daily-text b{font-size:clamp(21px,calc(var(--full-h)*.029),26px);
+  font-weight:800;line-height:1.28;
   text-shadow:0 2px 12px rgba(0,0,0,.5)}
-.games-daily-sub{margin-top:2px;font-size:15.5px;font-weight:600;line-height:1.6;color:#cfdbdb}
+.games-daily-sub{margin-top:1px;font-size:14.5px;font-weight:600;line-height:1.4;color:#cfdbdb}
 /* the golden trophy and dice stand free on the card, no box
    around them, exactly as in his picture: the artwork's black
    ground screens away into the card */
-.games-daily-art{flex:none;width:min(41%,172px);aspect-ratio:1/1;
-  margin-inline-start:-6px;pointer-events:none}
+.games-daily-art{flex:none;width:min(30%,116px);height:100%;
+  margin-inline-start:-10px;pointer-events:none}
 .games-daily-art img{width:100%;height:100%;object-fit:contain;display:block;
   mix-blend-mode:screen}
 .game-play{display:inline-flex}
-.game-play>span{display:inline-flex;align-items:center;gap:8px;
-  padding:8px 38px;border-radius:999px;font-size:15px;font-weight:800;
+.game-play>span{display:inline-flex;align-items:center;gap:7px;
+  padding:4px 24px;border-radius:999px;font-size:14px;font-weight:800;line-height:1.45;
   color:#2a1e07;
   background:linear-gradient(160deg,#f5dc9c 0%,#e3bc72 55%,#cfa357 100%);
   box-shadow:0 8px 22px rgba(0,0,0,.38),0 0 18px rgba(220,178,96,.42),
     inset 0 1px 0 rgba(255,255,255,.65)}
 .game-play svg{width:11px;height:11px;fill:currentColor;transform:scaleX(-1)}
-.games-daily-text .game-play{margin-top:15px}
-.games-daily-text .game-play>span{padding:9px 36px;font-size:15.5px}
-.games-sec-head{display:flex;align-items:center;justify-content:space-between;
-  gap:10px;margin:27px 2px 14px}
-.games-sec-head h3{margin:0;font-size:21.5px;font-weight:800;color:#fff;
+.games-daily-text .game-play{margin-top:8px}
+.games-daily-text .game-play>span{padding:4px 23px;font-size:14.5px}
+.games-sec-head{flex:none;display:flex;align-items:center;justify-content:space-between;
+  gap:10px;margin:16px 2px 9px}
+.games-sec-head h3{margin:0;font-size:20px;font-weight:800;line-height:1.3;color:#fff;
   text-shadow:0 2px 12px rgba(0,0,0,.5)}
-.games-all{font-size:14.5px;font-weight:700;color:#eccf95;
-  cursor:pointer;padding:4px 2px}
-.games-cats{display:flex;align-items:center;gap:26px;margin:24px 2px 2px}
-.games-cats [role="button"]{font-size:19px;font-weight:800;color:#7e939a;
-  cursor:pointer;padding:2px 0;white-space:nowrap;transition:color .15s ease}
+.games-all{position:relative;font-size:14px;font-weight:700;color:#eccf95;
+  cursor:pointer;padding:5px 2px;min-height:0}
+.games-all.on{color:#fff}
+.games-all.on::after{content:"";position:absolute;inset-inline:2px;bottom:1px;
+  height:2px;border-radius:2px;background:linear-gradient(90deg,var(--gold),transparent)}
+.games-cats{flex:none;display:flex;align-items:center;gap:24px;
+  height:30px;margin:11px 2px 0}
+.games-cats [role="button"]{font-size:18px;font-weight:800;color:#7e939a;
+  cursor:pointer;padding:3px 0;min-height:0;white-space:nowrap;transition:color .15s ease}
 .games-cats [role="button"].on{color:#fff;text-shadow:0 0 16px rgba(255,255,255,.25)}
-.games-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.games-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;
+  grid-template-rows:repeat(2,minmax(0,1fr));gap:12px}
 .games-grid [hidden]{display:none!important}
 .games-grid [role="button"]{display:flex;flex-direction:column;
   align-items:center;text-align:center;color:#fff;cursor:pointer;
-  padding:18px 12px 16px;border-radius:18px;
+  min-height:0;overflow:hidden;
+  padding:11px 10px 10px;border-radius:16px;
   background:linear-gradient(165deg,#12313a 0%,#0c242c 62%,#0a2027 100%);
   border:1px solid rgba(190,215,210,.24);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 28px rgba(0,0,0,.34);
   transition:transform .15s ease}
 .games-grid [role="button"]:active{transform:scale(.96)}
-.games-grid .game-orb{width:94px;height:94px;border:0;
-  box-shadow:0 12px 28px rgba(0,0,0,.45),0 0 24px rgba(220,178,96,.34)}
-.games-grid b{margin-top:14px;font-size:18.5px;font-weight:800;
-  line-height:1.4;text-shadow:0 2px 10px rgba(0,0,0,.5)}
-.games-grid .game-brief{margin-top:5px;min-height:43px;font-size:13px;font-weight:600;
-  line-height:1.65;color:#c8d6d6}
-.game-points{margin-top:9px;padding:3px 16px;border-radius:999px;
-  font-size:13px;font-weight:800;color:#eccf95;
+.games-grid .game-orb{flex:none;
+  width:clamp(42px,calc(var(--full-h)*.073),66px);
+  height:clamp(42px,calc(var(--full-h)*.073),66px);border:0;
+  box-shadow:0 10px 24px rgba(0,0,0,.45),0 0 22px rgba(220,178,96,.34)}
+.games-grid b{margin-top:6px;
+  font-size:clamp(15px,calc(var(--full-h)*.0205),18px);font-weight:800;
+  line-height:1.3;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.games-grid .game-brief{margin-top:2px;font-size:12px;font-weight:600;
+  line-height:1.45;color:#c8d6d6;white-space:nowrap}
+.game-points{margin-top:6px;padding:2px 14px;border-radius:999px;
+  font-size:12.5px;font-weight:800;line-height:1.45;color:#eccf95;
   background:rgba(0,0,0,.28);border:1px solid rgba(236,211,160,.42)}
-.games-grid .game-play{margin-top:auto;padding-top:14px}
+.games-grid .game-play{margin-top:auto;padding-top:6px}
 @media (max-width:380px){
-  .games-daily-text b{font-size:25px}
-  .games-daily-sub{font-size:14px}
-  .games-daily-art{width:40%}
-  .games-grid .game-orb{width:84px;height:84px}
-  .games-cats{gap:20px}
-  .games-cats [role="button"]{font-size:17px}}
+  .games-daily-sub{font-size:13.5px}
+  .games-daily-art{width:29%}
+  .games-cats{gap:19px}
+  .games-cats [role="button"]{font-size:16.5px}
+  .games-grid .game-brief{font-size:12px}}
 @media (max-width:340px){.games-grid{gap:9px}
-  .games-grid [role="button"]{padding:15px 9px 13px;border-radius:16px}
-  .games-grid .game-orb{width:72px;height:72px}
-  .games-grid b{font-size:16px}
-  .games-grid .game-brief{font-size:12px;min-height:40px}
-  .game-play>span{padding:7px 26px}
-  .games-daily-card{padding:19px 15px 17px}
-  .games-daily-text b{font-size:22px}}
+  .games-grid [role="button"]{padding:9px 8px;border-radius:14px}
+  .games-grid .game-brief{font-size:11.5px}
+  .game-play>span{padding:3px 19px;font-size:13px}
+  .games-daily-card{padding:9px 13px}
+  .games-daily-text b{font-size:20px}
+  .games-sec-head h3{font-size:18px}}
+/* short screens keep the same one page: everything shrinks
+   together instead of the page starting to scroll */
+@media (max-height:720px){
+  #gamesScroll{padding-top:13px}
+  .games-sec-head{margin:10px 2px 6px}
+  .games-sec-head h3{font-size:17px}
+  .games-cats{height:25px;margin-top:7px}
+  .games-cats [role="button"]{font-size:15.5px}
+  .games-grid [role="button"]{padding:8px 8px 7px}
+  .games-grid b{margin-top:4px}
+  .games-grid .game-brief{font-size:11px;line-height:1.35}
+  .game-points{margin-top:4px;padding:1px 11px;font-size:11.5px}
+  .games-grid .game-play{padding-top:4px}
+  .game-play>span{padding:3px 19px;font-size:12.5px}
+  .games-daily-sub{font-size:12.5px}
+  .games-daily-text .game-play{margin-top:5px}}
+#gamesPage [role="button"]:focus-visible{outline:2px solid rgba(236,211,160,.85);
+  outline-offset:2px}
 @media (prefers-reduced-motion:reduce){
   .games-daily-card,.games-grid [role="button"]{transition:none}}
 /* ---------- صفحة كتابة المنشور (his order 2026-12-30:
@@ -3759,18 +3836,41 @@ body:has(#composePage.show) #roomLiveMini{opacity:0;visibility:hidden;pointer-ev
 .post-reply-btn .reply-chev{width:14px;height:14px;opacity:.75}
 /* إعجاب: anyone who can see the post can like it, and the
    count + who liked it stand visible to everyone */
-.post-like-btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;
-  padding:4px 2px;color:rgba(255,255,255,.86);
+.post-like-btn{position:relative;display:inline-flex;align-items:center;gap:6px;
+  min-height:32px;padding:4px 2px;color:rgba(255,255,255,.86);
   font-size:13px;font-weight:700;cursor:pointer;
-  transition:transform .15s ease,color .18s ease}
+  transition:color .22s ease}
 .post-like-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;
-  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.post-like-btn:active{transform:scale(.94)}
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  transform-origin:50% 55%;
+  transition:fill .22s ease,stroke .22s ease,transform .18s ease}
+.post-like-btn:active svg{transform:scale(.88)}
 .post-like-btn.on{color:#ffb3c2}
 .post-like-btn.on svg{fill:#ff5f86;stroke:#ff8fab}
+/* a professional like (his order 2026-12-30: «الضغط على
+   الإعجاب يصير كأنه وميض، خلي الضغط على الإعجاب احترافي»):
+   the heart alone answers — one soft pop with a fading ring
+   when the like lands, a calm settle when it is taken back —
+   and the card around it never repaints */
+.post-like-btn.pop svg{animation:likePop .42s cubic-bezier(.2,1.6,.4,1)}
+.post-like-btn.pop::after{content:"";position:absolute;inset-inline-start:-3px;
+  top:50%;width:22px;height:22px;border-radius:50%;pointer-events:none;
+  border:1.5px solid rgba(255,143,171,.75);
+  transform:translateY(-50%) scale(.55);opacity:0;
+  animation:likeRing .45s ease-out}
+@keyframes likePop{
+  0%{transform:scale(.82)}45%{transform:scale(1.28)}
+  72%{transform:scale(.96)}100%{transform:scale(1)}}
+@keyframes likeRing{
+  0%{transform:translateY(-50%) scale(.55);opacity:.85}
+  100%{transform:translateY(-50%) scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .post-like-btn.pop svg,.post-like-btn.pop::after{animation:none}}
 .post-likers{margin-top:8px;font-size:12.5px;font-weight:600;
   line-height:1.7;color:var(--muted);text-shadow:var(--msg-text-shadow);
   unicode-bidi:isolate;overflow-wrap:anywhere}
+.post-likers.likers-in{animation:likersIn .3s ease both}
+@keyframes likersIn{from{opacity:0}to{opacity:1}}
 .post-likers b{color:#ffb3c2;font-weight:800}
 .post-replies{margin-top:10px;padding-inline-start:14px;
   border-inline-start:1px solid rgba(236,211,160,.28);
@@ -4235,22 +4335,22 @@ html[data-theme="castle"] #installGate{
   </div></div>
   <div id="gamesScroll"><div class="games-inner">
   <div class="games-daily">
-    <div class="games-daily-head"><b>تحدي اليوم</b><span class="games-daily-x2">نقاط مضاعفة 2x</span></div>
+    <div role="button" class="games-daily-head" data-arena-game="secret" aria-label="تحدي اليوم: صندوق الأسرار، نقاط مضاعفة"><b>تحدي اليوم</b><span class="games-daily-x2">نقاط مضاعفة 2x</span></div>
     <div role="button" class="games-daily-card" data-arena-game="secret" aria-label="لعبة اليوم: صندوق الأسرار">
       <span class="games-daily-text"><b>صندوق الأسرار</b><span class="games-daily-sub">تحدي الثنائي المثير</span><span class="game-play"><span>العب الآن<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></span>
       <span class="games-daily-art"><img data-icon="game-trophy" alt=""></span>
     </div>
   </div>
-  <div class="games-sec-head"><h3>الألعاب التفاعلية</h3><span role="button" class="games-all" id="gamesAll" aria-label="شاهد كل الألعاب">شاهد الكل</span></div>
+  <div class="games-sec-head"><h3 id="gamesSecTitle">الألعاب التفاعلية</h3><span role="button" class="games-all on" id="gamesAll" aria-pressed="true" aria-label="شاهد كل الألعاب">شاهد الكل</span></div>
   <div class="games-grid" aria-label="الألعاب التفاعلية">
-    <div role="button" data-cat="meet" data-arena-game="wyr" aria-label="لعبة لو خيّروك"><span class="game-orb"><img data-icon="game-wyr" alt=""></span><b>لو خيّروك</b><span class="game-brief">اختر بين خيارين وشوف الاتفاق!</span><span class="game-points">+15 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
-    <div role="button" data-cat="meet" data-arena-game="qa" aria-label="لعبة أسئلة عن بعض"><span class="game-orb"><img data-icon="game-qa" alt=""></span><b>أسئلة عن بعض</b><span class="game-brief">جاوبوا عن بعض واكشفوا إجاباتكم!</span><span class="game-points">+10 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
-    <div role="button" data-cat="speed" data-arena-game="challenge" aria-label="لعبة تحدي سريع"><span class="game-orb"><img data-icon="game-challenge" alt=""></span><b>تحدي سريع</b><span class="game-brief">نفّذ التحدي بسرعة واضغط «انتهيت»!</span><span class="game-points">+15 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
-    <div role="button" data-cat="speed" data-arena-game="trivia" aria-label="لعبة تحدي المعلومات"><span class="game-orb"><img data-icon="game-trivia" alt=""></span><b>تحدي المعلومات</b><span class="game-brief">خمسة أسئلة والأسرع الصح يفوز!</span><span class="game-points">+15 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
-    <div role="button" data-cat="luck" data-arena-game="secret" hidden aria-label="لعبة صندوق الأسرار"><span class="game-orb"><img data-icon="game-secret" alt=""></span><b>صندوق الأسرار</b><span class="game-brief">اختر سرّك وخمّن سرّ الطرف الثاني!</span><span class="game-points">+30 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+    <div role="button" data-cat="meet" data-arena-game="wyr" aria-label="لعبة لو خيّروك"><span class="game-orb"><img data-icon="game-wyr" alt=""></span><b>لو خيّروك</b><span class="game-brief">اختر خيارًا وشوف الاتفاق!</span><span class="game-points">+15 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+    <div role="button" data-cat="meet" data-arena-game="qa" aria-label="لعبة أسئلة عن بعض"><span class="game-orb"><img data-icon="game-qa" alt=""></span><b>أسئلة عن بعض</b><span class="game-brief">جاوبوا واكشفوا إجاباتكم!</span><span class="game-points">+10 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+    <div role="button" data-cat="speed" data-arena-game="challenge" aria-label="لعبة تحدي سريع"><span class="game-orb"><img data-icon="game-challenge" alt=""></span><b>تحدي سريع</b><span class="game-brief">نفّذ بسرعة واضغط «انتهيت»!</span><span class="game-points">+15 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+    <div role="button" data-cat="speed" data-arena-game="trivia" aria-label="لعبة تحدي المعلومات"><span class="game-orb"><img data-icon="game-trivia" alt=""></span><b>تحدي المعلومات</b><span class="game-brief">5 أسئلة والأسرع الصح يفوز!</span><span class="game-points">+15 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+    <div role="button" data-cat="luck" data-arena-game="secret" hidden aria-label="لعبة صندوق الأسرار"><span class="game-orb"><img data-icon="game-secret" alt=""></span><b>صندوق الأسرار</b><span class="game-brief">اختر سرّك وخمّن سرّه!</span><span class="game-points">+30 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
   </div>
   <div class="games-cats" aria-label="أقسام الألعاب">
-    <span role="button" class="on" data-games-cat="meet" aria-pressed="true">ألعاب تعارف</span>
+    <span role="button" data-games-cat="meet" aria-pressed="false">ألعاب تعارف</span>
     <span role="button" data-games-cat="speed" aria-pressed="false">تحديات سرعة</span>
     <span role="button" data-games-cat="luck" aria-pressed="false">ألعاب حظ</span>
   </div>
@@ -4431,6 +4531,20 @@ html[data-theme="castle"] #installGate{
     <div role="button" id="dmSend" aria-label="إرسال بالخاص"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></div>
   </div>
 </div></div>
+
+<!-- معاينة صورة/فيديو الخاص: stands before sending, إلغاء
+     drops it, إرسال alone sends it -->
+<div id="dmMediaPreview" role="dialog" aria-modal="true" aria-label="معاينة قبل الإرسال">
+  <div class="dm-prev-head">
+    <div class="dm-prev-title"><span id="dmPrevTitle">معاينة</span><small id="dmPrevSub"></small></div>
+    <div role="button" class="dm-prev-x" id="dmPrevX" aria-label="إلغاء وعدم الإرسال"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></div>
+  </div>
+  <div class="dm-prev-stage" id="dmPrevStage"></div>
+  <div class="dm-prev-actions">
+    <div role="button" class="dm-prev-cancel" id="dmPrevCancel">إلغاء</div>
+    <div role="button" class="dm-prev-send" id="dmPrevSend">إرسال<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></div>
+  </div>
+</div>
 
 <!-- theme sheet: horizontal drum wheel centred on the screen,
      full width (approved mockup) -->
@@ -4737,7 +4851,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612465000";
+var MAJLIS_BUILD = "202612466000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -15008,8 +15122,62 @@ function openDmGifts(){
   openSheet("giftSheet", $("dmGiftBtn"));
 }
 /* ---------- private photo / video ---------- */
+/* المعاينة قبل الإرسال: the picked photo/video stands first
+   with إلغاء وإرسال — choosing by mistake no longer sends
+   anything (his order 2026-12-30). The conversation is the
+   one open at pick time, so the send can never land on
+   someone else if he moves around behind the preview. */
+var dmPendingMedia = null;
+function previewDmMedia(partial, conv){
+  dmPendingMedia = {partial:partial, conv:conv};
+  var box = $("dmMediaPreview");
+  $("dmPrevTitle").textContent =
+    partial.kind === "video" ? "معاينة الفيديو" : "معاينة الصورة";
+  $("dmPrevSub").textContent = conv && conv.name
+    ? "إلى " + conv.name : "";
+  $("dmPrevStage").innerHTML = partial.kind === "video"
+    ? '<video src="' + partial.media +
+      '" controls playsinline muted loop autoplay></video>'
+    : '<img src="' + partial.media + '" alt="معاينة الصورة قبل إرسالها">';
+  box.classList.remove("sending");
+  box.classList.add("show");
+  if(document.activeElement && document.activeElement.blur)
+    document.activeElement.blur();
+}
+function closeDmMediaPreview(){
+  dmPendingMedia = null;
+  var box = $("dmMediaPreview");
+  box.classList.remove("show", "sending");
+  $("dmPrevStage").innerHTML = "";
+  $("dmPrevSend").innerHTML = 'إرسال<svg viewBox="0 0 24 24" ' +
+    'aria-hidden="true"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg>';
+}
+$("dmPrevCancel").addEventListener("click", closeDmMediaPreview);
+$("dmPrevX").addEventListener("click", closeDmMediaPreview);
+$("dmPrevSend").addEventListener("click", async function(){
+  if(!dmPendingMedia) return;
+  var pending = dmPendingMedia;
+  var box = $("dmMediaPreview");
+  if(box.classList.contains("sending")) return;
+  box.classList.add("sending");
+  $("dmPrevSend").textContent = "جارٍ الإرسال…";
+  var sent = null;
+  try{
+    sent = await sendDmPayload(pending.partial, pending.conv);
+  }catch(e){}
+  if(sent){
+    closeDmMediaPreview();
+  }else{
+    /* not sent: the preview stays standing so he can retry
+       or cancel — never a silent loss */
+    box.classList.remove("sending");
+    $("dmPrevSend").innerHTML = 'إرسال<svg viewBox="0 0 24 24" ' +
+      'aria-hidden="true"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg>';
+  }
+});
 function pickDmMedia(){
   if(!dmOpenConv) return;
+  var conv = dmOpenConv;
   var picker = document.createElement("input");
   picker.type = "file"; picker.accept = "image/*,video/*";
   picker.hidden = true;
@@ -15029,15 +15197,15 @@ function pickDmMedia(){
     var type = file.type || "";
     if(type.indexOf("video/") === 0 ||
        /\.(mp4|mov|webm|m4v)$/i.test(file.name || "")){
-      sendDmVideoFile(file, type);
+      sendDmVideoFile(file, type, conv);
     }else{
-      sendDmImageFile(file);
+      sendDmImageFile(file, conv);
     }
   });
   document.body.appendChild(picker);
   picker.click();
 }
-function sendDmImageFile(file){
+function sendDmImageFile(file, conv){
   var img = new Image(), url = URL.createObjectURL(file);
   img.onload = function(){
     URL.revokeObjectURL(url);
@@ -15054,8 +15222,8 @@ function sendDmImageFile(file){
     if(data.length > 700000){
       toast("حجم الصورة كبير جدًا. اختر صورة أصغر."); return;
     }
-    sendDmPayload({kind:"image", mime:"image/jpeg", media:data,
-      w:canvas.width, h:canvas.height});
+    previewDmMedia({kind:"image", mime:"image/jpeg", media:data,
+      w:canvas.width, h:canvas.height}, conv);
   };
   img.onerror = function(){
     URL.revokeObjectURL(url);
@@ -15063,7 +15231,7 @@ function sendDmImageFile(file){
   };
   img.src = url;
 }
-function sendDmVideoFile(file, type){
+function sendDmVideoFile(file, type, conv){
   var mime = DM_MIMES.indexOf(type) >= 0 ? type
     : /\.mov$/i.test(file.name || "") ? "video/quicktime"
     : /\.webm$/i.test(file.name || "") ? "video/webm" : "video/mp4";
@@ -15088,8 +15256,8 @@ function sendDmVideoFile(file, type){
       if(data.length > DM_MAX_MEDIA){
         toast("الفيديو كبير جدًا. اختر مقطعًا أقصر."); return;
       }
-      sendDmPayload({kind:"video", mime:mime, media:data,
-        dur:dur || 0, w:w || 0, h:h || 0});
+      previewDmMedia({kind:"video", mime:mime, media:data,
+        dur:dur || 0, w:w || 0, h:h || 0}, conv);
     };
     reader.onerror = function(){
       toast("تعذر قراءة الفيديو. اختر فيديو آخر.");
@@ -19771,9 +19939,16 @@ $("roomExitBtn").addEventListener("click", confirmLeaveRoom);
   }, true);
 })();
 $("lobbyEnter").addEventListener("click", enterRoom);
-/* الألعاب page categories, as in his picture: ألعاب تعارف /
-   تحديات سرعة / ألعاب حظ filter the grid, شاهد الكل brings
-   the four interactive games back */
+/* الألعاب page: every option on it works (his order
+   2026-12-30: «فعل كل خيار بالصفحة مش مجرد كتابه وبس»).
+   ألعاب تعارف / تحديات سرعة / ألعاب حظ filter the grid and
+   name the section, شاهد الكل brings the four interactive
+   games back, and every card — its العب pill and points pill
+   included — plus تحدي اليوم and its نقاط مضاعفة pill start
+   their game the unified way: land in the room, waiting card,
+   invitation to the other player */
+var GAMES_CAT_TITLES = {meet:"ألعاب تعارف", speed:"تحديات سرعة",
+  luck:"ألعاب حظ"};
 function filterGames(cat){
   document.querySelectorAll(".games-grid [data-cat]").forEach(function(c){
     c.hidden = cat ? c.getAttribute("data-cat") !== cat
@@ -19784,6 +19959,11 @@ function filterGames(cat){
     t.classList.toggle("on", on);
     t.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  var all = $("gamesAll");
+  all.classList.toggle("on", !cat);
+  all.setAttribute("aria-pressed", !cat ? "true" : "false");
+  $("gamesSecTitle").textContent =
+    cat ? GAMES_CAT_TITLES[cat] : "الألعاب التفاعلية";
 }
 document.querySelectorAll("[data-games-cat]").forEach(function(t){
   t.addEventListener("click", function(){
@@ -19791,13 +19971,34 @@ document.querySelectorAll("[data-games-cat]").forEach(function(t){
   });
 });
 $("gamesAll").addEventListener("click", function(){ filterGames(""); });
+function startArenaGame(type){
+  if(!GAMES[type]) return;
+  /* the game card lives in the room: land there first (from
+     the الألعاب page), then the waiting card stands exactly
+     as it always has */
+  switchTabPage("room");
+  inviteGame(type);
+}
 document.querySelectorAll("[data-arena-game]").forEach(function(b){
   b.addEventListener("click", function(){
-    /* the game card lives in the room: land there first (from
-       the الألعاب page), then the waiting card stands exactly
-       as it always has */
-    switchTabPage("room");
-    inviteGame(b.getAttribute("data-arena-game"));
+    startArenaGame(b.getAttribute("data-arena-game"));
+  });
+  /* the العب and points pills inside a card are options of
+     their own: they start the same game, once */
+  b.querySelectorAll(".game-play,.game-points").forEach(function(pill){
+    pill.addEventListener("click", function(e){
+      e.stopPropagation();
+      startArenaGame(b.getAttribute("data-arena-game"));
+    });
+  });
+});
+/* keyboard answers every option on the page too */
+document.querySelectorAll('#gamesPage [role="button"]').forEach(function(b){
+  b.addEventListener("keydown", function(e){
+    if(e.key === "Enter" || e.key === " "){
+      e.preventDefault();
+      b.click();
+    }
   });
 });
 
@@ -21036,6 +21237,74 @@ function restorePlayingPostVid(root, playingVid){
     if(item){ delete postMediaWantPlay[id]; item.click(); }
   });
 }
+/* الإعجاب الاحترافي (his order 2026-12-30): a like paints
+   in place — the heart, its count and the أعجب به line —
+   never by rebuilding the feed or the post page around it,
+   which was the flash he saw. renderPosts/renderPostPage
+   recognise a like-only change and take this path too, so
+   her like landing on his phone is just as calm. */
+function paintPostLike(postId, animate, override){
+  var p = postsStore[postId];
+  if(!p) return;
+  var likes = postActiveLikes(p);
+  var liked = override ? override.liked : postLikedByMe(p);
+  var count = override ? override.count : likes.length;
+  document.querySelectorAll('[data-like-post="' + postId + '"]')
+    .forEach(function(btn){
+      btn.classList.toggle("on", liked);
+      btn.setAttribute("aria-pressed", liked ? "true" : "false");
+      btn.setAttribute("aria-label",
+        (liked ? "إلغاء الإعجاب بمنشور " : "الإعجاب بمنشور ") + p.name);
+      for(var i = btn.childNodes.length - 1; i >= 0; i--){
+        if(btn.childNodes[i].nodeType === 3){
+          btn.childNodes[i].nodeValue = "إعجاب" +
+            (count ? " · " + fmtPoints(count) : "");
+          break;
+        }
+      }
+      if(animate && liked){
+        btn.classList.remove("pop");
+        void btn.offsetWidth;
+        btn.classList.add("pop");
+        clearTimeout(btn._popT);
+        btn._popT = setTimeout(function(){
+          btn.classList.remove("pop");
+        }, 480);
+      }
+    });
+  if(override) return;
+  var card = document.querySelector(
+    '.post-page-card[data-post="' + postId + '"]');
+  if(!card) return;
+  var line = card.querySelector(".post-likers");
+  if(!likes.length){
+    if(line) line.remove();
+    return;
+  }
+  var names = likes.slice().sort(function(x, y){
+    return y.ts - x.ts;
+  }).map(function(l){ return l.name || "عضو"; });
+  var html = "<b>♥</b> أعجب به " +
+    esc(names.slice(0, 3).join("، ")) +
+    (names.length > 3
+      ? " و" + fmtPoints(names.length - 3) + " آخرون" : "");
+  if(line){
+    if(line.innerHTML !== html) line.innerHTML = html;
+  }else{
+    line = document.createElement("div");
+    line.className = "post-likers likers-in";
+    line.innerHTML = html;
+    var foot = card.querySelector(".post-foot");
+    if(foot && foot.nextSibling) card.insertBefore(line, foot.nextSibling);
+    else card.appendChild(line);
+  }
+}
+function normalizeLikeHtml(html){
+  return String(html || "")
+    .replace(/<span role="button" class="post-like-btn[\s\S]*?<\/span>/g,
+      "<like>")
+    .replace(/<div class="post-likers">[\s\S]*?<\/div>/g, "");
+}
 function renderPosts(force){
   var feed = $("postFeed");
   if(!feed) return;
@@ -21064,7 +21333,14 @@ function renderPosts(force){
        waiting to play) rebuilds the feed */
     var wantPlayReady = Object.keys(postMediaWantPlay).some(
       function(id){ return !!postMediaCache[id]; });
-    if(force || wantPlayReady || postsHtml !== postsHtmlSig ||
+    if(!force && !wantPlayReady && postsHtml !== postsHtmlSig &&
+       feed.firstChild &&
+       normalizeLikeHtml(postsHtml) === normalizeLikeHtml(postsHtmlSig)){
+      /* only likes moved: paint them in place, no rebuild,
+         no flash (his order 2026-12-30) */
+      postsHtmlSig = postsHtml;
+      posts.forEach(function(p){ paintPostLike(p.id, false); });
+    }else if(force || wantPlayReady || postsHtml !== postsHtmlSig ||
        !feed.firstChild){
       postsHtmlSig = postsHtml;
       feed.innerHTML = postsHtml;
@@ -21105,6 +21381,14 @@ function renderPostPage(force){
   if(!force && !wantPlayReady && html === postPageHtmlSig &&
      body.firstChild)
     return;
+  if(!force && !wantPlayReady && body.firstChild &&
+     normalizeLikeHtml(html) === normalizeLikeHtml(postPageHtmlSig)){
+    /* only the like moved: paint it in place, the replies
+       and media around it never repaint */
+    postPageHtmlSig = html;
+    paintPostLike(openPostId, false);
+    return;
+  }
   /* the writing place is fixed markup outside this body, so
      rebuilding the replies never destroys a reply being
      typed, its keyboard, or its caret */
@@ -21808,25 +22092,43 @@ async function sendReply(postId){
 /* أي حد يشوف المنشور يقدر يعجب به — عضو أو زائر، وحتى صاحب
    المنشور نفسه. الضغطة الثانية تلغي الإعجاب، والكل يشوف
    العدد وأسماء المعجبين. */
+var likePending = {};
 async function togglePostLike(postId){
   var host = postsStore[postId];
-  if(!me || !host || host.deleted) return;
-  if(typeof initDmIdentity === "function"){
-    try{ await initDmIdentity(); }catch(e){}
+  if(!me || !host || host.deleted || likePending[postId]) return;
+  likePending[postId] = 1;
+  /* the heart answers the tap itself, at once and in place —
+     no waiting on identity, no rebuilding the card */
+  var nextOn = !postLikedByMe(host);
+  paintPostLike(postId, nextOn, {liked:nextOn,
+    count:Math.max(0, postActiveLikes(host).length +
+      (nextOn ? 1 : -1))});
+  try{
+    if(typeof initDmIdentity === "function"){
+      try{ await initDmIdentity(); }catch(e){}
+    }
+    host = postsStore[postId];
+    if(!host || host.deleted){
+      paintPostLike(postId, false);
+      return;
+    }
+    var like = {key:myLikeKey(), name:dispName(me),
+      style:myNameStyle(), ts:Date.now(),
+      on:postLikedByMe(host) ? 0 : 1};
+    if(!like.key){
+      paintPostLike(postId, false);
+      return;
+    }
+    mergePost(Object.assign({}, host,
+      {likes:(host.likes || []).concat([like])}));
+    storePostsLocal();
+    renderPosts();
+    publish({t:"post", ev:"like", postId:postId, like:like,
+      post:postsStore[postId]});
+    queuePostsPublish(300);
+  }finally{
+    delete likePending[postId];
   }
-  host = postsStore[postId];
-  if(!host || host.deleted) return;
-  var like = {key:myLikeKey(), name:dispName(me),
-    style:myNameStyle(), ts:Date.now(),
-    on:postLikedByMe(host) ? 0 : 1};
-  if(!like.key) return;
-  mergePost(Object.assign({}, host,
-    {likes:(host.likes || []).concat([like])}));
-  storePostsLocal();
-  renderPosts();
-  publish({t:"post", ev:"like", postId:postId, like:like,
-    post:postsStore[postId]});
-  queuePostsPublish(300);
 }
 /* ⋮ on his post (his order 2026-12-30): تعديل / حذف in one
    small menu standing under the dots, nothing else crowding
