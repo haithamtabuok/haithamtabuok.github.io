@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612458000">
+<meta name="majlis-build" content="202612460000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4634,7 +4634,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612458000";
+var MAJLIS_BUILD = "202612460000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8730,6 +8730,7 @@ function applyRetained(id, obj, brokerI){
     if(obj.frame === undefined) return false; /* old-build retained copy */
     var v = FRAMES[obj.frame] ? obj.frame : "", before = frameOf(id);
     storeFrame(id, v, ts);
+    if(v !== before) refreshPostFrames();
     return v !== before;
   });
   /* gift ledger: highest total wins, counted ids unioned — a
@@ -9324,6 +9325,7 @@ function applyAccountRecord(rec, force, strict){
     if(rec.frame === undefined && !strict) return false;
     var v = FRAMES[rec.frame] ? rec.frame : "", before = frameOf(me);
     storeFrame(me, v, ts);
+    if(v !== before) refreshPostFrames();
     return v !== before;
   });
   /* explicit login is authoritative: fields it changed are stamped
@@ -13455,7 +13457,7 @@ async function onWire(raw, wireTopic, brokerI){
       var frameIn = FRAMES[obj.frame] ? obj.frame : "";
       if(frameIn !== frameOf(peer)) mirrorChanged = true;
       storeFrame(peer, frameIn, obj.frameTs);
-      renderChat(false);
+      renderChat(false); refreshPostFrames();
     }
     if(obj.gifts){
       var presMerged = mergeGiftLedger(giftLedgerOf(peer), obj.gifts);
@@ -20056,6 +20058,18 @@ async function myPostAuthor(){
     name:dispName(me), style:myNameStyle(), role:myRole(),
     frame:dispFrame(me), photo:ident.photo};
 }
+/* the frame is live, never the snapshot from posting day
+   (his order 2026-12-30): changing it re-rings every post
+   and reply at once, his and hers alike */
+function postLiveFrame(a){
+  if(postMine(a)) return dispFrame(me);
+  if(a.from === "haitham" || a.from === "farah")
+    return frameOf(a.from);
+  return a.frame;
+}
+function refreshPostFrames(){
+  try{ renderPosts(true); }catch(e){}
+}
 function postAvatarHtml(a){
   if(a.guest){
     if(snapIsMine(a.guest)) return guestAvatarHtml(guest, true);
@@ -20066,7 +20080,8 @@ function postAvatarHtml(a){
   }
   if(a.photo)
     return '<img class="ava-photo" src="' + a.photo +
-      '" alt="" decoding="sync">' + frameTag(a.frame, null, true);
+      '" alt="" decoding="sync">' +
+      frameTag(postLiveFrame(a), null, true);
   if(a.from) return avatarInner(a.from, true);
   return guestAvatarHtml({gender:"man", age:"adult", frame:""}, true);
 }
@@ -22812,6 +22827,7 @@ function paintFrames(){
       }else storeFrame(me, v, Date.now());
       paintFrames(); paintSettings(); paintAccount();
       renderSeats(); renderChat(false); refreshProfileIfOpen(me);
+      refreshPostFrames();
       sendPresence(); queueRetained(me);
       toast(v ? "تم تحديث الإطار إلى: " + FRAMES[v].name + "." : "تمت إزالة الإطار.");
     });
