@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612489000">
+<meta name="majlis-build" content="202612490000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2743,6 +2743,7 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
    list lives on the inbox page. Nothing display-toggles on
    open, so no part of either page is first painted mid-slide */
 #dmComposer{display:flex;align-items:flex-end;gap:7px;padding-top:10px;flex:none;
+  position:relative;z-index:3;will-change:transform;
   border-top:1px solid var(--border-soft)}
 #dmField{flex:1;min-width:0;height:44px;display:flex;align-items:center;background:var(--composer-bg);
   border:1px solid var(--composer-border);box-shadow:var(--glass-hi);border-radius:999px;padding:0 18px;
@@ -3000,9 +3001,11 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 #dmSend svg{fill:#241a05}
 #dmRecBar{border-radius:16px;
   background:linear-gradient(155deg,rgba(38,70,122,.42),rgba(6,20,44,.76))}
-/* the device keyboard rises over the private pages like over
-   the room: the page stack shrinks with the visual viewport
-   (syncKeyboard), so the composer rides flush above the keys */
+/* the device keyboard never moves or shrinks the private
+   page itself (his order 2026-12-30): syncKeyboard keeps the
+   page at its full resting height and lifts only the writing
+   box flush above the keys, with the thread's bottom edge
+   rising by the same amount so nothing overlaps it */
 #tabBar #settingsBtn .red-dot{top:1px;inset-inline-end:auto;inset-inline-start:calc(50% + 6px)}
 /* private-message notice (approved design 3): the latest unread
    sender's circular picture at the physical left, just above the
@@ -5384,7 +5387,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612489000";
+var MAJLIS_BUILD = "202612490000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -23989,6 +23992,7 @@ var dmSheetEl = $("dmConvPage");
 var dmSheetEls = Array.prototype.slice.call(
   document.querySelectorAll("#dmSheet .sheet"));
 var dmRestPad = 0, dmPadNow = -1;
+var dmComposerLiftNow = -1, dmThreadLiftNow = -1;
 var postWriteEl = $("postPageWrite");
 var postWriteRestPad = 0, postWritePadNow = -1;
 var composeBarEl = $("composeBar");
@@ -24391,9 +24395,19 @@ function syncKeyboard(){
   }
   var applyBox = function(){
     appTop = top; appH = h;
+    /* the private page is the one box that never shrinks with
+       the keys: its top counter-follows any visual-viewport pan
+       so the header stays on its resting line, but its height
+       stays the full resting height, so the page background,
+       header and thread frame never move or compress. Only the
+       writing box lifts (below). Shrinking this wrap with the
+       app was the real cause of «صفحة الخاص تتحرك» — the whole
+       page, gradient and all, rode the keyboard travel. */
+    var dmH = restVvH ? restVvH + standaloneGap : h;
     for(var i = 0; i < vvBoxEls.length; i++){
       vvBoxEls[i].style.top = top + "px";
-      vvBoxEls[i].style.height = h + "px";
+      vvBoxEls[i].style.height =
+        (vvBoxEls[i].id === "dmSheet" ? dmH : h) + "px";
     }
   };
   if(Math.abs(top - appTop) > 0.01 || Math.abs(h - appH) > 0.01){
@@ -24466,9 +24480,6 @@ function syncKeyboard(){
   if(Math.abs(drop - dockDropNow) > 0.01){
     dockDropNow = drop;
     dock.style.transform = drop ? "translateY(" + drop + "px)" : "";
-    var dmComposerEl = $("dmComposer");
-    if(dmComposerEl)
-      dmComposerEl.style.transform = drop ? "translateY(" + drop + "px)" : "";
     if(postWriteEl)
       postWriteEl.style.transform = drop ? "translateY(" + drop + "px)" : "";
   }
@@ -24510,14 +24521,36 @@ function syncKeyboard(){
   /* the compose bar stands inside the card now (his order
      2026-12-30), under the divider where إعجاب/الردود stood:
      no bottom padding to eat and no drop to apply */
+  /* الخاص: the page stays exactly where it stands — full
+     height above, resting padding untouched — and only the
+     writing box lifts. It stands still while the keys travel
+     through its resting clearance (and the accessory pill's
+     9px), then rises flush on the pill/keyboard top, never
+     sinking first and never floating a safe-area above them.
+     The thread's bottom edge rises by the same lift (margin,
+     not padding), so the last message rests clear above the
+     box and no message ever slides under it; the header,
+     background and older messages do not move at all. */
   if(dmSheetEl && dmRestPad > 0){
-    var dmPad = Math.round(Math.max(
-      iosAccessoryDrop ? 0 : Math.min(6, dmRestPad),
-      dmRestPad - shrink));
-    if(Math.abs(dmPad - dmPadNow) > 0.01){
-      dmPadNow = dmPad;
+    if(dmPadNow !== 0){
+      dmPadNow = 0;
       dmSheetEls.forEach(function(pg){
-        pg.style.paddingBottom = dmPad + "px"; });
+        pg.style.paddingBottom = ""; });
+    }
+    var dmLift = Math.max(0,
+      Math.round(shrink - dmRestPad - drop));
+    if(Math.abs(dmLift - dmComposerLiftNow) > 0.01){
+      dmComposerLiftNow = dmLift;
+      var dmComposerEl = $("dmComposer");
+      if(dmComposerEl)
+        dmComposerEl.style.transform = dmLift ?
+          "translateY(" + (-dmLift) + "px)" : "";
+    }
+    if(Math.abs(dmLift - dmThreadLiftNow) > 0.01){
+      dmThreadLiftNow = dmLift;
+      var dmThreadEl = $("dmThread");
+      if(dmThreadEl)
+        dmThreadEl.style.marginBottom = dmLift ? dmLift + "px" : "";
       pinChatsBottom();
     }
   }
