@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612432000">
+<meta name="majlis-build" content="202612433000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3176,10 +3176,18 @@ body:has(#modal.show,#gameInvite.show,#imgView.show,#entry.show) #tabBar{visibil
   min-width:18px;height:18px;padding:0 5px;border-radius:999px;display:grid;
   place-items:center;background:#e0342f;color:#fff;font-size:10.5px;
   font-weight:800;line-height:1;box-shadow:0 2px 8px rgba(224,52,47,.45)}
-/* the private pages end where the bar begins, so the bar stays
+/* the inbox page ends where the bar begins, so the bar stays
    standing under الرسائل like it does under the other pages;
-   with the keyboard up the bar is gone and the page is whole */
+   with the keyboard up the bar is gone and the page is whole.
+   Inside a conversation itself (his order 2026-12-30) there is
+   no bottom bar at all — exactly like inside the room: the
+   thread and its writing bar drop to the very bottom of the
+   screen, carrying only the home-indicator clearance, and the
+   bar returns the moment he steps back to the inbox list */
 #dmSheet .sheet{padding-bottom:calc(10px + var(--tab-h))}
+body:has(#dmSheet.show.in-conv) #tabBar{display:none!important}
+#dmSheet.in-conv .dm-conv-page{padding-bottom:calc(10px +
+  max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 #dmInboxBack{display:none}
 /* الغرفة المصغّرة (his order 2026-12-30): once inside the
    room, stepping to الرسائل / الساحة / الإعدادات never leaves
@@ -3211,6 +3219,12 @@ body[data-tab="arena"] #roomLiveMini{
   bottom:calc(var(--tab-h) + 126px)}
 body[data-tab="dm"] #roomLiveMini{
   bottom:calc(var(--tab-h) + 74px)}
+/* inside a conversation the bar is gone and the writing bar
+   stands at the screen bottom, so the small live square
+   settles just above it instead of floating a bar's height up */
+body:has(#dmSheet.show.in-conv) #roomLiveMini{
+  bottom:calc(74px +
+    max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 html.kb-open #roomLiveMini,
 body:has(#modal.show,#imgView.show,#entry.show) #roomLiveMini,
 body:has(.sheet-wrap.show:not(#dmSheet):not(#settingsSheet):not(#arenaNotifSheet)) #roomLiveMini{
@@ -4340,7 +4354,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612432000";
+var MAJLIS_BUILD = "202612433000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -14932,7 +14946,7 @@ function openDmConv(conv){
      conversation opens: re-measure the resting composer
      clearance now (never a stale boot value) and re-render
      the field on its visible page */
-  if(!kbOpen && typeof dockPad === "function") dockPad();
+  if(typeof dockPad === "function") dockPad();
   if(typeof dmFieldEl !== "undefined" && dmFieldEl && dmFieldEl._f)
     renderField(dmFieldEl);
   if(typeof paintTabPage === "function") paintTabPage("dm");
@@ -14943,6 +14957,9 @@ async function openDmInbox(){
   $("dmSheet").classList.remove("in-conv");
   renderDm();
   openSheet("dmSheet", $("settingsBtn"));
+  /* the bar stands under the inbox again: re-measure the
+     resting clearance so the list ends where the bar begins */
+  if(typeof dockPad === "function") dockPad();
   if(typeof paintTabPage === "function") paintTabPage("dm");
 }
 async function openDmWith(profileId){
@@ -15017,6 +15034,9 @@ function dmBackLand(inConv){
   renderDm();
   $("dmSheet").classList.remove("in-conv");
   if(typeof paintTabPage === "function") paintTabPage("dm");
+  /* back on the inbox the bar returns under it: re-measure
+     the resting clearance the conversation had dropped */
+  if(typeof dockPad === "function") dockPad();
 }
 var dmBackAt = 0;
 function dmBackAction(){
@@ -20329,10 +20349,14 @@ function dockPad(){
   if(tabBarEl && tabBarEl.offsetHeight > 0)
     tabBarRestH = tabBarEl.offsetHeight;
   tabPadNow = -1;
-  if(dmSheetEl && !kbOpen){
+  if(dmSheetEl && (!kbOpen ||
+     $("dmSheet").classList.contains("in-conv"))){
     /* measured at rest only: with the keys up --tab-h is 0 and
-       the resting clearance (tab bar + breathing edge) would
-       read short, leaving the private composer floating */
+       the inbox resting clearance (tab bar + breathing edge)
+       would read short, leaving the private composer floating.
+       Inside a conversation there is no bar and the clearance
+       is the home indicator alone, keys up or down, so it
+       measures true in either state */
     dmSheetEls.forEach(function(pg){ pg.style.paddingBottom = ""; });
     dmRestPad = parseFloat(getComputedStyle(dmSheetEl).paddingBottom) || 0;
     dmPadNow = -1;
