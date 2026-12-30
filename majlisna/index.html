@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612430000">
+<meta name="majlis-build" content="202612431000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3110,7 +3110,13 @@ html.kb-open #giftStage.gift-luma .inner{margin-top:0}
    the fourth page, at the far left after الساحة, a full page
    with the bar standing under it and its tab gold; only a
    page pushed over it (إعدادات حسابي) or the pushed إعدادات
-   الغرفة page steps the bar away. */
+   الغرفة page steps the bar away. Inside the room itself
+   (his order 2026-12-30) there is no bottom bar at all: the
+   chat and its writing bar drop to the very bottom of the
+   screen, exactly as the room stood before the bar existed,
+   carrying only the home-indicator clearance. The bar stands
+   on every other page — الغرفة page before entering, الرسائل,
+   الساحة, الإعدادات — and returns the moment he steps to one. */
 :root{--tab-h:calc(52px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 html.kb-open{--tab-h:0px}
 #app{padding-bottom:var(--tab-h)}
@@ -3122,6 +3128,10 @@ html.kb-open{--tab-h:0px}
   border-top:0;box-shadow:none;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 body.in-room #tabBar{display:flex}
+body.room-inside{--tab-h:0px}
+body.room-inside #tabBar{display:none!important}
+body.room-inside #dock{padding-bottom:calc(10px +
+  max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 html.kb-open #tabBar,html.install-gate #tabBar{display:none!important}
 body:has(.sheet-wrap.show:not(#dmSheet):not(#settingsSheet.tab-page):not(#arenaNotifSheet)) #tabBar,
 body:has(#modal.show,#gameInvite.show,#imgView.show,#entry.show) #tabBar{visibility:hidden}
@@ -4312,7 +4322,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612430000";
+var MAJLIS_BUILD = "202612431000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -18324,6 +18334,16 @@ try{
 function paintTabPage(tab){
   currentTab = tab;
   document.body.dataset.tab = tab;
+  /* inside the room itself: no bottom bar, and the chat with
+     its writing bar drops to the bottom of the screen (the
+     room as it stood before); every other page keeps the bar.
+     dockPad re-measures the dock's home-indicator clearance
+     and the app padding for whichever state just landed */
+  var inside = !!(roomEntered && tab === "room");
+  if(document.body.classList.contains("room-inside") !== inside){
+    document.body.classList.toggle("room-inside", inside);
+    if(!kbOpen && typeof dockPad === "function") dockPad();
+  }
   document.querySelectorAll("#tabBar [data-tab]").forEach(function(b){
     b.classList.toggle("on", b.getAttribute("data-tab") === tab);
   });
@@ -20407,7 +20427,12 @@ function syncKeyboard(){
       pinChatsBottom();
     }
   }
-  var tabPad = Math.round(Math.max(0, tabBarRestH - shrink));
+  /* inside the room there is no bottom bar to clear: the app
+     padding is zero at rest and through the keyboard's rise,
+     so the writing bar stands at the screen's bottom edge and
+     lands flush on the keys exactly as it did before the bar */
+  var tabPad = document.body.classList.contains("room-inside")
+    ? 0 : Math.round(Math.max(0, tabBarRestH - shrink));
   if(Math.abs(tabPad - tabPadNow) > 0.01){
     tabPadNow = tabPad;
     $("app").style.paddingBottom = tabPad + "px";
