@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612452000">
+<meta name="majlis-build" content="202612454000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3778,6 +3778,29 @@ body:has(#postPage.show) #roomLiveMini{opacity:0;visibility:hidden;pointer-event
   padding-top:8px;
   padding-bottom:calc(10px +
     max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.reply-to-btn{flex:none;min-height:28px;display:inline-flex;align-items:center;
+  padding:0 9px;border-radius:999px;cursor:pointer;color:rgba(255,255,255,.82);
+  font-size:12px;font-weight:800;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.16);transition:transform .15s ease}
+.reply-to-btn:active{transform:scale(.92)}
+.post-reply.nested{margin-inline-start:26px}
+.reply-quote{display:block;margin-top:3px;padding:5px 9px;border-radius:10px;
+  background:rgba(255,255,255,.06);border-inline-start:2.5px solid var(--gold);
+  color:var(--muted);font-size:12.5px;line-height:1.6;
+  unicode-bidi:isolate;overflow-wrap:anywhere}
+.reply-quote b{color:#fff}
+.reply-target{flex:none;display:none;align-items:center;gap:8px;
+  margin-bottom:2px;padding:7px 12px;border-radius:14px;
+  background:var(--composer-bg);border:1px solid var(--composer-border);
+  box-shadow:var(--glass-hi);color:var(--muted);font-size:13px;line-height:1.5}
+.reply-target.show{display:flex}
+.reply-target .rt-text{flex:1;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}
+.reply-target .rt-text b{color:#fff}
+.reply-target .rt-x{flex:none;width:24px;height:24px;min-height:24px;
+  border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff}
+.reply-target .rt-x svg{width:11px;height:11px;stroke:currentColor;fill:none;
+  stroke-width:2.4;stroke-linecap:round}
 .reply-emoji-btn{flex:none;width:40px;height:40px;min-height:40px;border-radius:50%;
   display:grid;place-items:center;background:var(--composer-btn);
   border:1px solid var(--composer-border);box-shadow:var(--glass-hi);cursor:pointer;
@@ -4147,6 +4170,7 @@ html[data-theme="castle"] #installGate{
     <h2>المنشور</h2>
   </div>
   <div id="postPageScroll"><div id="postPageBody"></div></div>
+  <div class="reply-target" id="postPageReplyTarget"></div>
   <div class="reply-emoji-panel" id="postPageEmojiPanel" aria-label="اختر إيموجي"></div>
   <div class="post-page-write" id="postPageWrite">
     <span role="button" class="reply-emoji-btn" id="postPageEmojiBtn" aria-label="إيموجي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M8.4 14.2c.9 1.2 2.1 1.9 3.6 1.9s2.7-.7 3.6-1.9"/><path d="M9.2 9.6h.01M14.8 9.6h.01"/></svg></span>
@@ -4623,7 +4647,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612452000";
+var MAJLIS_BUILD = "202612454000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -19503,6 +19527,7 @@ document.querySelectorAll("[data-arena-game]").forEach(function(b){
 var POST_MAX = 1000, REPLY_MAX = 500, POSTS_KEEP = 60,
   POSTS_BUDGET = 220000, POST_TOMB_MS = 30 * 24 * 3600000;
 var openPostId = "", replyDraft = "", replySending = "",
+  replyTarget = null,
   postsHtmlSig = null, postPageHtmlSig = null;
 function cleanPostId(v){
   return String(v || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
@@ -19536,7 +19561,15 @@ function cleanReply(raw){
   if(!text.trim()) return null;
   var a = cleanPostAuthor(raw);
   if(!a.name.trim()) a.name = a.guest ? a.guest.name : "عضو";
-  return Object.assign({id:id, ts:ts, text:text}, a);
+  var out = Object.assign({id:id, ts:ts, text:text}, a);
+  /* a reply to a reply carries whose words it answers, so it
+     still shows as hers even if her reply is later deleted */
+  if(raw.to && typeof raw.to === "object" && cleanPostId(raw.to.id)){
+    out.to = {id:cleanPostId(raw.to.id),
+      name:cleanName(raw.to.name) || "عضو",
+      text:exactText(raw.to.text || "", 160, 800)};
+  }
+  return out;
 }
 var POST_MEDIA_MAX = 4, POST_PART = 90000, POST_MAX_PARTS = 90;
 var POST_MEDIA_MIMES = ["image/jpeg","image/png","image/webp",
@@ -19904,9 +19937,15 @@ function arenaNotifications(){
   if(!me) return [];
   var myKeys = myLikeKeys(), out = [];
   postsList().forEach(function(p){
-    if(!postMine(p)) return;
+    var mine = postMine(p);
     (p.replies || []).forEach(function(r){
       if(r.deleted || postMine(r)) return;
+      if(!mine){
+        var target = r.to && (p.replies || []).filter(function(x){
+          return x.id === r.to.id;
+        })[0];
+        if(!target || !postMine(target)) return;
+      }
       out.push({id:"r:" + p.id + ":" + r.id, kind:"reply",
         postId:p.id, ts:r.ts || 0, name:r.name || "عضو",
         style:r.style, author:r, text:r.text || ""});
@@ -20528,17 +20567,25 @@ function postCardHtml(p, inPage){
 }
 function postReplyHtml(p, r){
   var rDel = postMine(r) || isRoomOwner();
-  return '<div class="post-reply">' +
+  return '<div class="post-reply' + (r.to ? " nested" : "") + '">' +
     '<span class="post-ava">' + postAvatarHtml(r) + '</span>' +
     '<span class="post-reply-body">' +
     '<span class="post-reply-head">' +
     styledNameHtml(r.name, r.style) +
     (r.role ? roleBadgeHtml(r.role, true) : "") +
     '<span class="post-when">' + esc(postWhen(r.ts)) + '</span>' +
+    '<span role="button" class="reply-to-btn" data-reply-to="' +
+    esc(p.id) + "|" + esc(r.id) + '" aria-label="الرد على ' +
+    esc(r.name) + '">رد</span>' +
     (rDel ? '<span role="button" class="post-del" ' +
       'data-del-reply="' + esc(p.id) + "|" + esc(r.id) +
       '" aria-label="حذف الرد">' + TRASH_SVG + '</span>' : "") +
-    '</span><span class="post-reply-text">' + esc(r.text) +
+    '</span>' +
+    (r.to ? '<span class="reply-quote">ردًا على <b>' +
+      esc(r.to.name) + '</b>' +
+      (r.to.text ? ': «' + esc(r.to.text) + '»' : "") +
+      '</span>' : "") +
+    '<span class="post-reply-text">' + esc(r.text) +
     '</span></span></div>';
 }
 /* one binder for the feed cards and the post page alike:
@@ -20577,6 +20624,13 @@ function bindPostActions(root){
     el.addEventListener("click", function(e){
       e.stopPropagation();
       openPostMenu(el);
+    });
+  });
+  root.querySelectorAll("[data-reply-to]").forEach(function(el){
+    el.addEventListener("click", function(e){
+      e.stopPropagation();
+      var parts = el.getAttribute("data-reply-to").split("|");
+      setReplyTarget(parts[0], parts[1]);
     });
   });
   root.querySelectorAll("[data-del-reply]").forEach(function(el){
@@ -20774,6 +20828,48 @@ function renderPostPage(force){
   restorePlayingPostVid(body, playingVid);
   if(scroller && keepScroll) scroller.scrollTop = keepScroll;
 }
+/* replying to a reply (his order 2026-12-30): tapping رد on
+   her reply stands a small bar over the writing place saying
+   whose words he is answering, and the sent reply carries
+   that quote with it */
+function paintReplyTarget(){
+  var bar = $("postPageReplyTarget");
+  if(!bar) return;
+  if(!replyTarget){
+    bar.classList.remove("show");
+    bar.innerHTML = "";
+    return;
+  }
+  bar.innerHTML = '<span class="rt-text">الرد على <b>' +
+    esc(replyTarget.name) + '</b>' +
+    (replyTarget.text ? ': «' + esc(replyTarget.text) + '»' : "") +
+    '</span><span role="button" class="rt-x" id="replyTargetX" ' +
+    'aria-label="إلغاء الرد عليها"><svg viewBox="0 0 24 24" ' +
+    'aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></span>';
+  bar.classList.add("show");
+  var x = $("replyTargetX");
+  if(x){
+    x.addEventListener("pointerdown", function(e){
+      e.preventDefault();
+    });
+    x.addEventListener("click", function(){
+      replyTarget = null;
+      paintReplyTarget();
+    });
+  }
+}
+function setReplyTarget(postId, replyId){
+  var p = postsStore[postId];
+  if(!p || p.deleted) return;
+  var r = (p.replies || []).filter(function(x){
+    return x.id === replyId && !x.deleted;
+  })[0];
+  if(!r) return;
+  replyTarget = {postId:postId, id:r.id, name:r.name || "عضو",
+    text:(r.text || "").slice(0, 160)};
+  paintReplyTarget();
+  openKb($("postPageField"), "reply");
+}
 function closeReplyEmoji(){
   var p = $("postPageEmojiPanel"), b = $("postPageEmojiBtn");
   if(p) p.classList.remove("show");
@@ -20799,6 +20895,8 @@ function openPostPage(postId, opts){
   var field = $("postPageField");
   if(field && field._inp) setFieldText(field, "");
   closeReplyEmoji();
+  replyTarget = null;
+  paintReplyTarget();
   paintReplySend();
   /* opening is for reading first (his order 2026-12-30): the
      keyboard rises only from the writing place itself */
@@ -20830,6 +20928,8 @@ function closePostPage(){
   }
   if(kbOpen && kbKind === "reply") exitTypingNow();
   closeReplyEmoji();
+  replyTarget = null;
+  paintReplyTarget();
   page.classList.remove("show");
   openPostId = "";
   replyDraft = "";
@@ -21366,6 +21466,12 @@ async function sendReply(postId){
      while the author snapshot is prepared must not post the
      same reply twice, and the field must not keep the text */
   replySending = postId;
+  var toTarget = (replyTarget && replyTarget.postId === postId)
+    ? {id:replyTarget.id, name:replyTarget.name,
+       text:replyTarget.text}
+    : null;
+  replyTarget = null;
+  paintReplyTarget();
   replyDraft = "";
   if(field) setFieldText(field, "");
   paintReplySend();
@@ -21374,8 +21480,13 @@ async function sendReply(postId){
     var author = await myPostAuthor();
     reply = Object.assign({id:uid(), ts:Date.now(), text:text},
       author);
+    if(toTarget) reply.to = toTarget;
   }catch(e){
     replySending = "";
+    if(toTarget){
+      replyTarget = Object.assign({postId:postId}, toTarget);
+      paintReplyTarget();
+    }
     replyDraft = text;
     if(field && field.isConnected) setFieldText(field, text);
     paintReplySend();
