@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612448000">
+<meta name="majlis-build" content="202612450000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3760,7 +3760,21 @@ body:has(#postPage.show) #roomLiveMini{opacity:0;visibility:hidden;pointer-event
   padding-top:8px;
   padding-bottom:calc(10px +
     max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-.post-page-write .post-ava{width:34px;height:34px}
+.reply-emoji-btn{flex:none;width:40px;height:40px;min-height:40px;border-radius:50%;
+  display:grid;place-items:center;background:var(--composer-btn);
+  border:1px solid var(--composer-border);box-shadow:var(--glass-hi);cursor:pointer;
+  transition:transform .15s ease}
+.reply-emoji-btn svg{width:21px;height:21px;stroke:#fff;fill:none;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.reply-emoji-btn:active{transform:scale(.92)}
+.reply-emoji-btn.on svg{stroke:var(--gold)}
+.reply-emoji-panel{flex:none;display:none;margin-bottom:2px;
+  background:var(--composer-bg);border:1px solid var(--composer-border);
+  box-shadow:var(--glass-hi);border-radius:18px;padding:8px}
+.reply-emoji-panel.show{display:grid;grid-template-columns:repeat(8,1fr)}
+.reply-emoji-panel span{display:grid;place-items:center;height:42px;
+  font-size:23px;line-height:1;cursor:pointer;border-radius:12px}
+.reply-emoji-panel span:active{background:rgba(255,255,255,.1)}
 .arena-empty{padding:44px 22px;text-align:center;color:var(--muted);
   font-size:14.5px;line-height:1.9}
 .arena-empty b{display:block;color:#fff;font-size:16.5px;margin-bottom:4px}
@@ -4115,8 +4129,9 @@ html[data-theme="castle"] #installGate{
     <h2>المنشور</h2>
   </div>
   <div id="postPageScroll"><div id="postPageBody"></div></div>
+  <div class="reply-emoji-panel" id="postPageEmojiPanel" aria-label="اختر إيموجي"></div>
   <div class="post-page-write" id="postPageWrite">
-    <span class="post-ava" id="postPageAva" aria-hidden="true"></span>
+    <span role="button" class="reply-emoji-btn" id="postPageEmojiBtn" aria-label="إيموجي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M8.4 14.2c.9 1.2 2.1 1.9 3.6 1.9s2.7-.7 3.6-1.9"/><path d="M9.2 9.6h.01M14.8 9.6h.01"/></svg></span>
     <div class="reply-field" id="postPageField"></div>
     <span role="button" class="reply-send off" id="postPageSend" aria-label="إرسال الرد"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 3l-6.5 18-2.7-7.3L3 11.5z"/></svg></span>
   </div>
@@ -4588,7 +4603,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612448000";
+var MAJLIS_BUILD = "202612450000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -20728,6 +20743,11 @@ function renderPostPage(force){
   restorePlayingPostVid(body, playingVid);
   if(scroller && keepScroll) scroller.scrollTop = keepScroll;
 }
+function closeReplyEmoji(){
+  var p = $("postPageEmojiPanel"), b = $("postPageEmojiBtn");
+  if(p) p.classList.remove("show");
+  if(b) b.classList.remove("on");
+}
 function paintReplySend(){
   var send = $("postPageSend");
   if(send) send.classList.toggle("off",
@@ -20747,8 +20767,7 @@ function openPostPage(postId, opts){
   postPageHtmlSig = null;
   var field = $("postPageField");
   if(field && field._inp) setFieldText(field, "");
-  var ava = $("postPageAva");
-  if(ava) ava.innerHTML = dispAvatar(me, true);
+  closeReplyEmoji();
   paintReplySend();
   /* opening is for reading first (his order 2026-12-30): the
      keyboard rises only from the writing place itself */
@@ -20779,6 +20798,7 @@ function closePostPage(){
     return;
   }
   if(kbOpen && kbKind === "reply") exitTypingNow();
+  closeReplyEmoji();
   page.classList.remove("show");
   openPostId = "";
   replyDraft = "";
@@ -21353,6 +21373,55 @@ $("postPageSend").addEventListener("pointerdown", function(e){
 $("postPageSend").addEventListener("click", function(){
   sendReply(openPostId);
 });
+/* his order 2026-12-30: no profile picture crowding the reply
+   writing place — an emoji mark stands there instead, opening
+   the emoji choices above the bar; a tap drops the emoji into
+   the reply at the caret without dropping the keyboard */
+(function(){
+  var panel = $("postPageEmojiPanel"), btn = $("postPageEmojiBtn");
+  if(!panel || !btn) return;
+  var list = ["😀","😁","😂","🤣","😊","😍","😘","😎",
+    "🤔","😴","😢","😭","😡","🥳","😇","🙄",
+    "🙏","👍","👎","👏","🤝","💪","👌","✌️",
+    "❤️","💔","💖","🔥","✨","🌹","🌙","⭐",
+    "☀️","🌊","🌴","☕","🎁","🎉","👑","💎",
+    "🦁","🐱","🌧️","🍰","🎵","⚽","🚗","✈️"];
+  panel.innerHTML = list.map(function(e){
+    return '<span role="button" data-emoji="' + e +
+      '" aria-label="' + e + '">' + e + "</span>";
+  }).join("");
+  btn.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+  });
+  btn.addEventListener("click", function(){
+    var open = panel.classList.toggle("show");
+    btn.classList.toggle("on", open);
+  });
+  panel.addEventListener("pointerdown", function(e){
+    if(e.target.closest && e.target.closest("[data-emoji]"))
+      e.preventDefault();
+  });
+  panel.addEventListener("click", function(e){
+    var cell = e.target.closest &&
+      e.target.closest("[data-emoji]");
+    if(!cell) return;
+    var field = $("postPageField");
+    if(!field || !field._inp) return;
+    var inp = field._inp, v = inp.value;
+    var start = inp.selectionStart == null
+      ? v.length : inp.selectionStart;
+    var end = inp.selectionEnd == null ? start : inp.selectionEnd;
+    var emoji = cell.getAttribute("data-emoji");
+    inp.value = v.slice(0, start) + emoji + v.slice(end);
+    if(document.activeElement !== inp){
+      try{ inp.focus({preventScroll:true}); }
+      catch(err){ inp.focus(); }
+    }
+    try{ inp.setSelectionRange(start + emoji.length,
+      start + emoji.length); }catch(err){}
+    fieldTyped(field);
+  });
+})();
 $("postPageBack").addEventListener("click", closePostPage);
 $("arenaNotifBtn").addEventListener("click", openArenaNotifs);
 $("arenaNotifList").addEventListener("click", function(e){
