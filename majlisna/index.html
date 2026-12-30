@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612438000">
+<meta name="majlis-build" content="202612439000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3336,9 +3336,21 @@ body.room-morphing #roomLiveMini{
   backdrop-filter:blur(28px) saturate(1.45);-webkit-backdrop-filter:blur(28px) saturate(1.45);
   padding-bottom:var(--tab-h)}
 #arenaPage.show{display:block}
-#arenaScroll{height:100%;overflow:hidden;overscroll-behavior:contain;
-  padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}
-.arena-inner{max-width:560px;margin:0 auto;height:100%;min-height:0;
+/* one calm scroll for the whole الساحة (his report
+   2026-12-30, two posts = فوضى): the posts used to scroll
+   in the squeezed strip between the write box and the
+   pinned games, so one photo card alone was taller than
+   that strip — its foot hid behind ألعاب الساحة and the
+   next card was cut in half. Now head, write box, posts
+   and games stand in one flow and scroll together; the
+   games rest at the bottom while the page is short and
+   follow after the last post when it grows, so no card
+   or photo ever slides under them. */
+#arenaScroll{height:100%;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 14px 14px}
+.arena-inner{max-width:560px;margin:0 auto;min-height:100%;
   display:flex;flex-direction:column}
 .arena-inner>.arena-head,.arena-inner>.arena-write,
 .arena-inner>.arena-sec-head,.arena-games-wrap{flex:none}
@@ -3346,7 +3358,7 @@ body.room-morphing #roomLiveMini{
    above the bottom page bar (his order 2026-12-30): the posts
    scroll in the space between the writing and the games, so
    the games never float mid-page with empty space under them */
-.arena-games-wrap{margin-top:auto;padding-top:4px}
+.arena-games-wrap{margin-top:auto;padding-top:16px}
 .arena-games-wrap .arena-sec-head{margin-top:10px}
 .arena-head{display:flex;align-items:center;gap:9px;min-height:52px;
   padding-bottom:10px;border-bottom:1px solid var(--border-soft)}
@@ -3536,18 +3548,19 @@ body.room-morphing #roomLiveMini{
 #postPublish:active{transform:scale(.95)}
 #postPublish.off{opacity:.65}
 #postFeed{display:flex;flex-direction:column;gap:12px;
-  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;touch-action:pan-y;padding-bottom:6px}
+  flex:none;min-width:0}
 #postFeed>*{flex:none}
 /* post media: one large, several in a grid */
 .post-media{display:grid;grid-template-columns:1fr 1fr;gap:7px;
-  margin-top:10px}
+  margin-top:10px;max-width:100%}
 .post-media.one{grid-template-columns:1fr}
 .post-media-item{position:relative;border-radius:16px;overflow:hidden;
   aspect-ratio:4/3;background:rgba(4,14,32,.45);
   border:1px solid rgba(255,255,255,.20);cursor:pointer}
 .post-media.one .post-media-item{aspect-ratio:auto;
-  height:min(58vw,340px)}
+  height:min(54vw,320px);max-width:100%}
+.post-page-card .post-media.one .post-media-item{
+  height:min(62vw,380px)}
 .post-media-item img.post-media-img,
 .post-media-item video{position:absolute;inset:0;width:100%;
   height:100%;object-fit:cover;display:block}
@@ -3556,6 +3569,7 @@ body.room-morphing #roomLiveMini{
   font-size:12.5px;font-weight:700;text-shadow:var(--text-shadow);
   background:linear-gradient(160deg,rgba(13,32,66,.35),rgba(4,14,32,.45))}
 .post-card{padding:13px 14px 10px;border-radius:22px;cursor:pointer;
+  max-width:100%;overflow:hidden;
   background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(13,32,66,.18));
   border:1px solid rgba(255,255,255,.20);box-shadow:var(--glass-hi);
   backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);
@@ -4497,7 +4511,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612438000";
+var MAJLIS_BUILD = "202612439000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
