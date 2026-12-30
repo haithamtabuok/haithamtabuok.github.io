@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612494000">
+<meta name="majlis-build" content="202612495000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1744,8 +1744,17 @@ body.yt-on #seats{display:none}
   transition:max-width .38s cubic-bezier(.22,.9,.28,1);
   border:1px solid rgba(255,255,255,.35);
   box-shadow:0 18px 44px rgba(2,10,24,.48),0 0 0 1px rgba(2,10,24,.25),inset 0 1px 0 rgba(255,255,255,.35)}
-.yt-screen{position:relative;aspect-ratio:16/9;background:#000000}
-.yt-screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* the screen's height is an explicit padding box, never
+   aspect-ratio alone: every child is absolutely positioned, so
+   aspect-ratio was the only thing holding the height up, and on
+   his iPhone it collapsed to zero — title and إنهاء showed with
+   no screen at all (2026-12-30). padding-top % is of the card's
+   width, so 56.25% is exactly 16:9 at any card width, including
+   the smaller keyboard-open width, and it cannot collapse. */
+.yt-screen{position:relative;width:100%;height:0;padding-top:56.25%;
+  aspect-ratio:16/9;background:#000000}
+#ytPlayerHost{position:absolute;inset:0}
+.yt-screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 #ytTap{position:absolute;inset:0;z-index:3;cursor:pointer}
 #ytJoin{position:absolute;inset:0;z-index:5;display:none;cursor:pointer}
 #ytJoin.show{display:block}
@@ -1780,8 +1789,8 @@ body.yt-on #seats{display:none}
    keeps its last messages in view above the keyboard, and the
    screen grows back when the keys go down */
 html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
-.yt-card:fullscreen{display:flex;align-items:center;background:#000000;border:0;border-radius:0}
-.yt-card:fullscreen .yt-screen{width:100%}
+.yt-card:fullscreen{display:flex;align-items:center;justify-content:center;background:#000000;border:0;border-radius:0}
+.yt-card:fullscreen .yt-screen{width:100%;height:100%;padding-top:0}
 #ytMiniSeats{display:flex;align-items:center;flex:none;padding-inline-start:9px}
 .yt-mini{position:relative;width:32px;height:32px;border-radius:50%;margin-inline-start:-9px;cursor:pointer;
   background:var(--avatar-bg);border:1.5px solid rgba(255,255,255,.55);display:grid;place-items:center;
@@ -5691,7 +5700,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612494000";
+var MAJLIS_BUILD = "202612495000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -27589,6 +27598,7 @@ var ytHidden = false;   /* this phone went back to its seats */
 var ytPlayer = null, ytPlayerReady = false, ytApiReady = false;
 var ytApiWaiters = [], ytProgressTimer = null, ytStateTimer = null;
 var ytMuted = false, ytEnded = false, ytCtlTimer = null;
+var ytFallbackTimer = null, ytFallbackOn = false;
 var YT_PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" stroke="none"/></svg>';
 var YT_PAUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" stroke="none"/></svg>';
 var YT_VOL_SVG = '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" stroke="none"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10" fill="none"/></svg>';
@@ -28053,24 +28063,60 @@ function ytDestroyPlayer(){
     try{ ytPlayer.destroy(); }catch(e){}
     ytPlayer = null; ytPlayerReady = false;
   }
+  ytFallbackOn = false;
+  $("ytTap").style.display = "";
   $("ytPlayerHost").innerHTML = "";
+}
+/* if the iframe API or the player itself never becomes ready
+   (script blocked, embed refused), a plain YouTube embed takes
+   the screen instead of a black box: the video still shows and
+   plays in place of the seats, with YouTube's own controls
+   tappable (our tap layer steps aside). If the API arrives
+   after all, ytLoadPlayer replaces it with the synced player. */
+function ytFallbackEmbed(vid){
+  if(!yt || yt.vid !== vid || !ytJoined || ytHidden ||
+     ytPlayerReady || ytFallbackOn) return;
+  ytFallbackOn = true;
+  var host = $("ytPlayerHost");
+  host.innerHTML = "";
+  var fr = document.createElement("iframe");
+  fr.src = "https://www.youtube-nocookie.com/embed/" + vid +
+    "?autoplay=1&playsinline=1&rel=0&start=" +
+    Math.floor(ytExpectedPos()) + (ytMuted ? "&mute=1" : "");
+  fr.setAttribute("allow",
+    "autoplay; fullscreen; encrypted-media; picture-in-picture");
+  fr.setAttribute("allowfullscreen", "");
+  fr.title = yt.title || "يوتيوب";
+  host.appendChild(fr);
+  $("ytTap").style.display = "none";
+  $("ytControls").classList.remove("show");
 }
 function ytLoadPlayer(){
   if(!yt) return;
   var vid = yt.vid;
+  if(ytFallbackTimer) clearTimeout(ytFallbackTimer);
+  ytFallbackTimer = setTimeout(function(){
+    ytFallbackTimer = null;
+    ytFallbackEmbed(vid);
+  }, 5000);
   ytLoadApi(function(){
     if(!yt || yt.vid !== vid || !ytJoined) return;
     ytDestroyPlayer();
     var host = document.createElement("div");
     $("ytPlayerHost").appendChild(host);
     ytPlayer = new YT.Player(host, {
-      videoId: vid,
+      videoId: vid, width: "100%", height: "100%",
       playerVars: {autoplay:1, controls:0, rel:0, playsinline:1,
         modestbranding:1, iv_load_policy:3, disablekb:1, fs:1,
         start: Math.floor(ytExpectedPos())},
       events: {
         onReady: function(){
           ytPlayerReady = true;
+          if(ytFallbackTimer){
+            clearTimeout(ytFallbackTimer); ytFallbackTimer = null;
+          }
+          ytFallbackOn = false;
+          $("ytTap").style.display = "";
           var fr = ytPlayer.getIframe && ytPlayer.getIframe();
           if(fr) fr.setAttribute("allow",
             "autoplay; fullscreen; encrypted-media; picture-in-picture");
