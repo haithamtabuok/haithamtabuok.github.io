@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612423000">
+<meta name="majlis-build" content="202612424000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1847,15 +1847,21 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 .update-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s ease}
 .build-stamp{text-align:center;color:var(--muted);font-size:11px;margin-top:12px;
   letter-spacing:.4px;opacity:.85}
-/* Settings are split by entry, never duplicated: the gear (برع)
-   opens the small popover with الحساب (your profile header),
-   الرسائل الخاصة and التطبيق; tapping the room name + logo opens
-   إعدادات الغرفة as a FULL PAGE — edge to edge, opaque themed
-   page, المظهر / تحكم مالك الغرفة in one scroll, lone back
-   chevron (or a right-to-left swipe) returns to the room.
-   .set-scope-out = gear only, .set-scope-room = room page only
-   (the owner group keeps its inline owner-only display inside
-   the room page; the !important below only hides it at the gear). */
+/* Settings are split by entry, never duplicated, and BOTH are
+   full pages now (his order 2026-12-30: الإعدادات from the
+   bottom bar is صفحة كاملة, never the old popover card): the
+   bottom-bar tab opens الإعدادات as a tab page — edge to edge,
+   opaque themed page, الحساب (your profile header) + التطبيق,
+   the bottom bar standing under it with الإعدادات gold, no
+   back chevron (the bar is how he leaves); tapping the room
+   name + logo opens إعدادات الغرفة as a pushed full page —
+   المظهر / تحكم مالك الغرفة in one scroll, lone back chevron
+   (or a right-to-left swipe) returns to the room.
+   .room-scope picks the room groups, .tab-page the tab page;
+   .set-scope-out = tab page only, .set-scope-room = room page
+   only (the owner group keeps its inline owner-only display
+   inside the room page; the !important below only hides it
+   on the tab page). */
 .set-top{display:flex;align-items:center;gap:2px;margin:0 2px 9px}
 #settingsSheet.full-page .set-top{margin:0 0 12px}
 #settingsBack{display:none}
@@ -1874,9 +1880,16 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 #settingsSheet.full-page h2{font-size:20px;margin:0}
 #settingsSheet.full-page .set-group-label{margin:16px 4px 6px}
 #settingsSheet.full-page .set-row{padding:10px 12px}
+#settingsSheet.full-page .set-profile{padding:12px 14px;border-radius:22px}
 @media (prefers-reduced-motion:reduce){#settingsSheet.full-page .sheet{animation:none}}
-#settingsSheet:not(.full-page) .set-scope-room{display:none!important}
-#settingsSheet.full-page .set-scope-out{display:none!important}
+/* the tab page swaps instantly like الغرفة / الرسائل / الساحة
+   (no pushed-page slide), carries no back chevron, and its
+   scroll ends clear of the bottom bar standing under it */
+#settingsSheet.tab-page .sheet{animation:none;
+  padding-bottom:calc(16px + var(--tab-h))}
+#settingsSheet.tab-page #settingsBack{display:none}
+#settingsSheet:not(.room-scope) .set-scope-room{display:none!important}
+#settingsSheet.room-scope .set-scope-out{display:none!important}
 
 /* account settings (الإعدادات ← اسمك): a FULL PAGE, not a
    popover — it covers the whole screen edge to edge (opaque
@@ -3092,11 +3105,12 @@ html.kb-open #giftStage.gift-luma .inner{margin-top:0}
    breathing edge, and while the device keyboard is up the bar
    steps away entirely so the writing bar stays flush on the
    keys exactly as before. It also steps away under any sheet
-   (settings, profile, gifts…) and on the entry screen, so it
-   only ever stands on the pages themselves. الإعدادات is
-   the fourth item, at the far left after الساحة: the gear
-   left the room header for the bar, and tapping it opens
-   the same settings sheet over the current page. */
+   (profile, gifts…) and on the entry screen, so it only ever
+   stands on the pages themselves — الإعدادات included: it is
+   the fourth page, at the far left after الساحة, a full page
+   with the bar standing under it and its tab gold; only a
+   page pushed over it (إعدادات حسابي) or the pushed إعدادات
+   الغرفة page steps the bar away. */
 :root{--tab-h:calc(52px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 html.kb-open{--tab-h:0px}
 #app{padding-bottom:var(--tab-h)}
@@ -3109,7 +3123,7 @@ html.kb-open{--tab-h:0px}
   backdrop-filter:none;-webkit-backdrop-filter:none}
 body.in-room #tabBar{display:flex}
 html.kb-open #tabBar,html.install-gate #tabBar{display:none!important}
-body:has(.sheet-wrap.show:not(#dmSheet)) #tabBar,
+body:has(.sheet-wrap.show:not(#dmSheet):not(#settingsSheet.tab-page)) #tabBar,
 body:has(#modal.show,#gameInvite.show,#imgView.show,#entry.show) #tabBar{visibility:hidden}
 #tabBar [data-tab]{flex:1;min-width:0;min-height:47px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:2px;position:relative;
@@ -3742,9 +3756,10 @@ html[data-theme="castle"] #installGate{
   <div role="button" class="btn ghost" id="frameBack" style="display:none;margin-top:10px;padding:11px;border-radius:999px;text-align:center">رجوع</div>
 </div></div>
 
-<!-- settings sheet, split by entry: gear = الحساب header (tap
-     it for the full account page) + التطبيق +
-     build stamp; room name + logo = إعدادات الغرفة full page
+<!-- settings, split by entry, both full pages: bottom-bar tab
+     = الإعدادات tab page (الحساب header — tap it for the full
+     account page — + التطبيق + build stamp, bar standing
+     under it); room name + logo = إعدادات الغرفة pushed page
      with المظهر / تحكم مالك الغرفة. No group appears in both. -->
 <div class="sheet-wrap" id="settingsSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div class="grab"></div>
@@ -4023,7 +4038,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612423000";
+var MAJLIS_BUILD = "202612424000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10991,7 +11006,7 @@ function fillProfile(id){
       else if(act === "name") startNameEdit();
       else if(act === "name-save") saveMyName();
       else if(act === "name-cancel") cancelNameEdit();
-      else if(act === "settings"){ paintSettings(); openSheet("settingsSheet", $("settingsBtn")); }
+      else if(act === "settings"){ paintSettings(); if(typeof paintTabPage === "function") paintTabPage("settings"); openSheet("settingsSheet", $("settingsBtn"), "tab"); }
       else if(act === "gifts-all"){
         var list = $("profGiftsList");
         if(list){
@@ -17225,13 +17240,15 @@ $("quoteCancel").addEventListener("click", clearQuote);
 $("imgView").addEventListener("click", function(){ $("imgView").classList.remove("show"); });
 
 /* ---------- sheets & modal ---------- */
-/* settings opens two ways, with different contents (CSS scope
-   classes): the gear (and profile) get the small popover —
-   الحساب + التطبيق only; tapping the room name + logo passes
-   fullPage and gets إعدادات الغرفة alone as one full page */
-var settingsFullPage = false;
-function openSheet(id, anchor, fullPage){
-  if(id === "settingsSheet") settingsFullPage = !!fullPage;
+/* settings opens two ways, both full pages with different
+   contents (CSS scope classes): the bottom-bar tab (and the
+   profile card) pass "tab" — الإعدادات as a tab page, الحساب +
+   التطبيق only, bar standing under it; tapping the room name
+   + logo passes "room" and gets إعدادات الغرفة alone as a
+   pushed page with a back chevron */
+var settingsRoomScope = false;
+function openSheet(id, anchor, mode){
+  if(id === "settingsSheet") settingsRoomScope = (mode === "room" || mode === true);
   /* The gift and games boxes open exactly above the device
      keyboard when it is up: the composer already rides flush on
      the keys, so anchoring above its button puts the box right
@@ -17273,23 +17290,25 @@ function openSheet(id, anchor, fullPage){
   wrap._anchorEl = anchor || null;
   wrap.classList.add("show");
   if(id === "settingsSheet"){
-    wrap.classList.toggle("full-page", settingsFullPage);
+    /* always a full page: pinned to the screen edges, from the
+       top — the room page slides in like the account page, the
+       tab page swaps instantly like the other tab pages (CSS
+       .tab-page kills the slide); no anchor morph either way */
+    wrap.classList.add("full-page");
+    wrap.classList.toggle("room-scope", settingsRoomScope);
+    wrap.classList.toggle("tab-page", !settingsRoomScope);
     wrap.classList.remove("leaving");
     var sTitle = $("settingsTitle");
     if(sTitle) sTitle.textContent =
-      settingsFullPage ? "إعدادات الغرفة" : "الإعدادات";
-    if(settingsFullPage){
-      /* full page: pinned to the screen edges, from the top,
-         sliding in like the account page — no anchor morph */
-      sheet.style.left = "0px"; sheet.style.top = "0px";
-      sheet.style.transform = ""; sheet.style.opacity = "";
-      sheet.style.transition = ""; sheet.style.boxShadow = "";
-      sheet.scrollTop = 0;
-      sheet.style.animation = "none"; void sheet.offsetWidth;
-      sheet.style.animation = "";
-      startKbTracking(900);
-      return;
-    }
+      settingsRoomScope ? "إعدادات الغرفة" : "الإعدادات";
+    sheet.style.left = "0px"; sheet.style.top = "0px";
+    sheet.style.transform = ""; sheet.style.opacity = "";
+    sheet.style.transition = ""; sheet.style.boxShadow = "";
+    sheet.scrollTop = 0;
+    sheet.style.animation = "none"; void sheet.offsetWidth;
+    sheet.style.animation = "";
+    startKbTracking(900);
+    return;
   }
   /* Anchor the popover to its button like the image-upload menu:
      above bottom buttons, below top buttons, clamped on screen,
@@ -17319,7 +17338,7 @@ function openSheet(id, anchor, fullPage){
       pg.style.transition = ""; pg.style.boxShadow = "";
       pg.style.animation = "none";
     });
-    $("settingsSheet").classList.remove("show", "page-cover", "full-page", "leaving");
+    $("settingsSheet").classList.remove("show", "page-cover", "full-page", "room-scope", "tab-page", "leaving");
     startKbTracking(900);
     return;
   }
@@ -17368,7 +17387,7 @@ function openSheet(id, anchor, fullPage){
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
   startKbTracking(900);
 }
-function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover","full-page","leaving"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
+function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover","full-page","room-scope","tab-page","leaving"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); }
 /* closing the gift/games box by tapping outside it (including
    tapping its own button again, which the backdrop covers) must
    not blur the writing field: the box disappears and the device
@@ -18000,10 +18019,29 @@ function resetTabPage(){
   if(typeof paintArenaBadge === "function") paintArenaBadge();
 }
 function switchTabPage(tab){
-  /* الإعدادات is an action, not a page: its own handler opens
-     the settings sheet over wherever he stands, and the
-     current page (and its gold tab) stays exactly as it was */
-  if(tab === "settings") return;
+  /* الإعدادات is the fourth page: a full page like the rest,
+     its tab gold, the bar standing under it. Tapping it again
+     while standing on it scrolls back to the top, like الساحة */
+  if(tab === "settings"){
+    var sw = $("settingsSheet");
+    if(tab === currentTab && sw.classList.contains("show") &&
+       sw.classList.contains("tab-page")){
+      sw.querySelector(".sheet").scrollTop = 0;
+      return;
+    }
+    if($("dmSheet").classList.contains("show")){
+      $("dmSheet").classList.remove("in-conv");
+      dmOpenConv = null;
+    }
+    closeRoomNameEdit();
+    if(typeof closeModsEdit === "function") closeModsEdit();
+    if(typeof closeMembersEdit === "function") closeMembersEdit();
+    if(typeof closeGrantEdit === "function") closeGrantEdit();
+    paintSettings();
+    paintTabPage("settings");
+    openSheet("settingsSheet", $("settingsBtn"), "tab");
+    return;
+  }
   if(tab !== "room" && tab !== "dm" && tab !== "arena") return;
   if(tab === currentTab && tab === "arena"){
     $("arenaScroll").scrollTop = 0;
@@ -19745,42 +19783,27 @@ $("storeDoneOk").addEventListener("click", hideStoreDone);
 $("guestClaimBtn").addEventListener("click", claimGuest100);
 $("accountCreated").addEventListener("click", dismissAccountCreated);
 $("storeDoneBackdrop").addEventListener("click", hideStoreDone);
-$("settingsBtn").addEventListener("click", function(){
-  /* from الرسائل the private pages close under settings
-     (openSheet closes every sheet), so the bar must say
-     الغرفة again — closing settings then lands on the room
-     it names, never a stale الرسائل highlight over it.
-     From الساحة the arena page itself stays standing under
-     the sheet and closing settings returns to it */
-  if($("dmSheet").classList.contains("show")){
-    $("dmSheet").classList.remove("in-conv");
-    dmOpenConv = null;
-    if(typeof paintTabPage === "function") paintTabPage("room");
-  }
-  closeRoomNameEdit();
-  if(typeof closeModsEdit === "function") closeModsEdit();
-  if(typeof closeMembersEdit === "function") closeMembersEdit();
-  paintSettings();
-  openSheet("settingsSheet", $("settingsBtn"));
-});
+/* الإعدادات in the bottom bar is opened by switchTabPage
+   above (the tab handler), as a full tab page — no separate
+   handler here, so one tap opens it exactly once */
 /* tapping the room name + logo at the top opens إعدادات الغرفة
-   in a full page — room groups only (المظهر، تحكم مالك الغرفة،
-   الغرفة); الحساب والتطبيق stay outside at the gear. Back
-   chevron / swipe returns */
+   as a pushed full page — room groups only (المظهر، تحكم مالك
+   الغرفة); الحساب والتطبيق stay on the الإعدادات tab page.
+   Back chevron / swipe returns to the room */
 $("roomTitle").addEventListener("click", function(){
   closeRoomNameEdit();
   if(typeof closeModsEdit === "function") closeModsEdit();
   if(typeof closeMembersEdit === "function") closeMembersEdit();
   if(typeof closeGrantEdit === "function") closeGrantEdit();
   paintSettings();
-  openSheet("settingsSheet", $("roomTitle"), true);
+  openSheet("settingsSheet", $("roomTitle"), "room");
 });
 var settingsLeaving = false;
 function settingsBackAction(){
   var wrap = $("settingsSheet"), sheet = wrap.querySelector(".sheet");
-  if(settingsLeaving || !wrap.classList.contains("full-page")){
-    closeSheets(); return;
-  }
+  /* the tab page has no back: the bottom bar is how he leaves
+     it; only the pushed إعدادات الغرفة page slides back */
+  if(settingsLeaving || !wrap.classList.contains("room-scope")) return;
   if(kbOpen && (kbKind === "name" || kbKind === "pass" ||
      kbKind === "bio")) closeKb();
   closeRoomNameEdit();
@@ -19821,7 +19844,7 @@ $("settingsBack").addEventListener("click", settingsBackAction);
     if(animate) setTimeout(function(){ sheet.style.transition = ""; }, 270);
   }
   sheet.addEventListener("pointerdown", function(e){
-    if(!wrap.classList.contains("full-page") || settingsLeaving) return;
+    if(!wrap.classList.contains("room-scope") || settingsLeaving) return;
     if(e.pointerType === "mouse" && e.button !== 0) return;
     if(e.target.closest && e.target.closest(".acc-field")) return;
     sw = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, lock:false,
@@ -20778,12 +20801,13 @@ function accBackAction(){
   closeAccEdits(); paintSettings();
   var wrap = $("accountSheet"), sheet = wrap.querySelector(".sheet");
   if(!wrap.classList.contains("show")){ closeSheets(); return; }
-  /* back from إعدادات حسابي lands on the main chat: settings is
-     closed first (it sat underneath, covered by this page), then
-     the page slides out to the left over the chat itself */
+  /* back from إعدادات حسابي lands on الإعدادات itself — the
+     full page it was pushed from, still standing underneath —
+     never dumped on the room; the page slides out to the left
+     over it, and the bar names الإعدادات again */
   accLeaving = true;
   wrap.classList.remove("page-cover");
-  $("settingsSheet").classList.remove("show", "full-page", "leaving");
+  if(typeof paintTabPage === "function") paintTabPage("settings");
   sheet.style.animation = "none"; sheet.style.opacity = "";
   sheet.style.boxShadow = "18px 0 48px rgba(2,10,24,.45)";
   var reduce = window.matchMedia &&
@@ -20793,7 +20817,7 @@ function accBackAction(){
   void sheet.offsetWidth;
   sheet.style.transform = "translateX(-100%)";
   setTimeout(function(){
-    closeSheets(); /* account + settings both closed: main chat */
+    wrap.classList.remove("show", "page-cover"); /* الإعدادات stays */
     sheet.style.transition = ""; sheet.style.transform = "";
     sheet.style.boxShadow = ""; sheet.style.animation = "none";
     accLeaving = false;
@@ -20802,8 +20826,8 @@ function accBackAction(){
 $("accBack").addEventListener("click", accBackAction);
 /* swipe the account page with a finger from right to left to go
    back: the page follows the finger, a clear leftward swipe (or
-   a quick flick) returns to the main chat (settings closed),
-   anything less snaps back.
+   a quick flick) returns to الإعدادات beneath it, anything
+   less snaps back.
    Vertical scrolling is untouched (the sheet keeps pan-y), and
    the tap that ends a swipe never lands on a row underneath. */
 (function(){
@@ -20828,9 +20852,9 @@ $("accBack").addEventListener("click", accBackAction);
     if(!sw.lock){
       if(Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
       sw.lock = true;
-      /* the drag reveals the main chat, never settings underneath */
+      /* the drag reveals الإعدادات underneath, the page it
+         was pushed from */
       $("accountSheet").classList.remove("page-cover");
-      $("settingsSheet").classList.remove("show", "full-page", "leaving");
       sheet.style.animation = "none"; sheet.style.transition = "none";
     }
     sw.dx = dx;
