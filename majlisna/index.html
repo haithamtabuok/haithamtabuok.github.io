@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612480000">
+<meta name="majlis-build" content="202612481000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1968,6 +1968,37 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 .update-bar{display:none;height:4px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:7px;overflow:hidden}
 .update-bar.on{display:block}
 .update-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s ease}
+/* تحديث التطبيق states (his order 2026-12-30: «خلي طريقة
+   التحديث واضحة اذا محدث لاخر نسخة تكون الكتابة بالاخضر
+   واذا فيه تحديث يطلع لي بشكل واضح»): on the latest build
+   the status writing is green with a green «محدّث ✓» pill;
+   when a newer build exists the whole row lights gold, the
+   writing turns bold amber and a gold «حدّث الآن» pill with
+   a pulsing red dot calls for the tap (the red dot on the
+   الإعدادات tab says so before he even opens settings) */
+#setUpdate .val{padding:3px 10px;border-radius:999px;
+  border:1px solid transparent}
+#setUpdate.is-current #updateHint{color:var(--ok);font-weight:700}
+#setUpdate.is-current .set-ic{color:var(--ok)}
+#setUpdate.is-current .val{color:var(--ok);font-weight:700;
+  background:rgba(87,217,154,.14);border-color:rgba(87,217,154,.45)}
+#setUpdate.is-available{
+  background:linear-gradient(90deg,rgba(240,199,94,.22),rgba(224,52,47,.13))}
+#setUpdate.is-available #updateHint{color:#ffc46b;font-weight:800;
+  font-size:12.5px}
+#setUpdate.is-available .val{color:#3a2c07;font-weight:800;
+  background:linear-gradient(160deg,#f3d27c,#d9a83e);
+  box-shadow:0 4px 14px rgba(217,168,62,.38)}
+#setUpdate.is-available .val::before{content:"";display:inline-block;
+  width:7px;height:7px;margin-inline-end:6px;border-radius:50%;
+  background:#e0342f;animation:updateDot 1.1s ease-in-out infinite}
+@keyframes updateDot{50%{opacity:.3;transform:scale(.72)}}
+@media (prefers-reduced-motion:reduce){
+  #setUpdate.is-available .val::before{animation:none}}
+#setUpdate.is-downloading #updateHint{color:var(--gold2);font-weight:700}
+#setUpdate.is-error #updateHint{color:var(--danger);font-weight:700}
+#setUpdate.is-error .val{color:var(--danger);
+  border-color:rgba(240,154,154,.45)}
 .build-stamp{text-align:center;color:var(--muted);font-size:11px;margin-top:12px;
   letter-spacing:.4px;opacity:.85}
 /* Settings are split by entry, never duplicated, and BOTH are
@@ -2261,6 +2292,28 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
   backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4)}
 .modal .row .btn.ghost{background:var(--pop-item);border:1px solid var(--border-soft);color:var(--ink)}
+/* إشعار خيارات الخروج من الغرفة — option 3, his pick
+   2026-12-30 («بطاقة ذهبية صغيرة، عنوان الخروج من
+   الغرفة؟ وزر إلغاء وزر خروج ذهبي»): one small navy card
+   edged and lit in gold, the question as its title, a quiet
+   إلغاء and a solid gold خروج. Only the exit confirmations
+   wear it; every other modal keeps the glass above. */
+.modal.exit-gold .card{max-width:min(272px,calc(100vw - 64px));
+  padding:16px 14px 14px;border-radius:20px;
+  background:radial-gradient(120% 75% at 50% 0%,rgba(240,199,94,.20),transparent 58%),
+    linear-gradient(180deg,#12294f,#0a1c3a 78%);
+  border:1.5px solid rgba(232,189,85,.78);
+  box-shadow:0 20px 52px rgba(2,10,30,.55),0 0 28px rgba(232,189,85,.30),
+    inset 0 1px 0 rgba(255,255,255,.18)}
+.modal.exit-gold h3{font-size:17px;font-weight:800;margin-bottom:5px}
+.modal.exit-gold p{font-size:12.5px;line-height:1.7;margin-bottom:13px}
+.modal.exit-gold .row .btn{padding:9px 8px;font-size:14px}
+.modal.exit-gold .row .btn:not(.ghost){font-weight:800;color:#3a2c07;
+  background:linear-gradient(160deg,#f3d27c,#d9a83e);
+  border:1px solid rgba(250,226,160,.85);
+  box-shadow:0 6px 18px rgba(217,168,62,.35),
+    inset 0 1px 0 rgba(255,255,255,.55);
+  backdrop-filter:none;-webkit-backdrop-filter:none}
 /* long-press الفيسات: one frosted-glass pill floating over the
    message, each face in its own glass circle, popping in one
    after another — same glass as نسخ/لصق, never a solid bar */
@@ -3641,11 +3694,11 @@ body.room-morphing #roomLiveMini{
   text-shadow:0 0 20px rgba(236,211,160,.38),0 2px 10px rgba(0,0,0,.45)}
 /* every page title in the الألعاب title's own face, size and
    weight (his order 2026-12-30: «وحدي الخط والكتابة للعناوين
-   كلهم بنفس مقاس وخط كلمه الألعاب»): الغرفة, الرسائل
-   الخاصة, الساحة, الألعاب and الإعدادات all read in one
-   hand. Only the page titles — a conversation's account name
+   كلهم بنفس مقاس وخط كلمه الألعاب»): الرسائل الخاصة,
+   الساحة, الألعاب and الإعدادات all read in one hand
+   (the الغرفة entry page carries no title word at all).
+   Only the page titles — a conversation's account name
    in the private header keeps the name face as settled. */
-#roomLobby .lobby-head h2,
 #dmSheet .dm-inbox-page .dm-title,
 #arenaPage .arena-head h2,
 #gamesPage .arena-head h2,
@@ -4198,14 +4251,13 @@ body.in-room #roomLobby.show{display:block}
   padding:calc(10px + env(safe-area-inset-top,0px)) 14px 18px}
 .lobby-inner{max-width:560px;margin:0 auto;min-height:100%;
   display:flex;flex-direction:column}
-/* no divider line under the الغرفة title on this page only
-   (his order 2026-12-30: «الخط في صفحة الغرفة احذفية
-   ولاتغيري باقي الخطوط بس في صفحة الدخول للغرفة»); every
-   other page keeps its lines exactly as they are */
-.lobby-head{display:flex;align-items:center;gap:9px;min-height:56px;
-  padding-bottom:12px}
-.lobby-head h2{margin:0;font-size:24px;font-weight:800;color:#fff;
-  line-height:1.35;text-shadow:var(--text-shadow)}
+/* no divider line and no «الغرفة» title word on this page
+   only (his orders 2026-12-30: «الخط في صفحة الغرفة
+   احذفية» then «احذفي كلمة الغرفة من صفحة الدخول»);
+   every other page keeps its title and lines exactly as
+   they are. The empty head remains as a spacer of the same
+   height, so the emblem below does not move. */
+.lobby-head{min-height:56px;padding-bottom:12px}
 /* صفحة الدخول للغرفة exactly as his picture (2026-12-30:
    «اريدها كذا بالضبط نفس القياسات نفس الالوان نفس التوهج
    نفس الايقونات»): gold crown emblem with its flourishes and
@@ -4639,9 +4691,10 @@ html[data-theme="castle"] #installGate{
      دخول الغرفة the only way in — standing here he is in the
      app, not connected inside the room -->
 <div id="roomLobby" aria-label="معلومات الغرفة"><div id="roomLobbyScroll"><div class="lobby-inner">
-  <div class="lobby-head">
-    <h2>الغرفة</h2>
-  </div>
+  <!-- no «الغرفة» title word on this page (his order
+       2026-12-30); the empty head stays as a spacer so the
+       emblem and everything under it keep their places -->
+  <div class="lobby-head" aria-hidden="true"></div>
   <div class="lobby-box">
     <div class="lobby-emblem" aria-hidden="true"><svg viewBox="0 0 320 118">
       <defs><linearGradient id="lobbyGold" x1="0" y1="0" x2="0" y2="1">
@@ -4898,7 +4951,7 @@ html[data-theme="castle"] #installGate{
   </div>
   <div class="set-group-label set-scope-out">التطبيق</div>
   <div class="set-group set-scope-out">
-    <div role="button" class="set-row" id="setUpdate"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg></span><span class="t"><b>تحديث التطبيق</b><span id="updateHint">التحقق من توفر إصدار أحدث</span><span class="update-bar" id="updateBar"><i></i></span></span><span class="val" id="updateVal">التحقق</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
+    <div role="button" class="set-row is-checking" id="setUpdate"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg></span><span class="t"><b>تحديث التطبيق</b><span id="updateHint">جارٍ التحقق من توفر إصدار أحدث…</span><span class="update-bar" id="updateBar"><i></i></span></span><span class="val" id="updateVal">التحقق</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div role="button" class="set-row danger" id="setClear"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg></span><span class="t"><b>مسح المحادثة من جوالي</b><span>يمسح النسخة المحفوظة هنا بس</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
     <div role="button" class="set-row danger" id="setLeave"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11"/></svg></span><span class="t"><b>الخروج من الغرفة</b><span>يرجعك لشاشة الدخول</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
   </div>
@@ -5117,7 +5170,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612480000";
+var MAJLIS_BUILD = "202612481000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8410,11 +8463,14 @@ function paintGuestBadge(){
   var needPass = guestNeedsPassword(), needName = guestNeedsName(),
       needUser = guestNeedsUsername();
   var need = needPass || needName || needUser;
-  var gb = $("settingsBadge"); if(gb) gb.style.display = need ? "" : "none";
+  var upd = (typeof updateKnownBuild === "string" && !!updateKnownBuild);
+  var gb = $("settingsBadge");
+  if(gb) gb.style.display = (need || upd) ? "" : "none";
   var pb = $("setProfileBadge"); if(pb) pb.style.display = need ? "" : "none";
   var btn = $("settingsBtn");
   if(btn) btn.setAttribute("aria-label",
-    need ? "إعدادات الحساب والتطبيق — تنبيه: " + [
+    (need || upd) ? "إعدادات الحساب والتطبيق — تنبيه: " + [
+      upd ? "يتوفر تحديث جديد للتطبيق" : "",
       needUser ? "غيّر اسم المستخدم" : "",
       needName ? "غيّر اسمك الظاهر" : "",
       needPass ? "أنشئ كلمة مرور لحسابك" : ""
@@ -8422,6 +8478,7 @@ function paintGuestBadge(){
 }
 function paintSettings(){
   paintGuestBadge();
+  if(typeof checkUpdateQuietly === "function") checkUpdateQuietly();
   paintRoomName();
   var owner = isRoomOwner();
   var ogLabel = $("ownerGroupLabel"), og = $("ownerGroup");
@@ -19057,9 +19114,10 @@ document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListe
   else closeSheets();
 }); });
 var modalCb = null, modalNoCb = null;
-function showModal(title, body, yes, no, onYes, onNo){
+function showModal(title, body, yes, no, onYes, onNo, opts){
   $("modalTitle").textContent = title; $("modalBody").textContent = body;
   $("modalYes").textContent = yes; $("modalNo").textContent = no;
+  $("modal").classList.toggle("exit-gold", opts === "exit");
   modalCb = onYes; modalNoCb = onNo;
   exitTypingNow();
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -19886,11 +19944,11 @@ function switchTabPage(tab){
    «إلغاء» changes nothing at all */
 function confirmLeaveRoom(){
   if(!roomEntered) return;
-  showModal("الخروج من الغرفة",
-    "هل تريد الخروج من الغرفة؟ سينتهي وجودك ومقعدك فيها، وتبقى داخل التطبيق.",
+  showModal("الخروج من الغرفة؟",
+    "سينتهي وجودك ومقعدك فيها، وتبقى داخل التطبيق.",
     "خروج", "إلغاء", function(){
       if(roomEntered) leaveRoomToLobby();
-    });
+    }, null, "exit");
 }
 /* returning from the long capsule on الساحة expands the very
    same capsule back into the room (the morph below owns the
@@ -24845,7 +24903,7 @@ async function deleteGuestAccount(){
 }
 function confirmLeave(onCancel){
   if(guestNeedsPassword()){
-    showModal("الخروج من الغرفة",
+    showModal("الخروج من الغرفة؟",
       "لم تنشئ كلمة مرور بعد. إذا خرجت الآن سيُحذف حساب الزائر @" + accountUser + " نهائيًا مع نقاطك. أنشئ كلمة مرور من إعدادات حسابك ← الأمان لحفظه.",
       "خروج وحذف", "إلغاء",
       async function(){
@@ -24856,10 +24914,10 @@ function confirmLeave(onCancel){
           function(){ confirmLeave(onCancel); },
           onCancel || function(){});
       },
-      onCancel || function(){});
+      onCancel || function(){}, "exit");
     return;
   }
-  showModal("الخروج من الغرفة",
+  showModal("الخروج من الغرفة؟",
     accountUser
       ? "تسجيل الخروج من @" + accountUser + "؟ حسابك ورصيدك محفوظان، وستجد صورتك محفوظة على هذا الجهاز للدخول بضغطة واحدة، ويمكنك الدخول من أي جهاز. ستُحذف محادثة الغرفة الحالية."
       : "الخروج من الغرفة؟ ستُحذف محادثة الغرفة الحالية.",
@@ -24869,7 +24927,7 @@ function confirmLeave(onCancel){
       closeRoomConnection();
       myEnteredAt = 0;
       showEntry();
-    }, onCancel || function(){});
+    }, onCancel || function(){}, "exit");
 }
 $("accSession").addEventListener("click", function(){
   if(!accountUser){ goCreateAccount(); return; }
@@ -25247,7 +25305,39 @@ $("setClear").addEventListener("click", function(){
    URL carries ?u=<build> so the HTML is guaranteed fresh while
    the pictures — stable ?v= stamp — come straight from cache:
    no long splash, no broken «؟» icons, no second tap. */
-var updateBusy = false, updateKnownBuild = "";
+var updateBusy = false, updateKnownBuild = "",
+    updateState = "checking", updateCheckInFlight = false,
+    lastUpdateCheckAt = 0;
+/* one painter for the تحديث التطبيق row, so every outcome
+   reads the same way: green writing + «محدّث ✓» on the
+   latest build, a lit gold row + «حدّث الآن» when a newer
+   build waits, plain wording while checking or on error */
+function setUpdateState(state, build){
+  updateState = state;
+  var row = $("setUpdate"), hint = $("updateHint"), val = $("updateVal");
+  if(!row || !hint || !val) return;
+  row.classList.remove("is-checking", "is-current", "is-available",
+    "is-downloading", "is-error");
+  row.classList.add("is-" + state);
+  if(state === "current"){
+    updateKnownBuild = "";
+    hint.textContent = "أنت على أحدث إصدار (" + MAJLIS_BUILD + ")";
+    val.textContent = "محدّث ✓";
+  }else if(state === "available"){
+    if(build) updateKnownBuild = build;
+    hint.textContent = "تحديث جديد متوفر: " + updateKnownBuild;
+    val.textContent = "حدّث الآن";
+  }else if(state === "error"){
+    hint.textContent = "تعذر التحقق — اضغط للمحاولة مرة أخرى";
+    val.textContent = "حاول مجددًا";
+  }else if(state === "checking"){
+    hint.textContent = "جارٍ التحقق من توفر إصدار أحدث…";
+    val.textContent = "التحقق";
+  }
+  row.setAttribute("aria-label",
+    "تحديث التطبيق — " + hint.textContent);
+  if(typeof paintGuestBadge === "function") paintGuestBadge();
+}
 function setUpdateBar(pct){
   var bar = $("updateBar");
   if(!bar) return;
@@ -25299,16 +25389,16 @@ function warmUpdateAssets(html, onProgress){
 $("setUpdate").addEventListener("click", async function(){
   if(updateBusy) return;
   updateBusy = true;
-  $("updateVal").textContent = "جارٍ التحقق…";
+  lastUpdateCheckAt = Date.now();
+  setUpdateState("checking");
   try{
     var latest = await fetchLatestBuild();
     if(!latest.build || latest.build <= MAJLIS_BUILD){
-      updateKnownBuild = "";
-      $("updateHint").textContent = "أنت تستخدم أحدث إصدار (" + MAJLIS_BUILD + ").";
-      $("updateVal").textContent = "التحقق";
+      setUpdateState("current");
       updateBusy = false;
       return;
     }
+    setUpdateState("downloading", latest.build);
     $("updateHint").textContent = "جارٍ تنزيل الإصدار الجديد… ابقَ داخل التطبيق.";
     $("updateVal").textContent = "٠٪";
     await warmUpdateAssets(latest.html, function(pct){
@@ -25323,28 +25413,40 @@ $("setUpdate").addEventListener("click", async function(){
     }, 350);
   }catch(e){
     setUpdateBar(null);
-    $("updateHint").textContent = "تعذر إكمال التحديث حاليًا. حاول مرة أخرى بعد قليل.";
-    $("updateVal").textContent = "التحقق";
+    setUpdateState("error");
     updateBusy = false;
   }
 });
-/* quiet check shortly after entry: if a newer build exists the
-   settings row says so and one toast points at it — no hunting */
+/* quiet check shortly after entry and whenever settings open
+   (throttled to once a minute): the row always lands on a
+   clear state — green «محدّث ✓» on the latest build, or the
+   lit «حدّث الآن» row, the red dot on الإعدادات and one
+   toast when a newer build waits. No hunting, no guessing. */
+function checkUpdateQuietly(){
+  if(typeof updateBusy === "undefined" || updateBusy ||
+     updateCheckInFlight) return;
+  if(Date.now() - lastUpdateCheckAt < 60000) return;
+  lastUpdateCheckAt = Date.now();
+  updateCheckInFlight = true;
+  if(updateState !== "available") setUpdateState("checking");
+  fetchLatestBuild().then(function(latest){
+    updateCheckInFlight = false;
+    if(latest.build && latest.build > MAJLIS_BUILD){
+      var isNew = updateKnownBuild !== latest.build;
+      setUpdateState("available", latest.build);
+      if(isNew)
+        toast("يتوفر تحديث جديد. انتقل إلى الإعدادات ← تحديث التطبيق.");
+    }else setUpdateState("current");
+  }).catch(function(){
+    updateCheckInFlight = false;
+    if(updateState !== "available") setUpdateState("error");
+  });
+}
 var updateCheckScheduled = false;
 function scheduleUpdateCheck(){
   if(updateCheckScheduled) return;
   updateCheckScheduled = true;
-  setTimeout(function(){
-    if(updateBusy) return;
-    fetchLatestBuild().then(function(latest){
-      if(latest.build && latest.build > MAJLIS_BUILD){
-        updateKnownBuild = latest.build;
-        $("updateHint").textContent = "يتوفر إصدار أحدث: " + latest.build + ".";
-        $("updateVal").textContent = "تحديث";
-        toast("يتوفر تحديث جديد. انتقل إلى الإعدادات ← تحديث التطبيق.");
-      }
-    }).catch(function(){});
-  }, 6000);
+  setTimeout(checkUpdateQuietly, 6000);
 }
 /* ---------- init ---------- */
 stripFocusable(document);
