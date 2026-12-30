@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612446000">
+<meta name="majlis-build" content="202612448000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4588,7 +4588,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612446000";
+var MAJLIS_BUILD = "202612448000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -4597,6 +4597,129 @@ var MAJLIS_BUILD = "202612446000";
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); };
+/* ---------- saved media (his order 2026-12-30) ----------
+   A post/DM photo or video downloads ONCE, then lives in
+   IndexedDB inside the installed app: reopening الساحة, the
+   post page, a DM thread, or the app after an update reads
+   the bytes off the phone instead of re-fetching every part
+   from the brokers and sitting on «جارٍ تحميل…». The update
+   only replaces the page, never this store. Meta rows (ts +
+   size) ride beside the bytes so pruning never has to load
+   the files themselves; the oldest go first past the cap. */
+var mediaCacheSaved = {}, mediaCacheDbP = null,
+  mediaCacheReadyP = null, mediaCachePruneAt = 0;
+function mediaCacheDb(){
+  if(mediaCacheDbP) return mediaCacheDbP;
+  mediaCacheDbP = new Promise(function(resolve){
+    try{
+      if(!window.indexedDB){ resolve(null); return; }
+      var req = indexedDB.open("majlis-media-v1", 1);
+      req.onupgradeneeded = function(){
+        var db = req.result;
+        if(!db.objectStoreNames.contains("media"))
+          db.createObjectStore("media", {keyPath:"id"});
+        if(!db.objectStoreNames.contains("meta"))
+          db.createObjectStore("meta", {keyPath:"id"});
+      };
+      req.onsuccess = function(){ resolve(req.result); };
+      req.onerror = function(){ resolve(null); };
+      req.onblocked = function(){ resolve(null); };
+    }catch(e){ resolve(null); }
+  });
+  return mediaCacheDbP;
+}
+function mediaCacheReady(){
+  if(mediaCacheReadyP) return mediaCacheReadyP;
+  mediaCacheReadyP = mediaCacheDb().then(function(db){
+    if(!db) return false;
+    return new Promise(function(resolve){
+      try{
+        var req = db.transaction("meta", "readonly")
+          .objectStore("meta").getAllKeys();
+        req.onsuccess = function(){
+          (req.result || []).forEach(function(k){
+            mediaCacheSaved[k] = true;
+          });
+          resolve(true);
+        };
+        req.onerror = function(){ resolve(false); };
+      }catch(e){ resolve(false); }
+    });
+  });
+  return mediaCacheReadyP;
+}
+mediaCacheReady();
+try{
+  if(navigator.storage && navigator.storage.persist)
+    navigator.storage.persist().catch(function(){});
+}catch(e){}
+function mediaCacheGet(key){
+  return mediaCacheDb().then(function(db){
+    if(!db) return null;
+    return new Promise(function(resolve){
+      try{
+        var req = db.transaction("media", "readonly")
+          .objectStore("media").get(key);
+        req.onsuccess = function(){
+          var row = req.result;
+          if(row && typeof row.data === "string" &&
+             row.data.indexOf("data:") === 0){
+            mediaCacheSaved[key] = true;
+            resolve(row.data);
+          }else resolve(null);
+        };
+        req.onerror = function(){ resolve(null); };
+      }catch(e){ resolve(null); }
+    });
+  });
+}
+function mediaCachePut(key, data){
+  if(!key || typeof data !== "string" ||
+     data.indexOf("data:") !== 0) return;
+  mediaCacheSaved[key] = true;
+  mediaCacheDb().then(function(db){
+    if(!db) return;
+    try{
+      var tx = db.transaction(["media", "meta"], "readwrite");
+      tx.objectStore("media").put({id:key, data:data});
+      tx.objectStore("meta").put(
+        {id:key, ts:Date.now(), size:data.length});
+      tx.oncomplete = function(){ mediaCachePrune(db); };
+    }catch(e){}
+  });
+}
+function mediaCacheDelete(key){
+  delete mediaCacheSaved[key];
+  mediaCacheDb().then(function(db){
+    if(!db) return;
+    try{
+      var tx = db.transaction(["media", "meta"], "readwrite");
+      tx.objectStore("media").delete(key);
+      tx.objectStore("meta").delete(key);
+    }catch(e){}
+  });
+}
+function mediaCachePrune(db){
+  var now = Date.now();
+  if(now - mediaCachePruneAt < 60000) return;
+  mediaCachePruneAt = now;
+  try{
+    var req = db.transaction("meta", "readonly")
+      .objectStore("meta").getAll();
+    req.onsuccess = function(){
+      var rows = (req.result || []).sort(function(a, b){
+        return (a.ts || 0) - (b.ts || 0);
+      });
+      var total = 0;
+      rows.forEach(function(r){ total += r.size || 0; });
+      while(rows.length > 1 && total > 220000000){
+        var old = rows.shift();
+        total -= old.size || 0;
+        mediaCacheDelete(old.id);
+      }
+    };
+  }catch(e){}
+}
 /* ---------- exact text: copy/paste lands exactly as copied ----------
    Names, the room name, حالتي and chat keep the pasted string
    byte for byte: decorative Arabic (تشكيل، تطويل), emoji and ZWJ
@@ -12923,6 +13046,7 @@ function markSeen(upTo){
 }
 
 /* ---------- incoming ---------- */
+var postMediaWireSeen = {};
 async function onWire(raw, wireTopic, brokerI){
   /* the account record is encrypted with the account key, not
      the room key — route it before the room decode */
@@ -12933,8 +13057,23 @@ async function onWire(raw, wireTopic, brokerI){
   if(wireTopic && wireTopic.indexOf("majlisna/dm/") === 0){
     handleDmWire(raw, wireTopic); return;
   }
+  /* the same retained media part can land from both brokers:
+     identical bytes decrypt once, not once per socket */
+  var dupKey = "";
+  if(wireTopic && postsTopic &&
+     wireTopic.indexOf(postsTopic + "/m/") === 0){
+    dupKey = wireTopic + "|" + raw.length + "|" +
+      raw.slice(0, 80) + "|" + raw.slice(-80);
+    if(postMediaWireSeen[dupKey]) return;
+    if(Object.keys(postMediaWireSeen).length > 800)
+      postMediaWireSeen = {};
+    postMediaWireSeen[dupKey] = true;
+  }
   var obj = await decodePayload(raw);
-  if(!obj) return;
+  if(!obj){
+    if(dupKey) delete postMediaWireSeen[dupKey];
+    return;
+  }
   if(wireTopic && wireTopic !== topic){
     if(roomTopic && wireTopic === roomTopic && obj.t === "room"){
       applyRoomName(obj, brokerI, false); return;
@@ -12972,6 +13111,11 @@ async function onWire(raw, wireTopic, brokerI){
      so both copies show the same profile and balance live */
   if(obj.t === "room"){ applyRoomName(obj, brokerI, true); return; }
   if(obj.t === "post"){ applyPostEvent(obj); return; }
+  if(obj.t === "post-media-want"){
+    if(typeof handlePostMediaWant === "function")
+      handlePostMediaWant(obj.id);
+    return;
+  }
   if(obj.t === "grant"){
     if(mergeGrant(obj.grant)) queueGrantsPublish(1200);
     checkGrants(); return;
@@ -13801,9 +13945,9 @@ function dmLocalKey(){ return "majlis-dm-v1-" + dmPrimary; }
 function saveDmLocal(){
   if(!dmPrimary) return;
   try{
-    /* media bytes and snapshot pictures are never kept in
-       local storage — the retained inbox re-delivers them on
-       every entry; the thread keeps the words and the shape */
+    /* media bytes live in the saved-media store (IndexedDB),
+       never in local storage; the thread keeps the words and
+       the shape, and reopening reads the file off the phone */
     var msgs = dmMsgs.slice(-400).map(function(m){
       var c = Object.assign({}, m);
       delete c.media; delete c.img; delete c.photo;
@@ -13852,6 +13996,9 @@ function loadDmLocal(){
   });
   dmMsgs.sort(function(a, b){ return a.ts - b.ts; });
   dmMsgs = dmMsgs.slice(-400);
+  dmMsgs.forEach(function(m){
+    if(!m.media && m.parts) dmLoadSavedMedia(m);
+  });
 }
 async function initDmIdentity(){
   if(!me || !window.crypto || !crypto.subtle) return;
@@ -14322,6 +14469,10 @@ function applyDmMessage(m){
       if(m.peer && m.peer.photo && cur.peer && !cur.peer.photo){
         cur.peer.photo = m.peer.photo; changed = true;
       }
+      if(cur.media && dmValidMedia(cur.media, cur.mime) &&
+         !mediaCacheSaved["dm:" + cur.id])
+        mediaCachePut("dm:" + cur.id, cur.media);
+      else if(!cur.media && cur.parts) dmLoadSavedMedia(cur);
       if(changed && $("dmSheet").classList.contains("show")) renderDm();
       return false;
     }
@@ -14330,6 +14481,10 @@ function applyDmMessage(m){
      dmValidMedia(dmMediaCache[m.id], m.mime))
     m.media = dmMediaCache[m.id];
   dmMsgs.push(m);
+  if(m.media && dmValidMedia(m.media, m.mime) &&
+     !mediaCacheSaved["dm:" + m.id])
+    mediaCachePut("dm:" + m.id, m.media);
+  else if(!m.media && m.parts) dmLoadSavedMedia(m);
   dmMsgs.sort(function(a, b){ return a.ts - b.ts; });
   if(dmMsgs.length > 600) dmMsgs = dmMsgs.slice(-600);
   if(m.peer && (m.peer.name || m.peer.photo))
@@ -14356,8 +14511,46 @@ function dmValidMedia(data, mime){
     data.indexOf("data:" + mime + ";base64,") === 0 &&
     /^[A-Za-z0-9+/=]+$/.test(data.slice(mime.length + 13));
 }
-function dmAttachMedia(id, data){
+var dmMediaLocalChecking = {}, dmRefetchAt = 0;
+function dmRefetchRetained(){
+  if(Date.now() - dmRefetchAt < 10000) return;
+  dmRefetchAt = Date.now();
+  var subs = dmTopicSubs();
+  if(!subs.length) return;
+  roomClients().forEach(function(c){
+    try{ c.unsubscribe(subs); }catch(e){}
+  });
+  setTimeout(function(){
+    roomClients().forEach(function(c){
+      try{ c.subscribe(subs, {qos:1}); }catch(e){}
+    });
+  }, 400);
+}
+function dmLoadSavedMedia(m){
+  if(!m || !m.id || m.media || dmMediaLocalChecking[m.id]) return;
+  dmMediaLocalChecking[m.id] = true;
+  mediaCacheReady().then(function(){
+    if(!mediaCacheSaved["dm:" + m.id]){
+      delete dmMediaLocalChecking[m.id];
+      return null;
+    }
+    return mediaCacheGet("dm:" + m.id);
+  }).then(function(data){
+    delete dmMediaLocalChecking[m.id];
+    if(data) dmAttachMedia(m.id, data, false);
+    else if(mediaCacheSaved["dm:" + m.id]){
+      /* saved flag but the bytes are gone: drop the flag and
+         pull the retained parts again in this same session */
+      mediaCacheDelete("dm:" + m.id);
+      dmRefetchRetained();
+    }
+  });
+}
+function dmAttachMedia(id, data, save){
   dmMediaCache[id] = data;
+  /* downloaded once, kept in the app: the thread reopens
+     with the file already here (his order 2026-12-30) */
+  if(save !== false) mediaCachePut("dm:" + id, data);
   var keys = Object.keys(dmMediaCache), total = 0;
   keys.forEach(function(k){ total += dmMediaCache[k].length; });
   while(keys.length > 1 && (keys.length > 16 || total > 24000000)){
@@ -14401,6 +14594,15 @@ async function handleDmWire(raw, wireTopic){
     return wireTopic.indexOf(b + "/") === 0;
   });
   if(!base || !raw) return;
+  /* a retained media part already saved on this phone (or
+     already in hand) is never decrypted again on entry */
+  var seg = wireTopic.slice(base.length + 1);
+  var partMatch = /^([A-Za-z0-9_-]+)\.p(\d+)$/.exec(seg);
+  if(partMatch){
+    var pid = partMatch[1], pidx = parseInt(partMatch[2], 10);
+    if(dmMediaCache[pid] || mediaCacheSaved["dm:" + pid] ||
+       (dmParts[pid] && dmParts[pid].got[pidx])) return;
+  }
   var obj = await dmDecode(dmBases[base], raw);
   if(!obj) return;
   if(obj.t === "dm-read"){
@@ -18102,7 +18304,10 @@ function onAnyBrokerUp(){
     announceMember(); notePresentMembers(); queueMembersPublish();
     queueGrantsPublish(); checkGrants(); queuePostsPublish(1200);
     /* dynamic post-media subscriptions die with a socket:
-       re-rendering الساحة re-fetches what is still missing */
+       resume whatever was mid-download and keep prefetching
+       the newest media in the background */
+    if(typeof resumePostMedia === "function") resumePostMedia();
+    if(typeof prefetchPostMedia === "function") prefetchPostMedia();
     if(typeof currentTab !== "undefined" && currentTab === "arena" &&
        typeof renderPosts === "function") renderPosts();
     discoverMembers();
@@ -19554,6 +19759,9 @@ function applyPosts(obj, brokerI){
     paintArenaBadge();
     if(currentTab === "arena") renderPosts();
   }
+  /* download + save the newest media in the background now,
+     so whoever opens الساحة next finds it already here */
+  if(typeof prefetchPostMedia === "function") prefetchPostMedia();
   /* heal: if our union holds more than this broker's copy,
      republish so both brokers carry the whole feed */
   queuePostsPublish(1200);
@@ -19590,6 +19798,8 @@ function applyPostEvent(obj){
   }
   if(!changed) return;
   storePostsLocal();
+  if(obj.ev === "add" && typeof prefetchPostMedia === "function")
+    prefetchPostMedia();
   var liveId = "";
   if(obj.ev === "reply" && obj.reply && obj.reply.id)
     liveId = "r:" + cleanPostId(obj.postId) + ":" +
@@ -19812,23 +20022,62 @@ function postWhen(ts){
    travel as encrypted retained parts (90k chars each, like
    private media) on postsTopic/m/<mediaId>/<part> on BOTH
    brokers, so a photo or a ≤5MB video is still there for
-   whoever enters later. A phone fetches only the media of
-   posts it is actually looking at (opening الساحة), never
-   the whole archive at boot; deleting a post clears its
-   retained parts. */
+   whoever enters later. A phone downloads the newest posts'
+   media in the background as the feed lands and keeps the
+   bytes in the app (saved media above), so opening الساحة
+   never waits on the brokers again; deleting a post clears
+   its retained parts and its saved copy. */
 var postMediaCache = {}, postMediaParts = {},
-  postMediaFetching = {}, postMediaWantPlay = {};
+  postMediaFetching = {}, postMediaWantPlay = {},
+  postMediaQueue = [], postMediaActive = {}, postMediaMeta = {},
+  postMediaEvicted = {};
 function postMediaTopic(id){ return postsTopic + "/m/" + id; }
 function fmtDur(sec){
   sec = Math.max(0, Math.round(sec || 0));
   var m = Math.floor(sec / 60), s = sec % 60;
   return m + ":" + (s < 10 ? "0" : "") + s;
 }
+/* memory stays bounded: videos leave first (their still
+   picture stands and a tap reloads them off the phone),
+   images — small — stay; whatever leaves is marked so the
+   feed does not reload/evict it in a circle */
+function trimPostMediaCache(keepId){
+  var keys = Object.keys(postMediaCache), total = 0;
+  keys.forEach(function(k){ total += postMediaCache[k].length; });
+  while(keys.length > 1 && total > 36000000){
+    var idx = -1;
+    for(var i = 0; i < keys.length; i++){
+      if(keys[i] !== keepId && postMediaMeta[keys[i]] &&
+         postMediaMeta[keys[i]].kind === "video"){ idx = i; break; }
+    }
+    if(idx < 0){
+      for(var j = 0; j < keys.length; j++)
+        if(keys[j] !== keepId){ idx = j; break; }
+    }
+    if(idx < 0) break;
+    total -= postMediaCache[keys[idx]].length;
+    postMediaEvicted[keys[idx]] = Date.now();
+    delete postMediaCache[keys[idx]];
+    keys.splice(idx, 1);
+  }
+}
+function postMediaStillLive(id){
+  return postsList().some(function(p){
+    return (p.media || []).some(function(m){ return m.id === id; });
+  });
+}
 async function publishPostMedia(item){
-  if(!postsTopic || !cryptoKey || !item || !item.data) return;
+  if(!item || !item.data) return;
   var data = item.data, n = Math.ceil(data.length / POST_PART);
   item.parts = n;
+  postMediaMeta[item.id] = item;
   postMediaCache[item.id] = data;
+  delete postMediaEvicted[item.id];
+  trimPostMediaCache(item.id);
+  /* saved on this phone before it ever leaves it: my own
+     post never re-downloads here, update or not */
+  mediaCachePut("post:" + item.id, data);
+  if(!postsTopic || !cryptoKey) return;
   var clients = roomClients();
   if(!clients.length) return;
   for(var i = 0; i < n; i++){
@@ -19845,11 +20094,28 @@ async function publishPostMedia(item){
   }
 }
 function clearPostMedia(post){
-  if(!postsTopic || !post) return;
+  if(!post) return;
   (post.media || []).forEach(function(m){
+    var act = postMediaActive[m.id];
+    if(act){
+      clearInterval(act.timer);
+      if(postsTopic) act.clients.forEach(function(c){
+        try{ c.unsubscribe(postMediaTopic(m.id) + "/+"); }
+        catch(e){}
+      });
+      delete postMediaActive[m.id];
+    }
+    postMediaQueue = postMediaQueue.filter(function(q){
+      return q.id !== m.id;
+    });
     delete postMediaCache[m.id];
     delete postMediaParts[m.id];
     delete postMediaFetching[m.id];
+    delete postMediaWantPlay[m.id];
+    delete postMediaMeta[m.id];
+    delete postMediaEvicted[m.id];
+    mediaCacheDelete("post:" + m.id);
+    if(!postsTopic) return;
     var clients = roomClients();
     for(var i = 0; i < (m.parts || 0); i++){
       (function(topicName){
@@ -19860,25 +20126,224 @@ function clearPostMedia(post){
       })(postMediaTopic(m.id) + "/" + i);
     }
   });
+  pumpPostMedia();
 }
-function ensurePostMedia(post){
-  if(!postsTopic || !post || currentTab !== "arena") return;
-  (post.media || []).forEach(function(m){
-    if(postMediaCache[m.id] || postMediaFetching[m.id]) return;
-    var clients = roomClients();
-    if(!clients.length) return;
-    postMediaFetching[m.id] = true;
-    var topicName = postMediaTopic(m.id) + "/+";
-    clients.forEach(function(c){
-      try{ c.subscribe(topicName, {qos:1}); }catch(e){}
-    });
-    /* a part that never lands must not wedge the fetch
-       forever: release after a while so the next open of
-       الساحة (or tap) tries again */
-    setTimeout(function(){
-      if(!postMediaCache[m.id]) delete postMediaFetching[m.id];
-    }, 45000);
+/* ---------- fetching: phone first, then ONE broker ----------
+   The old way subscribed every socket on both brokers at
+   once for every post in the feed: the same parts arrived
+   three times, each one decrypted, the photo queued behind
+   the video — and after an update the whole thing started
+   from zero, so it looked deleted. Now: saved bytes come
+   off the phone; missing media downloads in the background
+   from the moment the feed lands (before الساحة is even
+   opened), two at a time, pictures before videos, from one
+   broker first. A stall escalates to the other broker, then
+   forces a fresh retained delivery — it never just sits. */
+function postMediaSortQueue(){
+  postMediaQueue.sort(function(a, b){
+    if(!!a.urgent !== !!b.urgent) return a.urgent ? -1 : 1;
+    if(a.kind !== b.kind) return a.kind === "image" ? -1 : 1;
+    return (a.parts || 0) - (b.parts || 0);
   });
+}
+function ensurePostMedia(post, urgent){
+  if(!post) return;
+  (post.media || []).forEach(function(m){
+    postMediaMeta[m.id] = m;
+    if(postMediaCache[m.id]) return;
+    if(postMediaFetching[m.id]){
+      if(urgent){
+        postMediaQueue.forEach(function(q){
+          if(q.id === m.id) q.urgent = true;
+        });
+        postMediaSortQueue();
+      }
+      return;
+    }
+    /* just evicted from memory to make room: its still
+       stands; a tap (urgent) or the post page reloads it
+       off the phone at once */
+    if(!urgent && postMediaEvicted[m.id] &&
+       Date.now() - postMediaEvicted[m.id] < 60000) return;
+    postMediaFetching[m.id] = true;
+    postMediaQueue.push({id:m.id, kind:m.kind,
+      parts:m.parts || 0, urgent:!!urgent});
+  });
+  postMediaSortQueue();
+  pumpPostMedia();
+}
+function prefetchPostMedia(){
+  postsList().slice(0, 15).forEach(function(p){
+    ensurePostMedia(p);
+  });
+  pumpPostMedia();
+}
+function resumePostMedia(){
+  Object.keys(postMediaActive).forEach(function(id){
+    var act = postMediaActive[id];
+    var anyUp = act.clients.some(function(c){ return c.connected; });
+    if(!anyUp) subscribePostMedia(id, false);
+  });
+  pumpPostMedia();
+}
+function pumpPostMedia(){
+  while(Object.keys(postMediaActive).length < 2 &&
+        postMediaQueue.length){
+    var item = postMediaQueue.shift();
+    if(postMediaCache[item.id] || !postMediaStillLive(item.id)){
+      delete postMediaFetching[item.id];
+      continue;
+    }
+    startPostMedia(item);
+  }
+}
+function postMediaClients(){
+  var out = [], seenBroker = {};
+  function add(c, b){
+    if(c && c.connected && !seenBroker[b]){
+      seenBroker[b] = true; out.push(c);
+    }
+  }
+  add(client, brokerIdx);
+  profileClients.forEach(function(pc, i){ add(pc, i); });
+  return out;
+}
+function subscribePostMedia(id, forceAll){
+  var act = postMediaActive[id];
+  if(!act || !postsTopic) return false;
+  var clients = postMediaClients();
+  var fresh = clients.filter(function(c){
+    return act.clients.indexOf(c) < 0;
+  });
+  var targets = forceAll ? clients
+    : (fresh.length ? [fresh[0]] : []);
+  var topicName = postMediaTopic(id) + "/+";
+  targets.forEach(function(c){
+    try{ c.subscribe(topicName, {qos:1}); }catch(e){}
+    if(act.clients.indexOf(c) < 0) act.clients.push(c);
+  });
+  return targets.length > 0;
+}
+async function startPostMedia(item){
+  var id = item.id;
+  postMediaActive[id] = {item:item, clients:[], rounds:0,
+    lastCount:-1, lastAt:Date.now(), timer:null};
+  await mediaCacheReady();
+  if(!postMediaActive[id]) return;
+  if(mediaCacheSaved["post:" + id]){
+    var saved = await mediaCacheGet("post:" + id);
+    if(!postMediaActive[id]) return;
+    if(saved && postMediaStillLive(id)){
+      finishPostMedia(id, saved, false);
+      return;
+    }
+    if(!saved) mediaCacheDelete("post:" + id);
+  }
+  if(!postMediaActive[id]) return;
+  subscribePostMedia(id, false);
+  postMediaActive[id].timer = setInterval(function(){
+    postMediaStallCheck(id);
+  }, 5000);
+}
+function postMediaStallCheck(id){
+  var act = postMediaActive[id];
+  if(!act) return;
+  var entry = postMediaParts[id];
+  var count = entry ? entry.count : 0;
+  var now = Date.now();
+  if(count !== act.lastCount){
+    act.lastCount = count; act.lastAt = now; return;
+  }
+  if(now - act.lastAt < 7000) return;
+  act.lastAt = now;
+  act.rounds++;
+  /* both brokers tried and still missing: the retained copy
+     may be gone — ask whoever is in the room and holds the
+     file saved on their phone to put it back */
+  if((act.rounds === 4 || act.rounds === 8) &&
+     typeof publish === "function")
+    publish({t:"post-media-want", id:id});
+  /* next broker first; when both have had their turn,
+     unsubscribe + resubscribe forces the retained parts to
+     be delivered again instead of waiting on a dead socket */
+  if(subscribePostMedia(id, false)) return;
+  if(act.rounds > 12){
+    clearInterval(act.timer);
+    if(postsTopic) act.clients.forEach(function(c){
+      try{ c.unsubscribe(postMediaTopic(id) + "/+"); }catch(e){}
+    });
+    delete postMediaActive[id];
+    delete postMediaFetching[id];
+    pumpPostMedia();
+    setTimeout(function(){
+      if(currentTab === "arena") prefetchPostMedia();
+    }, 20000);
+    return;
+  }
+  if(postsTopic) act.clients.forEach(function(c){
+    try{ c.unsubscribe(postMediaTopic(id) + "/+"); }catch(e){}
+  });
+  var prefix = postMediaTopic(id) + "/";
+  Object.keys(postMediaWireSeen).forEach(function(k){
+    if(k.indexOf(prefix) === 0) delete postMediaWireSeen[k];
+  });
+  setTimeout(function(){
+    if(postMediaActive[id]) subscribePostMedia(id, true);
+  }, 400);
+}
+function finishPostMedia(id, data, save){
+  if(!postMediaStillLive(id)){
+    var dead = postMediaActive[id];
+    if(dead){
+      clearInterval(dead.timer);
+      delete postMediaActive[id];
+    }
+    delete postMediaParts[id];
+    delete postMediaFetching[id];
+    var deadPrefix = postMediaTopic(id) + "/";
+    Object.keys(postMediaWireSeen).forEach(function(k){
+      if(k.indexOf(deadPrefix) === 0) delete postMediaWireSeen[k];
+    });
+    pumpPostMedia();
+    return;
+  }
+  var act = postMediaActive[id];
+  if(act){
+    clearInterval(act.timer);
+    if(postsTopic) act.clients.forEach(function(c){
+      try{ c.unsubscribe(postMediaTopic(id) + "/+"); }catch(e){}
+    });
+    delete postMediaActive[id];
+  }
+  delete postMediaParts[id];
+  delete postMediaFetching[id];
+  delete postMediaEvicted[id];
+  postMediaCache[id] = data;
+  trimPostMediaCache(id);
+  if(save) mediaCachePut("post:" + id, data);
+  if(currentTab === "arena") renderPosts();
+  pumpPostMedia();
+}
+var postMediaHealAt = {};
+async function handlePostMediaWant(rawId){
+  var id = cleanPostId(rawId);
+  if(!id || !postMediaStillLive(id)) return;
+  if(Date.now() - (postMediaHealAt[id] || 0) < 600000) return;
+  postMediaHealAt[id] = Date.now();
+  var data = postMediaCache[id] || "";
+  if(!data){
+    await mediaCacheReady();
+    if(mediaCacheSaved["post:" + id])
+      data = await mediaCacheGet("post:" + id) || "";
+  }
+  if(!data || !postMediaStillLive(id)) return;
+  var meta = postMediaMeta[id] || {};
+  /* a breath of random delay so two phones holding the file
+     do not re-upload it in the same instant */
+  setTimeout(function(){
+    publishPostMedia({id:id, data:data,
+      kind:meta.kind || "image", mime:meta.mime || ""});
+  }, Math.floor(Math.random() * 2500));
 }
 function handlePostMediaPart(obj){
   var id = cleanPostId(obj.id);
@@ -19898,24 +20363,18 @@ function handlePostMediaPart(obj){
   if(entry.count < n) return;
   var joined = "";
   for(var j = 0; j < n; j++) joined += entry.got[j] || "";
-  delete postMediaParts[id];
-  delete postMediaFetching[id];
   if(joined.indexOf("data:") !== 0 ||
-     joined.length > POST_PART * POST_MAX_PARTS) return;
-  postMediaCache[id] = joined;
-  var keys2 = Object.keys(postMediaCache), total = 0;
-  keys2.forEach(function(k){ total += postMediaCache[k].length; });
-  while(keys2.length > 1 && total > 36000000){
-    total -= postMediaCache[keys2[0]].length;
-    delete postMediaCache[keys2.shift()];
+     joined.length > POST_PART * POST_MAX_PARTS){
+    delete postMediaParts[id];
+    return;
   }
-  if(postsTopic){
-    var topicName = postMediaTopic(id) + "/+";
-    roomClients().forEach(function(c){
-      try{ c.unsubscribe(topicName); }catch(e){}
-    });
+  var meta = postMediaMeta[id];
+  if(meta && meta.mime &&
+     joined.indexOf("data:" + meta.mime + ";base64,") !== 0){
+    delete postMediaParts[id];
+    return;
   }
-  if(currentTab === "arena") renderPosts();
+  finishPostMedia(id, joined, true);
 }
 var PLAY_SVG = '<span class="media-play" aria-hidden="true"><span>' +
   '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>' +
@@ -20111,7 +20570,7 @@ function bindPostActions(root){
             return (p.media || []).some(function(m){
               return m.id === id; });
           })[0];
-          if(host) ensurePostMedia(host);
+          if(host) ensurePostMedia(host, true);
           toast("جارٍ تحميل الفيديو…");
           return;
         }
@@ -20204,7 +20663,7 @@ function renderPosts(force){
     }
   }else{
     var playingVid = capturePlayingPostVid(feed);
-    posts.forEach(ensurePostMedia);
+    posts.forEach(function(p){ ensurePostMedia(p); });
     healPostPosters(posts);
     var postsHtml = posts.map(function(p){
       return postCardHtml(p, false);
@@ -20236,7 +20695,7 @@ function renderPostPage(force){
      !page.classList.contains("show")) return;
   var p = postsStore[openPostId];
   if(!p || p.deleted){ closePostPage(); return; }
-  ensurePostMedia(p);
+  ensurePostMedia(p, true);
   var replies = (p.replies || []).filter(function(r){
     return !r.deleted;
   });
