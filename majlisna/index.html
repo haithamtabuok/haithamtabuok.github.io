@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612503000">
+<meta name="majlis-build" content="202612504000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -5423,6 +5423,66 @@ body.room-morphing[data-morph-to="games"]
   #tabBar [data-tab="room"].on svg path:last-child,
 body.room-morphing[data-morph-to="dm"]
   #tabBar [data-tab="room"].on svg path:last-child{fill:#fff}
+/* white pages completed (his orders 2026-12-30/31: «ليش
+   ماحدثت هذا الاشعارات؟» then «الاعدادات مش بيضة»): the
+   settings sheet itself now stands white — its full-page
+   rule outranked the white block above, so the themed
+   ground stayed behind the white cards with the black
+   title standing on it. الإشعارات stops being a card
+   floating over الساحة and becomes a full white page
+   exactly like صفحة المنشور: edge to edge, white top to
+   bottom, back mark and title in the same head, the list
+   scrolling under it in الرسائل-sized rows, no bottom
+   bar and no room capsule inside it; the right-to-left
+   swipe and tapping a notification work as before. */
+#settingsSheet.full-page .sheet,#accountSheet .sheet{
+  background:#fff;background-image:none}
+#arenaNotifSheet{background:#fff}
+#arenaNotifSheet .backdrop{display:none}
+#arenaNotifSheet .sheet{left:0;top:0;width:100%;height:100%;
+  max-height:none;border:0;border-radius:0;box-shadow:none;
+  background:#fff;color:#111;display:flex;flex-direction:column;
+  overflow:hidden;animation:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  padding:calc(10px + env(safe-area-inset-top,0px))
+    max(14px,calc((100% - 560px)/2))
+    calc(10px + max(env(safe-area-inset-bottom,0px),
+      var(--bottom-padding,0px)))}
+.notif-head{flex:none;min-height:52px;gap:10px;padding:0 0 10px}
+.notif-head h3{font-size:19px;color:#111}
+#arenaNotifList{flex:1;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y;padding-bottom:8px}
+.notif-item{gap:12px;padding:12px 4px}
+.notif-ava{width:48px;height:48px}
+.notif-line{font-size:14.5px}
+.notif-line .pname{font-size:15px}
+.notif-excerpt{font-size:13px}
+/* the trophy on white (his order 2026-12-31: «عدل صوره
+   الكاس طلعت مش حلوه»): the pale gold cup washed out on
+   the white card, so it now stands on the same dark teal
+   disc with a gold rim as the four game orbs under it,
+   its gold deepened — clear and handsome on white, and
+   one family with the rest of الألعاب */
+.games-daily-art{position:relative}
+.games-daily-art::before{content:"";position:absolute;
+  left:50%;top:50%;width:94%;aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle at 50% 40%,
+    #2c4f58 0%,#183640 55%,#0d242e 100%);
+  border:1px solid rgba(185,138,62,.7);
+  box-shadow:inset 0 0 0 3px rgba(236,211,160,.16),
+    inset 0 -14px 24px rgba(0,0,0,.35),
+    0 10px 24px rgba(0,0,0,.22),0 0 22px rgba(220,178,96,.35)}
+.games-daily-art img{position:relative;z-index:1;
+  filter:saturate(1.6) contrast(1.14) brightness(.95)
+    drop-shadow(0 0 13px rgba(243,205,130,.65))
+    drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+body:has(#arenaNotifSheet.show) #tabBar{display:none!important}
+body:has(#arenaNotifSheet.show) #roomLiveMini{
+  opacity:0;visibility:hidden;pointer-events:none}
+body:has(#arenaNotifSheet.show) #arenaPage{
+  visibility:hidden;pointer-events:none}
 </style>
 </head>
 <body>
@@ -5732,7 +5792,7 @@ body.room-morphing[data-morph-to="dm"]
 <!-- إشعارات الساحة: replies and likes on my own posts, newest
      first; tapping one lands on that post -->
 <div class="sheet-wrap" id="arenaNotifSheet"><div class="backdrop" data-close></div><div class="sheet" aria-label="إشعارات الساحة">
-  <div class="notif-head"><h3>الإشعارات</h3><button type="button" id="arenaNotifReadAll" style="display:none">تحديد الكل كمقروء</button></div>
+  <div class="notif-head"><div role="button" class="post-back" id="arenaNotifBack" aria-label="الرجوع إلى الساحة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div><h3>الإشعارات</h3><button type="button" id="arenaNotifReadAll" style="display:none">تحديد الكل كمقروء</button></div>
   <div id="arenaNotifList"></div>
 </div></div>
 
@@ -6261,7 +6321,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612503000";
+var MAJLIS_BUILD = "202612504000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -21170,6 +21230,19 @@ function openSheet(id, anchor, mode){
     startKbTracking(900);
     return;
   }
+  if(id === "arenaNotifSheet"){
+    /* الإشعارات is a full white page like صفحة المنشور, never
+       a card under the bell: pinned to the screen edges, no
+       anchor morph, the list back at its top */
+    sheet.style.left = "0px"; sheet.style.top = "0px";
+    sheet.style.transform = ""; sheet.style.opacity = "";
+    sheet.style.transition = ""; sheet.style.boxShadow = "";
+    sheet.style.animation = "none";
+    var notifList = $("arenaNotifList");
+    if(notifList) notifList.scrollTop = 0;
+    startKbTracking(900);
+    return;
+  }
   if(id === "profileSheet" || id === "storeSheet" || id === "themeSheet" || id === "frameSheet" || id === "gamePickSheet"){
     /* profile card, points store and the backgrounds wheel:
        centered on screen (the wheel band is full width, so its
@@ -21866,14 +21939,16 @@ try{
     localStorage.setItem("majlis-arena-seen", String(arenaSeenTs));
   }else arenaSeenTs = parseInt(_arenaSeen, 10) || 0;
 }catch(e){ arenaSeenTs = Date.now(); }
-/* الساحة stands white (his order 2026-12-30), so the device
-   chrome over it goes white and light with it — صفحة المنشور
-   and صفحة الكتابة open only from الساحة, so they inherit
-   it — and every other page restores the theme's own bar */
+/* الساحة / الإعدادات / الألعاب / الرسائل stand white (his
+   orders 2026-12-30/31), so the device chrome over them
+   goes white and light with them — صفحة المنشور, صفحة
+   الكتابة and الإشعارات open only from الساحة, so they
+   inherit it — and the room restores the theme's own bar */
 function paintArenaChrome(){
   var mc = document.querySelector('meta[name="theme-color"]');
   var cs = document.querySelector('meta[name="color-scheme"]');
-  if(currentTab === "arena"){
+  if(["arena", "settings", "games", "dm"]
+      .indexOf(currentTab) >= 0){
     if(mc) mc.setAttribute("content", "#ffffff");
     if(cs) cs.setAttribute("content", "light");
   }else if(typeof THEMES !== "undefined" &&
@@ -25179,6 +25254,9 @@ $("postPageSend").addEventListener("click", function(){
 })();
 $("postPageBack").addEventListener("click", closePostPage);
 $("arenaNotifBtn").addEventListener("click", openArenaNotifs);
+$("arenaNotifBack").addEventListener("click", function(){
+  closeSheets();
+});
 $("arenaNotifList").addEventListener("click", function(e){
   var item = e.target.closest &&
     e.target.closest("[data-notif-post]");
