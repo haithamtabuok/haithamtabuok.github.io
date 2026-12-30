@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612488000">
+<meta name="majlis-build" content="202612489000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2433,6 +2433,59 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
   backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
   opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .25s ease,transform .25s ease;text-align:center}
 #toast.show{opacity:1;transform:none}
+/* update notice (approved 2026-12-30): one small transparent
+   glass capsule floating at the top of the page — a red dot,
+   «يتوفر تحديث جديد», a gold «حدّث الآن» button and a quiet
+   close mark. It drops in gently, never blocks the page under
+   it, and closing it hides it for that build only; a newer
+   build brings it back. The same button runs the full update
+   from الإعدادات ← تحديث التطبيق and reports progress here. */
+#updateCapsule{position:fixed;left:50%;
+  top:calc(env(safe-area-inset-top,0px) + 10px);z-index:93;
+  display:flex;align-items:center;gap:8px;width:fit-content;
+  max-width:calc(100vw - 24px);padding:5px 6px;
+  padding-inline-start:11px;padding-inline-end:6px;
+  border-radius:999px;color:#fff;
+  background:linear-gradient(150deg,rgba(255,255,255,.13),rgba(10,28,58,.16));
+  border:1px solid rgba(236,211,160,.42);
+  box-shadow:0 10px 28px rgba(2,10,24,.28),inset 0 1px 0 rgba(255,255,255,.34);
+  backdrop-filter:blur(18px) saturate(1.4);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translate(-50%,-12px) scale(.97);
+  transition:opacity .32s ease,transform .42s cubic-bezier(.2,1.25,.32,1),visibility 0s linear .42s}
+#updateCapsule.show{opacity:1;visibility:visible;pointer-events:auto;
+  transform:translate(-50%,0) scale(1);
+  transition:opacity .32s ease,transform .42s cubic-bezier(.2,1.25,.32,1)}
+.update-capsule-dot{flex:none;width:8px;height:8px;border-radius:50%;
+  background:#e0342f;
+  box-shadow:0 0 0 3px rgba(224,52,47,.16),0 0 10px rgba(224,52,47,.75);
+  animation:updateDot 1.15s ease-in-out infinite}
+#updateCapsuleText{font-size:12.5px;font-weight:700;line-height:1.35;
+  white-space:nowrap;text-shadow:var(--text-shadow)}
+#updateCapsuleBtn{flex:none;min-height:30px;padding:5px 12px;
+  border-radius:999px;display:grid;place-items:center;cursor:pointer;
+  background:linear-gradient(160deg,rgba(243,210,124,.92),rgba(217,168,62,.88));
+  border:1px solid rgba(255,240,200,.72);color:#3a2c07;
+  font-size:12px;font-weight:800;line-height:1.25;white-space:nowrap;
+  box-shadow:0 4px 14px rgba(217,168,62,.28),inset 0 1px 0 rgba(255,255,255,.55);
+  transition:transform .14s ease,opacity .14s ease}
+#updateCapsuleBtn:active{transform:scale(.95)}
+#updateCapsuleClose{flex:none;width:28px;height:28px;min-width:0;min-height:0;
+  border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  color:rgba(255,255,255,.92);background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.22);
+  transition:transform .14s ease,background .14s ease,opacity .14s ease}
+#updateCapsuleClose svg{width:11px;height:11px;display:block;stroke:currentColor;
+  fill:none;stroke-width:2.2;stroke-linecap:round;pointer-events:none}
+#updateCapsuleClose:active{transform:scale(.9);background:rgba(255,255,255,.16)}
+#updateCapsule.busy #updateCapsuleBtn{pointer-events:none;opacity:.92}
+#updateCapsule.busy #updateCapsuleClose{opacity:0;visibility:hidden;pointer-events:none}
+@media (prefers-reduced-motion:reduce){
+  #updateCapsule{transform:translate(-50%,0);
+    transition:opacity .25s ease,visibility 0s linear .25s}
+  #updateCapsule.show{transform:translate(-50%,0);transition:opacity .25s ease}
+  .update-capsule-dot{animation:none}}
 /* package-start notice (approved): frosted foggy pill in the
    exact centre of the screen, the package name in its own small
    gold pill sitting ABOVE it, outside it and overlapping its top
@@ -5222,6 +5275,7 @@ html[data-theme="castle"] #installGate{
   <div class="grant-btns"><div role="button" class="btn grant-view" id="grantView">عرض النقاط</div><div role="button" class="btn grant-ok" id="grantOk">حسنًا</div></div>
 </div></div>
 <div id="entryNotice" role="status" aria-live="polite"></div>
+<div id="updateCapsule" role="status" aria-live="polite" aria-hidden="true"><span class="update-capsule-dot" aria-hidden="true"></span><span id="updateCapsuleText">يتوفر تحديث جديد</span><div role="button" id="updateCapsuleBtn" aria-label="حدّث التطبيق الآن">حدّث الآن</div><div role="button" id="updateCapsuleClose" aria-label="إغلاق إشعار التحديث"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></div></div>
 <div id="toast"></div>
 <div id="pkgBlock" aria-hidden="true"></div>
 <div id="pkgNotice" role="status" aria-live="polite"></div>
@@ -5330,7 +5384,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612488000";
+var MAJLIS_BUILD = "202612489000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -26417,7 +26471,7 @@ $("setClear").addEventListener("click", function(){
    no long splash, no broken «؟» icons, no second tap. */
 var updateBusy = false, updateKnownBuild = "",
     updateState = "checking", updateCheckInFlight = false,
-    lastUpdateCheckAt = 0;
+    lastUpdateCheckAt = 0, updateCapsuleDismissedBuild = "";
 /* one painter for the تحديث التطبيق row, so every outcome
    reads the same way: green writing + «محدّث ✓» on the
    latest build, a lit gold row + «حدّث الآن» when a newer
@@ -26446,7 +26500,54 @@ function setUpdateState(state, build){
   }
   row.setAttribute("aria-label",
     "تحديث التطبيق — " + hint.textContent);
+  paintUpdateCapsule(state);
   if(typeof paintGuestBadge === "function") paintGuestBadge();
+}
+/* the floating update capsule mirrors the settings row: it
+   appears once for each newer build, reports the download
+   progress in place, and stays away after إغلاق until a
+   still newer build exists */
+function paintUpdateCapsule(state, pct){
+  var cap = $("updateCapsule"), text = $("updateCapsuleText"),
+      btn = $("updateCapsuleBtn");
+  if(!cap || !text || !btn) return;
+  if(state === "available"){
+    cap.classList.remove("busy");
+    text.textContent = "يتوفر تحديث جديد";
+    btn.textContent = "حدّث الآن";
+    if(updateKnownBuild &&
+       updateCapsuleDismissedBuild !== updateKnownBuild){
+      cap.classList.add("show");
+      cap.setAttribute("aria-hidden", "false");
+    }
+  }else if(state === "checking" || state === "downloading" ||
+           state === "opening"){
+    if(cap.classList.contains("show")){
+      cap.classList.add("busy");
+      text.textContent = state === "checking" ?
+        "جارٍ التحقق من التحديث…" :
+        state === "opening" ? "جارٍ فتح التحديث…" :
+        "جارٍ تنزيل التحديث…";
+      btn.textContent = pct == null ? "انتظر" : pct + "٪";
+    }
+  }else if(state === "error"){
+    if(cap.classList.contains("show")){
+      cap.classList.remove("busy");
+      text.textContent = "تعذر التحديث";
+      btn.textContent = "حاول مجددًا";
+    }
+  }else{
+    cap.classList.remove("show", "busy");
+    cap.setAttribute("aria-hidden", "true");
+  }
+}
+function dismissUpdateCapsule(){
+  updateCapsuleDismissedBuild = updateKnownBuild;
+  var cap = $("updateCapsule");
+  if(cap){
+    cap.classList.remove("show", "busy");
+    cap.setAttribute("aria-hidden", "true");
+  }
 }
 function setUpdateBar(pct){
   var bar = $("updateBar");
@@ -26496,7 +26597,7 @@ function warmUpdateAssets(html, onProgress){
   for(var i = 0; i < 4; i++) lanes.push(worker());
   return Promise.all(lanes);
 }
-$("setUpdate").addEventListener("click", async function(){
+async function runAppUpdate(){
   if(updateBusy) return;
   updateBusy = true;
   lastUpdateCheckAt = Date.now();
@@ -26514,8 +26615,10 @@ $("setUpdate").addEventListener("click", async function(){
     await warmUpdateAssets(latest.html, function(pct){
       setUpdateBar(pct);
       $("updateVal").textContent = pct + "٪";
+      paintUpdateCapsule("downloading", pct);
     });
     setUpdateBar(100);
+    paintUpdateCapsule("opening", 100);
     $("updateHint").textContent = "اكتمل التنزيل. جارٍ فتح الإصدار الجديد الآن.";
     $("updateVal").textContent = "١٠٠٪";
     setTimeout(function(){
@@ -26526,12 +26629,16 @@ $("setUpdate").addEventListener("click", async function(){
     setUpdateState("error");
     updateBusy = false;
   }
-});
+}
+$("setUpdate").addEventListener("click", runAppUpdate);
+$("updateCapsuleBtn").addEventListener("click", runAppUpdate);
+$("updateCapsuleClose").addEventListener("click", dismissUpdateCapsule);
 /* quiet check shortly after entry and whenever settings open
    (throttled to once a minute): the row always lands on a
    clear state — green «محدّث ✓» on the latest build, or the
-   lit «حدّث الآن» row, the red dot on الإعدادات and one
-   toast when a newer build waits. No hunting, no guessing. */
+   lit «حدّث الآن» row, the red dot on الإعدادات and the
+   small transparent glass capsule at the top of the page
+   when a newer build waits. No hunting, no guessing. */
 function checkUpdateQuietly(){
   if(typeof updateBusy === "undefined" || updateBusy ||
      updateCheckInFlight) return;
@@ -26541,12 +26648,9 @@ function checkUpdateQuietly(){
   if(updateState !== "available") setUpdateState("checking");
   fetchLatestBuild().then(function(latest){
     updateCheckInFlight = false;
-    if(latest.build && latest.build > MAJLIS_BUILD){
-      var isNew = updateKnownBuild !== latest.build;
+    if(latest.build && latest.build > MAJLIS_BUILD)
       setUpdateState("available", latest.build);
-      if(isNew)
-        toast("يتوفر تحديث جديد. انتقل إلى الإعدادات ← تحديث التطبيق.");
-    }else setUpdateState("current");
+    else setUpdateState("current");
   }).catch(function(){
     updateCheckInFlight = false;
     if(updateState !== "available") setUpdateState("error");
