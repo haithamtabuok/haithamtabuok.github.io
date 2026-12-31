@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612595000">
+<meta name="majlis-build" content="202612596000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -6459,13 +6459,17 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
    the account's own ledger and level. The room itself and
    its approved chat badges are untouched. */
 #profileSheet{background:#fff}
+/* while the page slides back under the finger the page that
+   opened it stands revealed underneath, never a white wall */
+#profileSheet.leaving{background:transparent}
 #profileSheet .backdrop{display:none}
 #profileSheet .sheet,body:not(.room-inside) #profileSheet .sheet,
 #profileSheet.peer .sheet,#profileSheet.own .sheet{
   left:0!important;top:0!important;width:100%;height:100%;
   max-height:none;border:0;border-radius:0;box-shadow:none;
   background:#fff;color:#111;padding:0;overflow-y:auto;
-  overflow-x:hidden;backdrop-filter:none;
+  overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y;
+  backdrop-filter:none;
   -webkit-backdrop-filter:none;text-shadow:none;
   animation:accPageIn .34s cubic-bezier(.22,.9,.28,1) both}
 @media (prefers-reduced-motion:reduce){
@@ -6475,9 +6479,15 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
   padding-bottom:calc(30px +
     max(env(safe-area-inset-bottom,0px),
       var(--bottom-padding,0px)))}
-.pf-head{position:relative;height:var(--topbar-h);
+/* the head stands pinned at the top (2026-12-31: «الصفحة لو
+   نزلتها لتحت تنكشف فراغ ابيض فوق الهيدر ثبته»): sticky over
+   the scrolling page on a solid white ground under the waves,
+   so pulling the page down never uncovers a white gap above
+   it and the title + back mark never leave the screen */
+.pf-head{position:sticky;top:0;z-index:6;height:var(--topbar-h);
   padding:env(safe-area-inset-top,0px) 14px 0;
   display:flex;align-items:center;justify-content:space-between;
+  background-color:#fff;
   background-image:linear-gradient(180deg,
       rgba(255,255,255,0) 68%,rgba(255,255,255,.78)),
     var(--wave-top);
@@ -6495,21 +6505,26 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
   stroke-linejoin:round}
 .pf-icon-btn.back svg{transform:scaleX(-1)}
 .pf-icon-btn.spacer{visibility:hidden}
-.pf-hero{text-align:center;padding:26px 18px 0;
+.pf-hero{text-align:center;padding:22px 18px 0;
   background:radial-gradient(90% 70% at 50% 0%,
     rgba(236,211,160,.28),transparent 62%)}
-#profileSheet .prof-ava{width:132px;height:132px;
-  margin:0 auto 20px;font-size:44px;background:#f4ead2;
-  color:#8a6d1f;box-shadow:0 14px 34px rgba(138,109,31,.20)}
-#profileSheet .prof-ava:has(.ava-frame){margin-bottom:52px}
+/* the picture in proportion with the page (2026-12-31: «صوره
+   الملف كبيره جدا نسقها مع الملف»): 96px, its frame ~164px
+   across — the hero reserves the frame's spill above and
+   below so it clears the pinned head and the name alike */
+.pf-hero:has(.ava-frame){padding-top:38px}
+#profileSheet .prof-ava{width:96px;height:96px;
+  margin:0 auto 16px;font-size:34px;background:#f4ead2;
+  color:#8a6d1f;box-shadow:0 12px 28px rgba(138,109,31,.20)}
+#profileSheet .prof-ava:has(.ava-frame){margin-bottom:40px}
 .pf-cam{position:absolute;bottom:2px;inset-inline-end:2px;
-  z-index:3;width:36px;height:36px;border-radius:50%;
+  z-index:3;width:32px;height:32px;border-radius:50%;
   display:grid;place-items:center;color:#10264a;cursor:pointer;
   background:radial-gradient(circle at 32% 26%,#fff3cf 0%,
     #f3d488 45%,#d9a94e 100%);
   border:1.5px solid rgba(255,240,200,.95);
   box-shadow:0 6px 16px rgba(138,109,31,.35)}
-.pf-cam svg{width:18px;height:18px;stroke:currentColor;
+.pf-cam svg{width:16px;height:16px;stroke:currentColor;
   fill:none;stroke-width:1.7;stroke-linecap:round;
   stroke-linejoin:round}
 .pf-name{font-size:27px;font-weight:800;line-height:1.4;
@@ -6518,7 +6533,7 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
    badge and the role icon at one height inside a soft white
    capsule with a gold hairline */
 .pf-badges{--bh:24px;display:inline-flex;align-items:center;
-  gap:10px;margin-top:10px;padding:7px 16px;border-radius:999px;
+  gap:24px;margin-top:10px;padding:7px 18px;border-radius:999px;
   background:#fff;border:1px solid rgba(185,138,62,.38);
   box-shadow:0 6px 18px rgba(138,109,31,.12)}
 .pf-badges .role-ic svg{height:var(--bh)}
@@ -6542,7 +6557,7 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
   font-size:10px;font-weight:900;line-height:1;margin:0;
   box-shadow:0 1px 5px rgba(0,0,0,.22),
     inset 0 0 0 1px rgba(0,0,0,.07)}
-.acc-head .acc-badges{gap:14px}
+.acc-head .acc-badges{gap:24px}
 .pf-bio{margin:12px auto 0;max-width:430px;font-size:14px;
   font-weight:500;line-height:1.8;color:rgba(0,0,0,.72);
   word-break:break-word;white-space:pre-wrap;
@@ -6631,16 +6646,47 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
   font-weight:700;color:rgba(0,0,0,.62)}
 .pf-gifts-empty{font-size:13px;font-weight:600;
   color:rgba(0,0,0,.5);text-align:center;padding:8px 0}
-#profileSheet .prof-gifts-list{display:none}
-#profileSheet .prof-gifts-list.open{display:block}
-.pf-gift-row{display:flex;align-items:center;gap:10px;
-  padding:8px 2px;border-top:1px solid rgba(185,138,62,.16);
-  font-size:13.5px}
-.pf-gift-row img{width:34px;height:34px;object-fit:contain;
-  flex:none}
-.pf-gift-row .nm{flex:1;min-width:0;font-weight:700;color:#111}
-.pf-gift-row .ct{font-weight:700;color:rgba(0,0,0,.6)}
-.pf-gift-row .vl{font-weight:800;color:#8a6d1f}
+/* الهدايا تفتح صفحة كاملة (2026-12-31: «طريقة فتح الهدايا
+   مش عملي اقترح لي شي افضل. نفذ»): tapping the الهدايا card
+   — anywhere on it — pushes this page over the profile with
+   every received gift in one grid (picture, name, how many,
+   their value), its head pinned like the profile's, back by
+   the chevron or the right-to-left swipe. The old way — a
+   small «عرض الكل» toggling a detached list under the cards,
+   pushing the actions down — is gone */
+.pf-gifts-card{cursor:pointer;transition:transform .15s ease}
+.pf-gifts-card:active{transform:scale(.985)}
+#pfGiftsPage{position:absolute;inset:0;z-index:9;background:#fff;
+  color:#111;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:none;touch-action:pan-y;
+  transform:translateX(-100%);visibility:hidden;
+  transition:transform .32s cubic-bezier(.32,.72,.24,1),
+    visibility 0s .32s}
+#pfGiftsPage.show{transform:none;visibility:visible;
+  transition:transform .32s cubic-bezier(.32,.72,.24,1)}
+@media (prefers-reduced-motion:reduce){
+  #pfGiftsPage{transition:none}}
+.pf-gifts-inner{max-width:560px;margin:0 auto;min-height:100%;
+  padding-bottom:calc(30px +
+    max(env(safe-area-inset-bottom,0px),
+      var(--bottom-padding,0px)))}
+.pf-gifts-sum{text-align:center;padding:16px 18px 2px;
+  font-size:13.5px;font-weight:700;color:rgba(0,0,0,.58)}
+.pf-gifts-sum b{color:#8a6d1f;font-weight:800}
+.pf-gifts-grid{display:grid;grid-template-columns:repeat(3,1fr);
+  gap:12px;padding:16px}
+.pf-gift-cell{background:#fff;
+  border:1px solid rgba(185,138,62,.32);border-radius:20px;
+  padding:14px 8px 12px;text-align:center;
+  box-shadow:0 8px 22px rgba(138,109,31,.08)}
+.pf-gift-cell img{width:64px;height:64px;object-fit:contain;
+  display:block;margin:0 auto}
+.pf-gift-cell .nm{display:block;margin-top:8px;font-size:13px;
+  font-weight:800;color:#111;line-height:1.45}
+.pf-gift-cell .ct{display:block;margin-top:2px;font-size:12.5px;
+  font-weight:700;color:rgba(0,0,0,.58)}
+.pf-gift-cell .vl{display:block;margin-top:1px;font-size:12.5px;
+  font-weight:800;color:#8a6d1f}
 .pf-actions{display:flex;gap:12px;margin-top:2px}
 .pf-act{flex:1;display:flex;align-items:center;
   justify-content:center;gap:8px;padding:15px 12px;
@@ -7117,7 +7163,7 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
 <!-- profile sheet -->
 <div class="sheet-wrap" id="profileSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div id="profileBody"></div>
-</div></div>
+</div><div id="pfGiftsPage" aria-label="الهدايا المستلمة"></div></div>
 
 <!-- online now: everyone present in the room, seated or not -->
 <div class="sheet-wrap" id="onlineSheet"><div class="backdrop" data-close></div><div class="sheet" aria-label="المتصلون الآن">
@@ -7499,7 +7545,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612595000";
+var MAJLIS_BUILD = "202612596000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8790,8 +8836,20 @@ function cleanMember(raw){
     ? Math.min(raw.ts, Date.now() + 86400000) : 0;
   var j = (typeof raw.j === "number" && isFinite(raw.j) && raw.j > 0)
     ? Math.min(raw.j, Date.now() + 86400000) : 0;
+  /* the profile numbers ride the registry too (2026-12-31:
+     «وين المعلومات؟» — فرح offline showed لفل 17 over gift
+     zeros and «— نقطة», because the retained registry carried
+     her level alone): balance + the gift ledger summary, so
+     any account's full profile shows its real information
+     while its owner is away, exactly as the level already did */
+  var p = (typeof raw.p === "number" && isFinite(raw.p))
+    ? Math.max(0, Math.floor(raw.p)) : null;
+  var pt = (typeof raw.pt === "number" && isFinite(raw.pt) &&
+    raw.pt > 0) ? Math.min(raw.pt, Date.now() + 86400000) : 0;
+  var g = (raw.g && typeof raw.g === "object")
+    ? giftSummary(raw.g) : null;
   return {k:k, u:u, n:n, s:cleanNameStyle(raw.s), seat:seat,
-    xp:cleanXp(raw.xp), j:j || ts, ts:ts};
+    xp:cleanXp(raw.xp), p:p, pt:pt, g:g, j:j || ts, ts:ts};
 }
 function memberList(){
   return Object.keys(membersReg).map(function(k){
@@ -8902,6 +8960,17 @@ function mergeMember(raw){
   if(e.xp !== null && (cleanXp(cur.xp) === null || e.xp > cur.xp)){
     cur.xp = e.xp; changed = true;
   }
+  if(e.p !== null && e.p !== undefined &&
+     (cur.p === null || cur.p === undefined ||
+      (e.pt || 0) >= (cur.pt || 0))){
+    if(cur.p !== e.p || (cur.pt || 0) !== (e.pt || 0)){
+      cur.p = e.p; cur.pt = e.pt || 0; changed = true;
+    }
+  }
+  if(e.g){
+    var gm = mergeGiftLedger(cur.g, e.g);
+    if(gm.changed){ cur.g = giftSummary(gm.l); changed = true; }
+  }
   if(changed) storeMembersReg();
   return changed;
 }
@@ -8924,7 +8993,11 @@ storeMembersReg();
 function membersFingerprint(list, gone){
   return list.map(function(m){
     return m.k + ":" + m.ts + ":" + m.n + ":" + m.u + ":" +
-      (cleanXp(m.xp) === null ? "" : m.xp);
+      (cleanXp(m.xp) === null ? "" : m.xp) + ":" +
+      (m.p === null || m.p === undefined ? "" : m.p) + ":" +
+      (m.pt || 0) + ":" + (m.g
+        ? m.g.sent + "/" + m.g.recv + "/" + m.g.value + "/" +
+          (m.g.ts || 0) : "");
   }).sort().join(",") + "|" + (gone || []).map(function(g){
     return g.k + ":" + g.u;
   }).sort().join(",");
@@ -8980,9 +9053,35 @@ function applyMembers(obj, brokerI){
   incoming.forEach(function(m){ if(mergeMember(m)) changed = true; });
   if(changed && typeof paintOwnerPanel === "function")
     paintOwnerPanel();
+  /* the numbers just landed: an open profile shows them at once */
+  if(changed && typeof refreshProfileIfOpen === "function" &&
+     typeof profileOf !== "undefined" && profileOf)
+    refreshProfileIfOpen(profileOf);
   /* heal: if our union holds more than this broker's copy,
      republish so both brokers carry every member */
   queueMembersPublish(1200);
+}
+function myMemberNumbers(){
+  return {p:myBalance(),
+    pt:guest ? (guest.pointsTs || 0) : pointsTsOf(me),
+    g:giftSummary(guest ? guest.gifts : giftLedgerOf(me))};
+}
+function memberNumbersDiffer(cur, nums){
+  if(!cur) return true;
+  if(cur.p !== nums.p) return true;
+  var cg = cur.g, ng = nums.g;
+  if(!cg) return giftLedgerTotal(ng) > 0;
+  return cg.sent !== ng.sent || cg.recv !== ng.recv ||
+    cg.value !== ng.value;
+}
+/* balance/gift changes re-announce (debounced) so the retained
+   registry never stands stale behind the account */
+var announceTimer = null;
+function announceSoon(){
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(function(){
+    if(typeof announceMember === "function") announceMember();
+  }, 900);
 }
 /* my own announce: a registered account only — an
    uncompleted guest registers nothing until he completes */
@@ -8995,21 +9094,26 @@ function announceMember(){
     if(typeof dmPrimary === "undefined" || !dmPrimary) return;
     var cur = null;
     memberList().forEach(function(m){ if(m.u === user) cur = m; });
+    var nums = myMemberNumbers();
     if(!cur || cur.n !== dispName(me) || cur.s !== myNameStyle() ||
-       cur.k !== dmPrimary ||
+       cur.k !== dmPrimary || memberNumbersDiffer(cur, nums) ||
        (cleanXp(cur.xp) === null || myXpValue() > cur.xp))
       changed = mergeMember({k:dmPrimary, u:user, n:dispName(me),
         s:myNameStyle(), seat:guest ? "" : me, xp:myXpValue(),
+        p:nums.p, pt:nums.pt, g:nums.g,
         j:cur ? cur.j : Date.now(), ts:Date.now()});
   }else if(!guest){
     /* legacy seat account (no username yet): still a member */
     var seatCur = membersReg["seat:" + me];
+    var seatNums = myMemberNumbers();
     if(!seatCur || seatCur.n !== seatDisplayName(me) ||
        seatCur.s !== nameStyleOf(me) ||
+       memberNumbersDiffer(seatCur, seatNums) ||
        (cleanXp(seatCur.xp) === null || myXpValue() > seatCur.xp))
       changed = mergeMember({k:"seat:" + me,
         u:me === "haitham" ? "haitham" : "",
         n:seatDisplayName(me), s:nameStyleOf(me), xp:myXpValue(),
+        p:seatNums.p, pt:seatNums.pt, g:seatNums.g,
         j:seatCur ? seatCur.j : Date.now(), ts:Date.now()});
   }
   /* anyone the owner made مشرف by username is registered */
@@ -9035,11 +9139,16 @@ function notePresentMembers(){
     var k = x.modKey.indexOf("acct:") === 0
       ? x.modKey.slice(5) : x.modKey;
     var cur = membersReg[k] || null;
+    var xNums = {p:(typeof x.points === "number" &&
+        isFinite(x.points)) ? x.points : null,
+      pt:Date.now(), g:x.gifts ? giftSummary(x.gifts) : null};
     if(cur && cur.n === x.name && cur.s === (x.style || "") &&
+       !memberNumbersDiffer(cur, xNums) &&
        !(cleanXp(x.xp) !== null &&
          (cleanXp(cur.xp) === null || x.xp > cur.xp))) return;
     if(mergeMember({k:k, u:x.role === "owner" ? "haitham" : "",
       n:x.name, s:x.style || "", xp:cleanXp(x.xp),
+      p:xNums.p, pt:xNums.pt, g:xNums.g,
       seat:(x.id === "haitham" || x.id === "farah") ? x.id : "",
       j:cur ? cur.j : Date.now(), ts:Date.now()})) changed = true;
   });
@@ -10828,7 +10937,16 @@ function dispMood(id){
 function dispPoints(id){
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
-    return pg ? pg.points : null;
+    if(pg && typeof pg.points === "number" && isFinite(pg.points))
+      return pg.points;
+    /* away, and this phone never learned the balance from
+       presence: the retained members registry carries it */
+    var acct = (pg && (validDmId(pg.acct) || validDmId(pg.dm))) ||
+      validDmId(id.slice(6));
+    var row = (acct && typeof membersReg !== "undefined")
+      ? membersReg[acct] : null;
+    return (row && typeof row.p === "number" && isFinite(row.p))
+      ? row.p : null;
   }
   if(id === "owner") return balances[me];
   if(id === me && guest) return guest.points;
@@ -11539,6 +11657,97 @@ function storeStoreMirror(id, store, ts){
    their account record carries it. The message id is remembered
    per side, so live delivery, peer sync and the retained
    catch-up copy of the same gift count exactly once. */
+/* a gift to/from another account also lands in what this phone
+   remembers of them (knownAvatars), deduped by the same
+   s:/r: message tags their own ledger carries — so their
+   profile keeps the real totals after they leave, and a later
+   presence/registry summary merges without double-counting.
+   Before this, only their live presence taught this phone,
+   and an account away since before that stood at zero
+   (2026-12-31: «وين المعلومات؟») */
+function rememberGiftTrace(acct, dir, gift, price, ts, msgId, name){
+  acct = validDmId(acct);
+  if(!acct || !msgId) return false;
+  if(typeof dmPrimary !== "undefined" && acct === dmPrimary)
+    return false;
+  var entry = knownAvatars[acct];
+  if(!entry){
+    if(!cleanName(name || "").trim()) return false;
+    entry = {name:cleanName(name), style:undefined,
+      mood:undefined, gender:"man", age:"adult", official:1,
+      frame:"", banner:"", photo:"", photoTs:0, nameTs:0,
+      seenAt:0, xp:null, points:null, gifts:null};
+    knownAvatars[acct] = entry;
+  }
+  var inc = emptyGiftLedger();
+  inc.ids.push([dir + ":" + msgId, dir === "r" ? (gift || "") : "",
+    dir === "r" ? price : 0, ts || 0]);
+  if(dir === "s") inc.sent = 1;
+  else{
+    inc.recv = 1; inc.value = price;
+    if(gift) inc.by[gift] = [1, price];
+  }
+  inc.ts = ts || 0;
+  var merged = mergeGiftLedger(entry.gifts, inc);
+  if(!merged.changed) return false;
+  entry.gifts = merged.l;
+  saveKnownAvatars();
+  return true;
+}
+/* gifts this phone already holds the traces of — room history
+   and private conversations — counted once per account per
+   session into the remembered row, so information earned
+   before the remembering existed appears at once */
+var giftTraceScanned = {};
+function backfillKnownGifts(acct){
+  acct = validDmId(acct);
+  if(!acct || giftTraceScanned[acct]) return;
+  giftTraceScanned[acct] = true;
+  function priceOf(m){
+    return (typeof m.price === "number" && isFinite(m.price))
+      ? Math.max(0, Math.floor(m.price))
+      : (GIFTS[m.gift] ? GIFTS[m.gift].price : 0);
+  }
+  var seen = {};
+  function scanRoom(m){
+    if(!m || m.kind !== "gift" || !m.id || seen[m.id]) return;
+    seen[m.id] = 1;
+    var sAcct = validDmId(m.guest && m.guest.acct) ||
+      validDmId(m.acct);
+    var rAcct = validDmId(m.targetGuest && m.targetGuest.acct);
+    if(sAcct === acct)
+      rememberGiftTrace(acct, "s", m.gift, priceOf(m), m.ts,
+        m.id, m.guest && m.guest.name);
+    if(rAcct === acct)
+      rememberGiftTrace(acct, "r", m.gift, priceOf(m), m.ts,
+        m.id, m.targetGuest && m.targetGuest.name);
+  }
+  (messages || []).forEach(scanRoom);
+  Object.keys(histStore || {}).forEach(function(id){
+    scanRoom(histStore[id]);
+  });
+  if(typeof dmMsgs !== "undefined" && Array.isArray(dmMsgs)){
+    dmMsgs.forEach(function(m){
+      if(!m || m.kind !== "gift" || !m.id) return;
+      var other = (typeof dmResolve === "function")
+        ? dmResolve(m.other) : m.other;
+      var sIdent = m.mine ? null : (m.sender || {});
+      var rIdent = m.mine ? (m.peer || {}) : null;
+      var sAcct = m.mine ? null
+        : (validDmId(sIdent.guest && sIdent.guest.acct) ||
+           validDmId(other));
+      var rAcct = m.mine
+        ? (validDmId(rIdent.guest && rIdent.guest.acct) ||
+           validDmId(other)) : null;
+      if(sAcct === acct)
+        rememberGiftTrace(acct, "s", m.gift, priceOf(m), m.ts,
+          m.id, sIdent.name);
+      if(rAcct === acct)
+        rememberGiftTrace(acct, "r", m.gift, priceOf(m), m.ts,
+          m.id, rIdent.name);
+    });
+  }
+}
 function noteGiftMessage(m){
   if(!m || m.kind !== "gift" || !m.id || !me) return;
   var price = (typeof m.price === "number" && isFinite(m.price))
@@ -11600,6 +11809,13 @@ function noteGiftMessage(m){
   else if(isMyGuest(m.guest)) bumpGuest("s");
   if(recipSeat) bumpSeat(recipSeat, "r");
   else if(isMyGuest(m.targetGuest)) bumpGuest("r");
+  /* the other account's totals, remembered on this phone */
+  if(m.guest && !isMyGuest(m.guest) &&
+     rememberGiftTrace(m.guest.acct, "s", m.gift, price,
+       m.ts, m.id, m.guest.name)) changed = true;
+  if(m.targetGuest && !isMyGuest(m.targetGuest) &&
+     rememberGiftTrace(m.targetGuest.acct, "r", m.gift, price,
+       m.ts, m.id, m.targetGuest.name)) changed = true;
   /* the peer guest's card counts live too; their own device is
      the one that persists it */
   freshPeerGuests().forEach(function(peer){
@@ -11611,9 +11827,11 @@ function noteGiftMessage(m){
     if(isRecip && bump(pg, "r")) pgChanged = true;
     if(pgChanged){ peer.gifts = pg; changed = true; }
   });
-  if(changed && profileOf &&
-     $("profileSheet").classList.contains("show"))
-    refreshProfileIfOpen(profileOf);
+  if(changed){
+    if(typeof announceSoon === "function") announceSoon();
+    if(profileOf && $("profileSheet").classList.contains("show"))
+      refreshProfileIfOpen(profileOf);
+  }
 }
 
 /* every NEW account is born here — a fresh official account and
@@ -11790,6 +12008,7 @@ function setMyBalance(v, ts){
   }else{
     balances[me] = v; stampPoints(me, ts || Date.now());
   }
+  if(typeof announceSoon === "function") announceSoon();
 }
 /* message identity: a guest message carries its own snapshot, so
    history always attributes it to the guest — and the owner's old
@@ -16229,9 +16448,27 @@ function giftStatsFor(id){
   if(id === me && guest) l = cleanGiftLedger(guest.gifts);
   else if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
+    var acct = (pg && (validDmId(pg.acct) || validDmId(pg.dm))) ||
+      validDmId(id.slice(6));
+    if(acct) backfillKnownGifts(acct);
+    pg = peerGuestForId(id); /* the backfill may have taught it */
     l = cleanGiftLedger(pg ? pg.gifts : null);
+    /* every copy merged, ids deduped: live/remembered presence,
+       the retained members registry, and this phone's traces */
+    var row = (acct && typeof membersReg !== "undefined")
+      ? membersReg[acct] : null;
+    if(row && row.g) l = mergeGiftLedger(l, row.g).l;
+    var known = acct ? knownAvatars[acct] : null;
+    if(known && known.gifts)
+      l = mergeGiftLedger(l, known.gifts).l;
   }
-  else l = giftLedgerOf(id === "owner" ? me : id);
+  else{
+    l = giftLedgerOf(id === "owner" ? me : id);
+    var seatRow = (typeof membersReg !== "undefined")
+      ? membersReg["seat:" + (id === "owner" ? me : id)] : null;
+    if(seatRow && seatRow.g)
+      l = mergeGiftLedger(l, seatRow.g).l;
+  }
   var st = {count:l.recv, value:l.value, sent:l.sent, byKey:{}};
   Object.keys(l.by).forEach(function(k){
     st.byKey[k] = {count:l.by[k][0], value:l.by[k][1]};
@@ -16279,14 +16516,16 @@ function fillProfile(id){
       (g ? '<img src="' + giftCut(g) + '" alt="">' : "") +
       '<span>×' + fmtPoints(gs.byKey[k].count) + '</span></div>';
   }).join("");
-  var giftRows = giftKeys.map(function(k){
+  var giftCells = giftKeys.map(function(k){
     var g = GIFTS[k], row = gs.byKey[k];
-    return '<div class="pf-gift-row">' +
-      (g ? '<img src="' + giftCut(g) + '" alt="">' : "") +
-      '<span class="nm">' +
-        esc(g ? g.name : (RETIRED_GIFTS[k] || "هدية")) + '</span>' +
+    var nm = g ? g.name : (RETIRED_GIFTS[k] || "هدية");
+    return '<div class="pf-gift-cell">' +
+      (g ? '<img src="' + giftCut(g) + '" alt="' + esc(nm) +
+        '">' : "") +
+      '<span class="nm">' + esc(nm) + '</span>' +
       '<span class="ct">×' + fmtPoints(row.count) + '</span>' +
-      '<span class="vl">✦ ' + fmtPoints(row.value) + '</span></div>';
+      '<span class="vl">✦ ' + fmtPoints(row.value) +
+      '</span></div>';
   }).join("");
   var levelCard = "";
   if(xp !== null && xp !== undefined){
@@ -16317,13 +16556,14 @@ function fillProfile(id){
           '<span>لفل ' + levelOfXp(xp) + '</span></div>'
         : "") +
     '</div></div>';
-  var giftsCard = '<div class="pf-card">' +
+  var giftsCard = '<div class="pf-card' +
+    (giftKeys.length ? ' pf-gifts-card" role="button" ' +
+      'data-prof-act="gifts-all" ' +
+      'aria-label="عرض كل الهدايا المستلمة' : "") + '">' +
     '<div class="pf-card-head"><b>الهدايا</b>' +
       (giftKeys.length
-        ? '<span role="button" class="pf-all" ' +
-          'data-prof-act="gifts-all" ' +
-          'aria-label="عرض كل الهدايا المستلمة">' +
-          '<span>عرض الكل</span>' + CHEV_ICON + '</span>'
+        ? '<span class="pf-all"><span>عرض الكل</span>' +
+          CHEV_ICON + '</span>'
         : "") +
     '</div>' +
     (giftTop
@@ -16430,21 +16670,39 @@ function fillProfile(id){
         '</div>' +
       '</div>' +
       '<div class="pf-duo">' + badgesCard + giftsCard + '</div>' +
-      (giftRows
-        ? '<div class="pf-card prof-gifts-list" ' +
-          'id="profGiftsList">' + giftRows + '</div>'
-        : "") +
       actions +
     '</div>';
+  /* the full gifts page, filled with this account's gifts;
+     it starts closed every time the profile is painted */
+  var giftsPage = $("pfGiftsPage");
+  if(giftsPage){
+    var wasGiftsOpen = giftsPage.classList.contains("show");
+    giftsPage.innerHTML = '<div class="pf-gifts-inner">' +
+      '<div class="pf-head">' +
+        '<div role="button" class="pf-icon-btn back" ' +
+          'data-pf-gifts-back aria-label="رجوع">' +
+          '<svg viewBox="0 0 24 24">' +
+          '<path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>' +
+        '<div class="pf-title">الهدايا</div>' +
+        '<div class="pf-icon-btn spacer" aria-hidden="true">' +
+        '</div></div>' +
+      '<div class="pf-gifts-sum">' + esc(name) + ' · <b>' +
+        fmtPoints(gs.count) + '</b> هدية · قيمتها <b>✦ ' +
+        fmtPoints(gs.value) + '</b></div>' +
+      '<div class="pf-gifts-grid">' + giftCells + '</div>' +
+      '</div>';
+    if(!wasGiftsOpen) giftsPage.classList.remove("show");
+    sweepLoadedImgs(giftsPage);
+    stripFocusable(giftsPage);
+    var gBack = giftsPage.querySelector("[data-pf-gifts-back]");
+    if(gBack) gBack.addEventListener("click", closePfGifts);
+  }
   sweepLoadedImgs($("profileBody"));
   stripFocusable($("profileBody"));
   $("profileBody").querySelectorAll("[data-prof-act]").forEach(function(b){
     b.addEventListener("click", function(){
       var act = b.getAttribute("data-prof-act");
-      if(act === "back"){
-        $("profileSheet").classList.remove("show", "page-cover",
-          "full-page", "room-scope", "tab-page", "leaving");
-      }
+      if(act === "back") profileBackAction();
       else if(act === "edit") openAccount(true);
       else if(act === "photo") pickProfilePhoto();
       else if(act === "remove-photo") removeProfilePhoto();
@@ -16452,14 +16710,7 @@ function fillProfile(id){
       else if(act === "name-save") saveMyName();
       else if(act === "name-cancel") cancelNameEdit();
       else if(act === "settings"){ paintSettings(); if(typeof paintTabPage === "function") paintTabPage("settings"); openSheet("settingsSheet", $("settingsBtn"), "tab"); }
-      else if(act === "gifts-all"){
-        var list = $("profGiftsList");
-        if(list){
-          var open = list.classList.toggle("open");
-          var lbl = b.querySelector("span");
-          if(lbl) lbl.textContent = open ? "إخفاء" : "عرض الكل";
-        }
-      }
+      else if(act === "gifts-all") openPfGifts();
       else if(act === "seat-leave"){ leaveSeat(); closeSheets(); }
       else if(act === "seat-pick"){
         closeSheets();
@@ -16532,10 +16783,202 @@ function saveMyName(){
 }
 function openProfile(id, anchor){
   if(!id) return;
-  $("profileSheet").classList.remove("editing");
+  var wrap = $("profileSheet"), sheet = wrap.querySelector(".sheet");
+  wrap.classList.remove("editing", "leaving");
+  closePfGifts();
+  sheet.style.transition = ""; sheet.style.transform = "";
+  sheet.style.boxShadow = ""; sheet.style.animation = "";
+  sheet.scrollTop = 0;
   fillProfile(id);
   openSheet("profileSheet", anchor);
 }
+/* صفحة الملف: السحب من اليمين إلى اليسار للرجوع (2026-12-31:
+   «فعل التمرير من الصفحة بالسحب من اليمين لليسار») — the page
+   follows the finger like إعدادات حسابي, a clear leftward
+   swipe (or a quick flick) slides it out to the page that
+   opened it, anything less snaps back, and vertical scrolling
+   is untouched (the sheet keeps pan-y). Its own handler, not
+   the general inner-page swipe: that one stands down while a
+   conversation, the account page or room settings stand under
+   the profile — exactly where her picture is tapped most. A
+   card standing OVER the profile (the gift box and its kin)
+   keeps the gesture for itself. */
+var profileLeaving = false;
+function openPfGifts(){
+  var page = $("pfGiftsPage");
+  if(!page) return;
+  page.style.transition = ""; page.style.transform = "";
+  page.style.boxShadow = "";
+  page.scrollTop = 0;
+  page.classList.add("show");
+}
+function closePfGifts(){
+  var page = $("pfGiftsPage");
+  if(!page || !page.classList.contains("show")) return;
+  page.style.transition = ""; page.style.transform = "";
+  page.style.boxShadow = "";
+  page.classList.remove("show");
+}
+/* the gifts page swipes back right-to-left like the profile
+   under it: follows the finger, a clear swipe returns to the
+   profile, anything less snaps back */
+(function(){
+  var page = $("pfGiftsPage");
+  if(!page) return;
+  var sw = null, swipedAt = 0;
+  function clearDrag(animate){
+    page.style.transition = animate
+      ? "transform .25s ease" : "";
+    page.style.transform = ""; page.style.boxShadow = "";
+    if(animate) setTimeout(function(){
+      page.style.transition = ""; }, 270);
+  }
+  page.addEventListener("pointerdown", function(e){
+    if(!page.classList.contains("show")) return;
+    if(e.pointerType === "mouse" && e.button !== 0) return;
+    sw = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0,
+      lock:false, t:Date.now()};
+  });
+  page.addEventListener("pointermove", function(e){
+    if(!sw || e.pointerId !== sw.id) return;
+    var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if(!sw.lock){
+      if(Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.4)
+        return;
+      if(dx > 0){ sw = null; return; }
+      sw.lock = true;
+      page.style.transition = "none";
+    }
+    sw.dx = dx;
+    if(dx < 0){
+      page.style.transform = "translateX(" + dx + "px)";
+      page.style.boxShadow = "18px 0 48px rgba(2,10,24,.45)";
+    }else{
+      page.style.transform = ""; page.style.boxShadow = "";
+    }
+  });
+  function swipeEnd(e){
+    if(!sw || e.pointerId !== sw.id) return;
+    var wasLock = sw.lock, dx = sw.dx, dt = Date.now() - sw.t;
+    sw = null;
+    if(!wasLock) return;
+    swipedAt = Date.now();
+    if(e.type === "pointerup" &&
+       (dx <= -72 || (dx <= -42 && dt < 260))){
+      page.style.transition =
+        "transform .3s cubic-bezier(.32,.72,.24,1)," +
+        "visibility 0s .32s";
+      page.style.transform = "translateX(-100%)";
+      setTimeout(function(){
+        page.classList.remove("show");
+        page.style.transition = ""; page.style.transform = "";
+        page.style.boxShadow = "";
+      }, 315);
+    }else clearDrag(true);
+  }
+  page.addEventListener("pointerup", swipeEnd);
+  page.addEventListener("pointercancel", swipeEnd);
+  page.addEventListener("click", function(e){
+    if(Date.now() - swipedAt < 450){
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+})();
+function profileBackAction(){
+  var wrap = $("profileSheet"), sheet = wrap.querySelector(".sheet");
+  if(profileLeaving || !wrap.classList.contains("show")) return;
+  closePfGifts();
+  profileLeaving = true;
+  wrap.classList.add("leaving"); /* reveal the page beneath */
+  wrap.classList.remove("editing");
+  sheet.style.animation = "none"; sheet.style.opacity = "";
+  sheet.style.boxShadow = "18px 0 48px rgba(2,10,24,.45)";
+  var reduce = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  sheet.style.transition = reduce ? "none" :
+    "transform .3s cubic-bezier(.32,.72,.24,1)";
+  void sheet.offsetWidth;
+  sheet.style.transform = "translateX(-100%)";
+  setTimeout(function(){
+    wrap.classList.remove("show", "page-cover", "full-page",
+      "room-scope", "tab-page", "leaving", "editing");
+    sheet.style.transition = ""; sheet.style.transform = "";
+    sheet.style.boxShadow = ""; sheet.style.animation = "none";
+    profileLeaving = false;
+  }, reduce ? 0 : 315);
+}
+(function(){
+  var wrap = $("profileSheet"), sheet = wrap.querySelector(".sheet");
+  if(!sheet) return;
+  var sw = null, swipedAt = 0;
+  function topCardOver(){
+    if(document.querySelector(
+      "#modal.show,#imgView.show,#grantCardWrap.show," +
+      "#storeDone.show")) return true;
+    var found = false;
+    document.querySelectorAll(".sheet-wrap.show").forEach(
+      function(el){
+        if(el.id !== "profileSheet" && el.id !== "dmSheet" &&
+           el.id !== "settingsSheet" && el.id !== "accountSheet")
+          found = true;
+      });
+    return found;
+  }
+  function clearDrag(animate){
+    wrap.classList.remove("leaving");
+    sheet.style.transition = animate ? "transform .25s ease" : "";
+    sheet.style.transform = ""; sheet.style.opacity = "";
+    sheet.style.boxShadow = "";
+    if(animate) setTimeout(function(){
+      sheet.style.transition = ""; }, 270);
+  }
+  sheet.addEventListener("pointerdown", function(e){
+    if(!wrap.classList.contains("show") || profileLeaving) return;
+    if(e.pointerType === "mouse" && e.button !== 0) return;
+    if(topCardOver()) return;
+    if(e.target.closest && e.target.closest(
+      ".acc-field,input,textarea,video")) return;
+    sw = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0,
+      lock:false, t:Date.now()};
+  });
+  sheet.addEventListener("pointermove", function(e){
+    if(!sw || e.pointerId !== sw.id) return;
+    var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if(!sw.lock){
+      if(Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.4)
+        return;
+      if(dx > 0){ sw = null; return; } /* rightward: not back */
+      sw.lock = true;
+      wrap.classList.add("leaving");
+      sheet.style.animation = "none"; sheet.style.transition = "none";
+    }
+    sw.dx = dx;
+    if(dx < 0){
+      sheet.style.transform = "translateX(" + dx + "px)";
+      sheet.style.boxShadow = "18px 0 48px rgba(2,10,24,.45)";
+    }else{
+      sheet.style.transform = ""; sheet.style.boxShadow = "";
+    }
+  });
+  function swipeEnd(e){
+    if(!sw || e.pointerId !== sw.id) return;
+    var wasLock = sw.lock, dx = sw.dx, dt = Date.now() - sw.t;
+    sw = null;
+    if(!wasLock) return;
+    swipedAt = Date.now();
+    if(e.type === "pointerup" &&
+       (dx <= -72 || (dx <= -42 && dt < 260)))
+      profileBackAction(); /* slides out from the finger */
+    else clearDrag(true);
+  }
+  sheet.addEventListener("pointerup", swipeEnd);
+  sheet.addEventListener("pointercancel", swipeEnd);
+  sheet.addEventListener("click", function(e){
+    if(Date.now() - swipedAt < 450){
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+})();
 /* عند الضغط على أي صورة (2026-12-31): any account picture
    carrying data-ava-profile opens that account's full profile
    page, and the tap never falls through to the row under it
@@ -16924,7 +17367,8 @@ function presentPeople(){
   var people = [];
   if(peerOwnerPresent()){
     people.push({key:"peer", id:peerId(), pos:peerSeatPos, self:false,
-      xp:dispXp(peerId()),
+      xp:dispXp(peerId()), points:balances[peerId()],
+      gifts:giftLedgerOf(peerId()),
       modKey:"seat:" + peerId(),
       role:roleOf(peerId()),
       name:seatDisplayName(peerId()),
@@ -16939,7 +17383,7 @@ function presentPeople(){
     var gAcct = validDmId(g.acct) || validDmId(g.dm);
     people.push({key:"guest:" + peerGuestKey(g),
       id:"guest:" + peerGuestKey(g), pos:g.seatPos, self:false,
-      xp:cleanXp(g.xp),
+      xp:cleanXp(g.xp), points:g.points, gifts:g.gifts,
       modKey:gAcct ? "acct:" + gAcct : "",
       role:roleOf("guest:" + peerGuestKey(g)),
       name:g.name, style:cleanNameStyle(g.nameStyle),
@@ -16950,7 +17394,8 @@ function presentPeople(){
   });
   if(guest && ownerPresent()){
     people.push({key:"owner", id:"owner", pos:ownerSeatPos, self:false,
-      xp:dispXp("owner"),
+      xp:dispXp("owner"), points:balances[me],
+      gifts:giftLedgerOf(me),
       modKey:"",
       role:roleOf("owner"),
       name:seatDisplayName(me),
@@ -16960,7 +17405,8 @@ function presentPeople(){
       target:me, targetGuest:null, targetName:seatDisplayName(me)});
   }
   people.push({key:"self", id:me, pos:mySeatPos, self:true,
-    xp:myXpValue(),
+    xp:myXpValue(), points:myBalance(),
+    gifts:guest ? guest.gifts : giftLedgerOf(me),
     modKey:"",
     role:myRole(),
     name:dispName(me), style:myNameStyle(),
@@ -29457,6 +29903,10 @@ $("settingsBack").addEventListener("click", settingsBackAction);
     if(sw) return;
     /* pages whose own swipe already owns right-to-left */
     if(shown("entry")) return;
+    /* the full profile page owns its swipe (it follows the
+       finger); a card over it still closes first here */
+    if(shown("profileSheet") && e.target.closest &&
+       e.target.closest("#profileSheet")) return;
     if(shown("accountSheet") && !document.querySelector(
       "#frameSheet.show,#moodSheet.show")) return;
     /* first pages are fixed: without an inner page standing
