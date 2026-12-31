@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612596000">
+<meta name="majlis-build" content="202612597000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3355,6 +3355,9 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
    over the room; every page keeps only its own content, and
    a card closes back onto the page it was opened from) */
 #frameSheet,#moodSheet,#themeSheet,#profileSheet,#onlineSheet,#storeSheet,#arenaNotifSheet,#gamePickSheet{z-index:74}
+/* خلفية الملف picker opens from the profile page itself and
+   stands over it, closing back onto it */
+#pfbgSheet{z-index:76}
 /* opaque full-page cover for the account page's slide-in:
    the wrap itself is an opaque themed page behind the sheet,
    so the strip the sheet has not covered yet shows page
@@ -6063,6 +6066,7 @@ body:not(.room-inside) #gamePickSheet .sheet,
 body:not(.room-inside) #themeSheet .sheet,
 body:not(.room-inside) #frameSheet .sheet,
 body:not(.room-inside) #bannerSheet .sheet,
+body:not(.room-inside) #pfbgSheet .sheet,
 body:not(.room-inside) .modal .card,
 body:not(.room-inside) .store-done-card,
 body:not(.room-inside) .grant-card,
@@ -6494,7 +6498,8 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
   background-size:100% 100%,100% 100%;
   background-repeat:no-repeat;background-position:center,center;
   border-bottom:1px solid rgba(185,138,62,.28)}
-.pf-title{font-size:19px;font-weight:800;color:#8a6d1f}
+.pf-title{position:absolute;left:50%;transform:translateX(-50%);
+  font-size:19px;font-weight:800;color:#8a6d1f;white-space:nowrap}
 .pf-icon-btn{width:42px;height:42px;border-radius:50%;
   display:grid;place-items:center;color:#8a6d1f;cursor:pointer;
   flex:none;transition:transform .15s ease,background .15s ease}
@@ -6505,13 +6510,67 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
   stroke-linejoin:round}
 .pf-icon-btn.back svg{transform:scaleX(-1)}
 .pf-icon-btn.spacer{visibility:hidden}
-.pf-hero{text-align:center;padding:22px 18px 0;
+/* اختيار خلفية الملف beside the gear (his approval of the
+   mockup 2026-12-31: «وريني بجانب الترس كيف» … «اعتمد»):
+   the image mark in its white circle, the gear at the very
+   edge exactly as it stood */
+.pf-head-actions{display:flex;align-items:center;gap:2px;flex:none}
+.pf-icon-btn.pf-bg-btn{width:38px;height:38px;background:#fff;
+  border:1px solid rgba(185,138,62,.40);
+  box-shadow:0 4px 12px rgba(138,109,31,.16)}
+.pf-icon-btn.pf-bg-btn svg{width:19px;height:19px}
+.pf-hero{position:relative;isolation:isolate;text-align:center;
+  padding:22px 18px 0;
   background:radial-gradient(90% 70% at 50% 0%,
     rgba(236,211,160,.28),transparent 62%)}
 /* the picture in proportion with the page (2026-12-31: «صوره
    الملف كبيره جدا نسقها مع الملف»): 96px, its frame ~164px
    across — the hero reserves the frame's spill above and
    below so it clears the pinned head and the name alike */
+/* خلفية الملف: the account's chosen artwork stands behind
+   the picture and name — the place he marked (2026-12-31:
+   «هذا المكان اريد له خلفيات يختارها المستخدم») — richest
+   at the top and melting into the white page before the
+   chips, exactly as the approved mockups showed it. The
+   picture itself is an <img>, never a CSS background, so
+   the publish loader resolves it like every other asset */
+.pf-bg-img{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:center top;z-index:0;
+  pointer-events:none;
+  -webkit-mask-image:linear-gradient(180deg,#000 38%,
+    rgba(0,0,0,.45) 62%,transparent 88%);
+  mask-image:linear-gradient(180deg,#000 38%,
+    rgba(0,0,0,.45) 62%,transparent 88%)}
+.pf-hero>*{position:relative;z-index:1}
+.pf-hero.has-pfbg .pf-name,.pf-hero.has-pfbg .pf-bio{
+  text-shadow:0 1px 0 rgba(255,255,255,.65),
+    0 2px 14px rgba(255,255,255,.85)}
+/* the picker is a white card like the profile page it
+   stands on, inside the room and out */
+#pfbgSheet .sheet{width:min(400px,calc(100vw - 20px));
+  background:#fff;color:#111;text-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+#pfbgSheet .hint{color:rgba(0,0,0,.55)}
+.pfbg-opt{background:#fff;border-color:rgba(0,0,0,.12)}
+.pfbg-art{display:block;width:100%;aspect-ratio:16/9;
+  object-fit:cover;object-position:center top;
+  -webkit-mask-image:linear-gradient(180deg,#000 45%,
+    rgba(0,0,0,.5) 72%,transparent 98%);
+  mask-image:linear-gradient(180deg,#000 45%,
+    rgba(0,0,0,.5) 72%,transparent 98%)}
+.pfbg-none{display:block;width:100%;aspect-ratio:16/9;
+  background:linear-gradient(160deg,#fdf8ec,#fff)}
+.pfbg-who{position:absolute;inset:0;display:flex;
+  flex-direction:column;align-items:center;
+  justify-content:center;gap:5px;padding:10px}
+.pfbg-who .post-ava{width:46px;height:46px}
+.pfbg-who b{font-size:16px;color:#111;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 1px 0 rgba(255,255,255,.7),
+    0 2px 12px rgba(255,255,255,.9)}
+.pfbg-who small{font-size:12px;font-weight:700;color:#8a6d1f;
+  text-shadow:0 1px 0 rgba(255,255,255,.7),
+    0 2px 12px rgba(255,255,255,.9)}
 .pf-hero:has(.ava-frame){padding-top:38px}
 #profileSheet .prof-ava{width:96px;height:96px;
   margin:0 auto 16px;font-size:34px;background:#f4ead2;
@@ -7260,6 +7319,15 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
   <div role="button" class="btn ghost" id="bannerBack" style="display:none;margin-top:10px;padding:11px;border-radius:999px;text-align:center">رجوع</div>
 </div></div>
 
+<!-- pfbg sheet: خلفية الملف أعلى صفحة الملف — the three
+     approved artworks (قصر ذهبي، ورود وردية، نجوم كحلية),
+     each previewed as the profile head itself with his own
+     picture and name standing on it -->
+<div class="sheet-wrap" id="pfbgSheet"><div class="backdrop" data-close></div><div class="sheet">
+  <div class="grab"></div><h2>خلفية الملف</h2><p class="hint">تظهر أعلى صفحة ملفك خلف صورتك واسمك، عندك وعند الكل.</p>
+  <div class="banner-list" id="pfbgList"></div>
+</div></div>
+
 <!-- settings, split by entry, both full pages: bottom-bar tab
      = الإعدادات tab page (الحساب header — tap it for the full
      account page — + التطبيق + build stamp, bar standing
@@ -7451,7 +7519,7 @@ var BUILD="202612300500";
    (gift-palace.mp4 re-encoded with a keyframe every second in
    202612320500) so the phone refetches just that clip, not all */
 var STAMPS={"assets/game-wyr.webp":"202612465000","assets/game-qa.webp":"202612465000","assets/game-daily-trophy.webp":"202612469000","assets/gift-palace.mp4":"202612336000","assets/gift-palace-hero.webp":"202612336000","assets/frame-pink.webp":"202612324000","assets/frame-pink-anim.webp":"202612324000","assets/frame-fire-real.webp":"202612324000","assets/frame-fire-real-anim.webp":"202612324000","assets/gift-blueroses-alpha.mp4":"202612370000","assets/gift-boxer-alpha.mp4":"202612370000","assets/gift-boxer-icon.webp":"202612370000","assets/gift-boxer.webp":"202612370000","assets/gift-bra-alpha.mp4":"202612370000","assets/gift-cake-alpha.mp4":"202612370000","assets/gift-candy-alpha.mp4":"202612370000","assets/gift-ferrari-alpha.mp4":"202612370000","assets/gift-halwa-alpha.mp4":"202612370000","assets/gift-kabsa-alpha.mp4":"202612370000","assets/gift-loverskiss-alpha.mp4":"202612370000","assets/gift-loverskiss-icon.webp":"202612370000","assets/gift-loverskiss.webp":"202612370000","assets/gift-matcha-alpha.mp4":"202612370000","assets/gift-palace-alpha.mp4":"202612370000","assets/gift-pearl-alpha.mp4":"202612370000","assets/gift-sound-boxer.m4a":"202612370000","assets/gift-sound-loverskiss.m4a":"202612370000","assets/gift-sound-sport.m4a":"202612370000","assets/gift-sound-v60.m4a":"202612370000","assets/gift-sound-yacht.m4a":"202612370000","assets/gift-sport-alpha.mp4":"202612370000","assets/gift-sport-icon.webp":"202612370000","assets/gift-sport.webp":"202612370000","assets/gift-v60-alpha.mp4":"202612370000","assets/gift-v60-icon.webp":"202612370000","assets/gift-v60.webp":"202612370000","assets/gift-yacht-alpha.mp4":"202612370000","assets/gift-yacht-icon.webp":"202612370000","assets/gift-yacht.webp":"202612370000","assets/frame-rose.webp":"202612420000","assets/frame-rose-anim.webp":"202612420000","assets/frame-royal.webp":"202612420000","assets/frame-royal-anim.webp":"202612420000","assets/frame-ruby.webp":"202612420000","assets/frame-ruby-anim.webp":"202612420000","assets/batman-city.webp":"202612487000","assets/desert-night.webp":"202612487000","assets/rose-twilight.webp":"202612487000","assets/banner-lantern.webp":"202612491000","assets/banner-pink.webp":"202612491000","assets/banner-hearts.webp":"202612491000","assets/banner-firewave.webp":"202612491000","assets/banner-roses.webp":"202612493000","assets/banner-batcity.webp":"202612493000","assets/banner-mooncloud.webp":"202612493000","assets/banner-wavebolt.webp":"202612493000","assets/banner-palms.webp":"202612493000","assets/level-01.webp":"202612558000","assets/level-02.webp":"202612558000","assets/level-03.webp":"202612558000","assets/level-04.webp":"202612558000","assets/level-05.webp":"202612558000","assets/level-06.webp":"202612558000","assets/level-07.webp":"202612558000","assets/level-08.webp":"202612558000","assets/level-09.webp":"202612558000","assets/level-10.webp":"202612558000","assets/level-11.webp":"202612558000","assets/level-12.webp":"202612558000","assets/level-13.webp":"202612558000","assets/level-14.webp":"202612558000","assets/level-15.webp":"202612558000","assets/level-16.webp":"202612558000","assets/level-17.webp":"202612558000","assets/level-18.webp":"202612558000","assets/level-19.webp":"202612558000","assets/level-20.webp":"202612558000","assets/level-21.webp":"202612558000","assets/level-22.webp":"202612558000","assets/level-23.webp":"202612558000","assets/level-24.webp":"202612558000","assets/level-25.webp":"202612558000","assets/level-26.webp":"202612558000","assets/level-27.webp":"202612558000","assets/level-28.webp":"202612558000","assets/level-29.webp":"202612558000","assets/level-30.webp":"202612558000","assets/level-31.webp":"202612558000","assets/level-32.webp":"202612558000","assets/level-33.webp":"202612558000","assets/level-34.webp":"202612558000","assets/level-35.webp":"202612558000","assets/level-36.webp":"202612558000","assets/level-37.webp":"202612558000","assets/level-38.webp":"202612558000","assets/level-39.webp":"202612558000","assets/level-40.webp":"202612558000","assets/level-41.webp":"202612558000","assets/level-42.webp":"202612558000","assets/level-43.webp":"202612558000","assets/level-44.webp":"202612558000","assets/level-45.webp":"202612558000","assets/level-46.webp":"202612558000","assets/level-47.webp":"202612558000","assets/level-48.webp":"202612558000","assets/level-49.webp":"202612558000","assets/level-50.webp":"202612558000","assets/level-51.webp":"202612558000","assets/level-52.webp":"202612558000","assets/level-53.webp":"202612558000","assets/level-54.webp":"202612558000","assets/level-55.webp":"202612558000","assets/level-56.webp":"202612558000","assets/level-57.webp":"202612558000","assets/level-58.webp":"202612558000","assets/level-59.webp":"202612558000","assets/level-60.webp":"202612558000"};
-var MANIFEST={"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":26,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":22,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/game-trivia.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":7,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":3,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":2,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":4,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":2,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":1,"assets/gift-palace-icon.webp":2,"assets/gift-palace.mp4":26,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":2,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26,"assets/entry-bg.webp":5,"assets/gift-sound-heart.mp3":-1,"assets/gift-sound-kiss.mp3":-1,"assets/gift-sound-rose.mp3":2,"assets/gift-sound-cat.mp3":-1,"assets/gift-sound-batman.mp3":2,"assets/gift-sound-fireworks.mp3":-1,"assets/gift-sound-poop.mp3":-1,"assets/gift-sound-palace.mp3":-1,"assets/gift-sound-bra.mp3":-1,"assets/gift-sound2-heart.mp3":-1,"assets/gift-sound2-kiss.mp3":2,"assets/gift-sound2-rose.mp3":2,"assets/gift-sound2-cat.mp3":-1,"assets/gift-sound2-batman.mp3":2,"assets/gift-sound2-fireworks.mp3":-1,"assets/gift-sound2-poop.mp3":-1,"assets/gift-sound2-palace.mp3":2,"assets/gift-sound2-bra.mp3":-1,"assets/gift-sound3-heart.mp3":2,"assets/gift-sound3-kiss.mp3":-1,"assets/gift-sound3-rose.mp3":2,"assets/gift-sound3-cat.mp3":2,"assets/gift-sound3-batman.mp3":2,"assets/gift-sound3-fireworks.mp3":2,"assets/gift-sound3-poop.mp3":2,"assets/gift-sound3-palace.mp3":2,"assets/gift-sound3-bra.mp3":2,"assets/gift-sound4-batman.mp3":2,"assets/gift-sound4-bra.mp3":2,"assets/gift-sound4-heart.mp3":2,"assets/gift-sound4-palace.mp3":2,"assets/gift-sound4-poop.mp3":2,"assets/gift-sound5-rose.mp3":2,"assets/gift-sound5-cat.mp3":2,"assets/gift-sound6-cat.mp3":2,"assets/gift-sound7-cat.mp3":2,"assets/app-logo-cut.webp":-1,"assets/gift-sound8-kiss.mp3":-1,"assets/gift-sound9-rose.mp3":2,"assets/gift-blueroses-hero.webp":-1,"assets/gift-blueroses-icon.webp":-1,"assets/gift-blueroses.mp4":23,"assets/gift-blueroses.webp":-1,"assets/gift-cake-hero.webp":-1,"assets/gift-cake-icon.webp":-1,"assets/gift-cake.mp4":38,"assets/gift-cake.webp":-1,"assets/gift-candy-hero.webp":-1,"assets/gift-candy-icon.webp":-1,"assets/gift-candy.mp4":34,"assets/gift-candy.webp":-1,"assets/gift-ferrari-hero.webp":-1,"assets/gift-ferrari-icon.webp":-1,"assets/gift-ferrari.mp4":26,"assets/gift-ferrari.webp":-1,"assets/gift-grandfireworks-hero.webp":-1,"assets/gift-grandfireworks-icon.webp":-1,"assets/gift-grandfireworks.mp4":30,"assets/gift-grandfireworks.webp":-1,"assets/gift-halwa-hero.webp":-1,"assets/gift-halwa-icon.webp":-1,"assets/gift-halwa.mp4":26,"assets/gift-halwa.webp":-1,"assets/gift-kabsa-hero.webp":-1,"assets/gift-kabsa-icon.webp":-1,"assets/gift-kabsa.mp4":33,"assets/gift-kabsa.webp":-1,"assets/gift-matcha-hero.webp":-1,"assets/gift-matcha-icon.webp":-1,"assets/gift-matcha.mp4":19,"assets/gift-matcha.webp":-1,"assets/gift-pearl-hero.webp":-1,"assets/gift-pearl-icon.webp":-1,"assets/gift-pearl.mp4":36,"assets/gift-pearl.webp":-1,"assets/gift-sound-blueroses.m4a":-1,"assets/gift-sound-cake.m4a":-1,"assets/gift-sound-candy.m4a":-1,"assets/gift-sound-ferrari.m4a":-1,"assets/gift-sound-grandfireworks.m4a":-1,"assets/gift-sound-halwa.m4a":-1,"assets/gift-sound-kabsa.m4a":-1,"assets/gift-sound-matcha.m4a":-1,"assets/gift-sound-pearl.m4a":-1,"assets/gift-blueroses-alpha.mp4":12,"assets/gift-boxer-alpha.mp4":8,"assets/gift-boxer-icon.webp":-1,"assets/gift-boxer.webp":-1,"assets/gift-cake-alpha.mp4":13,"assets/gift-candy-alpha.mp4":12,"assets/gift-ferrari-alpha.mp4":9,"assets/gift-halwa-alpha.mp4":10,"assets/gift-kabsa-alpha.mp4":11,"assets/gift-loverskiss-alpha.mp4":6,"assets/gift-loverskiss-icon.webp":-1,"assets/gift-loverskiss.webp":-1,"assets/gift-matcha-alpha.mp4":7,"assets/gift-palace-alpha.mp4":2,"assets/gift-pearl-alpha.mp4":12,"assets/gift-sound-boxer.m4a":-1,"assets/gift-sound-loverskiss.m4a":-1,"assets/gift-sound-sport.m4a":1,"assets/gift-sound-v60.m4a":-1,"assets/gift-sound-yacht.m4a":-1,"assets/gift-sport-alpha.mp4":5,"assets/gift-sport-icon.webp":-1,"assets/gift-sport.webp":-1,"assets/gift-v60-alpha.mp4":6,"assets/gift-v60-icon.webp":-1,"assets/gift-v60.webp":-1,"assets/gift-yacht-alpha.mp4":8,"assets/gift-yacht-icon.webp":-1,"assets/gift-yacht.webp":-1,"assets/frame-rose.webp":3,"assets/frame-rose-anim.webp":24,"assets/frame-royal.webp":3,"assets/frame-royal-anim.webp":26,"assets/frame-ruby.webp":3,"assets/frame-ruby-anim.webp":22,"assets/game-secret.webp":4,"assets/game-daily-trophy.webp":9,"assets/batman-city.webp":6,"assets/desert-night.webp":7,"assets/rose-twilight.webp":9,"assets/banner-lantern.webp":-1,"assets/banner-pink.webp":2,"assets/banner-hearts.webp":-1,"assets/banner-firewave.webp":2,"assets/banner-roses.webp":2,"assets/banner-batcity.webp":-1,"assets/banner-mooncloud.webp":-1,"assets/banner-wavebolt.webp":2,"assets/banner-palms.webp":2};
+var MANIFEST={"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":26,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":22,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/game-trivia.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":7,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":3,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":2,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":4,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":2,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":1,"assets/gift-palace-icon.webp":2,"assets/gift-palace.mp4":26,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":2,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26,"assets/entry-bg.webp":5,"assets/gift-sound-heart.mp3":-1,"assets/gift-sound-kiss.mp3":-1,"assets/gift-sound-rose.mp3":2,"assets/gift-sound-cat.mp3":-1,"assets/gift-sound-batman.mp3":2,"assets/gift-sound-fireworks.mp3":-1,"assets/gift-sound-poop.mp3":-1,"assets/gift-sound-palace.mp3":-1,"assets/gift-sound-bra.mp3":-1,"assets/gift-sound2-heart.mp3":-1,"assets/gift-sound2-kiss.mp3":2,"assets/gift-sound2-rose.mp3":2,"assets/gift-sound2-cat.mp3":-1,"assets/gift-sound2-batman.mp3":2,"assets/gift-sound2-fireworks.mp3":-1,"assets/gift-sound2-poop.mp3":-1,"assets/gift-sound2-palace.mp3":2,"assets/gift-sound2-bra.mp3":-1,"assets/gift-sound3-heart.mp3":2,"assets/gift-sound3-kiss.mp3":-1,"assets/gift-sound3-rose.mp3":2,"assets/gift-sound3-cat.mp3":2,"assets/gift-sound3-batman.mp3":2,"assets/gift-sound3-fireworks.mp3":2,"assets/gift-sound3-poop.mp3":2,"assets/gift-sound3-palace.mp3":2,"assets/gift-sound3-bra.mp3":2,"assets/gift-sound4-batman.mp3":2,"assets/gift-sound4-bra.mp3":2,"assets/gift-sound4-heart.mp3":2,"assets/gift-sound4-palace.mp3":2,"assets/gift-sound4-poop.mp3":2,"assets/gift-sound5-rose.mp3":2,"assets/gift-sound5-cat.mp3":2,"assets/gift-sound6-cat.mp3":2,"assets/gift-sound7-cat.mp3":2,"assets/app-logo-cut.webp":-1,"assets/gift-sound8-kiss.mp3":-1,"assets/gift-sound9-rose.mp3":2,"assets/gift-blueroses-hero.webp":-1,"assets/gift-blueroses-icon.webp":-1,"assets/gift-blueroses.mp4":23,"assets/gift-blueroses.webp":-1,"assets/gift-cake-hero.webp":-1,"assets/gift-cake-icon.webp":-1,"assets/gift-cake.mp4":38,"assets/gift-cake.webp":-1,"assets/gift-candy-hero.webp":-1,"assets/gift-candy-icon.webp":-1,"assets/gift-candy.mp4":34,"assets/gift-candy.webp":-1,"assets/gift-ferrari-hero.webp":-1,"assets/gift-ferrari-icon.webp":-1,"assets/gift-ferrari.mp4":26,"assets/gift-ferrari.webp":-1,"assets/gift-grandfireworks-hero.webp":-1,"assets/gift-grandfireworks-icon.webp":-1,"assets/gift-grandfireworks.mp4":30,"assets/gift-grandfireworks.webp":-1,"assets/gift-halwa-hero.webp":-1,"assets/gift-halwa-icon.webp":-1,"assets/gift-halwa.mp4":26,"assets/gift-halwa.webp":-1,"assets/gift-kabsa-hero.webp":-1,"assets/gift-kabsa-icon.webp":-1,"assets/gift-kabsa.mp4":33,"assets/gift-kabsa.webp":-1,"assets/gift-matcha-hero.webp":-1,"assets/gift-matcha-icon.webp":-1,"assets/gift-matcha.mp4":19,"assets/gift-matcha.webp":-1,"assets/gift-pearl-hero.webp":-1,"assets/gift-pearl-icon.webp":-1,"assets/gift-pearl.mp4":36,"assets/gift-pearl.webp":-1,"assets/gift-sound-blueroses.m4a":-1,"assets/gift-sound-cake.m4a":-1,"assets/gift-sound-candy.m4a":-1,"assets/gift-sound-ferrari.m4a":-1,"assets/gift-sound-grandfireworks.m4a":-1,"assets/gift-sound-halwa.m4a":-1,"assets/gift-sound-kabsa.m4a":-1,"assets/gift-sound-matcha.m4a":-1,"assets/gift-sound-pearl.m4a":-1,"assets/gift-blueroses-alpha.mp4":12,"assets/gift-boxer-alpha.mp4":8,"assets/gift-boxer-icon.webp":-1,"assets/gift-boxer.webp":-1,"assets/gift-cake-alpha.mp4":13,"assets/gift-candy-alpha.mp4":12,"assets/gift-ferrari-alpha.mp4":9,"assets/gift-halwa-alpha.mp4":10,"assets/gift-kabsa-alpha.mp4":11,"assets/gift-loverskiss-alpha.mp4":6,"assets/gift-loverskiss-icon.webp":-1,"assets/gift-loverskiss.webp":-1,"assets/gift-matcha-alpha.mp4":7,"assets/gift-palace-alpha.mp4":2,"assets/gift-pearl-alpha.mp4":12,"assets/gift-sound-boxer.m4a":-1,"assets/gift-sound-loverskiss.m4a":-1,"assets/gift-sound-sport.m4a":1,"assets/gift-sound-v60.m4a":-1,"assets/gift-sound-yacht.m4a":-1,"assets/gift-sport-alpha.mp4":5,"assets/gift-sport-icon.webp":-1,"assets/gift-sport.webp":-1,"assets/gift-v60-alpha.mp4":6,"assets/gift-v60-icon.webp":-1,"assets/gift-v60.webp":-1,"assets/gift-yacht-alpha.mp4":8,"assets/gift-yacht-icon.webp":-1,"assets/gift-yacht.webp":-1,"assets/frame-rose.webp":3,"assets/frame-rose-anim.webp":24,"assets/frame-royal.webp":3,"assets/frame-royal-anim.webp":26,"assets/frame-ruby.webp":3,"assets/frame-ruby-anim.webp":22,"assets/game-secret.webp":4,"assets/game-daily-trophy.webp":9,"assets/batman-city.webp":6,"assets/desert-night.webp":7,"assets/rose-twilight.webp":9,"assets/banner-lantern.webp":-1,"assets/banner-pink.webp":2,"assets/banner-hearts.webp":-1,"assets/banner-firewave.webp":2,"assets/banner-roses.webp":2,"assets/banner-batcity.webp":-1,"assets/banner-mooncloud.webp":-1,"assets/banner-wavebolt.webp":2,"assets/banner-palms.webp":2,"assets/pfbg-palace.webp":4,"assets/pfbg-roses.webp":3,"assets/pfbg-stars.webp":3};
 var cache={};
 var TYPES={m4a:"audio/mp4",mp3:"audio/mpeg",mp4:"video/mp4",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",json:"application/json",webmanifest:"application/manifest+json"};
 function typeOf(u){var e=(u.split(".").pop()||"").toLowerCase();return TYPES[e]||"application/octet-stream";}
@@ -7545,7 +7613,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612596000";
+var MAJLIS_BUILD = "202612597000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8299,6 +8367,8 @@ try{
       localStorage.getItem("majlis-frame-ts-" + id) !== null;
     bootHad["banner-" + id] = localStorage.getItem("majlis-banner-" + id) !== null ||
       localStorage.getItem("majlis-banner-ts-" + id) !== null;
+    bootHad["pbg-" + id] = localStorage.getItem("majlis-pbg-" + id) !== null ||
+      localStorage.getItem("majlis-pbg-ts-" + id) !== null;
   });
 }catch(e){}
 /* points economy: one balance per person — Haitham starts at 130,
@@ -8848,8 +8918,14 @@ function cleanMember(raw){
     raw.pt > 0) ? Math.min(raw.pt, Date.now() + 86400000) : 0;
   var g = (raw.g && typeof raw.g === "object")
     ? giftSummary(raw.g) : null;
+  /* خلفية الملف rides the registry too, stamped, so an absent
+     account's profile head still wears its chosen artwork */
+  var bg = cleanPbg(raw.bg);
+  var bgt = (typeof raw.bgt === "number" && isFinite(raw.bgt) &&
+    raw.bgt > 0) ? Math.min(raw.bgt, Date.now() + 86400000) : 0;
   return {k:k, u:u, n:n, s:cleanNameStyle(raw.s), seat:seat,
-    xp:cleanXp(raw.xp), p:p, pt:pt, g:g, j:j || ts, ts:ts};
+    xp:cleanXp(raw.xp), p:p, pt:pt, g:g, bg:bg, bgt:bgt,
+    j:j || ts, ts:ts};
 }
 function memberList(){
   return Object.keys(membersReg).map(function(k){
@@ -8971,6 +9047,10 @@ function mergeMember(raw){
     var gm = mergeGiftLedger(cur.g, e.g);
     if(gm.changed){ cur.g = giftSummary(gm.l); changed = true; }
   }
+  if((e.bgt || 0) > 0 && (e.bgt || 0) >= (cur.bgt || 0) &&
+     (cur.bg !== e.bg || (cur.bgt || 0) !== (e.bgt || 0))){
+    cur.bg = e.bg; cur.bgt = e.bgt || 0; changed = true;
+  }
   if(changed) storeMembersReg();
   return changed;
 }
@@ -8993,6 +9073,7 @@ storeMembersReg();
 function membersFingerprint(list, gone){
   return list.map(function(m){
     return m.k + ":" + m.ts + ":" + m.n + ":" + m.u + ":" +
+      (m.bg || "") + ":" + (m.bgt || 0) + ":" +
       (cleanXp(m.xp) === null ? "" : m.xp) + ":" +
       (m.p === null || m.p === undefined ? "" : m.p) + ":" +
       (m.pt || 0) + ":" + (m.g
@@ -9064,11 +9145,15 @@ function applyMembers(obj, brokerI){
 function myMemberNumbers(){
   return {p:myBalance(),
     pt:guest ? (guest.pointsTs || 0) : pointsTsOf(me),
-    g:giftSummary(guest ? guest.gifts : giftLedgerOf(me))};
+    g:giftSummary(guest ? guest.gifts : giftLedgerOf(me)),
+    bg:dispPbg(me),
+    bgt:guest ? (guest.pbgTs || 0) : pbgTsOf(me)};
 }
 function memberNumbersDiffer(cur, nums){
   if(!cur) return true;
   if(cur.p !== nums.p) return true;
+  if((cur.bg || "") !== (nums.bg || "") ||
+     (cur.bgt || 0) !== (nums.bgt || 0)) return true;
   var cg = cur.g, ng = nums.g;
   if(!cg) return giftLedgerTotal(ng) > 0;
   return cg.sent !== ng.sent || cg.recv !== ng.recv ||
@@ -9100,7 +9185,7 @@ function announceMember(){
        (cleanXp(cur.xp) === null || myXpValue() > cur.xp))
       changed = mergeMember({k:dmPrimary, u:user, n:dispName(me),
         s:myNameStyle(), seat:guest ? "" : me, xp:myXpValue(),
-        p:nums.p, pt:nums.pt, g:nums.g,
+        p:nums.p, pt:nums.pt, g:nums.g, bg:nums.bg, bgt:nums.bgt,
         j:cur ? cur.j : Date.now(), ts:Date.now()});
   }else if(!guest){
     /* legacy seat account (no username yet): still a member */
@@ -9114,6 +9199,7 @@ function announceMember(){
         u:me === "haitham" ? "haitham" : "",
         n:seatDisplayName(me), s:nameStyleOf(me), xp:myXpValue(),
         p:seatNums.p, pt:seatNums.pt, g:seatNums.g,
+        bg:seatNums.bg, bgt:seatNums.bgt,
         j:seatCur ? seatCur.j : Date.now(), ts:Date.now()});
   }
   /* anyone the owner made مشرف by username is registered */
@@ -9141,7 +9227,8 @@ function notePresentMembers(){
     var cur = membersReg[k] || null;
     var xNums = {p:(typeof x.points === "number" &&
         isFinite(x.points)) ? x.points : null,
-      pt:Date.now(), g:x.gifts ? giftSummary(x.gifts) : null};
+      pt:Date.now(), g:x.gifts ? giftSummary(x.gifts) : null,
+      bg:cleanPbg(x.pbg), bgt:x.pbgTs || 0};
     if(cur && cur.n === x.name && cur.s === (x.style || "") &&
        !memberNumbersDiffer(cur, xNums) &&
        !(cleanXp(x.xp) !== null &&
@@ -9149,6 +9236,7 @@ function notePresentMembers(){
     if(mergeMember({k:k, u:x.role === "owner" ? "haitham" : "",
       n:x.name, s:x.style || "", xp:cleanXp(x.xp),
       p:xNums.p, pt:xNums.pt, g:xNums.g,
+      bg:xNums.bg, bgt:xNums.bgt,
       seat:(x.id === "haitham" || x.id === "farah") ? x.id : "",
       j:cur ? cur.j : Date.now(), ts:Date.now()})) changed = true;
   });
@@ -9833,12 +9921,14 @@ function fieldFresh(id, field){
     !(id === bootMe && bootHad.theme) && themeTsOf(id) === 0;
   if(field === "frame") return !bootHad["frame-" + id] && frameTsOf(id) === 0;
   if(field === "banner") return !bootHad["banner-" + id] && bannerTsOf(id) === 0;
+  if(field === "pbg") return !bootHad["pbg-" + id] && pbgTsOf(id) === 0;
   return false;
 }
 function bootHadFor(id){
   return !!(bootHad["name-" + id] || bootHad["photo-" + id] ||
     bootHad["mood-" + id] || bootHad["seatpos-" + id] || bootHad.points ||
     bootHad["frame-" + id] || bootHad["banner-" + id] ||
+    bootHad["pbg-" + id] ||
     (id === bootMe && bootHad.theme));
 }
 /* does this phone hold anything real for an account (its own, or
@@ -9847,12 +9937,12 @@ function bootHadFor(id){
 function hasProfileData(id){
   if(nameTsOf(id) > 0 || photoTsOf(id) > 0 || moodTsOf(id) > 0 ||
      pointsTsOf(id) > 0 || seatTsOf(id) > 0 || themeTsOf(id) > 0 ||
-     frameTsOf(id) > 0 || bannerTsOf(id) > 0 ||
+     frameTsOf(id) > 0 || bannerTsOf(id) > 0 || pbgTsOf(id) > 0 ||
      giftsTsOf(id) > 0 || storeTsOf(id) > 0)
     return true;
   if(giftLedgerTotal(giftLedgerOf(id)) > 0 || storedStoreOf(id))
     return true;
-  if(seatName(id) !== defaultName(id) || photoOf(id) || storedMood(id) || frameOf(id) || bannerOf(id)) return true;
+  if(seatName(id) !== defaultName(id) || photoOf(id) || storedMood(id) || frameOf(id) || bannerOf(id) || pbgOf(id)) return true;
   if(balances[id] !== START_POINTS[id]) return true;
   if(storedPos(id) >= 0 && storedPos(id) !== defaultSeatPos(id)) return true;
   if(storedTheme(id) && storedTheme(id) !== "castle") return true;
@@ -9866,7 +9956,7 @@ function maxProfileTs(id){
   return Math.max(nameTsOf(id), photoTsOf(id), moodTsOf(id),
     pointsTsOf(id), seatTsOf(id),
     id === me ? (mySeatChoiceAt || 0) : 0,
-    themeTsOf(id), frameTsOf(id), bannerTsOf(id),
+    themeTsOf(id), frameTsOf(id), bannerTsOf(id), pbgTsOf(id),
     (typeof giftsTsOf === "function" ? giftsTsOf(id) : 0),
     (typeof storeTsOf === "function" ? storeTsOf(id) : 0));
 }
@@ -10025,6 +10115,40 @@ function bannerImgHtml(key){
 function bannerHeadClass(key){
   var b = BANNERS[key]; if(!b) return "post-head";
   return "post-head has-banner" + (b.ink === "dark" ? " ink-dark" : "");
+}
+/* خلفية الملف: the three approved artworks for the top of
+   the full profile page — قصر ذهبي, ورود وردية, نجوم كحلية
+   (his approval 2026-12-31 of the three mockups, then of the
+   image button beside the gear). Each account picks its own
+   from that button on its own profile; the choice persists
+   per account and syncs exactly like خلفية الساحة — presence,
+   retained profile, account record, remembered identity and
+   the members registry, timestamped — so it stands on their
+   profile on every phone, present or away. "" = no
+   background, the white page exactly as it was. */
+var PFBGS = {
+  palace:{name:"قصر ذهبي", img:"assets/pfbg-palace.webp?v=a1"},
+  roses:{name:"ورود وردية", img:"assets/pfbg-roses.webp?v=a1"},
+  stars:{name:"نجوم كحلية", img:"assets/pfbg-stars.webp?v=a1"}
+};
+var PFGB_ORDER = ["palace","roses","stars"];
+function cleanPbg(v){ return PFBGS[v] ? v : ""; }
+/* seat-mirror only, exactly like bannerOf: هيثم/فرح keep
+   theirs in the seat keys below, while every other account —
+   guest or official — carries its own in its account record
+   (guest.pbg), its presence and the members registry,
+   resolved by dispPbg. No account is left out. */
+function pbgOf(id){
+  if(id !== "haitham" && id !== "farah") return "";
+  try{ return cleanPbg(localStorage.getItem("majlis-pbg-" + id) || ""); }
+  catch(e){ return ""; }
+}
+function pbgTsOf(id){ return fieldTs("majlis-pbg-ts-", id); }
+function storePbg(id, v, ts){
+  try{
+    localStorage.setItem("majlis-pbg-" + id, cleanPbg(v));
+    if(ts !== undefined) localStorage.setItem("majlis-pbg-ts-" + id, String(ts || 0));
+  }catch(e){}
 }
 var frameReduced = false;
 try{ frameReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
@@ -10191,6 +10315,9 @@ try{
         official:e.official ? 1 : 0,
         frame:FRAMES[e.frame] ? e.frame : "",
         banner:cleanBanner(e.banner),
+        pbg:cleanPbg(e.pbg),
+        pbgTs:(typeof e.pbgTs === "number" && isFinite(e.pbgTs))
+          ? e.pbgTs : 0,
         photo:(ph && ph.length <= 40000) ? ph : "",
         photoTs:(typeof e.photoTs === "number" && isFinite(e.photoTs))
           ? e.photoTs : 0,
@@ -10232,7 +10359,8 @@ function saveKnownAvatars(){
     var e = knownAvatars[k];
     rows[k] = {name:e.name, style:e.style, mood:e.mood,
       gender:e.gender, age:e.age,
-      official:e.official, frame:e.frame, banner:e.banner || "", photo:"",
+      official:e.official, frame:e.frame, banner:e.banner || "",
+      pbg:e.pbg || "", pbgTs:e.pbgTs || 0, photo:"",
       photoTs:e.photoTs, nameTs:e.nameTs || 0, seenAt:e.seenAt,
       xp:cleanXp(e.xp),
       points:(typeof e.points === "number" && isFinite(e.points))
@@ -10284,6 +10412,7 @@ function rememberGuestAvatar(g, photoExplicit){
   var entry = knownAvatars[acct] ||
     {name:"", style:undefined, mood:undefined,
      gender:"man", age:"adult", official:0, frame:"", banner:"",
+     pbg:"", pbgTs:0,
      photo:"", photoTs:0, nameTs:0, seenAt:0,
      xp:null, points:null, gifts:null};
   /* the name (and the identity fields that travel with it) only
@@ -10323,6 +10452,13 @@ function rememberGuestAvatar(g, photoExplicit){
     entry.frame = FRAMES[g.frame] ? g.frame : "";
   if(nameFresh && g.banner !== undefined)
     entry.banner = cleanBanner(g.banner);
+  if(g.pbg !== undefined &&
+     (typeof g.pbgTs !== "number" || !isFinite(g.pbgTs) ||
+      g.pbgTs >= (entry.pbgTs || 0))){
+    entry.pbg = cleanPbg(g.pbg);
+    if(typeof g.pbgTs === "number" && isFinite(g.pbgTs))
+      entry.pbgTs = Math.max(g.pbgTs, entry.pbgTs || 0);
+  }
   entry.seenAt = Date.now();
   knownAvatars[acct] = entry;
   var ph = safeImg(g.photo);
@@ -10924,6 +11060,34 @@ function dispBanner(id){
   if(id === "owner") return bannerOf(me);
   if(id === me && guest) return cleanBanner(guest.banner);
   return bannerOf(id);
+}
+/* the account's خلفية الملف, resolved live like every other
+   identity field: mine from my own record, a present account
+   from its presence, an absent one from what this phone
+   remembers of them or the retained members registry —
+   whichever copy is stamped newest wins, so removing it
+   really removes it everywhere */
+function dispPbg(id){
+  if(isGuestSeatId(id)){
+    var pg = peerGuestForId(id);
+    var acct = (pg && (validDmId(pg.acct) || validDmId(pg.dm))) ||
+      validDmId(id.slice(6));
+    var best = "", bestTs = -1;
+    if(pg && pg.pbg !== undefined){
+      best = cleanPbg(pg.pbg); bestTs = pg.pbgTs || 0;
+    }
+    var known = acct ? knownAvatars[acct] : null;
+    if(known && (known.pbgTs || 0) > bestTs){
+      best = cleanPbg(known.pbg); bestTs = known.pbgTs || 0;
+    }
+    var row = (acct && typeof membersReg !== "undefined")
+      ? membersReg[acct] : null;
+    if(row && (row.bgt || 0) > bestTs) best = cleanPbg(row.bg);
+    return best;
+  }
+  if(id === "owner") return pbgOf(me);
+  if(id === me && guest) return cleanPbg(guest.pbg);
+  return pbgOf(id);
 }
 function dispMood(id){
   if(isGuestSeatId(id)){
@@ -11844,7 +12008,8 @@ function freshGuest(username, display, gender, age){
   return {username:username, name:display, gender:guestGender(gender),
     age:guestAge(age), points:0, pointsTs:now, claimed100:false,
     mood:"", moodTs:now, frame:"", frameTs:now,
-    banner:"", bannerTs:now, theme:"castle", themeTs:now,
+    banner:"", bannerTs:now, pbg:"", pbgTs:now,
+    theme:"castle", themeTs:now,
     seatPos:-1, seatTs:now, nameTs:now, nameStyle:"", createdAt:now,
     secured:false, nameChanged:false, usernameChanged:false,
     official:false, photo:"", photoTs:0, store:null, storeTs:0,
@@ -11872,7 +12037,7 @@ function normalizeGuest(raw, username){
   if(typeof raw.points === "number" && isFinite(raw.points))
     g.points = Math.max(0, Math.floor(raw.points));
   else g.points = g.claimed100 ? GUEST_START_POINTS : 0;
-  ["pointsTs","moodTs","frameTs","bannerTs","themeTs","seatTs","nameTs","createdAt",
+  ["pointsTs","moodTs","frameTs","bannerTs","pbgTs","themeTs","seatTs","nameTs","createdAt",
    "photoTs","storeTs"].forEach(function(k){
     if(typeof raw[k] === "number" && isFinite(raw[k])) g[k] = raw[k];
   });
@@ -11914,6 +12079,7 @@ function normalizeGuest(raw, username){
   }
   g.frame = FRAMES[raw.frame] ? raw.frame : "";
   g.banner = cleanBanner(raw.banner);
+  g.pbg = cleanPbg(raw.pbg);
   /* an existing account keeps the background saved in its own
      record, never whatever the previous account on this device
      had chosen. Validate against the literal theme list, NOT
@@ -13181,6 +13347,7 @@ function profilePayload(id){
     themeTs:themeTsOf(id),
     frame:frameOf(id), frameTs:frameTsOf(id),
     banner:bannerOf(id), bannerTs:bannerTsOf(id),
+    pbg:pbgOf(id), pbgTs:pbgTsOf(id),
     gifts:giftLedgerOf(id), giftsTs:giftsTsOf(id),
     xp:(id === me && !guest) ? myXpValue() : cleanXp(seatXp[id]),
     xpSeeded:(id === me && !guest) ? (myXpSeeded() ? 1 : 0)
@@ -13297,7 +13464,7 @@ function applyRetained(id, obj, brokerI){
     mergeGrantsApplied(obj.grantsApplied);
   var objMax = Math.max(obj.nameTs||0, obj.photoTs||0, obj.moodTs||0,
     obj.pointsTs||0, obj.seatTs||0, obj.themeTs||0, obj.frameTs||0,
-    obj.bannerTs||0,
+    obj.bannerTs||0, obj.pbgTs||0,
     obj.giftsTs||0, obj.storeTs||0);
   if(brokerI === 0 || brokerI === 1)
     retainedBrokerTs[id][brokerI] = Math.max(retainedBrokerTs[id][brokerI], objMax);
@@ -13330,10 +13497,11 @@ function applyRetained(id, obj, brokerI){
       field === "mood" ? !storedMood(id) :
       field === "theme" ? (!storedTheme(id) || storedTheme(id) === "castle") :
       field === "frame" ? !frameOf(id) :
-      field === "banner" ? !bannerOf(id) : false;
+      field === "banner" ? !bannerOf(id) :
+      field === "pbg" ? !pbgOf(id) : false;
     if(id === me && retainedSeededBy[id] && retainedSeededBy[id] !== id &&
        localTs === 0 && !fieldFresh(id, field) && !localDefault &&
-       (field === "mood" || field === "points" || field === "seat" || field === "theme" || field === "frame" || field === "banner")){
+       (field === "mood" || field === "points" || field === "seat" || field === "theme" || field === "frame" || field === "banner" || field === "pbg")){
       newer = true; return;
     }
     /* points unification: a start-default balance yields to a
@@ -13349,7 +13517,7 @@ function applyRetained(id, obj, brokerI){
     var crossedName = field === "name" && seatNameCrossed(id, obj.name);
     if(pointsYield || retTs > localTs || crossedName || fieldFresh(id, field) ||
        (localTs === 0 && localDefault &&
-        (field === "mood" || field === "points" || field === "seat" || field === "theme" || field === "frame" || field === "banner"))){
+        (field === "mood" || field === "points" || field === "seat" || field === "theme" || field === "frame" || field === "banner" || field === "pbg"))){
       if(apply(retTs)) changed = true;
     }
   }
@@ -13422,6 +13590,12 @@ function applyRetained(id, obj, brokerI){
     var v = cleanBanner(obj.banner), before = bannerOf(id);
     storeBanner(id, v, ts);
     if(v !== before) refreshPostFrames();
+    return v !== before;
+  });
+  take("pbg", pbgTsOf(id), obj.pbgTs, function(ts){
+    if(obj.pbg === undefined) return false; /* old-build retained copy */
+    var v = cleanPbg(obj.pbg), before = pbgOf(id);
+    storePbg(id, v, ts);
     return v !== before;
   });
   /* gift ledger: highest total wins, counted ids unioned — a
@@ -13663,6 +13837,7 @@ function accountCore(rec){
     rec.xp || 0, rec.xpSeeded ? 1 : 0,
     rec.seatPos, rec.seatTs, rec.theme, rec.themeTs,
     rec.frame, rec.frameTs, rec.banner || "", rec.bannerTs || 0,
+    rec.pbg || "", rec.pbgTs || 0,
     (rec.grantsApplied || []).join(","),
     rec.gifts ? [rec.gifts.sent, rec.gifts.recv, rec.gifts.value,
       rec.gifts.ts, (rec.gifts.ids || []).length,
@@ -13736,6 +13911,7 @@ async function buildAccountRecord(){
       theme:guest.theme || "", themeTs:guest.themeTs,
       frame:guest.frame, frameTs:guest.frameTs,
       banner:cleanBanner(guest.banner), bannerTs:guest.bannerTs || 0,
+      pbg:cleanPbg(guest.pbg), pbgTs:guest.pbgTs || 0,
       device:clientId, updatedAt:Date.now()};
   }
   var rec = profilePayload(me);
@@ -13749,7 +13925,7 @@ async function buildAccountRecord(){
 function accountRecordMaxTs(rec){
   return Math.max(rec.nameTs||0, rec.photoTs||0, rec.moodTs||0,
     rec.pointsTs||0, rec.seatTs||0, rec.themeTs||0, rec.frameTs||0,
-    rec.bannerTs||0);
+    rec.bannerTs||0, rec.pbgTs||0);
 }
 /* merge an account record into this device. force (explicit
    password login) = the account wins every field, so a stale
@@ -13859,6 +14035,12 @@ function applyAccountRecord(rec, force, strict){
       var v = cleanBanner(rec.banner);
       if(v === cleanBanner(guest.banner)) return false;
       guest.banner = v; guest.bannerTs = ts; return true;
+    });
+    gTake(rec.pbgTs, guest.pbgTs || 0, function(ts){
+      if(rec.pbg === undefined) return false;
+      var v = cleanPbg(rec.pbg);
+      if(v === cleanPbg(guest.pbg)) return false;
+      guest.pbg = v; guest.pbgTs = ts; return true;
     });
     /* the official account's photo: newest photoTs wins; an
        explicit login adopts the record's photo when this device
@@ -14057,6 +14239,12 @@ function applyAccountRecord(rec, force, strict){
     if(v !== before) refreshPostFrames();
     return v !== before;
   });
+  take("pbg", rec.pbgTs, pbgTsOf(me), function(ts){
+    if(rec.pbg === undefined && !strict) return false;
+    var v = cleanPbg(rec.pbg), before = pbgOf(me);
+    storePbg(me, v, ts);
+    return v !== before;
+  });
   /* explicit login is authoritative: fields it changed are stamped
      now, so the healed profile wins over any stale copy (including
      a Guest#### name an old guest build left in the retained
@@ -14071,6 +14259,7 @@ function applyAccountRecord(rec, force, strict){
     if(changedFields.theme) storeTheme(me, storedTheme(me), healTs);
     if(changedFields.frame) storeFrame(me, frameOf(me), healTs);
     if(changedFields.banner) storeBanner(me, bannerOf(me), healTs);
+    if(changedFields.pbg) storePbg(me, pbgOf(me), healTs);
   }
   loadMoods(); loadSeatPositions();
   savePoints(); paintBalance();
@@ -16606,9 +16795,15 @@ function fillProfile(id){
         'data-prof-act="back" aria-label="رجوع">' +
         '<svg viewBox="0 0 24 24">' +
         '<path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>' +
-      '<div class="pf-title">نجد ظفار</div>' +
       (isMe
-        ? '<div role="button" class="pf-icon-btn" ' +
+        ? '<div class="pf-head-actions">' +
+          '<div role="button" class="pf-icon-btn pf-bg-btn" ' +
+          'data-prof-act="pfbg" aria-label="اختيار خلفية الملف">' +
+          '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" ' +
+          'height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/>' +
+          '<path d="M21 15.5l-4.5-4.5L9 18.5"/><path d="M17.8 3.2l.5 ' +
+          '1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/></svg></div>' +
+          '<div role="button" class="pf-icon-btn" ' +
           'data-prof-act="settings" aria-label="الإعدادات">' +
           '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" ' +
           'r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87' +
@@ -16623,11 +16818,15 @@ function fillProfile(id){
           '1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 ' +
           '2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 ' +
           '1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 ' +
-          '1z"/></svg></div>'
+          '1z"/></svg></div></div>'
         : '<div class="pf-icon-btn spacer" aria-hidden="true">' +
           '</div>') +
     '</div>' +
-    '<div class="pf-hero">' +
+    '<div class="pf-hero' + (dispPbg(id) ? " has-pfbg" : "") + '">' +
+      (PFBGS[dispPbg(id)]
+        ? '<img class="pf-bg-img" src="' + PFBGS[dispPbg(id)].img +
+          '" alt="" aria-hidden="true" draggable="false">'
+        : "") +
       '<span class="prof-ava" aria-hidden="true">' +
         dispAvatar(id) +
         (isMe
@@ -16709,6 +16908,7 @@ function fillProfile(id){
       else if(act === "name") startNameEdit();
       else if(act === "name-save") saveMyName();
       else if(act === "name-cancel") cancelNameEdit();
+      else if(act === "pfbg") openPfbgPicker();
       else if(act === "settings"){ paintSettings(); if(typeof paintTabPage === "function") paintTabPage("settings"); openSheet("settingsSheet", $("settingsBtn"), "tab"); }
       else if(act === "gifts-all") openPfGifts();
       else if(act === "seat-leave"){ leaveSeat(); closeSheets(); }
@@ -17304,6 +17504,9 @@ function startDeferredGiftPreload(){
   Object.keys(BANNERS).forEach(function(k){
     var pre = new Image(); pre.src = BANNERS[k].img;
   });
+  PFGB_ORDER.forEach(function(k){
+    var pre = new Image(); pre.src = PFBGS[k].img;
+  });
   Object.keys(DEFAULT_AVATAR).forEach(function(k){
     var pre = new Image(); pre.src = DEFAULT_AVATAR[k];
   });
@@ -17369,6 +17572,7 @@ function presentPeople(){
     people.push({key:"peer", id:peerId(), pos:peerSeatPos, self:false,
       xp:dispXp(peerId()), points:balances[peerId()],
       gifts:giftLedgerOf(peerId()),
+      pbg:pbgOf(peerId()), pbgTs:pbgTsOf(peerId()),
       modKey:"seat:" + peerId(),
       role:roleOf(peerId()),
       name:seatDisplayName(peerId()),
@@ -17384,6 +17588,7 @@ function presentPeople(){
     people.push({key:"guest:" + peerGuestKey(g),
       id:"guest:" + peerGuestKey(g), pos:g.seatPos, self:false,
       xp:cleanXp(g.xp), points:g.points, gifts:g.gifts,
+      pbg:cleanPbg(g.pbg), pbgTs:g.pbgTs || 0,
       modKey:gAcct ? "acct:" + gAcct : "",
       role:roleOf("guest:" + peerGuestKey(g)),
       name:g.name, style:cleanNameStyle(g.nameStyle),
@@ -17395,7 +17600,7 @@ function presentPeople(){
   if(guest && ownerPresent()){
     people.push({key:"owner", id:"owner", pos:ownerSeatPos, self:false,
       xp:dispXp("owner"), points:balances[me],
-      gifts:giftLedgerOf(me),
+      gifts:giftLedgerOf(me), pbg:pbgOf(me), pbgTs:pbgTsOf(me),
       modKey:"",
       role:roleOf("owner"),
       name:seatDisplayName(me),
@@ -17407,6 +17612,7 @@ function presentPeople(){
   people.push({key:"self", id:me, pos:mySeatPos, self:true,
     xp:myXpValue(), points:myBalance(),
     gifts:guest ? guest.gifts : giftLedgerOf(me),
+    pbg:dispPbg(me), pbgTs:guest ? (guest.pbgTs || 0) : pbgTsOf(me),
     modKey:"",
     role:myRole(),
     name:dispName(me), style:myNameStyle(),
@@ -18212,6 +18418,7 @@ function sendPresence(){
       name:guest.name, nameTs:guest.nameTs, nameStyle:cleanNameStyle(guest.nameStyle),
       frame:guest.frame, frameTs:guest.frameTs,
       banner:cleanBanner(guest.banner), bannerTs:guest.bannerTs || 0,
+      pbg:cleanPbg(guest.pbg), pbgTs:guest.pbgTs || 0,
       dm:dmPrimary, dmAlt:dmIds,
       xp:myXpValue(), xpSeeded:guest.xpSeeded ? 1 : 0,
       mic:"off", gifts:giftSummary(guest.gifts)});
@@ -18228,6 +18435,7 @@ function sendPresence(){
     nameStyle:nameStyleOf(me),
     frame:frameOf(me), frameTs:frameTsOf(me),
     banner:bannerOf(me), bannerTs:bannerTsOf(me),
+    pbg:pbgOf(me), pbgTs:pbgTsOf(me),
     dm:dmPrimary, dmAlt:dmIds,
     xp:myXpValue(), xpSeeded:myXpSeeded() ? 1 : 0,
     mic:"off", gifts:giftSummary(giftLedgerOf(me))});
@@ -18467,6 +18675,9 @@ async function onWire(raw, wireTopic, brokerI){
     var gMood = cleanBio(obj.mood);
     var gFrame = FRAMES[obj.frame] ? obj.frame : "";
     var gBanner = cleanBanner(obj.banner);
+    var gPbg = cleanPbg(obj.pbg);
+    var gPbgTs = (typeof obj.pbgTs === "number" &&
+      isFinite(obj.pbgTs)) ? obj.pbgTs : 0;
     var gPoints = (typeof obj.points === "number" && isFinite(obj.points))
       ? Math.max(0, Math.floor(obj.points)) : GUEST_START_POINTS;
     var gSeatPos = (typeof obj.seat === "number" && obj.seat >= -1 && obj.seat < 4)
@@ -18519,6 +18730,10 @@ async function onWire(raw, wireTopic, brokerI){
         guest.banner = gBanner; guest.bannerTs = obj.bannerTs;
         gChanged = true;
       }
+      if(obj.pbg !== undefined && gPbgTs > (guest.pbgTs || 0)){
+        guest.pbg = gPbg; guest.pbgTs = gPbgTs;
+        gChanged = true;
+      }
       if(typeof obj.seatTs === "number" && obj.seatTs > guest.seatTs &&
          obj.seatTs > mySeatChoiceAt){
         if(gSeatPos !== guest.seatPos) gChanged = true;
@@ -18567,6 +18782,10 @@ async function onWire(raw, wireTopic, brokerI){
       mood:gMood, points:gPoints, frame:gFrame,
       banner:(obj.banner === undefined && samePeerGuest)
         ? cleanBanner(existingPeer.banner) : gBanner,
+      pbg:(obj.pbg === undefined && samePeerGuest)
+        ? cleanPbg(existingPeer.pbg) : gPbg,
+      pbgTs:(obj.pbg === undefined && samePeerGuest)
+        ? (existingPeer.pbgTs || 0) : gPbgTs,
       seatPos:gSeatPos,
       gifts:obj.gifts ? cleanGiftLedger(obj.gifts)
         : (samePeerGuest
@@ -18735,6 +18954,13 @@ async function onWire(raw, wireTopic, brokerI){
       if(bannerIn !== bannerOf(peer)) mirrorChanged = true;
       storeBanner(peer, bannerIn, Math.max(obj.bannerTs, bannerTsOf(peer)));
       refreshPostFrames();
+    }
+    if(obj.pbg !== undefined && typeof obj.pbgTs === "number" &&
+       (obj.pbgTs > pbgTsOf(peer) ||
+        cleanPbg(obj.pbg) !== pbgOf(peer))){
+      var pbgIn = cleanPbg(obj.pbg);
+      if(pbgIn !== pbgOf(peer)) mirrorChanged = true;
+      storePbg(peer, pbgIn, Math.max(obj.pbgTs, pbgTsOf(peer)));
     }
     if(obj.gifts){
       var presMerged = mergeGiftLedger(giftLedgerOf(peer), obj.gifts);
@@ -23241,6 +23467,8 @@ function sendAppPresence(force){
     senderGifts:giftSummary(guest ? guest.gifts
       : giftLedgerOf(me)),
     senderMood:dispMood(me),
+    senderPbg:dispPbg(me),
+    senderPbgTs:guest ? (guest.pbgTs || 0) : pbgTsOf(me),
     senderNameTs:guest ? (guest.nameTs || 0) : nameTsOf(me)},
     gameSenderFields()));
 }
@@ -23260,6 +23488,7 @@ function noteAppPresence(obj){
       nameTs:(typeof obj.senderNameTs === "number" &&
         isFinite(obj.senderNameTs)) ? obj.senderNameTs : 0,
       style:sender.style, mood:obj.senderMood,
+      pbg:obj.senderPbg, pbgTs:obj.senderPbgTs,
       gender:sender.female ? "woman" : "man",
       xp:sender.xp, points:obj.senderPoints,
       gifts:obj.senderGifts});
@@ -24603,6 +24832,12 @@ function openSheet(id, anchor, mode){
      id === "themeSheet")
     keepSheets = ["accountSheet", "settingsSheet"].filter(
       function(p){ return $(p).classList.contains("show"); });
+  else if(id === "pfbgSheet")
+    /* خلفية الملف stands over the profile page it was opened
+       from — and over whatever page stands under that */
+    keepSheets = ["profileSheet", "dmSheet", "settingsSheet",
+      "accountSheet"].filter(
+      function(p){ return $(p).classList.contains("show"); });
   else if(id === "profileSheet")
     /* the full profile page stands over whatever opened it —
        a conversation, الإعدادات, الإشعارات, the online list —
@@ -24775,7 +25010,7 @@ document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListe
      only a card standing on the room closes everything */
   var wrap = el.closest ? el.closest(".sheet-wrap") : null;
   var under = ["accountSheet", "settingsSheet", "dmSheet",
-    "onlineSheet"].some(function(p){
+    "onlineSheet", "profileSheet"].some(function(p){
       return (!wrap || p !== wrap.id) &&
         $(p).classList.contains("show"); });
   if(wrap && under) wrap.classList.remove("show");
@@ -30152,6 +30387,57 @@ $("bannerBack").addEventListener("click", function(){
     $("bannerSheet").classList.remove("show");
   else openAccount();
 });
+
+/* ---------- خلفية الملف picker (الملف ← أيقونة الصورة
+   بجانب الترس) ----------
+   every option stands as the profile head itself — the
+   artwork melting into white with his own picture and name
+   on it; tapping one saves it to his account at once and it
+   dresses his profile here and on every other phone
+   (presence + retained + account record + registry) */
+function paintPfbgs(){
+  var cur = dispPbg(me);
+  var opts = [{key:"", name:"بدون خلفية"}].concat(
+    PFGB_ORDER.map(function(k){ return {key:k, name:PFBGS[k].name}; }));
+  $("pfbgList").innerHTML = opts.map(function(o){
+    var b = PFBGS[o.key];
+    return '<div role="button" class="banner-opt pfbg-opt' +
+      (cur === o.key ? " sel" : "") +
+      '" data-pfbg="' + o.key +
+      '" aria-label="خلفية الملف ' + esc(o.name) + '">' +
+      (b ? '<img class="pfbg-art" src="' + b.img +
+             '" alt="" aria-hidden="true" draggable="false">'
+         : '<span class="pfbg-none"></span>') +
+      '<span class="pfbg-who"><span class="post-ava" aria-hidden="true">' +
+        dispAvatar(me, true) + '</span>' +
+      '<b class="' + nameStyleClass(myNameStyle()).trim() + '">' +
+        esc(dispName(me)) + '</b>' +
+      '<small>' + esc(o.name) + '</small></span>' +
+      (cur === o.key
+        ? '<span class="banner-check" aria-hidden="true">✓</span>' : "") +
+      '</div>';
+  }).join("");
+  sweepLoadedImgs($("pfbgList"));
+  stripFocusable($("pfbgList"));
+  $("pfbgList").querySelectorAll("[data-pfbg]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var v = btn.getAttribute("data-pfbg");
+      if(v === dispPbg(me)) return;
+      if(guest){
+        guest.pbg = v; guest.pbgTs = Date.now(); saveGuestProfile();
+      }else storePbg(me, v, Date.now());
+      paintPfbgs(); refreshProfileIfOpen(me);
+      sendPresence(); queueRetained(me);
+      if(typeof announceSoon === "function") announceSoon();
+      toast(v ? "تم تحديث خلفية الملف إلى: " + PFBGS[v].name + "."
+              : "تمت إزالة خلفية الملف.");
+    });
+  });
+}
+function openPfbgPicker(){
+  paintPfbgs();
+  openSheet("pfbgSheet", document.querySelector(".pf-bg-btn"));
+}
 
 /* ---------- themes: horizontal drum wheel ----------
    The eight wallpapers ride a cylinder (approved mockup): the
