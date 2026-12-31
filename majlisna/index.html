@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612516000">
+<meta name="majlis-build" content="202612517000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1149,12 +1149,25 @@ html.kb-open .game-inner{padding-bottom:10px}
 #gameCard.show.play.page .game-cancel{min-height:36px;padding:6px 14px;font-size:13.5px}
 #gameCard.show.play.page .gwait{font-size:14.5px;line-height:1.75}
 #gameCard.show.play.page .secret-back{font-size:13.5px;padding:4px 12px}
-/* keyboard up: the page does not shrink — every size above
-   stands exactly as it was, only .game-inner's height (driven
-   by syncKeyboard) gives the keys their room */
+/* keyboard up: the page stays complete — every element and
+   every size above stands exactly as it was, name, icon,
+   question, phase, progress, score and both players alike;
+   only .game-inner's height (driven by syncKeyboard) gives
+   the keys their room, and the card scrolls inside its own
+   area above the writing place instead of shrinking,
+   clipping behind it or overlapping it. The glass blur rests
+   while typing: repainting the backdrop on every frame of
+   the keyboard travel smeared the card's edges into a ghost
+   copy of themselves (his video 2026-12-31). */
 html.kb-open #gameCard.show.play.page .invite-orb{width:60px;height:60px}
 html.kb-open #gameCard.show.play.page .invite-name{font-size:38px}
 html.kb-open #gameCard.show.play.page .invite-box{gap:12px;padding:20px 20px 18px}
+html.game-typing #gameCard.show.play.page .invite-box{
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+/* while writing, the card stands from the top of its scroll
+   area — name and question first, the rest one scroll away —
+   never centred into clipping at both ends */
+html.game-typing .game-main{margin-top:0;margin-bottom:auto}
 html.kb-open #gameCard.show.play.page .gq{font-size:21px;line-height:1.65}
 html.kb-open #gameCard.show.play.page .gplayer{padding:6px 10px;font-size:12.5px}
 html.kb-open #gameCard.show.play.page .choice{padding:15px 16px;font-size:16.5px}
@@ -6853,7 +6866,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612516000";
+var MAJLIS_BUILD = "202612517000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -11066,6 +11079,10 @@ function makeField(el, opts){
     document.documentElement.classList.add("kb-open");
     document.documentElement.classList.toggle("game-typing", kind === "game");
     renderField(el);
+    if(kind === "game"){
+      var gs = document.querySelector(".game-scroll");
+      if(gs) gs.scrollTop = 0;
+    }
     if(typeof startKbTracking === "function") startKbTracking(1200);
     /* once the keys settle, the conversation rests on its last
        message again if it was there before the keyboard rose */
@@ -21551,9 +21568,10 @@ function renderGame(){
   if(gameDraftOverride !== null){
     gameDraft = gameDraftOverride; gameDraftOverride = null;
   }else if(wasGameTyping && kbTarget) gameDraft = fieldText(kbTarget);
-  if(!activeGame){ gameDraft = ""; gameAnswerEl = null; card.className = ""; card.innerHTML = ""; clearGameTyping(); positionGameCard(); return; }
+  if(!activeGame){ gameDraft = ""; gameAnswerEl = null; gameInnerShownH = 0; card.className = ""; card.innerHTML = ""; clearGameTyping(); positionGameCard(); return; }
   var type = activeGame.type, prompt = GAMES[type].prompts[activeGame.idx];
   if(activeGame.state === "waiting"){
+    gameInnerShownH = 0;
     card.className = "show invite";
     card.innerHTML =
       '<div class="invite-name">' + GAMES[type].title + '</div>' +
@@ -21934,15 +21952,33 @@ function approveSecretWriting(){
 /* the full game page rides the keyboard exactly like صفحة
    كتابة المنشور: the page box keeps its full resting height
    behind the keys (the room picture never shows under it or
-   between it and the keys) and only .game-inner shrinks to
-   the visible height, so the foot — writing place and
-   «انتهيت» — stands flush above the keyboard/accessory pill
-   while nothing on the page changes size. syncKeyboard
-   drives this every frame with its measured top/heights. */
+   between it and the keys) and only .game-inner gives the
+   keys their room, so the foot — writing place and «انتهيت»
+   — stands flush above the keyboard/accessory pill while
+   nothing on the page changes size. Two measured fixes from
+   his video (2026-12-31, «حلوه بس يحتاج تصليح الكيبورد»):
+   (1) the inner height is corrected from its own measured
+   bottom rect until that bottom lands exactly on the visual
+   viewport's bottom — the accessory pill's top, the same
+   closed loop the app box rides. The app box's height alone
+   left the foot floating a status-bar's height above the
+   pill with empty picture between, because this page is
+   fixed while the app is absolute and the two boxes land a
+   status inset apart on his phone. (2) the shown height
+   eases toward its target instead of snapping: iOS reports
+   the keyboard's final visual-viewport height at once while
+   the keys are still sliding, so the foot jumped up first
+   and the keyboard rose to meet it through empty space, then
+   everything snapped back on dismiss. Easing on the keys'
+   own travel keeps foot and pill together the whole way,
+   up and down, with no jump and no doubled edges.
+   syncKeyboard drives this every frame. */
+var gameInnerShownH = 0, gameInnerShownAt = 0;
 function syncGamePage(top, visH, fullH){
   var card = $("gameCard");
   if(!card) return;
   if(!card.classList.contains("page")){
+    gameInnerShownH = 0;
     if(card.style.height) card.style.height = "";
     return;
   }
@@ -21951,7 +21987,33 @@ function syncGamePage(top, visH, fullH){
   card.style.maxHeight = ""; card.style.overflowY = "";
   card.style.transition = "";
   var inner = card.querySelector(".game-inner");
-  if(inner) inner.style.height = Math.round(visH) + "px";
+  if(!inner){ gameInnerShownH = 0; return; }
+  var target = visH;
+  var vv = window.visualViewport;
+  if(vv && !(vv.scale > 1.01) && inner.offsetHeight > 0){
+    var bottom = inner.getBoundingClientRect().bottom;
+    target = inner.offsetHeight + (Math.round(vv.height) - bottom);
+    target = Math.max(240, Math.min(fullH + 80, target));
+  }
+  var now = (window.performance && performance.now)
+    ? performance.now() : Date.now();
+  if(!gameInnerShownH){
+    gameInnerShownH = target;
+  }else if(Math.abs(target - gameInnerShownH) > 0.75){
+    var dt = Math.min(64, Math.max(0, now - gameInnerShownAt));
+    gameInnerShownH += (target - gameInnerShownH) *
+      (1 - Math.exp(-dt / 65));
+    if(Math.abs(target - gameInnerShownH) <= 0.75)
+      gameInnerShownH = target;
+  }else gameInnerShownH = target;
+  gameInnerShownAt = now;
+  inner.style.height = Math.round(gameInnerShownH) + "px";
+  /* content that fits again stands from its top: a scroll
+     offset left from the resting page must not clip the
+     question once the keys are up */
+  var sc = card.querySelector(".game-scroll");
+  if(sc && sc.scrollTop &&
+     sc.scrollHeight <= sc.clientHeight + 2) sc.scrollTop = 0;
 }
 function positionGameCard(){
   var card = $("gameCard");
