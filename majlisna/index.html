@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612610000">
+<meta name="majlis-build" content="202612611000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4299,8 +4299,36 @@ body:has(#composePage.show) #arenaPage{
 html.kb-travelling #tabBar{display:none!important}
 html.kb-travelling #roomLiveMini{
   opacity:0;visibility:hidden;pointer-events:none}
-body:has(.sheet-wrap.show:not(#dmSheet):not(#settingsSheet.tab-page):not(#arenaNotifSheet)) #tabBar,
-body:has(#modal.show,#imgView.show,#entry.show) #tabBar{visibility:hidden}
+body:has(.sheet-wrap.show:not(#dmSheet):not(#settingsSheet.tab-page):not(#arenaNotifSheet):not(#profileSheet.as-tab)) #tabBar,
+body:has(#modal.show,#imgView.show,#entry.show,#pfGiftsPage.show) #tabBar{visibility:hidden}
+/* حسابي is a bottom-bar page (his order 2026-12-31: «ثبتي
+   الشريط السفلي في حسابي»): opened from its tab, my profile
+   stands as that tab's first page with the bar pinned under
+   it exactly as on الغرفة / الرسائل / الساحة / الألعاب —
+   حسابي gold with its pill, the page he came from back to
+   grey — and no back arrow on the page (deleted in the same
+   order; the bar itself is the way out). A page pushed over
+   it (الإعدادات, خلفية الملف, الهدايا) still steps the bar
+   away, and my profile opened from anywhere else (a seat,
+   a post, a conversation) stays a pushed page with its
+   back arrow and no bar, exactly as before. The bar and
+   the room capsule stand above the profile page (74) and
+   below every page pushed over it (75+). */
+body:has(#profileSheet.as-tab.show) #tabBar,
+body:has(#profileSheet.as-tab.show) #roomLiveMini{z-index:75}
+body:has(#profileSheet.as-tab.show)
+  #tabBar [data-tab].on:not([data-tab="settings"]){
+  color:rgba(0,0,0,.62)}
+body:has(#profileSheet.as-tab.show)
+  #tabBar [data-tab].on:not([data-tab="settings"])::before{
+  content:none}
+body:has(#profileSheet.as-tab.show)
+  #tabBar [data-tab="settings"]{color:#8a6d1f}
+body:has(#profileSheet.as-tab.show)
+  #tabBar [data-tab="settings"]::before{content:"";
+  position:absolute;bottom:0;left:50%;width:22px;height:3px;
+  margin-left:-11px;border-radius:999px;
+  background:linear-gradient(90deg,#c9a35c,#8a6d1f)}
 #tabBar [data-tab]{flex:1;min-width:0;min-height:51px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:2px;position:relative;
   color:rgba(255,255,255,.94);cursor:pointer;
@@ -4386,8 +4414,8 @@ body:has(#dmSheet.show.in-conv) #roomLiveMini{
   bottom:calc(74px +
     max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 html.kb-open #roomLiveMini,
-body:has(#modal.show,#imgView.show,#entry.show) #roomLiveMini,
-body:has(.sheet-wrap.show:not(#dmSheet):not(#settingsSheet):not(#arenaNotifSheet)) #roomLiveMini{
+body:has(#modal.show,#imgView.show,#entry.show,#pfGiftsPage.show) #roomLiveMini,
+body:has(.sheet-wrap.show:not(#dmSheet):not(#settingsSheet):not(#arenaNotifSheet):not(#profileSheet.as-tab)) #roomLiveMini{
   opacity:0;visibility:hidden;pointer-events:none}
 #roomLiveMain{flex:1;min-width:0;display:flex;align-items:center;gap:6px;
   cursor:grab;transition:transform .15s ease}
@@ -6535,6 +6563,16 @@ body.room-morphing[data-morph-to="settings"]
   padding-bottom:calc(30px +
     max(env(safe-area-inset-bottom,0px),
       var(--bottom-padding,0px)))}
+/* as the حسابي tab page the foot of the page (تعديل الملف)
+   scrolls clear of the pinned bottom bar, never under it */
+#profileSheet.as-tab #profileBody{
+  padding-bottom:calc(20px + var(--tab-real-h))}
+/* and it opens exactly like the other bottom-bar pages
+   (his order 2026-12-31: «صفحة حسابي تفتح بطريقة غير عن
+   باقي الصفحات وحدها مثلهم»): an instant swap, no slide-in
+   — the slide stays only for a profile pushed over another
+   page, like إعدادات الغرفة and صفحة المنشور */
+#profileSheet.as-tab .sheet{animation:none}
 /* the head stands pinned at the top (2026-12-31: «الصفحة لو
    نزلتها لتحت تنكشف فراغ ابيض فوق الهيدر ثبته»): sticky over
    the scrolling page on a solid white ground under the waves,
@@ -6729,15 +6767,22 @@ body.room-morphing[data-morph-to="settings"]
   margin:0 auto 16px;font-size:34px;background:#f4ead2;
   color:#8a6d1f;box-shadow:0 12px 28px rgba(138,109,31,.20)}
 #profileSheet .prof-ava:has(.ava-frame){margin-bottom:40px}
-.pf-cam{position:absolute;bottom:2px;inset-inline-end:2px;
-  z-index:3;width:32px;height:32px;border-radius:50%;
-  display:grid;place-items:center;color:#10264a;cursor:pointer;
-  background:radial-gradient(circle at 32% 26%,#fff3cf 0%,
-    #f3d488 45%,#d9a94e 100%);
-  border:1.5px solid rgba(255,240,200,.95);
-  box-shadow:0 6px 16px rgba(138,109,31,.35)}
-.pf-cam svg{width:16px;height:16px;stroke:currentColor;
-  fill:none;stroke-width:1.7;stroke-linecap:round;
+/* the camera mark on my picture (his order 2026-12-31:
+   «ايقونه الكاميرا حطها بشكل احسن من كذا اكثر احترافية»,
+   and pressing it uploads a photo): a small clean white
+   disc with a gold hairline, sitting on the picture's edge
+   like the head marks — no big gold ball over the photo */
+.pf-cam{position:absolute;bottom:-1px;inset-inline-end:-1px;
+  z-index:3;width:28px;height:28px;border-radius:50%;
+  display:grid;place-items:center;color:#8a6d1f;cursor:pointer;
+  background:rgba(255,255,255,.96);
+  border:1px solid rgba(185,138,62,.55);
+  box-shadow:0 3px 10px rgba(74,56,8,.22),
+    inset 0 1px 0 rgba(255,255,255,.9);
+  transition:transform .15s ease}
+.pf-cam:active{transform:scale(.92)}
+.pf-cam svg{width:15px;height:15px;stroke:currentColor;
+  fill:none;stroke-width:1.8;stroke-linecap:round;
   stroke-linejoin:round}
 .pf-name{font-size:27px;font-weight:800;line-height:1.4;
   color:#111;word-break:break-word;unicode-bidi:isolate}
@@ -7673,7 +7718,6 @@ body.room-morphing[data-morph-to="settings"]
   <div class="set-group-label">التطبيق</div>
   <div class="set-group">
     <div role="button" class="set-row is-checking" id="setUpdate"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg></span><span class="t"><b>تحديث التطبيق</b><span id="updateHint">جارٍ التحقق من توفر إصدار أحدث…</span><span class="update-bar" id="updateBar"><i></i></span></span><span class="val" id="updateVal">التحقق</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
-    <div role="button" class="set-row danger" id="setClear"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg></span><span class="t"><b>مسح المحادثة من جوالي</b><span>يمسح النسخة المحفوظة هنا بس</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
   </div>
   <div class="build-stamp" id="buildStamp"></div>
 </div></div>
@@ -7834,7 +7878,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612610000";
+var MAJLIS_BUILD = "202612611000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -17080,12 +17124,21 @@ function fillProfile(id){
   }
   $("profileSheet").classList.toggle("peer", !isMe);
   $("profileSheet").classList.toggle("own", isMe);
+  /* حسابي as a tab page carries no back arrow (deleted
+     2026-12-31): a spacer keeps the gear and background
+     marks exactly where they stand; every other profile
+     keeps its back arrow */
+  var asTab = isMe &&
+    $("profileSheet").classList.contains("as-tab");
   $("profileBody").innerHTML =
     '<div class="pf-head">' +
-      '<div role="button" class="pf-icon-btn back" ' +
-        'data-prof-act="back" aria-label="رجوع">' +
-        '<svg viewBox="0 0 24 24">' +
-        '<path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>' +
+      (asTab
+        ? '<div class="pf-icon-btn spacer" ' +
+          'aria-hidden="true"></div>'
+        : '<div role="button" class="pf-icon-btn back" ' +
+          'data-prof-act="back" aria-label="رجوع">' +
+          '<svg viewBox="0 0 24 24">' +
+          '<path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>') +
       '<div class="pf-head-name' +
         nameStyleClass(dispNameStyle(id)) +
         '" aria-hidden="true">' + esc(name) + '</div>' +
@@ -17125,7 +17178,7 @@ function fillProfile(id){
         dispAvatar(id) +
         (isMe
           ? '<span role="button" class="pf-cam" ' +
-            'data-prof-act="edit" aria-label="تعديل الصورة">' +
+            'data-prof-act="photo" aria-label="تحميل صورة">' +
             CAM_ICON + '</span>'
           : "") +
       '</span>' +
@@ -17330,9 +17383,16 @@ function saveMyName(){
     });
   }, {passive:true});
 })();
-function openProfile(id, anchor){
+function openProfile(id, anchor, asTab){
   if(!id) return;
   var wrap = $("profileSheet"), sheet = wrap.querySelector(".sheet");
+  /* from the bottom bar (حسابي) my profile is that tab's
+     first page: bar pinned, no back arrow, no back swipe,
+     and it swaps in instantly like every other tab page —
+     nothing stands underneath it. From anywhere else it is
+     a pushed page as before */
+  if(asTab && id === me) closeSheets();
+  wrap.classList.toggle("as-tab", !!asTab && id === me);
   wrap.classList.remove("editing", "leaving", "pf-scrolled");
   closePfGifts();
   sheet.style.transition = ""; sheet.style.transform = "";
@@ -17450,7 +17510,7 @@ function profileBackAction(){
   sheet.style.transform = "translateX(-100%)";
   setTimeout(function(){
     wrap.classList.remove("show", "page-cover", "full-page",
-      "room-scope", "tab-page", "leaving", "editing");
+      "room-scope", "tab-page", "leaving", "editing", "as-tab");
     sheet.style.transition = ""; sheet.style.transform = "";
     sheet.style.boxShadow = ""; sheet.style.animation = "none";
     profileLeaving = false;
@@ -17482,7 +17542,8 @@ function profileBackAction(){
       sheet.style.transition = ""; }, 270);
   }
   sheet.addEventListener("pointerdown", function(e){
-    if(!wrap.classList.contains("show") || profileLeaving) return;
+    if(!wrap.classList.contains("show") || profileLeaving ||
+       wrap.classList.contains("as-tab")) return;
     if(e.pointerType === "mouse" && e.button !== 0) return;
     if(topCardOver()) return;
     if(e.target.closest && e.target.closest(
@@ -21512,7 +21573,8 @@ function openDmConv(conv){
      only appears after the next tap (his report
      2026-12-31: «الضغط على كلمة رساله وهدية ملخبطين») */
   $("profileSheet").classList.remove("show", "page-cover",
-    "full-page", "room-scope", "tab-page", "leaving", "editing");
+    "full-page", "room-scope", "tab-page", "leaving", "editing",
+    "as-tab");
   markDmRead(dmOpenConv.other);
   if(!renderDm(true)) paintDmList();
   var thread = $("dmThread");
@@ -25338,7 +25400,7 @@ function openSheet(id, anchor, mode){
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
   startKbTracking(900);
 }
-function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover","full-page","room-scope","tab-page","leaving","over-profile"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); var pb=$("plusBtn"); if(pb && keep.indexOf("plusSheet") < 0) pb.classList.remove("open"); }
+function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover","full-page","room-scope","tab-page","leaving","over-profile","as-tab"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); var pb=$("plusBtn"); if(pb && keep.indexOf("plusSheet") < 0) pb.classList.remove("open"); }
 /* closing the gift/games box by tapping outside it (including
    tapping its own button again, which the backdrop covers) must
    not blur the writing field: the box disappears and the device
@@ -26207,20 +26269,31 @@ function switchTabPage(tab){
       $("dmSheet").classList.remove("in-conv");
       dmOpenConv = null;
     }
-    if(me) openProfile(me, $("settingsBtn"));
+    if($("profileSheet").classList.contains("show") &&
+       $("profileSheet").classList.contains("as-tab")){
+      $("profileSheet").querySelector(".sheet").scrollTop = 0;
+      return;
+    }
+    if(me) openProfile(me, $("settingsBtn"), true);
     return;
   }
   if(tab !== "room" && tab !== "dm" && tab !== "arena" &&
      tab !== "games") return;
-  if(tab === currentTab && tab === "arena"){
+  /* standing on حسابي over the page he came from, tapping
+     that page's tab goes back to it — the retap-to-top
+     shortcut below is only for standing on the page itself */
+  var onAccountTab = $("profileSheet").classList.contains("show") &&
+    $("profileSheet").classList.contains("as-tab");
+  if(tab === currentTab && tab === "arena" && !onAccountTab){
     $("arenaScroll").scrollTop = 0;
     return;
   }
-  if(tab === currentTab && tab === "games"){
+  if(tab === currentTab && tab === "games" && !onAccountTab){
     $("gamesScroll").scrollTop = 0;
     return;
   }
-  if(tab === currentTab && tab === "room" && roomEntered) return;
+  if(tab === currentTab && tab === "room" && roomEntered &&
+     !onAccountTab) return;
   closeSheets();
   if(tab === "dm"){
     paintTabPage("dm");
@@ -26291,7 +26364,12 @@ document.querySelectorAll("#tabBar [data-tab]").forEach(function(b){
          gear on that page, as it already did */
       if(typeof closePostPage === "function") closePostPage();
       if(typeof closeComposePage === "function") closeComposePage();
-      if(me) openProfile(me, b);
+      if($("profileSheet").classList.contains("show") &&
+         $("profileSheet").classList.contains("as-tab")){
+        $("profileSheet").querySelector(".sheet").scrollTop = 0;
+        return;
+      }
+      if(me) openProfile(me, b, true);
       return;
     }
     switchTabPage(b.getAttribute("data-tab"));
@@ -31135,8 +31213,8 @@ function paintAccount(){
 }
 function openAccount(fresh){
   if(!me) return;
-  /* التطبيق group (تحديث التطبيق / مسح المحادثة / build
-     stamp) lives on this page now: paint it with the rest */
+  /* التطبيق group (تحديث التطبيق / build stamp) lives on
+     this page now: paint it with the rest */
   paintSettings();
   paintAccount();
   openSheet("accountSheet", $("settingsBtn"));
@@ -32249,14 +32327,6 @@ $("setMembers").addEventListener("click", function(){
   paintMembers();
   discoverMembers(true);
   ed.classList.add("open");
-});
-$("setClear").addEventListener("click", function(){
-  showModal("حذف محادثة الغرفة",
-    "هل تريد حذف محادثة الغرفة الحالية من هذا الجهاز؟ محادثة الغرفة لا تُحفظ بعد الخروج، ولن يؤثر الحذف في الطرف الآخر.",
-    "حذف", "إلغاء", function(){
-      clearRoomChat(); renderChat(true);
-      toast("تم حذف محادثة الغرفة من هذا الجهاز.");
-    });
 });
 /* ---------- app update ----------
    One tap does everything: check for a newer build, download its
