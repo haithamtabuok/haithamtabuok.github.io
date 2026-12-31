@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612515000">
+<meta name="majlis-build" content="202612516000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1104,6 +1104,100 @@ html.kb-open #gameCard.show.play .gmain{min-height:46px;padding:10px}
 html.kb-open #gameCard.show.play .game-cancel{min-height:28px;padding:2px 12px}
 html.kb-open #gameCard.show.play.result .invite-name{font-size:23px}
 html.kb-open #gameCard.show.play.result .invite-orb{width:34px;height:34px}
+/* the game is a FULL PAGE while playing (Haitham, 2026-12-31:
+   «الحل نخلي اللعبة صفحة كاملة»): the floating card overlapped
+   the seats and chat, and the kb-open compaction above shrank
+   the whole game the moment the keyboard rose («اذا ضغطت
+   الكيبور اللعبة تصغر»). Now the playing game stands on its
+   own page over the room picture — nothing of the room shows
+   through or around it — and, like صفحة كتابة المنشور, the
+   page box keeps its full resting height behind the keys
+   while only .game-inner shrinks to the visible height, so
+   the writing place and «انتهيت» ride flush above the
+   keyboard/accessory pill and NOTHING inside the page
+   changes size when the keys rise or fall. تحدي سريع alone
+   keeps the floating card: it is played in the chat itself. */
+#gameCard.show.play.page{position:fixed;inset:0;left:0;top:0;z-index:68;
+  width:100%;height:var(--full-h);margin:0;padding:0;border:0;border-radius:0;
+  box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  text-align:center;transform:none;overflow:hidden;
+  background:var(--body-bg);background-color:var(--bg);
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  animation:gamePageIn .32s ease both}
+@keyframes gamePageIn{from{opacity:0}to{opacity:1}}
+body:has(#gameCard.show.play.page) #tabBar{display:none!important}
+body:has(#gameCard.show.play.page) #roomLiveMini{opacity:0;visibility:hidden;pointer-events:none}
+.game-inner{max-width:560px;height:100%;margin:0 auto;display:flex;flex-direction:column;
+  padding:calc(8px + env(safe-area-inset-top,0px)) 18px
+    calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+html.kb-open .game-inner{padding-bottom:10px}
+.game-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+  display:flex;flex-direction:column}
+.game-main{margin:auto 0;width:100%;padding:10px 0 4px}
+.game-foot{flex:none;display:flex;flex-direction:column;gap:10px;padding-top:12px}
+#gameCard.show.play.page .invite-name{font-size:38px}
+#gameCard.show.play.page .invite-box{gap:12px;padding:20px 20px 18px;width:100%}
+#gameCard.show.play.page .invite-orb{width:60px;height:60px}
+#gameCard.show.play.page .gq{font-size:21px;line-height:1.65}
+#gameCard.show.play.page .gplayers{gap:8px}
+#gameCard.show.play.page .gplayer{padding:6px 10px;font-size:12.5px}
+#gameCard.show.play.page .grow{gap:10px}
+#gameCard.show.play.page .choice{padding:15px 16px;font-size:16.5px}
+#gameCard.show.play.page .game-answer{min-height:56px;padding:14px 20px;font-size:16.5px}
+#gameCard.show.play.page .gmain{min-height:56px;padding:14px;font-size:17.5px}
+#gameCard.show.play.page .game-cancel{min-height:36px;padding:6px 14px;font-size:13.5px}
+#gameCard.show.play.page .gwait{font-size:14.5px;line-height:1.75}
+#gameCard.show.play.page .secret-back{font-size:13.5px;padding:4px 12px}
+/* keyboard up: the page does not shrink — every size above
+   stands exactly as it was, only .game-inner's height (driven
+   by syncKeyboard) gives the keys their room */
+html.kb-open #gameCard.show.play.page .invite-orb{width:60px;height:60px}
+html.kb-open #gameCard.show.play.page .invite-name{font-size:38px}
+html.kb-open #gameCard.show.play.page .invite-box{gap:12px;padding:20px 20px 18px}
+html.kb-open #gameCard.show.play.page .gq{font-size:21px;line-height:1.65}
+html.kb-open #gameCard.show.play.page .gplayer{padding:6px 10px;font-size:12.5px}
+html.kb-open #gameCard.show.play.page .choice{padding:15px 16px;font-size:16.5px}
+html.kb-open #gameCard.show.play.page .game-answer{min-height:56px;padding:14px 20px}
+html.kb-open #gameCard.show.play.page .gmain{min-height:56px;padding:14px}
+html.kb-open #gameCard.show.play.page .game-cancel{min-height:36px;padding:6px 14px}
+/* the round reveal, in clear labelled rows that stay until
+   «السؤال التالي» is pressed — the answers never vanish on a
+   timer again («الاجابات تختفي قبل ما الحق اشوف») */
+.greveal{width:100%;display:flex;flex-direction:column;gap:8px;text-align:start}
+.greveal-row{display:flex;align-items:baseline;gap:8px;padding:9px 13px;border-radius:14px;
+  background:rgba(8,22,46,.30);border:1px solid rgba(236,211,160,.30)}
+.greveal-row .gl{flex:none;font-size:12px;font-weight:800;color:var(--gold2);
+  text-shadow:0 1px 3px rgba(2,10,24,.88)}
+.greveal-row .gv{flex:1;min-width:0;font-size:15.5px;font-weight:700;line-height:1.6;
+  color:var(--ink);overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(2,10,24,.88)}
+.greveal-verdict{text-align:center;font-size:15px;font-weight:800;line-height:1.7;
+  color:var(--gold2);text-shadow:0 1px 3px rgba(2,10,24,.88),0 0 14px rgba(2,10,24,.60)}
+.gadopted{font-size:13.5px;font-weight:700;line-height:1.6;color:var(--gold2);
+  overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(2,10,24,.88)}
+/* the result stands on the same full page, answers open,
+   until «إغلاق» — no 2.8s disappearance */
+#gameCard.show.play.page.result{width:100%}
+#gameCard.show.play.page.result .invite-name{font-size:38px}
+#gameCard.show.play.page.result .invite-orb{width:60px;height:60px}
+#gameCard.show.play.page .gres-title{font-size:13px}
+#gameCard.show.play.page .gres-head{font-size:21px;line-height:1.6}
+#gameCard.show.play.page .gres-score{margin-top:10px}
+#gameCard.show.play.page .gres-side{padding:8px 10px}
+#gameCard.show.play.page .gres-who{font-size:14px}
+#gameCard.show.play.page .gres-pts{font-size:16px}
+#gameCard.show.play.page .gres-more{margin-top:12px;padding-top:10px}
+#gameCard.show.play.page .gres-sum{font-size:13px}
+#gameCard.show.play.page .gres-rows{gap:7px;margin-top:9px}
+#gameCard.show.play.page .gres-row{padding:9px 11px;border-radius:14px;gap:9px}
+#gameCard.show.play.page .gres-num{width:20px;height:20px;font-size:11px}
+#gameCard.show.play.page .gres-q{font-size:14px;line-height:1.65}
+#gameCard.show.play.page .gres-a{font-size:13px;line-height:1.65}
+#gameCard.show.play.page .gres-mark{font-size:12px}
+#gameCard.show.play.page .gres-line{font-size:15px;line-height:1.75}
+@media (prefers-reduced-motion:reduce){
+  #gameCard.show.play.page{animation:none}
+}
 @media (prefers-reduced-motion:reduce){
   #gameCard.show.play,#gameCard.show.invite,
   #gameCard.show.play .invite-orb,#gameCard.show.play .invite-name,
@@ -6132,8 +6226,12 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
          composer, and removed as soon as it returns. -->
   </div>
   </div>
-  <div id="gameCard"></div>
 </div>
+
+<!-- اللعبة: صفحة كاملة فوق الغرفة أثناء اللعب (وتحدي سريع
+     بطاقة عائمة لأنه يُلعب في المحادثة) — خارج #app حتى لا
+     يحبسها ترتيب طبقاته تحت الشريط السفلي والكبسولة -->
+<div id="gameCard"></div>
 
 <!-- الساحة (design 2, modified): الشريط العلوي ثابت فوق،
      والمنشورات تتحرك تحته بس — write and publish with photos
@@ -6755,7 +6853,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612515000";
+var MAJLIS_BUILD = "202612516000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -7493,6 +7591,7 @@ var peerTypingName = "", peerTypingFemale = false, peerTypingStyle = "",
 var guestPickGender = "man", guestPickAge = "adult", guestPanelOn = false,
   identityStepFor = ""; /* "" | "guest" | "create" */
 var activeGame = null, awarded = {}, gameOwnerKey = "";
+var gameRevealSeen = {}; /* gameId:round -> 1, this phone only */
 function accountStorageKey(){
   return (typeof accountUser !== "undefined" && accountUser)
     ? "u:" + accountUser
@@ -7502,10 +7601,15 @@ function loadGameState(){
   var key = accountStorageKey();
   if(gameOwnerKey === key) return;
   gameOwnerKey = key; activeGame = null; awarded = {};
+  gameRevealSeen = {};
   try{
     awarded = JSON.parse(localStorage.getItem(
       "majlis-awarded-" + key) || "{}") || {};
   }catch(e){ awarded = {}; }
+  try{
+    gameRevealSeen = JSON.parse(localStorage.getItem(
+      "majlis-game-reveal-" + key) || "{}") || {};
+  }catch(e){ gameRevealSeen = {}; }
   try{
     activeGame = JSON.parse(localStorage.getItem(
       "majlis-game-" + key) || "null");
@@ -13155,6 +13259,7 @@ function clearAccountSession(){
     if(sp){ sp.innerHTML = ""; sp.classList.remove("show"); }
   }
   activeGame = null; awarded = {}; gameOwnerKey = "";
+  gameRevealSeen = {}; secretPick = null;
   giftTarget = ""; giftTargetGuest = null; giftTargetName = "";
   giftToKey = ""; giftToSig = ""; profileOf = "";
   if(typeof clearQuote === "function") clearQuote();
@@ -16588,6 +16693,31 @@ async function onWire(raw, wireTopic, brokerI){
             activeGame.answerTs[dest] = sg.answerTs[k];
           gChanged = true;
         }
+      });
+      /* the written secrets ride the sync too: merging only
+         the answer markers left a round «answered» with its
+         texts missing whenever the answer event itself was
+         missed — the reveal then showed «—» and scored a
+         right guess wrong */
+      ["secretText", "secretGuess"].forEach(function(f){
+        Object.keys(sg[f] || {}).forEach(function(k){
+          var dest = k;
+          if(!sgMine && (k === "haitham" || k === "farah"))
+            dest = sg.selfKey || activeGame.oppKey || k;
+          if(!sgMine && dest === myGameKey()) return;
+          if(!Array.isArray(sg[f][k])) return;
+          activeGame[f] = activeGame[f] || {};
+          var cur = Array.isArray(activeGame[f][dest])
+            ? activeGame[f][dest] : [];
+          var merged = false;
+          sg[f][k].forEach(function(v, i){
+            if(typeof v === "string" && v &&
+               cur[i] === undefined){
+              cur[i] = v.slice(0, 300); merged = true;
+            }
+          });
+          if(merged){ activeGame[f][dest] = cur; gChanged = true; }
+        });
       });
       if(gChanged){ saveGame(); renderGame(); maybeFinishGame(); }
     }else if(typeof activeGame !== "undefined" && !activeGame &&
@@ -20553,13 +20683,29 @@ function triviaIdxsOf(g){
   }
   return out.slice(0, TRIVIA_ROUNDS);
 }
+/* the other player's slot, however their account key was
+   written when they answered (account key, seat key, or a key
+   from an older build): exactly two people play, so any slot
+   that is not mine is theirs — keying strictly by oppKey/
+   peerId() left their answers and secret texts invisible
+   («سرّ الطرف الثاني كان: —») whenever the keys differed */
+function gameOppSlot(bag){
+  if(!bag) return undefined;
+  var v = activeGame && activeGame.oppKey
+    ? bag[activeGame.oppKey] : undefined;
+  if(v === undefined) v = bag[peerId()];
+  if(v !== undefined) return v;
+  var mk = myGameKey(), keys = Object.keys(bag);
+  for(var i = 0; i < keys.length; i++)
+    if(keys[i] !== mk && keys[i] !== me &&
+       bag[keys[i]] !== undefined) return bag[keys[i]];
+  return undefined;
+}
 function gameAnswerArrPair(){
   var ans = (activeGame && activeGame.answers) || {};
   var mine = ans[myGameKey()];
   if(mine === undefined) mine = ans[me];
-  var theirs = activeGame && activeGame.oppKey
-    ? ans[activeGame.oppKey] : undefined;
-  if(theirs === undefined) theirs = ans[peerId()];
+  var theirs = gameOppSlot(ans);
   /* a scalar is a one-question game saved by an older build */
   return {mine:Array.isArray(mine) ? mine
             : mine === undefined ? [] : [mine],
@@ -20570,9 +20716,7 @@ function gameAnswerTsArrPair(){
   var ts = (activeGame && activeGame.answerTs) || {};
   var mine = ts[myGameKey()];
   if(mine === undefined) mine = ts[me];
-  var theirs = activeGame && activeGame.oppKey
-    ? ts[activeGame.oppKey] : undefined;
-  if(theirs === undefined) theirs = ts[peerId()];
+  var theirs = gameOppSlot(ts);
   return {mine:Array.isArray(mine) ? mine
             : mine === undefined ? [] : [mine],
           theirs:Array.isArray(theirs) ? theirs
@@ -20621,12 +20765,23 @@ function secretTextOf(round, mineSide, field){
   if(!activeGame) return "";
   var bag = activeGame[field || "secretText"];
   if(!bag) return "";
-  var key = mineSide ? myGameKey()
-    : (activeGame.oppKey || peerId());
-  var arr = bag[key];
-  if(!Array.isArray(arr) && !mineSide)
-    arr = bag[peerId()];
+  var arr = mineSide
+    ? (bag[myGameKey()] !== undefined ? bag[myGameKey()] : bag[me])
+    : gameOppSlot(bag);
   var v = Array.isArray(arr) ? arr[round] : "";
+  if(typeof v !== "string" && !mineSide){
+    /* their texts may sit under a different key than their
+       answer marker (sync from another copy): take any other
+       player's text for this round rather than showing «—» */
+    var mk = myGameKey(), keys = Object.keys(bag);
+    for(var i = 0; i < keys.length; i++){
+      if(keys[i] === mk || keys[i] === me) continue;
+      var a2 = bag[keys[i]];
+      if(Array.isArray(a2) && typeof a2[round] === "string"){
+        v = a2[round]; break;
+      }
+    }
+  }
   return typeof v === "string" ? v : "";
 }
 function secretNormWords(t){
@@ -20695,9 +20850,7 @@ function gameAnswerPair(){
   var ans = (activeGame && activeGame.answers) || {};
   var mine = ans[myGameKey()];
   if(mine === undefined) mine = ans[me];
-  var theirs = activeGame && activeGame.oppKey
-    ? ans[activeGame.oppKey] : undefined;
-  if(theirs === undefined) theirs = ans[peerId()];
+  var theirs = gameOppSlot(ans);
   return {mine:mine, theirs:theirs};
 }
 function gameAnswerTsPair(){
@@ -20709,9 +20862,7 @@ function gameAnswerTsPair(){
   var ts = (activeGame && activeGame.answerTs) || {};
   var mine = ts[myGameKey()];
   if(mine === undefined) mine = ts[me];
-  var theirs = activeGame && activeGame.oppKey
-    ? ts[activeGame.oppKey] : undefined;
-  if(theirs === undefined) theirs = ts[peerId()];
+  var theirs = gameOppSlot(ts);
   return {mine:mine || 0, theirs:theirs || 0};
 }
 /* ✕ إلغاء: closes the game here and, through the cancel event,
@@ -21341,7 +21492,13 @@ function maybeFinishGame(){
     chatHtml = gresHtml("تحدي سريع", speedHead, myGain, iFirst ? 5 : 15,
       speedDetail, "التفاصيل", "", true);
   }
-  activeGame.resultHtml = html;
+  /* the result page carries the full card — scores and every
+     answer open — and stands until «إغلاق» (Haitham,
+     2026-12-31: «الاجابات تختفي قبل ما الحق اشوف»); the
+     compact folded copy still goes to the chat */
+  activeGame.resultHtml = chatHtml.replace(
+    '<details class="gres-more">',
+    '<details class="gres-more" open>');
   if(!awarded[activeGame.id]){
     awarded[activeGame.id] = true;
     try{
@@ -21354,9 +21511,38 @@ function maybeFinishGame(){
     awardPoints(myGain, "");
   }
   sysMsg(chatHtml, "game-" + activeGame.id);
-  var finished = activeGame;
-  setTimeout(function(){ if(activeGame === finished){ activeGame = null; saveGame(); renderGame(); } }, 2800);
   saveGame(); renderGame();
+}
+/* a game button acts on the FIRST touch, on pointerdown
+   itself (Haitham, 2026-12-31: «اذا كتبت واخترت انتهيت لازم
+   اضغط شي بعد ثاني وارجع اختار انتهيت»): with the device
+   keyboard up, the first tap on a div was spent blurring the
+   field / moving the card as the keys fell, and the click
+   that should have approved the writing never landed on the
+   button — only the second tap worked. Acting on pointerdown
+   (and swallowing the click that follows the same touch)
+   makes «انتهيت» approve in the very touch that presses it,
+   keyboard still up through the phase change. */
+function bindGameTap(el, fn){
+  if(!el) return;
+  var actedAt = 0;
+  el.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    actedAt = Date.now();
+    fn();
+  });
+  el.addEventListener("click", function(){
+    if(Date.now() - actedAt < 700) return;
+    fn();
+  });
+}
+function markRevealSeen(round){
+  if(!activeGame) return;
+  gameRevealSeen[activeGame.id + ":" + round] = 1;
+  try{
+    localStorage.setItem("majlis-game-reveal-" + gameOwnerKey,
+      JSON.stringify(gameRevealSeen));
+  }catch(e){}
 }
 function renderGame(){
   loadGameState();
@@ -21366,12 +21552,11 @@ function renderGame(){
     gameDraft = gameDraftOverride; gameDraftOverride = null;
   }else if(wasGameTyping && kbTarget) gameDraft = fieldText(kbTarget);
   if(!activeGame){ gameDraft = ""; gameAnswerEl = null; card.className = ""; card.innerHTML = ""; clearGameTyping(); positionGameCard(); return; }
-  card.className = "show";
   var type = activeGame.type, prompt = GAMES[type].prompts[activeGame.idx];
-  var h = '<div class="gt">' + GAMES[type].title + '</div>';
   if(activeGame.state === "waiting"){
     card.className = "show invite";
-    h = '<div class="invite-name">' + GAMES[type].title + '</div>' +
+    card.innerHTML =
+      '<div class="invite-name">' + GAMES[type].title + '</div>' +
       '<div class="invite-box">' +
       '<span class="game-orb invite-orb"><img src="' + ICONS["game-" + type] + '" alt=""></span>' +
       '<div class="invite-wait">' +
@@ -21381,19 +21566,20 @@ function renderGame(){
       '</div>' +
       '<div class="invite-how">' + gameBriefHtml(type) + '</div>' +
       '<div role="button" class="btn ghost invite-cancel" id="gameCancel">إلغاء الدعوة</div></div>';
-    card.innerHTML = h;
     gameAnswerEl = null;
     clearGameTyping();
     positionGameCard();
-    $("gameCancel").addEventListener("click", function(){
-      cancelGame(false);
-    });
+    bindGameTap($("gameCancel"), function(){ cancelGame(false); });
     return;
   }
-  /* playing: same card as waiting — gold name, icon, clear glass —
-     question, the small state row, one clear action; the brief
-     explanation already stood on the pre-game card */
-  card.className = "show play";
+  /* playing: a FULL PAGE (Haitham, 2026-12-31: «الحل نخلي
+     اللعبة صفحة كاملة») — gold name, icon, clear glass over
+     the room picture, the question, the state row, and the
+     one action standing in the page foot where the keyboard
+     can never cover or shrink it. تحدي سريع alone keeps the
+     floating card, because it is played in the chat itself.
+     The brief explanation already stood on the pre-game card. */
+  var isPage = type !== "challenge";
   var ansPair = gameAnswerPair(), mine = ansPair.mine, theirs = ansPair.theirs;
   var oppF = !!activeGame.oppFemale;
   var myState, oppState;
@@ -21413,43 +21599,57 @@ function renderGame(){
       ? gameOppHtml() + (oppF ? " أجابت ✓" : " أجاب ✓")
       : gameOppHtml() + (oppF ? " لم تُجب بعد" : " لم يُجب بعد");
   }
-  h = '<div class="invite-name">' + GAMES[type].title + '</div>' +
-    '<div class="invite-box">' +
-    '<span class="game-orb invite-orb"><img src="' + ICONS["game-" + type] + '" alt=""></span>';
+  var headHtml = '<div class="invite-name">' + GAMES[type].title + '</div>';
+  var orbHtml = '<span class="game-orb invite-orb"><img src="' +
+    ICONS["game-" + type] + '" alt=""></span>';
   if(activeGame.done){
-    card.className = "show play result";
-    h += '<div class="gresult">' +
+    /* the result stands on the page with every answer open
+       until «إغلاق» — it never disappears on a timer */
+    card.className = "show play result" + (isPage ? " page" : "");
+    var resHtml = '<div class="gresult">' +
       (activeGame.resultHtml &&
        activeGame.resultHtml.indexOf('class="gres"') >= 0
         ? activeGame.resultHtml
         : "انتهت اللعبة ✦<br>النتيجة في المحادثة تحت") +
-      '</div></div>';
-    card.innerHTML = h;
+      '</div>';
+    var closeHtml =
+      '<div role="button" class="gmain" id="gameClose">إغلاق</div>';
+    card.innerHTML = isPage
+      ? '<div class="game-inner"><div class="game-scroll">' +
+        '<div class="game-main">' + headHtml +
+        '<div class="invite-box">' + orbHtml + resHtml +
+        '</div></div></div>' +
+        '<div class="game-foot">' + closeHtml + '</div></div>'
+      : headHtml + '<div class="invite-box">' + orbHtml + resHtml +
+        closeHtml + '</div>';
     gameAnswerEl = null;
     clearGameTyping();
     positionGameCard();
+    bindGameTap($("gameClose"), function(){
+      activeGame = null; secretPick = null;
+      saveGame(); renderGame();
+    });
     return;
   }
-  /* trivia: question X of 5, running score, and a short reveal
-     of the finished question (correct answer lit, who took the
-     points) before the next one — derived from the answer
-     times, so both phones show it together */
+  card.className = "show play" + (isPage ? " page" : "");
+  /* round games: the finished round's answers stay on the
+     page until «السؤال التالي» is pressed — no timer, and
+     the other player answering the next round meanwhile does
+     not take the reveal away either («الاجابات تختفي قبل ما
+     الحق اشوف»). Each phone dismisses its own reveal. */
   var tInfo = type === "trivia" ? triviaInfo()
     : type === "secret" ? secretInfo() : null;
   var tReveal = -1;
   if(tInfo && tInfo.lastDone >= 0 && tInfo.round < tInfo.total &&
      tInfo.mine[tInfo.round] === undefined &&
-     tInfo.theirs[tInfo.round] === undefined){
-    var doneAt = Math.max(tInfo.myTs[tInfo.lastDone] || 0,
-                          tInfo.theirTs[tInfo.lastDone] || 0);
-    var revealLeft = (type === "secret" ? 4200 : 2800) - (Date.now() - doneAt);
-    if(revealLeft > 0){
-      tReveal = tInfo.lastDone;
-      clearTimeout(window.__gameRevealTimer);
-      window.__gameRevealTimer = setTimeout(function(){
-        renderGame();
-      }, revealLeft + 60);
-    }
+     !gameRevealSeen[activeGame.id + ":" + tInfo.lastDone])
+    tReveal = tInfo.lastDone;
+  if(tReveal >= 0 && type === "secret"){
+    /* the round ended under the typist: their unsubmitted
+       writing belonged to that round and must not carry into
+       the next one as if it were the new secret */
+    if(secretPick && secretPick.round <= tReveal) secretPick = null;
+    gameDraft = "";
   }
   var tRound = tInfo
     ? (tReveal >= 0 ? tReveal
@@ -21473,11 +21673,62 @@ function renderGame(){
       : sPick === null ? "١ · اكتب سرّك ثم «انتهيت»"
       : "٢ · اكتب تخمينك لسرّ الطرف الثاني ثم «انتهيت»";
   }
-  h += '<div class="gq">' +
+  var revealHtml = "";
+  if(tReveal >= 0 && type === "secret"){
+    var rd = tInfo.rounds[tReveal] || {};
+    var verdict = rd.mine && rd.theirs
+      ? "خمّنتوا صح الاثنين ✦ +30 لكل واحد"
+      : rd.mine ? "خمّنت سرّه صح ✦ +30"
+      : rd.theirs ? gameOppHtml() +
+          (oppF ? " خمّنت سرّك صح ✦ +30" : " خمّن سرّك صح ✦ +30")
+      : "ما حد خمّن سرّ الثاني هالمرة";
+    revealHtml = '<div class="greveal">' +
+      '<div class="greveal-row"><span class="gl">سرّك</span>' +
+      '<span class="gv">«' +
+      esc(secretTextOf(tReveal, true) || "—") + '»</span></div>' +
+      '<div class="greveal-row"><span class="gl">تخمينك</span>' +
+      '<span class="gv">«' +
+      esc(secretTextOf(tReveal, true, "secretGuess") || "—") +
+      '»</span></div>' +
+      '<div class="greveal-row"><span class="gl">سرّ ' +
+      gameOppHtml() + '</span><span class="gv">«' +
+      esc(secretTextOf(tReveal, false) || "—") + '»</span></div>' +
+      '<div class="greveal-row"><span class="gl">تخمين ' +
+      gameOppHtml() + '</span><span class="gv">«' +
+      esc(secretTextOf(tReveal, false, "secretGuess") || "—") +
+      '»</span></div>' +
+      '<div class="greveal-verdict">' + verdict + '</div></div>';
+  }else if(tReveal >= 0){
+    var opts = prompt[1] || [];
+    var myAns = tInfo.mine[tReveal], theirAns = tInfo.theirs[tReveal];
+    var tVerdict = tInfo.winners[tReveal] === "mine"
+      ? "إجابتك الصحيحة كانت الأسرع ✦ +15"
+      : tInfo.winners[tReveal] === "theirs"
+        ? gameOppHtml() +
+          (oppF ? " إجابتها الصحيحة كانت الأسرع ✦ +15"
+                : " إجابته الصحيحة كانت الأسرع ✦ +15")
+        : "لم يُجب أحد إجابة صحيحة";
+    revealHtml = '<div class="greveal">' +
+      '<div class="greveal-row"><span class="gl">الصح</span>' +
+      '<span class="gv">' + esc(opts[prompt[2]] || "—") +
+      '</span></div>' +
+      '<div class="greveal-row"><span class="gl">إجابتك</span>' +
+      '<span class="gv">' + esc(opts[myAns] || "—") +
+      '</span></div>' +
+      '<div class="greveal-row"><span class="gl">إجابة ' +
+      gameOppHtml() + '</span><span class="gv">' +
+      esc(opts[theirAns] || "—") + '</span></div>' +
+      '<div class="greveal-verdict">' + tVerdict + '</div></div>';
+  }
+  var boxHtml = orbHtml +
+    '<div class="gq">' +
     esc(type === "wyr" ? "لو خيّروك…"
       : type === "secret" ? prompt
       : isRoundGame(type) ? prompt[0] : prompt) + '</div>' +
     (sPhase ? '<div class="gphase">' + sPhase + '</div>' : '') +
+    (sPick !== null && tReveal < 0
+      ? '<div class="gadopted">سرّك المعتمد: «' + esc(sPick) +
+        '»</div>' : '') +
     (tInfo
       ? '<div class="gprog"><span>السؤال ' + (tRound + 1) + ' من ' +
         tInfo.total + '</span><span class="gdots">' + tDots + '</span></div>' +
@@ -21485,47 +21736,25 @@ function renderGame(){
         tInfo.myScore + '</b></span><span class="gside">' +
         gameOppHtml() + ' <b>✦ ' + tInfo.oppScore + '</b></span></div>'
       : '') +
-    (tReveal >= 0 && type === "secret"
-      ? '<div class="gwait">' +
-        (function(){
-          var rd = tInfo.rounds[tReveal] || {};
-          var lines = "سرّك كان: «" +
-            esc(secretTextOf(tReveal, true) || "—") + "»" +
-            "<br>تخمينك: «" +
-            esc(secretTextOf(tReveal, true, "secretGuess") || "—") + "»" +
-            "<br>سرّ الطرف الثاني كان: «" +
-            esc(secretTextOf(tReveal, false) || "—") + "»" +
-            "<br>تخمينه: «" +
-            esc(secretTextOf(tReveal, false, "secretGuess") || "—") +
-            "»<br>";
-          if(rd.mine && rd.theirs) lines += "خمّنتوا صح الاثنين ✦ +30 لكل واحد";
-          else if(rd.mine) lines += "خمّنت سرّه صح ✦ +30";
-          else if(rd.theirs) lines += gameOppHtml() +
-            (oppF ? " خمّنت سرّك صح ✦ +30" : " خمّن سرّك صح ✦ +30");
-          else lines += "ما حد خمّن سرّ الثاني هالمرة";
-          return lines;
-        })() + '</div>'
-      : tReveal >= 0
-      ? '<div class="gwait">' +
-        (tInfo.winners[tReveal] === "mine"
-          ? "إجابتك الصحيحة كانت الأسرع ✦ +15"
-          : tInfo.winners[tReveal] === "theirs"
-            ? gameOppHtml() +
-              (oppF ? " إجابتها الصحيحة كانت الأسرع ✦ +15"
-                    : " إجابته الصحيحة كانت الأسرع ✦ +15")
-            : "لم يُجب أحد إجابة صحيحة") + '</div>'
+    (tReveal >= 0 ? revealHtml
       : '<div class="gplayers">' +
         '<div class="gplayer' + (mine !== undefined ? " done" : "") + '">' + myState + '</div>' +
         '<div class="gplayer' + (theirs !== undefined ? " done" : "") + '">' + oppState + '</div>' +
         '</div>');
+  var actionHtml = "";
+  var waitHtml = '<div class="gwait">' +
+    (theirs !== undefined
+      ? "اكتملت إجاباتكم…"
+      : "بانتظار " + gameOppHtml() + "…") + '</div>';
   if(type === "wyr"){
-    h += '<div class="grow">' +
+    actionHtml = '<div class="grow">' +
       '<div role="button" class="choice'+(mine===0?" picked":mine===1?" dim":"")+'" data-c="0">'+esc(prompt[0])+'</div>' +
       '<div class="gor">أو</div>' +
-      '<div role="button" class="choice'+(mine===1?" picked":mine===0?" dim":"")+'" data-c="1">'+esc(prompt[1])+'</div></div>';
+      '<div role="button" class="choice'+(mine===1?" picked":mine===0?" dim":"")+'" data-c="1">'+esc(prompt[1])+'</div></div>' +
+      (mine !== undefined ? waitHtml : "");
   }else if(type === "trivia"){
     var myPick = tInfo.mine[tRound];
-    h += '<div class="grow">' + (prompt[1] || []).map(function(opt, i){
+    actionHtml = '<div class="grow">' + (prompt[1] || []).map(function(opt, i){
       var cls = "";
       if(tReveal >= 0)
         cls = i === prompt[2] ? " right"
@@ -21535,67 +21764,73 @@ function renderGame(){
           : myPick !== undefined ? " dim" : "";
       return '<div role="button" class="choice' + cls +
         '" data-c="' + i + '">' + esc(opt) + '</div>';
-    }).join("") + '</div>';
+    }).join("") + '</div>' +
+      (tReveal >= 0
+        ? '<div role="button" class="gmain" id="gameNext">السؤال التالي</div>'
+        : myPick !== undefined ? waitHtml : "");
   }else if(type === "secret"){
     /* صندوق الأسرار, writing only (Haitham, 2026-12-31: «احذف
        الخيارات تكون كتابة فقط» + «حطي خيار انتهيت تعتمد الكتابة
        لو ضغطته»): no choices at all — the writing place stands
-       inside the card itself, «انتهيت» approves the writing:
-       first your secret, then your guess of the other's secret.
+       in the page foot, «انتهيت» approves the writing: first
+       your secret, then your guess of the other's secret.
        Both written texts ride with the answer and show at the
        reveal; the points stay on a right guess as settled. */
-    if(sMine === undefined && tReveal < 0)
-      h += '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
+    if(tReveal >= 0)
+      actionHtml =
+        '<div role="button" class="gmain" id="gameNext">السؤال التالي</div>';
+    else if(sMine === undefined)
+      actionHtml = '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
         '<div role="button" class="gmain" id="secretDone">انتهيت ✓</div></div>' +
         (sPick !== null
           ? '<div role="button" class="secret-back" id="secretBack">تغيير سرّي</div>'
           : '');
+    else actionHtml = waitHtml;
   }else if(type === "qa"){
-    if(mine === undefined)
-      h += '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
-        '<div role="button" class="gmain" id="gameSend">إرسال إجابتي</div></div>';
+    actionHtml = mine === undefined
+      ? '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
+        '<div role="button" class="gmain" id="gameSend">إرسال إجابتي</div></div>'
+      : waitHtml;
   }else{
-    if(mine === undefined)
-      h += '<div class="grow"><div role="button" class="gmain" id="gameDone">انتهيت ✓</div></div>';
+    actionHtml = mine === undefined
+      ? '<div class="grow"><div role="button" class="gmain" id="gameDone">انتهيت ✓</div></div>'
+      : waitHtml;
   }
-  h += '<div role="button" class="game-cancel" id="gameCancel" aria-label="إلغاء اللعبة">✕ إلغاء اللعبة</div></div>';
-  card.innerHTML = h;
+  var cancelHtml =
+    '<div role="button" class="game-cancel" id="gameCancel" aria-label="إلغاء اللعبة">✕ إلغاء اللعبة</div>';
+  card.innerHTML = isPage
+    ? '<div class="game-inner"><div class="game-scroll">' +
+      '<div class="game-main">' + headHtml +
+      '<div class="invite-box">' + boxHtml + '</div></div></div>' +
+      '<div class="game-foot">' + actionHtml + cancelHtml +
+      '</div></div>'
+    : headHtml + '<div class="invite-box">' + boxHtml +
+      actionHtml + cancelHtml + '</div>';
   card.querySelectorAll(".choice").forEach(function(b){
-    b.addEventListener("click", function(){
+    bindGameTap(b, function(){
       if(card.querySelector(".choice.right")) return;
       if(gameAnswerPair().mine !== undefined) return;
       var c = parseInt(b.getAttribute("data-c"), 10);
       submitAnswer(c);
     });
   });
-  var secretBackBtn = $("secretBack");
-  if(secretBackBtn){
-    secretBackBtn.addEventListener("pointerdown", function(e){
-      e.preventDefault();
-    });
-    secretBackBtn.addEventListener("click", function(){
-      if(!secretPick) return;
-      secretPick.guessDraft =
-        (kbOpen && kbKind === "game" && kbTarget)
-          ? fieldText(kbTarget) : gameDraft;
-      secretPick.editing = true;
-      gameDraftOverride = secretPick.text;
-      renderGame();
-    });
-  }
-  var secretDoneBtn = $("secretDone");
-  if(secretDoneBtn){
-    /* pointerdown preventDefault keeps the device keyboard up
-       through the phase change, like the QA send button */
-    secretDoneBtn.addEventListener("pointerdown", function(e){
-      e.preventDefault();
-    });
-    secretDoneBtn.addEventListener("click", function(){
-      approveSecretWriting();
-    });
-  }
-  var gameCancelBtn = $("gameCancel");
-  if(gameCancelBtn) gameCancelBtn.addEventListener("click", function(){
+  bindGameTap($("gameNext"), function(){
+    markRevealSeen(tReveal);
+    renderGame();
+  });
+  bindGameTap($("secretBack"), function(){
+    if(!secretPick) return;
+    secretPick.guessDraft =
+      (kbOpen && kbKind === "game" && kbTarget)
+        ? fieldText(kbTarget) : gameDraft;
+    secretPick.editing = true;
+    gameDraftOverride = secretPick.text;
+    renderGame();
+  });
+  bindGameTap($("secretDone"), function(){
+    approveSecretWriting();
+  });
+  bindGameTap($("gameCancel"), function(){
     cancelGame(true);
   });
   var send = $("gameSend"), slot = $("gameAnswerSlot");
@@ -21603,7 +21838,7 @@ function renderGame(){
   gameAnswerEl = slot || null;
   if(slot){
     /* native field like the composer: tapping it opens the device
-       keyboard under the game card, composer bar hidden meanwhile */
+       keyboard under the game page, composer bar hidden meanwhile */
     makeField(slot, {kind:"game",
       placeholder:(activeGame && activeGame.type === "secret")
         ? (sPick !== null
@@ -21623,7 +21858,7 @@ function renderGame(){
       }
     });
     if(wasGameTyping){
-      /* the card was rebuilt under the typist: hand focus and the
+      /* the page was rebuilt under the typist: hand focus and the
          caret straight to the new field so the keyboard stays up
          (kbOpen may already have been cleared by the old field's
          removal blur, so restore the state, not just the focus) */
@@ -21635,18 +21870,12 @@ function renderGame(){
       try{ slot._inp.setSelectionRange(end, end); }catch(e){}
     }
   }
-  if(send) send.addEventListener("pointerdown", function(e){
-    e.preventDefault();
-  });
-  if(gameCancelBtn) gameCancelBtn.addEventListener("pointerdown", function(e){
-    e.preventDefault();
-  });
-  if(send) send.addEventListener("click", function(){
+  bindGameTap(send, function(){
     var v = slot ? fieldText(slot) : gameDraft;
     if(v.trim()){ gameDraft = ""; closeKb(); submitAnswer(v); }
+    else toast("اكتب إجابتك أولًا، ثم اضغط «إرسال إجابتي».");
   });
-  var done = $("gameDone");
-  if(done) done.addEventListener("click", function(){ submitAnswer("done"); });
+  bindGameTap($("gameDone"), function(){ submitAnswer("done"); });
   clearGameTyping();
   positionGameCard();
 }
@@ -21668,6 +21897,8 @@ function approveSecretWriting(){
           secretPick.round === info.round
       ? "اكتب تخمينك أولًا، ثم اضغط «انتهيت»."
       : "اكتب سرّك أولًا، ثم اضغط «انتهيت».");
+    var slot = $("gameAnswerSlot");
+    if(slot) openKb(slot, "game");
     return;
   }
   if(!secretPick || secretPick.id !== activeGame.id ||
@@ -21700,9 +21931,45 @@ function approveSecretWriting(){
    visual viewport every sync frame, never past the header
    line, and capped to the visible height with its own scroll
    if a long question ever makes it taller than the space. */
+/* the full game page rides the keyboard exactly like صفحة
+   كتابة المنشور: the page box keeps its full resting height
+   behind the keys (the room picture never shows under it or
+   between it and the keys) and only .game-inner shrinks to
+   the visible height, so the foot — writing place and
+   «انتهيت» — stands flush above the keyboard/accessory pill
+   while nothing on the page changes size. syncKeyboard
+   drives this every frame with its measured top/heights. */
+function syncGamePage(top, visH, fullH){
+  var card = $("gameCard");
+  if(!card) return;
+  if(!card.classList.contains("page")){
+    if(card.style.height) card.style.height = "";
+    return;
+  }
+  card.style.top = Math.round(top) + "px";
+  card.style.height = Math.round(fullH) + "px";
+  card.style.maxHeight = ""; card.style.overflowY = "";
+  card.style.transition = "";
+  var inner = card.querySelector(".game-inner");
+  if(inner) inner.style.height = Math.round(visH) + "px";
+}
 function positionGameCard(){
   var card = $("gameCard");
   if(!card) return;
+  if(card.classList.contains("page")){
+    /* freshly rendered page: stand it on the app box's
+       current measured geometry until the next sync frame */
+    if(typeof appH !== "undefined" && appH > 0)
+      syncGamePage(appTop, appH,
+        (typeof restVvH !== "undefined" && restVvH)
+          ? restVvH + (typeof standaloneGap !== "undefined"
+              ? standaloneGap : 0)
+          : appH);
+    else if(card.style.top){
+      card.style.top = ""; card.style.height = "";
+    }
+    return;
+  }
   var vv = window.visualViewport;
   var shrink = (vv && typeof restVvH !== "undefined" && restVvH)
     ? Math.max(0, restVvH - Math.round(vv.height)) : 0;
@@ -26404,10 +26671,16 @@ function exitTypingNow(){
   if(wasGame && !$("entry").classList.contains("show")) renderGame();
 }
 function clearGameTyping(){
-  /* the game card no longer offers an answer field: if the device
-     keyboard is up for it, dismiss it (the composer bar returns) */
+  /* the game no longer offers an answer field: if the device
+     keyboard is up for it, dismiss it (the composer bar
+     returns). The no-slot arm matters when the round ends
+     under the typist — the reveal replaces the writing place
+     while «mine» already points at the NEXT round, so the old
+     condition left the keys standing over the answers. */
   if(kbOpen && kbKind === "game" &&
-     (!activeGame || activeGame.state === "waiting" || gameAnswerPair().mine !== undefined)){
+     (!activeGame || activeGame.state === "waiting" ||
+      activeGame.done || !$("gameAnswerSlot") ||
+      gameAnswerPair().mine !== undefined)){
     closeKb();
   }
 }
@@ -26716,6 +26989,7 @@ function syncKeyboard(){
      positionGameCard) — driven here so it follows the keys
      frame by frame instead of jumping by percentage */
   positionGameCard();
+  syncGamePage(top, h, restVvH ? restVvH + standaloneGap : h);
   /* centred boxes (profile, points store, backgrounds) stay
      centred in the visible box while the keys rise or fall —
      opened in the same tap that dismisses the keyboard, they
@@ -26765,7 +27039,7 @@ setTimeout(function(){ dockPad(); startKbTracking(600); }, 1400);
    chat, sheets, entry and the field itself keep their own scrolling. */
 document.addEventListener("touchmove", function(e){
   var t = e.target;
-  if(t && t.closest && t.closest("#chat,.sheet,#entry,#input,.game-answer,#arenaScroll,#postPageScroll,#composeScroll,#ytSeek")) return;
+  if(t && t.closest && t.closest("#chat,.sheet,#entry,#input,.game-answer,.game-scroll,#arenaScroll,#postPageScroll,#composeScroll,#ytSeek")) return;
   if(e.cancelable) e.preventDefault();
 }, {passive:false});
 /* sending in the room must never drop the keyboard (his
