@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612519000">
+<meta name="majlis-build" content="202612520000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1020,13 +1020,8 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
   text-shadow:0 1px 3px rgba(2,10,24,.88),0 0 14px rgba(2,10,24,.60)}
 /* no how-to line while playing: the brief explanation stands
    on the invite/waiting card before the game starts, so the
-   playing card is question, state and action only */
-#gameCard.show.play .gplayers{display:flex;gap:6px;width:100%}
-#gameCard.show.play .gplayer{flex:1;min-width:0;padding:4px 8px;border-radius:999px;
-  background:rgba(8,22,46,.26);border:1px solid rgba(236,211,160,.28);
-  font-size:11.5px;font-weight:600;line-height:1.5;color:var(--ink);overflow-wrap:anywhere;
-  text-shadow:0 1px 3px rgba(2,10,24,.88)}
-#gameCard.show.play .gplayer.done{border-color:rgba(87,217,154,.65);color:#b9f4d6}
+   playing card is question, the count, the score and the one
+   action only — everything understood at a glance */
 #gameCard.show.play .grow{flex-direction:column;flex-wrap:nowrap;width:100%}
 #gameCard.show.play .choice{width:100%;min-width:0;padding:13px 14px;border-radius:999px;cursor:pointer;
   background:rgba(8,22,46,.34);border:1px solid rgba(236,211,160,.52);color:var(--ink);
@@ -1066,19 +1061,64 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
 #gameCard.show.play.result .gres-head{font-size:15.5px}
 #gameCard.show.play.result .gmain{min-height:40px;padding:8px;font-size:14.5px}
 #gameCard.show.play.result .game-foot{padding-top:8px}
-#gameCard.show.play .gprog{display:flex;align-items:center;justify-content:center;gap:8px;
-  font-size:11.5px;font-weight:600;line-height:1.5;color:var(--gold2);
+/* the approved count (Haitham, 2026-12-31): each player's name
+   in the yellow of «التفاصيل», then his five circles — a green
+   circle with a white check for every question he has finished,
+   a gold centre on the one he stands at, hollow for the rest.
+   The two rows share one name column so the circles line up,
+   and each player walks his own five without waiting for the
+   other: he can finish all five while the other is still on
+   the first, and the circles say so at a glance. */
+#gameCard.show.play .gcount{display:grid;width:100%;
+  grid-template-columns:minmax(0,auto) auto;justify-content:center;
+  align-items:center;column-gap:12px;row-gap:7px;color:var(--gold2)}
+#gameCard.show.play .gcount-name{max-width:38vw;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;text-align:start;
+  font-size:13.5px;font-weight:800;line-height:1.5;
   text-shadow:0 1px 3px rgba(2,10,24,.88)}
-#gameCard.show.play .gprog .gdots{font-size:10px;letter-spacing:3px}
-#gameCard.show.play .gscore{display:flex;align-items:center;justify-content:space-between;
-  width:100%;padding:0 6px;font-size:13.5px;font-weight:700;line-height:1.5;color:var(--ink);
-  text-shadow:0 1px 3px rgba(2,10,24,.88),0 0 12px rgba(2,10,24,.60)}
-#gameCard.show.play .gscore .gside{display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#gameCard.show.play .gscore .gside b{color:var(--gold2);font-weight:800;white-space:nowrap}
-#gameCard.show.play .gphase{padding:4px 16px;border-radius:999px;
-  font-size:13px;font-weight:800;color:var(--gold2);
-  background:rgba(8,22,46,.34);border:1px solid rgba(236,211,160,.45);
+#gameCard.show.play .gcount-dots{display:flex;gap:7px;direction:rtl}
+#gameCard.show.play .gdot{width:21px;height:21px;flex:none;border-radius:50%;
+  display:grid;place-items:center;font-size:12px;font-weight:900;color:#fff;
+  background:rgba(8,22,46,.18);border:1.5px solid rgba(255,255,255,.72);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+#gameCard.show.play .gdot.now{border-color:var(--gold2);
+  box-shadow:0 0 0 3px rgba(236,211,160,.16),inset 0 1px 0 rgba(255,255,255,.25)}
+#gameCard.show.play .gdot.now::after{content:"";width:7px;height:7px;
+  border-radius:50%;background:var(--gold2)}
+#gameCard.show.play .gdot.done{background:linear-gradient(150deg,#3ddc84,#1fae5f);
+  border-color:rgba(140,255,190,.9);
+  box-shadow:0 3px 10px rgba(20,140,80,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+/* the score stands in two glass pills side by side, name and
+   points together, exactly as approved — no second score row */
+#gameCard.show.play .gscorepills{display:flex;gap:8px;width:100%;
+  justify-content:center}
+#gameCard.show.play .gscorepill{flex:1;max-width:190px;min-width:0;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:5px 12px;border-radius:999px;white-space:nowrap;overflow:hidden;
+  background:rgba(8,22,46,.26);border:1px solid rgba(236,211,160,.45);
+  font-size:13px;font-weight:700;line-height:1.5;color:var(--ink);
   text-shadow:0 1px 3px rgba(2,10,24,.88)}
+#gameCard.show.play .gscorepill .pname{min-width:0;overflow:hidden;
+  text-overflow:ellipsis}
+#gameCard.show.play .gscorepill b{color:var(--gold2);font-weight:800;flex:none}
+/* finished all five, waiting for the other player: one clear
+   pill on the game screen, green check in the middle */
+#gameCard.show.play .gfinished{display:flex;align-items:center;
+  justify-content:center;gap:8px;padding:7px 18px;border-radius:999px;
+  background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(10,28,58,.30));
+  border:1px solid rgba(236,211,160,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+  font-size:clamp(14px,4.4vw,16px);font-weight:800;line-height:1.5;
+  color:var(--gold2);white-space:nowrap;
+  text-shadow:0 1px 3px rgba(2,10,24,.88),0 0 14px rgba(2,10,24,.60)}
+#gameCard.show.play .gfinished .gcheck{width:24px;height:24px;flex:none;
+  border-radius:50%;display:grid;place-items:center;font-size:14px;
+  font-weight:900;color:#fff;
+  background:linear-gradient(150deg,#3ddc84,#1fae5f);
+  border:1px solid rgba(140,255,190,.9)}
+.greveal-block{display:flex;flex-direction:column;gap:8px;width:100%}
+.greveal-q{font-size:13px;font-weight:800;line-height:1.6;text-align:center;
+  color:var(--gold2);text-shadow:0 1px 3px rgba(2,10,24,.88)}
 #gameCard.show.play .choice.right{background:linear-gradient(150deg,rgba(87,217,154,.55),rgba(46,160,110,.40));
   border-color:rgba(87,217,154,.9);color:#fff;opacity:1}
 #gameCard.show.play .choice.wrong{background:linear-gradient(150deg,rgba(240,120,120,.45),rgba(190,70,70,.35));
@@ -1152,8 +1192,11 @@ html.kb-open .game-inner{padding-bottom:10px}
 #gameCard.show.play.page .invite-box{gap:12px;padding:20px 20px 18px;width:100%}
 #gameCard.show.play.page .invite-orb{width:60px;height:60px}
 #gameCard.show.play.page .gq{font-size:21px;line-height:1.65}
-#gameCard.show.play.page .gplayers{gap:8px}
-#gameCard.show.play.page .gplayer{padding:6px 10px;font-size:12.5px}
+#gameCard.show.play.page .gcount{row-gap:8px}
+#gameCard.show.play.page .gcount-name{font-size:15px}
+#gameCard.show.play.page .gdot{width:23px;height:23px;font-size:13px}
+#gameCard.show.play.page .gscorepill{padding:7px 14px;font-size:14px}
+#gameCard.show.play.page .gfinished{font-size:clamp(15px,4.6vw,17.5px);padding:9px 20px}
 #gameCard.show.play.page .grow{gap:10px}
 #gameCard.show.play.page .choice{padding:15px 16px;font-size:16.5px}
 #gameCard.show.play.page .game-answer{min-height:56px;padding:14px 20px;font-size:16.5px}
@@ -6845,7 +6888,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612519000";
+var MAJLIS_BUILD = "202612520000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -11378,8 +11421,13 @@ function kbEnter(){
     }
     var v = fieldText(el);
     if(!v.trim()) return;
-    gameDraft = "";
-    closeKb();
+    /* the keyboard stays up for the next question: the writing
+       place is the same field, cleared in place — no close and
+       reopen between questions («الكيبورد مرات يخربط»). If the
+       next screen is a reveal, the finished-waiting screen or
+       the result, renderGame dismisses it once, cleanly. */
+    gameDraftOverride = ""; gameDraft = "";
+    setFieldText(el, "");
     submitAnswer(v);
   }else if(el._f.onEnter) el._f.onEnter();
 }
@@ -20642,14 +20690,14 @@ function gameMyFemale(){
    all: question, the small state row, and the one action. */
 function gameBriefHtml(type){
   if(type === "wyr")
-    return "خمسة أسئلة، كل واحد يختار بين خيارين. الاتفاق ✦ +15 لكل واحد، والاختلاف ✦ +5، وبعد كل سؤال تطلع اختياراتكم.";
+    return "خمسة أسئلة، كل واحد يختار بين خيارين ويمشي بأسئلته بدون انتظار الثاني. الاتفاق ✦ +15 لكل واحد، والاختلاف ✦ +5.";
   if(type === "trivia")
-    return "خمسة أسئلة، ولكل سؤال ثلاث خيارات. الأسرع بالإجابة الصحيحة ياخذ ✦ +15 وحده، وبعد الخمسة يتحدد الفائز.";
+    return "خمسة أسئلة، لكل سؤال ثلاث خيارات، وكل واحد يجاوب بترتيبه بدون انتظار الثاني. الأسرع بالإجابة الصحيحة ياخذ ✦ +15 وحده.";
   if(type === "secret")
-    return "خمسة أسئلة، كتابة فقط بدون خيارات: اكتب اعترافك بكلماتك واضغط «انتهيت» لاعتماده، وبعد ما تجاوبون الاثنين تطلع اعترافاتكم. كل اعتراف ✦ +30 لكل واحد.";
+    return "خمسة أسئلة، كتابة فقط بدون خيارات: اكتب اعترافك بكلماتك واضغط «انتهيت» لاعتماده، وتقدر تخلص الخمسة كلها بدون انتظار الطرف الثاني. كل اعتراف ✦ +30 لكل واحد.";
   if(type === "qa")
-    return "خمسة أسئلة، كل واحد يجاوب بكتابة، وبعد كل سؤال تطلع إجاباتكم. ✦ +10 لكل واحد عن كل إجابة.";
-  return "خمسة تحديات تنفّذونها في المحادثة، وأول واحد يخلص يضغط «انتهيت». الأسرع ✦ +15 والثاني ✦ +5، وبعد الخمسة يتحدد الفائز.";
+    return "خمسة أسئلة، كل واحد يجاوب بكتابة ويمشي بأسئلته بدون انتظار الثاني. ✦ +10 لكل واحد عن كل إجابة.";
+  return "خمسة تحديات تنفّذونها في المحادثة، وكل واحد يمشي بتحدياته بدون انتظار الثاني وأول واحد يخلص كل تحدي يضغط «انتهيت». الأسرع ✦ +15 والثاني ✦ +5.";
 }
 /* EVERY game is five questions now (Haitham, 2026-12-31:
    «حددي التعميم والتصليح ع كل الالعاب وكثر الاسالة الى 5
@@ -20799,16 +20847,61 @@ function roundInfo(type){
     winners.push(w);
     rounds.push({mine:myPts, theirs:oppPts, winner:w, same:same});
   }
+  /* each player walks his own five independently (Haitham,
+     2026-12-31: «يقدر يخلص الخمسة كلها والطرف الثاني بعده
+     بالأول»): myRound/oppRound are where each one stands,
+     myDone/oppDone how many green checks each one carries.
+     round stays the first question not answered by BOTH, so
+     the game finishes only when both have finished all five,
+     and a round scores only once both have answered it. */
+  var myRound = total, oppRound = total, myDone = 0, oppDone = 0;
+  for(var q = 0; q < total; q++){
+    if(ap.mine[q] !== undefined) myDone++;
+    else if(myRound === total) myRound = q;
+    if(ap.theirs[q] !== undefined) oppDone++;
+    else if(oppRound === total) oppRound = q;
+  }
   return {idxs:idxs, total:total, round:round,
+    myRound:myRound, oppRound:oppRound,
+    myDone:myDone, oppDone:oppDone,
     mine:ap.mine, theirs:ap.theirs,
     myTs:tp.mine, theirTs:tp.theirs,
     myScore:myScore, oppScore:oppScore,
     lastDone:lastDone, winners:winners, rounds:rounds};
 }
+/* the five circles beside a player's name: green with a white
+   check for every finished question, gold centre on the one he
+   stands at, hollow for the ones still ahead of him */
+function gameCountDotsHtml(arr, total, current){
+  var h = "";
+  for(var i = 0; i < total; i++){
+    var done = !!(arr && arr[i] !== undefined);
+    h += '<span class="gdot' +
+      (done ? " done" : i === current ? " now" : "") +
+      '" aria-hidden="true">' + (done ? "✓" : "") + '</span>';
+  }
+  return h;
+}
+/* a round's answers are revealed on the spot only to the player
+   who answered it SECOND — the other already stands there, so
+   the reveal is the natural next screen and «السؤال التالي»
+   walks on. When the other player catches up later, the reveal
+   never interrupts the question (or the writing) in hand: those
+   answers stand on the finished-waiting screen and in the final
+   result details instead. */
+function gameRevealRoundOf(info){
+  if(!activeGame || !info) return -1;
+  var r = info.myDone - 1;
+  if(r < 0 || info.myRound >= info.total) return -1;
+  if(info.theirs[r] === undefined) return -1;
+  if(gameRevealSeen[activeGame.id + ":" + r]) return -1;
+  if((info.myTs[r] || 0) < (info.theirTs[r] || 0)) return -1;
+  return r;
+}
 function gameAnswerPair(){
   if(activeGame && isRoundGame(activeGame.type)){
     var info = roundInfo(activeGame.type);
-    var r = Math.min(info.round, info.total - 1);
+    var r = Math.min(info.myRound, info.total - 1);
     return {mine:info.mine[r], theirs:info.theirs[r]};
   }
   var ans = (activeGame && activeGame.answers) || {};
@@ -20820,7 +20913,7 @@ function gameAnswerPair(){
 function gameAnswerTsPair(){
   if(activeGame && isRoundGame(activeGame.type)){
     var info = roundInfo(activeGame.type);
-    var r = Math.min(info.round, info.total - 1);
+    var r = Math.min(info.myRound, info.total - 1);
     return {mine:info.myTs[r] || 0, theirs:info.theirTs[r] || 0};
   }
   var ts = (activeGame && activeGame.answerTs) || {};
@@ -21264,9 +21357,8 @@ function submitAnswer(answer, extra){
   activeGame.answerTs = activeGame.answerTs || {};
   if(isRoundGame(activeGame.type)){
     var info = roundInfo(activeGame.type);
-    if(info.round >= info.total) return;
-    round = info.round;
-    if(info.mine[round] !== undefined) return;
+    if(info.myRound >= info.total) return;
+    round = info.myRound;
     var arr = Array.isArray(activeGame.answers[myGameKey()])
       ? activeGame.answers[myGameKey()] : [];
     var tsArr = Array.isArray(activeGame.answerTs[myGameKey()])
@@ -21477,27 +21569,54 @@ function markRevealSeen(round){
       JSON.stringify(gameRevealSeen));
   }catch(e){}
 }
-/* the card is rebuilt only when its HTML really changes:
-   presence/chat/typing updates calling renderGame with the
-   same state used to tear the card down and rebuild it —
-   scroll reset, focus hand-off, visible jump («اللعبة
-   تتحرك»). Same HTML = same state = leave the card, its
-   scroll place and the typist exactly as they stand. */
-function setGameHtml(card, cls, html){
+/* the card updates in parts, never whole while it can help it
+   (Haitham, 2026-12-31: «الكيبورد مرات يخربط بالالعاب صلحيه
+   في كل الالعاب بدون تكرار ولا تداخل»): the middle — question,
+   count circles, score, answers — is repainted in place when
+   the other player moves, while the foot holding the writing
+   place and its button is left exactly as it stands, same DOM
+   node, same focus, same caret, keyboard untouched. Rebuilding
+   the whole card on every opponent update recreated the field
+   under the typist and the keyboard flickered, duplicated its
+   accessory pill and lost the caret. The foot is rebuilt only
+   when the action itself changes (choices to reveal, writing
+   to next, playing to finished), and only then are its buttons
+   bound again — no duplicated listeners, no duplicated field.
+   Same HTML = same state = leave everything as it stands. */
+function setGameParts(card, cls, headHtml, midHtml, footHtml, isPage){
+  var html = isPage ? gamePageHtml(headHtml, midHtml, footHtml)
+                    : gameFloatHtml(headHtml, midHtml, footHtml);
   if(card._gh === html && card.className === cls){
     positionGameCard();
-    return false;
+    return {changed:false, footChanged:false};
   }
   var mid = card.querySelector(".game-mid");
-  var st = mid ? mid.scrollTop : 0;
-  card._gh = html;
-  card.className = cls;
-  card.innerHTML = html;
-  if(st){
-    var mid2 = card.querySelector(".game-mid");
-    if(mid2) mid2.scrollTop = st;
+  var foot = card.querySelector(".game-foot");
+  var structOk = !!(mid && foot &&
+    (!card.querySelector(".game-inner")) === !isPage);
+  card._gh = html; card.className = cls;
+  if(!structOk){
+    card.innerHTML = html;
+    card._hh = headHtml; card._mh = midHtml; card._fh = footHtml;
+    return {changed:true, footChanged:true};
   }
-  return true;
+  if(card._hh !== headHtml){
+    var head = card.querySelector(".invite-name");
+    if(head) head.outerHTML = headHtml;
+    card._hh = headHtml;
+  }
+  if(card._mh !== midHtml){
+    var st = mid.scrollTop;
+    mid.innerHTML = midHtml;
+    card._mh = midHtml;
+    if(st) mid.scrollTop = st;
+  }
+  var footChanged = card._fh !== footHtml;
+  if(footChanged){
+    foot.innerHTML = footHtml;
+    card._fh = footHtml;
+  }
+  return {changed:true, footChanged:footChanged};
 }
 function gamePageHtml(headHtml, midHtml, footHtml){
   return '<div class="game-inner"><div class="game-main">' + headHtml +
@@ -21509,23 +21628,46 @@ function gameFloatHtml(headHtml, midHtml, footHtml){
     '<div class="invite-box game-box"><div class="game-mid">' + midHtml +
     '</div><div class="game-foot">' + footHtml + '</div></div>';
 }
+var gameRevealRound = -1;
 function renderGame(){
   loadGameState();
   var card = $("gameCard");
   var wasGameTyping = kbOpen && kbKind === "game";
+  var gameCaret = (wasGameTyping && kbTarget && kbTarget._inp)
+    ? kbTarget._inp.selectionStart : null;
   if(gameDraftOverride !== null){
     gameDraft = gameDraftOverride; gameDraftOverride = null;
   }else if(wasGameTyping && kbTarget) gameDraft = fieldText(kbTarget);
-  if(!activeGame){ gameDraft = ""; gameAnswerEl = null; card._gh = ""; card.className = ""; card.innerHTML = ""; card.style.bottom = ""; clearGameTyping(); positionGameCard(); return; }
-  var type = activeGame.type, prompt = GAMES[type].prompts[activeGame.idx];
+  if(!activeGame){
+    gameDraft = ""; gameAnswerEl = null;
+    card._gh = ""; card._hh = ""; card._mh = ""; card._fh = "";
+    card.className = ""; card.innerHTML = ""; card.style.bottom = "";
+    clearGameTyping(); positionGameCard(); return;
+  }
+  var type = activeGame.type;
+  /* one keyboard owner at a time, in every game: تحدي سريع is
+     played in the chat, so the chat keyboard is its own; the
+     writing games own the keyboard through their answer field;
+     every other game screen — waiting, choices, reveal,
+     finished, result — stands with no keyboard over it. A chat
+     or private keyboard left up when a full-page game opens is
+     dismissed here once, instead of overlapping the game page
+     and its action («بدون تكرار ولا تداخل»). */
+  var kbAllowed = type === "challenge" ? "chat"
+    : (activeGame.state === "playing" && !activeGame.done &&
+       (type === "qa" || type === "secret")) ? "game" : "";
+  if(kbOpen && kbKind !== kbAllowed) closeKb();
+  document.documentElement.classList.toggle("game-typing",
+    kbOpen && kbKind === "game");
+  var headHtml = '<div class="invite-name">' + GAMES[type].title + '</div>';
+  var orbHtml = '<span class="game-orb invite-orb"><img src="' +
+    ICONS["game-" + type] + '" alt=""></span>';
   if(activeGame.state === "waiting"){
     /* waiting stands on the same full page as play (تحدي
        سريع alone floats over the chat it is played in), so
        the card never overlaps the seats or the chat */
     var waitPage = type !== "challenge";
-    var waitHead = '<div class="invite-name">' + GAMES[type].title + '</div>';
-    var waitMid =
-      '<span class="game-orb invite-orb"><img src="' + ICONS["game-" + type] + '" alt=""></span>' +
+    var waitMid = orbHtml +
       '<div class="invite-wait">' +
       (activeGame.oppName
         ? 'بانتظار موافقة ' + gameOppHtml() + '…'
@@ -21534,47 +21676,27 @@ function renderGame(){
       '<div class="invite-how">' + gameBriefHtml(type) + '</div>';
     var waitFoot =
       '<div role="button" class="btn ghost invite-cancel" id="gameCancel">إلغاء الدعوة</div>';
-    if(!setGameHtml(card,
-        waitPage ? "show play page" : "show invite",
-        waitPage ? gamePageHtml(waitHead, waitMid, waitFoot)
-                 : gameFloatHtml(waitHead, waitMid, waitFoot)))
-      return;
+    var waitRes = setGameParts(card,
+      waitPage ? "show play page" : "show invite",
+      headHtml, waitMid, waitFoot, waitPage);
+    if(!waitRes.changed) return;
     gameAnswerEl = null;
     clearGameTyping();
     positionGameCard();
-    bindGameTap($("gameCancel"), function(){ cancelGame(false); });
+    if(waitRes.footChanged)
+      bindGameTap($("gameCancel"), function(){ cancelGame(false); });
     return;
   }
   /* playing: a FULL PAGE (Haitham, 2026-12-31: «الحل نخلي
      اللعبة صفحة كاملة») — gold name, icon, clear glass over
-     the room picture, the question, the state row, and the
-     one action standing in the page foot where the keyboard
-     can never cover or shrink it. تحدي سريع alone keeps the
-     floating card, because it is played in the chat itself.
-     The brief explanation already stood on the pre-game card. */
+     the room picture, the question, the count, the score and
+     the one action standing in the page foot where the
+     keyboard can never cover or shrink it. تحدي سريع alone
+     keeps the floating card, because it is played in the chat
+     itself. Each player walks his own five questions without
+     waiting for the other (2026-12-31). */
   var isPage = type !== "challenge";
-  var ansPair = gameAnswerPair(), mine = ansPair.mine, theirs = ansPair.theirs;
   var oppF = !!activeGame.oppFemale;
-  var myState, oppState;
-  if(type === "wyr"){
-    myState = mine !== undefined ? "اخترت ✓" : "اختر الآن";
-    oppState = theirs !== undefined
-      ? gameOppHtml() + (oppF ? " اختارت ✓" : " اختار ✓")
-      : gameOppHtml() + (oppF ? " لم تختر بعد" : " لم يختر بعد");
-  }else if(type === "challenge"){
-    myState = mine !== undefined ? "انتهيت ✓" : "نفّذ التحدي";
-    oppState = theirs !== undefined
-      ? gameOppHtml() + (oppF ? " انتهت ✓" : " انتهى ✓")
-      : gameOppHtml() + (oppF ? " لم تنتهِ بعد" : " لم ينتهِ بعد");
-  }else{
-    myState = mine !== undefined ? "أجبت ✓" : "أجب الآن";
-    oppState = theirs !== undefined
-      ? gameOppHtml() + (oppF ? " أجابت ✓" : " أجاب ✓")
-      : gameOppHtml() + (oppF ? " لم تُجب بعد" : " لم يُجب بعد");
-  }
-  var headHtml = '<div class="invite-name">' + GAMES[type].title + '</div>';
-  var orbHtml = '<span class="game-orb invite-orb"><img src="' +
-    ICONS["game-" + type] + '" alt=""></span>';
   if(activeGame.done){
     /* the result stands on the page with every answer open
        until «إغلاق» — it never disappears on a timer */
@@ -21586,55 +21708,33 @@ function renderGame(){
       '</div>';
     var closeHtml =
       '<div role="button" class="gmain" id="gameClose">إغلاق</div>';
-    if(!setGameHtml(card,
-        "show play result" + (isPage ? " page" : ""),
-        isPage ? gamePageHtml(headHtml, orbHtml + resHtml, closeHtml)
-               : gameFloatHtml(headHtml, orbHtml + resHtml, closeHtml)))
-      return;
+    var doneRes = setGameParts(card,
+      "show play result" + (isPage ? " page" : ""),
+      headHtml, orbHtml + resHtml, closeHtml, isPage);
+    if(!doneRes.changed) return;
     gameAnswerEl = null;
     clearGameTyping();
     positionGameCard();
-    bindGameTap($("gameClose"), function(){
-      activeGame = null;
-      saveGame(); renderGame();
-    });
+    if(doneRes.footChanged)
+      bindGameTap($("gameClose"), function(){
+        activeGame = null;
+        saveGame(); renderGame();
+      });
     return;
   }
-  /* every game is five rounds: the finished round's answers
-     stay on the page until «السؤال التالي» is pressed — no
-     timer, and the other player answering the next round
-     meanwhile does not take the reveal away either
-     («الاجابات تختفي قبل ما الحق اشوف»). Each phone
-     dismisses its own reveal. */
   var tInfo = roundInfo(type);
-  var tReveal = -1;
-  if(tInfo.lastDone >= 0 && tInfo.round < tInfo.total &&
-     tInfo.mine[tInfo.round] === undefined &&
-     !gameRevealSeen[activeGame.id + ":" + tInfo.lastDone])
-    tReveal = tInfo.lastDone;
-  if(tReveal >= 0){
-    /* the round ended under the typist: unsubmitted writing
-       belonged to that round and must not carry into the
-       next one as if it were the new answer */
-    gameDraft = "";
-  }
+  var tReveal = gameRevealRoundOf(tInfo);
+  gameRevealRound = tReveal;
+  var finished = tInfo.myRound >= tInfo.total;
   var tRound = tReveal >= 0 ? tReveal
-    : Math.min(tInfo.round, tInfo.total - 1);
-  prompt = GAMES[type].prompts[tInfo.idxs[tRound]];
-  var tDots = "";
-  for(var d = 0; d < tInfo.total; d++)
-    tDots += (d <= tInfo.lastDone ? "●" : "○") +
-      (d < tInfo.total - 1 ? " " : "");
-  var sMine = tInfo.mine[tRound];
-  var sPhase = "";
-  if(type === "secret" && tReveal < 0 && sMine === undefined)
-    sPhase = "اكتب اعترافك ثم «انتهيت»";
-  /* the reveal, centred like the result details, each player
-     named in the yellow of «التفاصيل» */
-  var revealHtml = "";
-  if(tReveal >= 0){
-    var rd = tInfo.rounds[tReveal] || {};
-    var rAns = tInfo.mine[tReveal], rTheirAns = tInfo.theirs[tReveal];
+    : Math.min(tInfo.myRound, tInfo.total - 1);
+  var prompt = GAMES[type].prompts[tInfo.idxs[tRound]];
+  /* one round's answers, centred like the result details, each
+     player named in the yellow of «التفاصيل» */
+  function revealHtmlFor(r, withQuestion){
+    var promptR = GAMES[type].prompts[tInfo.idxs[r]];
+    var rd = tInfo.rounds[r] || {};
+    var rAns = tInfo.mine[r], rTheirAns = tInfo.theirs[r];
     function rrow(labelHtml, valueHtml){
       return '<div class="greveal-row"><span class="gl">' + labelHtml +
         '</span><span class="gv">' + valueHtml + '</span></div>';
@@ -21642,9 +21742,9 @@ function renderGame(){
     var rowsHtml = "", verdict = "";
     if(type === "wyr"){
       rowsHtml = rrow(gameMyHtml() + (gameMyFemale() ? " اختارت" : " اختار"),
-                    esc(prompt[rAns] || "—")) +
+                    esc(promptR[rAns] || "—")) +
                  rrow(gameOppHtml() + (oppF ? " اختارت" : " اختار"),
-                    esc(prompt[rTheirAns] || "—"));
+                    esc(promptR[rTheirAns] || "—"));
       verdict = rd.same ? "اتفقتوا ✦ +15 لكل واحد"
                         : "اختلفتوا ✦ +5 لكل واحد";
     }else if(type === "qa"){
@@ -21653,9 +21753,9 @@ function renderGame(){
       verdict = "✦ +10 لكل واحد";
     }else if(type === "secret"){
       rowsHtml = rrow(gameMyHtml(),
-                    "«" + esc(secretTextOf(tReveal, true) || "—") + "»") +
+                    "«" + esc(secretTextOf(r, true) || "—") + "»") +
                  rrow(gameOppHtml(),
-                    "«" + esc(secretTextOf(tReveal, false) || "—") + "»");
+                    "«" + esc(secretTextOf(r, false) || "—") + "»");
       verdict = "اكتملت اعترافاتكم ✦ +30 لكل واحد";
     }else if(type === "challenge"){
       rowsHtml = rrow(gameMyHtml(),
@@ -21675,12 +21775,12 @@ function renderGame(){
           : gameOppHtml() + (oppF ? " خلصت أولًا ✦ +15"
                                   : " خلص أولًا ✦ +15");
     }else{ /* trivia */
-      var opts = prompt[1] || [];
-      rowsHtml = rrow("الصح", esc(opts[prompt[2]] || "—")) +
+      var opts = promptR[1] || [];
+      rowsHtml = rrow("الصح", esc(opts[promptR[2]] || "—")) +
         rrow(gameMyHtml(), esc(opts[rAns] || "—") + " " +
-          (rAns === prompt[2] ? "✓" : "✕")) +
+          (rAns === promptR[2] ? "✓" : "✕")) +
         rrow(gameOppHtml(), esc(opts[rTheirAns] || "—") + " " +
-          (rTheirAns === prompt[2] ? "✓" : "✕"));
+          (rTheirAns === promptR[2] ? "✓" : "✕"));
       verdict = rd.winner === "mine"
           ? "إجابتك الصحيحة كانت الأسرع ✦ +15"
         : rd.winner === "theirs"
@@ -21691,89 +21791,120 @@ function renderGame(){
           ? "إجاباتكم الصحيحة وصلت بنفس الوقت ✦ +15 لكل واحد"
           : "لم يُجب أحد إجابة صحيحة";
     }
-    revealHtml = '<div class="greveal">' + rowsHtml +
+    var qHtml = "";
+    if(withQuestion){
+      var qText = type === "wyr"
+          ? promptR[0] + " أو " + promptR[1] + "؟"
+        : type === "trivia" ? promptR[0] : promptR;
+      qHtml = '<div class="greveal-q">' +
+        (type === "challenge" ? "التحدي " : "السؤال ") + (r + 1) +
+        " — " + esc(qText) + '</div>';
+    }
+    return '<div class="greveal-block">' + qHtml + rowsHtml +
       '<div class="greveal-verdict">' + verdict + '</div></div>';
   }
+  function countRow(nameHtml, plainName, arr, current, doneCount){
+    return '<span class="gcount-name" role="img" aria-label="' +
+      esc(plainName) + ": " + doneCount + " من " + tInfo.total + '">' +
+      nameHtml + '</span><span class="gcount-dots">' +
+      gameCountDotsHtml(arr, tInfo.total, current) + '</span>';
+  }
+  var countHtml = '<div class="gcount">' +
+    countRow(gameMyHtml(),
+      (activeGame.selfName || myGameName()),
+      tInfo.mine, tInfo.myRound, tInfo.myDone) +
+    countRow(gameOppHtml(),
+      (activeGame.oppName || "الطرف الآخر"),
+      tInfo.theirs, tInfo.oppRound, tInfo.oppDone) +
+    '</div>';
+  var scoreHtml = '<div class="gscorepills">' +
+    '<span class="gscorepill">' + gameMyHtml() +
+      ' <b>✦ ' + tInfo.myScore + '</b></span>' +
+    '<span class="gscorepill">' + gameOppHtml() +
+      ' <b>✦ ' + tInfo.oppScore + '</b></span></div>';
+  /* finished all five while the other player is still walking
+     his: say so clearly on the game screen, and let the rounds
+     he completes stand here as he completes them */
+  var finishedHtml = finished
+    ? '<div class="gfinished" role="status"><span>خلصت</span>' +
+      '<span class="gcheck" aria-hidden="true">✓</span>' +
+      '<span>بانتظار الطرف الثاني</span></div>'
+    : "";
+  var waitingReveals = "";
+  if(finished){
+    for(var wr = 0; wr < tInfo.total; wr++)
+      if(tInfo.mine[wr] !== undefined &&
+         tInfo.theirs[wr] !== undefined)
+        waitingReveals += revealHtmlFor(wr, true);
+    if(waitingReveals)
+      waitingReveals = '<div class="greveal">' + waitingReveals + '</div>';
+  }
   var midHtml = orbHtml +
-    '<div class="gq">' +
-    esc(type === "wyr"
-        ? (tReveal >= 0 ? prompt[0] + " أو " + prompt[1] + "؟" : "لو خيّروك…")
-      : type === "trivia" ? prompt[0] : prompt) + '</div>' +
-    (sPhase ? '<div class="gphase">' + sPhase + '</div>' : '') +
-    '<div class="gprog"><span>' +
-      (type === "challenge" ? "التحدي " : "السؤال ") + (tRound + 1) +
-      ' من ' + tInfo.total + '</span><span class="gdots">' + tDots +
-      '</span></div>' +
-    '<div class="gscore"><span class="gside">' + gameMyHtml() +
-      ' <b>✦ ' + tInfo.myScore + '</b></span><span class="gside">' +
-      gameOppHtml() + ' <b>✦ ' + tInfo.oppScore + '</b></span></div>' +
-    (tReveal >= 0 ? revealHtml
-      : '<div class="gplayers">' +
-        '<div class="gplayer' + (mine !== undefined ? " done" : "") + '">' + myState + '</div>' +
-        '<div class="gplayer' + (theirs !== undefined ? " done" : "") + '">' + oppState + '</div>' +
-        '</div>');
+    (finished ? ""
+      : '<div class="gq">' +
+        esc(type === "wyr"
+            ? (tReveal >= 0 ? prompt[0] + " أو " + prompt[1] + "؟"
+                            : "لو خيّروك…")
+          : type === "trivia" ? prompt[0] : prompt) + '</div>') +
+    countHtml + finishedHtml + scoreHtml +
+    (tReveal >= 0
+      ? '<div class="greveal">' + revealHtmlFor(tReveal, false) + '</div>'
+      : waitingReveals);
   var actionHtml = "";
-  var waitHtml = '<div class="gwait">' +
-    (theirs !== undefined
-      ? "اكتملت إجاباتكم…"
-      : "بانتظار " + gameOppHtml() + "…") + '</div>';
-  if(tReveal >= 0){
+  if(finished){
+    actionHtml = "";
+  }else if(tReveal >= 0){
     actionHtml = '<div role="button" class="gmain" id="gameNext">' +
       (type === "challenge" ? "التحدي التالي" : "السؤال التالي") + '</div>';
   }else if(type === "wyr"){
     actionHtml = '<div class="grow">' +
-      '<div role="button" class="choice'+(mine===0?" picked":mine===1?" dim":"")+'" data-c="0">'+esc(prompt[0])+'</div>' +
+      '<div role="button" class="choice" data-c="0">' + esc(prompt[0]) + '</div>' +
       '<div class="gor">أو</div>' +
-      '<div role="button" class="choice'+(mine===1?" picked":mine===0?" dim":"")+'" data-c="1">'+esc(prompt[1])+'</div></div>' +
-      (mine !== undefined ? waitHtml : "");
+      '<div role="button" class="choice" data-c="1">' + esc(prompt[1]) + '</div></div>';
   }else if(type === "trivia"){
-    var myPick = tInfo.mine[tRound];
     actionHtml = '<div class="grow">' + (prompt[1] || []).map(function(opt, i){
-      var cls = myPick === i ? " picked"
-        : myPick !== undefined ? " dim" : "";
-      return '<div role="button" class="choice' + cls +
-        '" data-c="' + i + '">' + esc(opt) + '</div>';
-    }).join("") + '</div>' +
-      (myPick !== undefined ? waitHtml : "");
+      return '<div role="button" class="choice" data-c="' + i + '">' +
+        esc(opt) + '</div>';
+    }).join("") + '</div>';
   }else if(type === "secret"){
-    /* اعترافات, writing only, answers only (Haitham,
-       2026-12-31: «احذف الخيارات تكون كتابة فقط» + «حطي
-       خيار انتهيت تعتمد الكتابة لو ضغطته» + «احذفي منها
-       التخمين واعتمدي ع الاجابات فقد»): no choices and no
-       guessing — the writing place stands in the page foot,
-       «انتهيت» approves the one written confession, and
-       when both have answered the two confessions show. */
-    actionHtml = sMine === undefined
-      ? '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
-        '<div role="button" class="gmain" id="secretDone">انتهيت ✓</div></div>'
-      : waitHtml;
+    /* اعترافات, writing only, answers only: no choices and no
+       guessing — the writing place stands in the page foot and
+       «انتهيت» approves the one written confession, then the
+       next question stands in the same place with the keyboard
+       still up */
+    actionHtml = '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
+      '<div role="button" class="gmain" id="secretDone">انتهيت ✓</div></div>';
   }else if(type === "qa"){
-    actionHtml = mine === undefined
-      ? '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
-        '<div role="button" class="gmain" id="gameSend">إرسال إجابتي</div></div>'
-      : waitHtml;
+    actionHtml = '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
+      '<div role="button" class="gmain" id="gameSend">إرسال إجابتي</div></div>';
   }else{
-    actionHtml = mine === undefined
-      ? '<div class="grow"><div role="button" class="gmain" id="gameDone">انتهيت ✓</div></div>'
-      : waitHtml;
+    actionHtml = '<div class="grow"><div role="button" class="gmain" id="gameDone">انتهيت ✓</div></div>';
   }
   var cancelHtml =
     '<div role="button" class="game-cancel" id="gameCancel" aria-label="إلغاء اللعبة">✕ إلغاء اللعبة</div>';
-  if(!setGameHtml(card,
-      "show play" + (isPage ? " page" : ""),
-      isPage ? gamePageHtml(headHtml, midHtml, actionHtml + cancelHtml)
-             : gameFloatHtml(headHtml, midHtml, actionHtml + cancelHtml)))
+  var res = setGameParts(card,
+    "show play" + (isPage ? " page" : ""),
+    headHtml, midHtml, actionHtml + cancelHtml, isPage);
+  if(!res.changed) return;
+  if(!res.footChanged){
+    /* only the middle moved — the other player's circles or
+       score, or my next question over the same writing place:
+       the foot, its field, its focus and the keyboard stand
+       exactly as they were, nothing rebuilt, nothing rebound */
+    gameAnswerEl = $("gameAnswerSlot");
+    clearGameTyping();
+    positionGameCard();
     return;
+  }
   card.querySelectorAll(".choice").forEach(function(b){
     bindGameTap(b, function(){
-      if(card.querySelector(".choice.right")) return;
       if(gameAnswerPair().mine !== undefined) return;
       var c = parseInt(b.getAttribute("data-c"), 10);
       submitAnswer(c);
     });
   });
   bindGameTap($("gameNext"), function(){
-    markRevealSeen(tReveal);
+    markRevealSeen(gameRevealRound);
     renderGame();
   });
   bindGameTap($("secretDone"), function(){
@@ -21805,22 +21936,33 @@ function renderGame(){
       }
     });
     if(wasGameTyping){
-      /* the page was rebuilt under the typist: hand focus and the
-         caret straight to the new field so the keyboard stays up
-         (kbOpen may already have been cleared by the old field's
-         removal blur, so restore the state, not just the focus) */
+      /* the foot was rebuilt under the typist: hand focus and
+         the caret straight to the new field so the keyboard
+         stays up (kbOpen may already have been cleared by the
+         old field's removal blur, so restore the state, not
+         just the focus) */
       kbOpen = true; kbKind = "game"; kbTarget = slot;
       document.documentElement.classList.add("kb-open", "game-typing");
       renderField(slot);
       try{ slot._inp.focus({preventScroll:true}); }catch(e){ slot._inp.focus(); }
-      var end = slot._inp.value.length;
-      try{ slot._inp.setSelectionRange(end, end); }catch(e){}
+      var caret = gameCaret == null ? slot._inp.value.length
+        : Math.min(gameCaret, slot._inp.value.length);
+      try{ slot._inp.setSelectionRange(caret, caret); }catch(e){}
     }
   }
   bindGameTap(send, function(){
     var v = slot ? fieldText(slot) : gameDraft;
-    if(v.trim()){ gameDraft = ""; closeKb(); submitAnswer(v); }
-    else toast("اكتب إجابتك أولًا، ثم اضغط «إرسال إجابتي».");
+    if(v.trim()){
+      /* same writing place, cleared in place, keyboard still up
+         for the next question — renderGame dismisses it once
+         if the next screen has no writing place */
+      gameDraftOverride = ""; gameDraft = "";
+      if(slot) setFieldText(slot, "");
+      submitAnswer(v);
+    }else{
+      toast("اكتب إجابتك أولًا، ثم اضغط «إرسال إجابتي».");
+      if(slot) openKb(slot, "game");
+    }
   });
   bindGameTap($("gameDone"), function(){ submitAnswer("done"); });
   clearGameTyping();
@@ -21828,24 +21970,27 @@ function renderGame(){
 }
 /* «انتهيت» approves the writing (Haitham, 2026-12-31):
    one press adopts the written confession and submits it
-   for the round — answers only, no guessing phase after
-   it. Enter in the field does the same as the button. */
+   for the question in hand — answers only, no guessing
+   phase after it. Enter in the field does the same as the
+   button. The keyboard stays up and the same writing place,
+   cleared in place, takes the next confession; renderGame
+   dismisses the keys once if the next screen is a reveal,
+   the finished-waiting screen or the result. */
 function approveConfessionWriting(){
   if(!activeGame || activeGame.type !== "secret") return;
   var info = roundInfo("secret");
-  if(info.round >= info.total) return;
-  if(info.mine[info.round] !== undefined) return;
+  if(info.myRound >= info.total) return;
+  var slot = $("gameAnswerSlot");
   var v = ((kbOpen && kbKind === "game" && kbTarget)
     ? fieldText(kbTarget) : gameDraft).trim().slice(0, 300);
   if(!v){
     toast("اكتب اعترافك أولًا، ثم اضغط «انتهيت».");
-    var slot = $("gameAnswerSlot");
     if(slot) openKb(slot, "game");
     return;
   }
   gameDraftOverride = "";
   gameDraft = "";
-  closeKb();
+  if(slot) setFieldText(slot, "");
   submitAnswer(1, {secretText:v});
 }
 /* Game page + floating card geometry (Haitham, 2026-12-31:
@@ -21934,7 +22079,7 @@ function positionGameCard(){
   card.style.bottom = Math.max(8, bottom) + "px";
   var box = card.querySelector(".game-box");
   if(box && avail > 0)
-    box.style.maxHeight = Math.max(220, avail) + "px";
+    box.style.maxHeight = Math.max(180, avail) + "px";
 }
 
 /* ---------- reactions & quote ---------- */
