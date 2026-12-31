@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612510000">
+<meta name="majlis-build" content="202612511000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -5853,6 +5853,51 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
     max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   padding-bottom:calc(10px +
     max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+
+/* one top bar measurement on every page (his order
+   2026-12-31: «شوف قياسات الشريط الي فوق مش بنفس
+   القياس»): الساحة, الألعاب, الرسائل (inbox and
+   conversation), الإعدادات, صفحة الحساب, صفحة
+   المنشور, منشور جديد and الإشعارات each computed the
+   bar differently — 56 to 64px tall, title inset 14 or
+   18, the divider full-bleed on some pages and inset on
+   others, and the waves stretched to each different
+   height, so the band visibly changed size page to page.
+   Now one shared measure everywhere: --topbar-h tall
+   (safe area + 64), title inset --topbar-pad, content
+   centred in the same 64px row, one inset gold divider
+   on the same bottom line, and the waves stretched over
+   the exact same band. The room and صفحة الغرفة keep
+   their own heads untouched, as settled. */
+:root{--topbar-h:calc(64px + env(safe-area-inset-top,0px));
+  --topbar-pad:max(14px,calc((100vw - 560px)/2))}
+.page-topbar{position:relative;height:var(--topbar-h);
+  padding:env(safe-area-inset-top,0px) var(--topbar-pad) 0}
+.page-topbar .arena-head,
+#gamesPage .page-topbar .arena-head{height:100%;
+  min-height:0;max-width:none;margin:0;padding:0;
+  border-bottom:0}
+#dmSheet .dm-head{height:var(--topbar-h);
+  min-height:var(--topbar-h);
+  padding:env(safe-area-inset-top,0px) var(--topbar-pad) 0;
+  border-bottom:0}
+#settingsSheet.full-page .set-top,#accountSheet .acc-top{
+  position:relative;height:var(--topbar-h);
+  min-height:var(--topbar-h);
+  padding:env(safe-area-inset-top,0px) var(--topbar-pad) 0;
+  border-bottom:0}
+.post-page-head,#arenaNotifSheet .notif-head{
+  position:relative;height:var(--topbar-h);
+  min-height:var(--topbar-h);
+  padding:env(safe-area-inset-top,0px) var(--topbar-pad) 0;
+  border-bottom:0}
+.page-topbar::after,#dmSheet .dm-head::after,
+#settingsSheet.full-page .set-top::after,
+#accountSheet .acc-top::after,.post-page-head::after,
+#arenaNotifSheet .notif-head::after{content:"";
+  position:absolute;bottom:0;inset-inline:var(--topbar-pad);
+  height:1px;background:rgba(185,138,62,.28);
+  pointer-events:none}
 </style>
 </head>
 <body>
@@ -6690,7 +6735,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612510000";
+var MAJLIS_BUILD = "202612511000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
