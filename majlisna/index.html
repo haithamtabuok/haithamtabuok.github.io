@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612603000">
+<meta name="majlis-build" content="202612604000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -6538,7 +6538,38 @@ body.room-morphing[data-morph-to="settings"]
 .pf-head{position:sticky;top:0;z-index:6;height:var(--topbar-h);
   padding:env(safe-area-inset-top,0px) 14px 0;
   display:flex;align-items:center;justify-content:space-between;
-  background:transparent;border-bottom:0}
+  background:transparent;border-bottom:1px solid transparent;
+  transition:background .28s ease,border-color .28s ease,
+    box-shadow .28s ease}
+/* scrolling down the profile, the floating back / gear /
+   background marks stop standing bare over the cards (his
+   video 2026-12-31: «ثابتين وانا انزل واطلع مشوهيت
+   المنظر») and gather into one small frosted glass bar
+   carrying the account name; back at the top the bar melts
+   away and the marks float over the background again —
+   his approved proposal: «عند النزول يتحولون لشريط زجاجي
+   صغير فيه اسمك، ويرجعون عند الصعود» */
+#profileSheet.pf-scrolled #profileBody>.pf-head{
+  background:rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(16px) saturate(1.5);
+  backdrop-filter:blur(16px) saturate(1.5);
+  border-bottom-color:rgba(185,138,62,.28);
+  box-shadow:0 8px 24px rgba(138,109,31,.10)}
+#profileSheet.pf-scrolled #profileBody>.pf-head
+  .pf-icon-btn:not(.spacer){background:transparent;
+  border-color:transparent;box-shadow:none}
+.pf-head-name{position:absolute;left:50%;top:calc(50% +
+    env(safe-area-inset-top,0px) / 2);
+  transform:translate(-50%,calc(-50% + 7px));
+  max-width:calc(100% - 208px);overflow:hidden;
+  white-space:nowrap;text-overflow:ellipsis;
+  font-size:17px;font-weight:800;color:#111;
+  unicode-bidi:isolate;pointer-events:none;opacity:0;
+  transition:opacity .28s ease,transform .28s ease}
+#profileSheet.pf-scrolled .pf-head-name{opacity:1;
+  transform:translate(-50%,-50%)}
+@media (prefers-reduced-motion:reduce){
+  .pf-head,.pf-head-name{transition:none}}
 .pf-head .pf-icon-btn svg{filter:drop-shadow(0 1px 3px rgba(255,255,255,.85))}
 /* every head mark stands in its own white circle, like the
    خلفية الملف button already did: over a chosen background
@@ -6552,7 +6583,8 @@ body.room-morphing[data-morph-to="settings"]
   font-size:19px;font-weight:800;color:#8a6d1f;white-space:nowrap}
 .pf-icon-btn{width:42px;height:42px;border-radius:50%;
   display:grid;place-items:center;color:#8a6d1f;cursor:pointer;
-  flex:none;transition:transform .15s ease,background .15s ease}
+  flex:none;transition:transform .15s ease,background .28s ease,
+    border-color .28s ease,box-shadow .28s ease}
 .pf-icon-btn:active{transform:scale(.92);
   background:rgba(185,138,62,.10)}
 .pf-icon-btn svg{width:21px;height:21px;stroke:currentColor;
@@ -7741,7 +7773,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612603000";
+var MAJLIS_BUILD = "202612604000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -17003,6 +17035,9 @@ function fillProfile(id){
         'data-prof-act="back" aria-label="رجوع">' +
         '<svg viewBox="0 0 24 24">' +
         '<path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>' +
+      '<div class="pf-head-name' +
+        nameStyleClass(dispNameStyle(id)) +
+        '" aria-hidden="true">' + esc(name) + '</div>' +
       (isMe
         ? '<div class="pf-head-actions">' +
           '<div role="button" class="pf-icon-btn pf-bg-btn" ' +
@@ -17224,10 +17259,30 @@ function saveMyName(){
   sendPresence(); queueRetained(me);
   toast("تم تحديث الاسم الظاهر إلى: " + seatName(me) + ".");
 }
+/* the profile head gathers into its glass bar once the page
+   has scrolled past the hero, and melts back to the floating
+   marks near the top; a small hysteresis band keeps it from
+   flickering on the threshold */
+(function(){
+  var wrap = $("profileSheet");
+  if(!wrap) return;
+  var sheet = wrap.querySelector(".sheet"), ticking = false;
+  if(!sheet) return;
+  sheet.addEventListener("scroll", function(){
+    if(ticking) return;
+    ticking = true;
+    requestAnimationFrame(function(){
+      ticking = false;
+      var y = sheet.scrollTop;
+      if(y > 120) wrap.classList.add("pf-scrolled");
+      else if(y < 80) wrap.classList.remove("pf-scrolled");
+    });
+  }, {passive:true});
+})();
 function openProfile(id, anchor){
   if(!id) return;
   var wrap = $("profileSheet"), sheet = wrap.querySelector(".sheet");
-  wrap.classList.remove("editing", "leaving");
+  wrap.classList.remove("editing", "leaving", "pf-scrolled");
   closePfGifts();
   sheet.style.transition = ""; sheet.style.transform = "";
   sheet.style.boxShadow = ""; sheet.style.animation = "";
