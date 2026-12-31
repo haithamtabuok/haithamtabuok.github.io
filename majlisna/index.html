@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612511000">
+<meta name="majlis-build" content="202612512000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -6735,7 +6735,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612511000";
+var MAJLIS_BUILD = "202612512000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -24515,6 +24515,7 @@ function bindPostActions(root){
   root.querySelectorAll("[data-post-media]").forEach(function(el){
     if(el.getAttribute("data-media-kind") === "video"){
       var bv = el.querySelector("video");
+      watchPostVideoVisibility(el);
       if(bv && !bv._endedBound){
         bv._endedBound = true;
         /* finished: back to the same face it started with —
@@ -24584,6 +24585,34 @@ function stopAllPostVideos(except){
     function(item){
       if(item !== except) stopPostVideo(item);
     });
+}
+/* scrolling the posts past a playing video stops it (his
+   order 2026-12-31): once the video has left the screen its
+   picture and sound stop and its resting face returns — it
+   never keeps playing behind the posts he scrolled on to.
+   The position is kept, so scrolling back and tapping it
+   resumes where it stopped. */
+var postVidIO = null;
+function watchPostVideoVisibility(item){
+  if(!window.IntersectionObserver) return;
+  if(!postVidIO){
+    postVidIO = new IntersectionObserver(function(es){
+      es.forEach(function(en){
+        if(en.intersectionRatio <= 0.1){
+          var v = en.target.querySelector("video");
+          if(v && (!v.paused ||
+             en.target.classList.contains("playing")))
+            stopPostVideo(en.target);
+          if(!en.target.isConnected)
+            postVidIO.unobserve(en.target);
+        }
+      });
+    }, {threshold:[0, 0.1]});
+  }
+  if(!item._vidWatched){
+    item._vidWatched = true;
+    postVidIO.observe(item);
+  }
 }
 document.addEventListener("visibilitychange", function(){
   if(document.hidden){
