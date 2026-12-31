@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612591000">
+<meta name="majlis-build" content="202612592000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -6442,6 +6442,221 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
   position:absolute;bottom:0;inset-inline:var(--topbar-pad);
   height:1px;background:rgba(185,138,62,.28);
   pointer-events:none}
+
+/* ---------- صفحة الملف الشخصي الكاملة — التصميم الثالث
+   (his choice 2026-12-31: «اريد صفحة كاملة تكون خاصة لملف
+   شخصي لكل حساب» then «3» then «عند الضغط على أي صورة»):
+   a full white page for every account, opened by tapping any
+   account picture anywhere — seats, room chat, الساحة posts
+   and replies, الرسائل (list, header and sender), the online
+   list, مدخل الغرفة, الإشعارات, الألعاب picker, الأعضاء and
+   the owner lists. Golden silk waves in the head like every
+   white page, the framed picture large above the name, the
+   badges capsule under it, حالتي, real chips (presence, role,
+   points), the gold level card with its progress, the real
+   gift totals, شاراتي beside الهدايا, and the actions at the
+   foot — تعديل الملف for my own account, رسالة + هدية for
+   anyone else. No invented followers/views: every number is
+   the account's own ledger and level. The room itself and
+   its approved chat badges are untouched. */
+#profileSheet{background:#fff}
+#profileSheet .backdrop{display:none}
+#profileSheet .sheet,body:not(.room-inside) #profileSheet .sheet,
+#profileSheet.peer .sheet,#profileSheet.own .sheet{
+  left:0!important;top:0!important;width:100%;height:100%;
+  max-height:none;border:0;border-radius:0;box-shadow:none;
+  background:#fff;color:#111;padding:0;overflow-y:auto;
+  overflow-x:hidden;backdrop-filter:none;
+  -webkit-backdrop-filter:none;text-shadow:none;
+  animation:accPageIn .34s cubic-bezier(.22,.9,.28,1) both}
+@media (prefers-reduced-motion:reduce){
+  #profileSheet .sheet{animation:none}}
+#profileBody{max-width:560px;margin:0 auto;min-height:100%;
+  max-height:none;overflow:visible;border-radius:0;
+  padding-bottom:calc(30px +
+    max(env(safe-area-inset-bottom,0px),
+      var(--bottom-padding,0px)))}
+.pf-head{position:relative;height:var(--topbar-h);
+  padding:env(safe-area-inset-top,0px) 14px 0;
+  display:flex;align-items:center;justify-content:space-between;
+  background-image:linear-gradient(180deg,
+      rgba(255,255,255,0) 68%,rgba(255,255,255,.78)),
+    var(--wave-top);
+  background-size:100% 100%,100% 100%;
+  background-repeat:no-repeat;background-position:center,center;
+  border-bottom:1px solid rgba(185,138,62,.28)}
+.pf-title{font-size:19px;font-weight:800;color:#8a6d1f}
+.pf-icon-btn{width:42px;height:42px;border-radius:50%;
+  display:grid;place-items:center;color:#8a6d1f;cursor:pointer;
+  flex:none;transition:transform .15s ease,background .15s ease}
+.pf-icon-btn:active{transform:scale(.92);
+  background:rgba(185,138,62,.10)}
+.pf-icon-btn svg{width:21px;height:21px;stroke:currentColor;
+  fill:none;stroke-width:1.8;stroke-linecap:round;
+  stroke-linejoin:round}
+.pf-icon-btn.back svg{transform:scaleX(-1)}
+.pf-icon-btn.spacer{visibility:hidden}
+.pf-hero{text-align:center;padding:26px 18px 0;
+  background:radial-gradient(90% 70% at 50% 0%,
+    rgba(236,211,160,.28),transparent 62%)}
+#profileSheet .prof-ava{width:132px;height:132px;
+  margin:0 auto 20px;font-size:44px;background:#f4ead2;
+  color:#8a6d1f;box-shadow:0 14px 34px rgba(138,109,31,.20)}
+#profileSheet .prof-ava:has(.ava-frame){margin-bottom:52px}
+.pf-cam{position:absolute;bottom:2px;inset-inline-end:2px;
+  z-index:3;width:36px;height:36px;border-radius:50%;
+  display:grid;place-items:center;color:#10264a;cursor:pointer;
+  background:radial-gradient(circle at 32% 26%,#fff3cf 0%,
+    #f3d488 45%,#d9a94e 100%);
+  border:1.5px solid rgba(255,240,200,.95);
+  box-shadow:0 6px 16px rgba(138,109,31,.35)}
+.pf-cam svg{width:18px;height:18px;stroke:currentColor;
+  fill:none;stroke-width:1.7;stroke-linecap:round;
+  stroke-linejoin:round}
+.pf-name{font-size:27px;font-weight:800;line-height:1.4;
+  color:#111;word-break:break-word;unicode-bidi:isolate}
+/* the badges capsule under the name, design 3: the level
+   badge and the role icon at one height inside a soft white
+   capsule with a gold hairline */
+.pf-badges{--bh:24px;display:inline-flex;align-items:center;
+  gap:10px;margin-top:10px;padding:7px 16px;border-radius:999px;
+  background:#fff;border:1px solid rgba(185,138,62,.38);
+  box-shadow:0 6px 18px rgba(138,109,31,.12)}
+.pf-badges .role-ic svg{height:var(--bh)}
+.pf-badges .lvl-seg{margin-inline-start:0}
+.pf-badges .lvl-seg img{height:var(--bh)}
+/* رقم اللفل, option 3 (his approval 2026-12-31: «3 حلو»,
+   keeping every size exactly as it stands): the number in a
+   small white disc on the badge's upper corner, black and
+   bold, clear of the badge artwork instead of lost over it.
+   The same disc stands in ملف الإعدادات (.acc-badges below)
+   and on this page; the approved room chat keeps its number
+   exactly as it was, and الرسائل keeps no number. */
+.pf-badges .lvl-num,.acc-head .acc-badges .lvl-num{
+  position:absolute;top:-7px;bottom:auto;
+  inset-inline-start:auto;inset-inline-end:-9px;z-index:2;
+  min-width:16px;height:16px;padding:0 3px;border-radius:999px;
+  display:grid;place-items:center;background:#fff;color:#000;
+  font-size:9.5px;font-weight:900;line-height:1;margin:0;
+  box-shadow:0 1px 5px rgba(0,0,0,.22),
+    inset 0 0 0 1px rgba(0,0,0,.07)}
+.acc-head .acc-badges{gap:14px}
+.pf-bio{margin:12px auto 0;max-width:430px;font-size:14px;
+  font-weight:500;line-height:1.8;color:rgba(0,0,0,.72);
+  word-break:break-word;white-space:pre-wrap;
+  unicode-bidi:isolate}
+.pf-bio.empty{color:rgba(0,0,0,.42)}
+.pf-chips{display:flex;justify-content:center;flex-wrap:wrap;
+  gap:8px;margin-top:14px;padding:0 18px}
+.pf-chip{display:inline-flex;align-items:center;gap:6px;
+  padding:6px 13px;border-radius:999px;font-size:12.5px;
+  font-weight:700;color:#6d5518;background:#fff;
+  border:1px solid rgba(185,138,62,.35);
+  box-shadow:0 4px 12px rgba(138,109,31,.08)}
+.pf-chip .pres{width:8px;height:8px;border-radius:50%;
+  background:#b9bec7;flex:none}
+.pf-chip .pres.on{background:#2fbf71;
+  box-shadow:0 0 7px rgba(47,191,113,.8)}
+.pf-body{padding:18px 16px 0;display:flex;
+  flex-direction:column;gap:14px}
+/* the gold level card, design 3: المستوى and the experience
+   on the reading side, the big level number with its badge
+   on the other, the gold progress bar under them */
+.pf-level-card{display:flex;align-items:center;gap:14px;
+  padding:16px 18px;border-radius:22px;color:#4a3808;
+  background:linear-gradient(135deg,#fdf3d7 0%,#f7e3ae 45%,
+    #ecc987 100%);
+  border:1px solid rgba(185,138,62,.45);
+  box-shadow:0 12px 28px rgba(185,138,62,.22)}
+.pf-level-main{flex:1;min-width:0;text-align:start}
+.pf-level-main b{display:block;font-size:17px;font-weight:800}
+.pf-level-main span{display:block;margin-top:3px;
+  font-size:12.5px;font-weight:600;color:rgba(74,56,8,.72)}
+.pf-level-bar{margin-top:11px;height:8px;border-radius:99px;
+  background:rgba(255,255,255,.65);overflow:hidden;
+  box-shadow:inset 0 1px 3px rgba(138,109,31,.25)}
+.pf-level-fill{height:100%;border-radius:99px;
+  background:linear-gradient(90deg,#d9a94e,#b98a3e)}
+.pf-level-note{margin-top:7px;font-size:12px;font-weight:600;
+  color:rgba(74,56,8,.78)}
+.pf-level-big{flex:none;text-align:center}
+.pf-level-big img{height:52px;width:auto;display:block;
+  margin:0 auto;filter:drop-shadow(0 4px 10px rgba(138,109,31,.35))}
+.pf-level-big b{display:block;font-size:30px;font-weight:900;
+  line-height:1.15;color:#8a6d1f}
+.pf-card{background:#fff;border:1px solid rgba(185,138,62,.32);
+  border-radius:22px;padding:15px 16px;
+  box-shadow:0 8px 22px rgba(138,109,31,.08)}
+.pf-stats{display:grid;grid-template-columns:1fr 1fr 1fr}
+.pf-stat{display:flex;flex-direction:column;align-items:center;
+  gap:2px;text-align:center;padding:0 4px}
+.pf-stat + .pf-stat{border-inline-start:
+  1px solid rgba(185,138,62,.18)}
+.pf-stat svg{width:24px;height:24px}
+.pf-stat b{font-size:19px;font-weight:800;color:#111;
+  line-height:1.25}
+.pf-stat span{font-size:12px;font-weight:600;
+  color:rgba(0,0,0,.55)}
+.pf-duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pf-duo .pf-card{padding:13px 14px}
+.pf-card-head{display:flex;align-items:center;
+  justify-content:space-between;gap:8px;margin-bottom:11px}
+.pf-card-head b{font-size:15px;font-weight:800;color:#111}
+.pf-card-head .pf-all{display:inline-flex;align-items:center;
+  gap:2px;font-size:12px;font-weight:700;color:#8a6d1f;
+  cursor:pointer}
+.pf-card-head .pf-all svg{width:13px;height:13px;
+  stroke:currentColor;fill:none;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round}
+.pf-badge-rows{display:flex;flex-direction:column;gap:10px}
+.pf-badge-row{display:flex;align-items:center;gap:10px;
+  --bh:26px;font-size:13.5px;font-weight:700;color:#111}
+.pf-badge-row .role-ic svg{height:var(--bh)}
+.pf-badge-row .lvl-seg{margin-inline-start:0}
+.pf-badge-row .lvl-seg img{height:var(--bh)}
+.pf-badge-row .lvl-num{position:absolute;top:-7px;bottom:auto;
+  inset-inline-start:auto;inset-inline-end:-9px;z-index:2;
+  min-width:16px;height:16px;padding:0 3px;border-radius:999px;
+  display:grid;place-items:center;background:#fff;color:#000;
+  font-size:9.5px;font-weight:900;line-height:1;margin:0;
+  box-shadow:0 1px 5px rgba(0,0,0,.22),
+    inset 0 0 0 1px rgba(0,0,0,.07)}
+.pf-gift-top{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pf-gift-top .pf-gt{text-align:center}
+.pf-gift-top img{width:46px;height:46px;object-fit:contain;
+  display:block;margin:0 auto}
+.pf-gift-top span{display:block;margin-top:3px;font-size:12px;
+  font-weight:700;color:rgba(0,0,0,.62)}
+.pf-gifts-empty{font-size:13px;font-weight:600;
+  color:rgba(0,0,0,.5);text-align:center;padding:8px 0}
+#profileSheet .prof-gifts-list{display:none}
+#profileSheet .prof-gifts-list.open{display:block}
+.pf-gift-row{display:flex;align-items:center;gap:10px;
+  padding:8px 2px;border-top:1px solid rgba(185,138,62,.16);
+  font-size:13.5px}
+.pf-gift-row img{width:34px;height:34px;object-fit:contain;
+  flex:none}
+.pf-gift-row .nm{flex:1;min-width:0;font-weight:700;color:#111}
+.pf-gift-row .ct{font-weight:700;color:rgba(0,0,0,.6)}
+.pf-gift-row .vl{font-weight:800;color:#8a6d1f}
+.pf-actions{display:flex;gap:12px;margin-top:2px}
+.pf-act{flex:1;display:flex;align-items:center;
+  justify-content:center;gap:8px;padding:15px 12px;
+  border-radius:999px;font-size:15.5px;font-weight:800;
+  cursor:pointer;transition:transform .15s ease}
+.pf-act:active{transform:scale(.97)}
+.pf-act svg{width:19px;height:19px;stroke:currentColor;
+  fill:none;stroke-width:1.8;stroke-linecap:round;
+  stroke-linejoin:round}
+.pf-act.gold{color:#3d2c05;
+  background:linear-gradient(180deg,#f3d488,#d9a94e);
+  border:1px solid rgba(185,138,62,.6);
+  box-shadow:0 10px 24px rgba(185,138,62,.35)}
+.pf-act.ghost{color:#8a6d1f;background:#fff;
+  border:1px solid rgba(185,138,62,.5)}
+.pf-seat{align-self:center;font-size:14px;font-weight:700;
+  color:#8a6d1f;cursor:pointer;padding:6px 14px}
+[data-ava-profile]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -7282,7 +7497,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612591000";
+var MAJLIS_BUILD = "202612592000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -9248,7 +9463,14 @@ function paintGrantPeople(){
         return '<div role="button" class="mod-person grant-person' +
           (sel ? " sel" : "") + '" data-grant-i="' + i +
           '" aria-label="اختيار ' + esc(c.name) + '">' +
-          '<span class="online-ava">' + c.avatar + '</span>' +
+          '<span class="online-ava"' +
+          ((c.seat || (c.guest && c.guest.acct) ||
+            (c.profile && c.profile !== "guest"))
+            ? ' role="button" data-ava-profile="' +
+              esc(c.seat || (c.guest && c.guest.acct
+                ? "guest:" + c.guest.acct : c.profile)) +
+              '" aria-label="ملف ' + esc(c.name) + '"'
+            : "") + '>' + c.avatar + '</span>' +
           '<span class="who"><b class="' +
           nameStyleClass(c.style).trim() + '">' + esc(c.name) +
           '</b><span>' + esc(c.sub) + '</span></span>' +
@@ -15981,83 +16203,190 @@ function fillProfile(id){
   profileOf = id;
   var isMe = id === me, st = statusOf(id), name = dispName(id);
   var bioText = cleanBio(st.mood);
-  /* the received-gifts box is the same on every profile — own
-     account and anyone else's alike: الهدايا المستلمة, عرض الكل
-     with the per-gift rows, and the three totals (هدية / قيمة
-     الهدايا / مرات الإهداء), all from that person's own ledger */
-  function giftsBox(gs){
-    var giftRows = Object.keys(gs.byKey).sort(function(a, b){
-      return gs.byKey[b].count - gs.byKey[a].count || gs.byKey[b].value - gs.byKey[a].value;
-    }).map(function(k){
-      var g = GIFTS[k], row = gs.byKey[k];
-      return '<div class="prof-gift-row">'+
-        (g ? '<img src="'+giftCut(g)+'" alt="">' : '')+
-        '<span class="nm">'+esc(g ? g.name : (RETIRED_GIFTS[k] || "هدية"))+'</span>'+
-        '<span class="ct">×'+fmtPoints(row.count)+'</span>'+
-        '<span class="vl">✦ '+fmtPoints(row.value)+'</span></div>';
-    }).join("");
-    return '<div class="prof-gifts">'+
-        '<div class="prof-gifts-head"><b>'+GIFT_ICON+'الهدايا المستلمة</b>'+
-          '<span role="button" class="prof-gifts-all" data-prof-act="gifts-all" aria-label="عرض كل الهدايا المستلمة"><span>عرض الكل</span>'+CHEV_ICON+'</span></div>'+
-        '<div class="prof-gifts-stats">'+
-          '<div class="prof-gstat">'+GSTAT_GIFT+'<b>'+fmtPoints(gs.count)+'</b><span>هدية</span></div>'+
-          '<div class="prof-gstat">'+GSTAT_GEM+'<b>'+fmtPoints(gs.value)+'</b><span>قيمة الهدايا</span></div>'+
-          '<div class="prof-gstat">'+GSTAT_CROWN+'<b>'+fmtPoints(gs.sent)+'</b><span>مرات الإهداء</span></div>'+
-        '</div>'+
-        '<div class="prof-gifts-list" id="profGiftsList">'+
-          (giftRows || '<div class="prof-gifts-empty">'+(isMe ? "ما وصلك هدايا بعد" : "ما وصلته هدايا بعد")+'</div>')+
-        '</div>'+
-      '</div>';
+  var role = roleOf(id), xp = dispXp(id);
+  var gs = giftStatsFor(id);
+  /* صفحة الملف الكاملة — التصميم الثالث (2026-12-31): the
+     same full page for every account, own or anyone else's,
+     with the account's real level, badges and gift ledger.
+     Nothing invented: no followers, no views — the three
+     totals are the gifts that arrived, their value, and the
+     times this person has gifted, from their own ledger. */
+  var giftKeys = Object.keys(gs.byKey).sort(function(a, b){
+    return gs.byKey[b].count - gs.byKey[a].count ||
+      gs.byKey[b].value - gs.byKey[a].value;
+  });
+  var giftTop = giftKeys.slice(0, 4).map(function(k){
+    var g = GIFTS[k];
+    return '<div class="pf-gt">' +
+      (g ? '<img src="' + giftCut(g) + '" alt="">' : "") +
+      '<span>×' + fmtPoints(gs.byKey[k].count) + '</span></div>';
+  }).join("");
+  var giftRows = giftKeys.map(function(k){
+    var g = GIFTS[k], row = gs.byKey[k];
+    return '<div class="pf-gift-row">' +
+      (g ? '<img src="' + giftCut(g) + '" alt="">' : "") +
+      '<span class="nm">' +
+        esc(g ? g.name : (RETIRED_GIFTS[k] || "هدية")) + '</span>' +
+      '<span class="ct">×' + fmtPoints(row.count) + '</span>' +
+      '<span class="vl">✦ ' + fmtPoints(row.value) + '</span></div>';
+  }).join("");
+  var levelCard = "";
+  if(xp !== null && xp !== undefined){
+    var pr = xpProgress(xp);
+    levelCard = '<div class="pf-level-card">' +
+      '<div class="pf-level-main"><b>المستوى ' + pr.level +
+        '</b><span>' + fmtPoints(pr.into) + ' / ' +
+        fmtPoints(pr.need) + ' نقطة خبرة</span>' +
+        '<div class="pf-level-bar" role="progressbar" ' +
+        'aria-label="تقدم اللفل" aria-valuemin="0" ' +
+        'aria-valuemax="' + pr.need + '" aria-valuenow="' +
+        pr.into + '"><div class="pf-level-fill" style="width:' +
+        pr.pct + '%"></div></div>' +
+        '<div class="pf-level-note">' +
+        (pr.level >= 60 ? "وصلت أعلى لفل"
+          : "باقي " + fmtPoints(pr.remain) + " خبرة للفل " +
+            (pr.level + 1)) + '</div></div>' +
+      '<div class="pf-level-big">' + levelIconHtml(pr.level) +
+        '<b>' + pr.level + '</b></div></div>';
   }
-  var below = "";
+  var badgesCard = '<div class="pf-card">' +
+    '<div class="pf-card-head"><b>شاراتي</b></div>' +
+    '<div class="pf-badge-rows">' +
+      '<div class="pf-badge-row">' + roleIconHtml(role) +
+        '<span>' + esc(ROLE_BADGES[role].ar) + '</span></div>' +
+      (xp !== null && xp !== undefined
+        ? '<div class="pf-badge-row">' + levelSegHtml(xp) +
+          '<span>لفل ' + levelOfXp(xp) + '</span></div>'
+        : "") +
+    '</div></div>';
+  var giftsCard = '<div class="pf-card">' +
+    '<div class="pf-card-head"><b>الهدايا</b>' +
+      (giftKeys.length
+        ? '<span role="button" class="pf-all" ' +
+          'data-prof-act="gifts-all" ' +
+          'aria-label="عرض كل الهدايا المستلمة">' +
+          '<span>عرض الكل</span>' + CHEV_ICON + '</span>'
+        : "") +
+    '</div>' +
+    (giftTop
+      ? '<div class="pf-gift-top">' + giftTop + '</div>'
+      : '<div class="pf-gifts-empty">' +
+        (isMe ? "ما وصلك هدايا بعد" : "ما وصلته هدايا بعد") +
+        '</div>') +
+    '</div>';
+  var actions = "";
   if(isMe){
-    /* the seat line belongs to the room alone: opened from
-       الساحة or any white page, my profile carries no
-       «اختر مقعدًا» (2026-12-31) */
-    below = giftsBox(giftStatsFor(id))+
+    actions = '<div class="pf-actions">' +
+      '<div role="button" class="pf-act gold" ' +
+        'data-prof-act="edit" aria-label="تعديل الملف">' +
+        '<svg viewBox="0 0 24 24"><path d="M12 20h9"/>' +
+        '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>' +
+        '</svg>تعديل الملف</div></div>' +
+      /* the seat line belongs to the room alone: opened from
+         الساحة or any white page, my profile carries no
+         «اختر مقعدًا» (2026-12-31) */
       (document.body.classList.contains("room-inside")
-        ? '<div class="prof-seat-row"><span role="button" class="prof-seat-btn" data-prof-act="' +
+        ? '<div role="button" class="pf-seat" data-prof-act="' +
           (mySeatPos >= 0 ? "seat-leave" : "seat-pick") + '">' +
           (mySeatPos >= 0 ? "مغادرة المقعد" : "اختر مقعدًا") +
-          '</span></div>'
+          '</div>'
         : "");
   }else{
-    below = giftsBox(giftStatsFor(id))+
-      '<div class="prof-rounds">'+
-        '<div role="button" class="prof-round" data-prof-act="gift" aria-label="أرسل هدية لـ'+esc(name)+'"><span class="orb">'+GIFT_ICON+'</span><span>هدية</span></div>'+
-        '<div role="button" class="prof-round" data-prof-act="dm" aria-label="أرسل رسالة خاصة لـ'+esc(name)+'"><span class="orb">'+MSG_ICON+'</span><span>رسالة</span></div>'+
-      '</div>';
+    actions = '<div class="pf-actions">' +
+      '<div role="button" class="pf-act gold" ' +
+        'data-prof-act="dm" aria-label="أرسل رسالة خاصة لـ' +
+        esc(name) + '">' + MSG_ICON + 'رسالة</div>' +
+      '<div role="button" class="pf-act ghost" ' +
+        'data-prof-act="gift" aria-label="أرسل هدية لـ' +
+        esc(name) + '">' + GIFT_ICON + 'هدية</div></div>';
   }
   $("profileSheet").classList.toggle("peer", !isMe);
   $("profileSheet").classList.toggle("own", isMe);
-  /* the circular seat picture above the name for EVERY account —
-     own, the other person, guest (photo or guest icon) — with its
-     frame; dispAvatar is the exact seat rendering, so the card
-     can never drift from the seat again */
   $("profileBody").innerHTML =
-    '<div class="prof-cover">'+
-      '<div class="prof-top">'+
-        '<span class="prof-pill"><span class="pres'+(st.on?" on":"")+'"></span>'+(st.on ? "متصل" : "غير متصل")+'</span>'+
-        '<span class="prof-pill points">✦ '+(roleOf(id) === "owner" ? "∞ غير محدود" : fmtPoints(dispPoints(id))+' نقطة')+'</span>'+
-      '</div>'+
-      '<div class="prof-name-wrap">'+
-        '<span class="prof-ava" aria-hidden="true">'+dispAvatar(id)+'</span>'+
-        '<div class="prof-name">' +
-        nameLevelHtml('<span class="prof-name-text'+
-          nameStyleClass(dispNameStyle(id))+'">'+esc(name)+'</span>',
-          dispXp(id), "big", "plain", null, "level") + '</div>'+
-        levelProfileHtml(id) +
-        /* حالتي alone under the name, display only on the card —
-           editing lives solely in إعدادات الحساب (accMood) */
-        '<div class="prof-bio-line'+(bioText ? "" : " empty")+'" aria-label="حالتي '+esc(name)+'">'+esc(bioText || "بدون حالة")+'</div></div>'+
-    '</div>'+
-    '<div class="prof-body">'+below+'</div>';
+    '<div class="pf-head">' +
+      '<div role="button" class="pf-icon-btn back" ' +
+        'data-prof-act="back" aria-label="رجوع">' +
+        '<svg viewBox="0 0 24 24">' +
+        '<path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>' +
+      '<div class="pf-title">نجد ظفار</div>' +
+      (isMe
+        ? '<div role="button" class="pf-icon-btn" ' +
+          'data-prof-act="settings" aria-label="الإعدادات">' +
+          '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" ' +
+          'r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87' +
+          'l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 ' +
+          '15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09' +
+          'A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06' +
+          'a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15' +
+          'a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 ' +
+          '0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 ' +
+          '1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 ' +
+          '0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 ' +
+          '1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 ' +
+          '2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 ' +
+          '1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 ' +
+          '1z"/></svg></div>'
+        : '<div class="pf-icon-btn spacer" aria-hidden="true">' +
+          '</div>') +
+    '</div>' +
+    '<div class="pf-hero">' +
+      '<span class="prof-ava" aria-hidden="true">' +
+        dispAvatar(id) +
+        (isMe
+          ? '<span role="button" class="pf-cam" ' +
+            'data-prof-act="edit" aria-label="تعديل الصورة">' +
+            CAM_ICON + '</span>'
+          : "") +
+      '</span>' +
+      '<div class="pf-name' + nameStyleClass(dispNameStyle(id)) +
+        '">' + esc(name) + '</div>' +
+      '<div class="pf-badges">' + roleIconHtml(role) +
+        (xp !== null && xp !== undefined ? levelSegHtml(xp) : "") +
+      '</div>' +
+      '<div class="pf-bio' + (bioText ? "" : " empty") +
+        '" aria-label="حالتي ' + esc(name) + '">' +
+        esc(bioText || "بدون حالة") + '</div>' +
+      '<div class="pf-chips">' +
+        '<span class="pf-chip"><span class="pres' +
+          (st.on ? " on" : "") + '"></span>' +
+          (st.on ? "متصل" : "غير متصل") + '</span>' +
+        '<span class="pf-chip">' + esc(ROLE_BADGES[role].ar) +
+          '</span>' +
+        '<span class="pf-chip">✦ ' +
+          (role === "owner" ? "∞ غير محدود"
+            : fmtPoints(dispPoints(id)) + " نقطة") + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="pf-body">' +
+      levelCard +
+      '<div class="pf-card pf-stats">' +
+        '<div class="pf-stat">' + GSTAT_GIFT + '<b>' +
+          fmtPoints(gs.count) + '</b><span>هدية</span></div>' +
+        '<div class="pf-stat">' + GSTAT_GEM + '<b>' +
+          fmtPoints(gs.value) + '</b><span>قيمة الهدايا</span>' +
+        '</div>' +
+        '<div class="pf-stat">' + GSTAT_CROWN + '<b>' +
+          fmtPoints(gs.sent) + '</b><span>مرات الإهداء</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pf-duo">' + badgesCard + giftsCard + '</div>' +
+      (giftRows
+        ? '<div class="pf-card prof-gifts-list" ' +
+          'id="profGiftsList">' + giftRows + '</div>'
+        : "") +
+      actions +
+    '</div>';
   sweepLoadedImgs($("profileBody"));
   stripFocusable($("profileBody"));
   $("profileBody").querySelectorAll("[data-prof-act]").forEach(function(b){
     b.addEventListener("click", function(){
       var act = b.getAttribute("data-prof-act");
-      if(act === "photo") pickProfilePhoto();
+      if(act === "back"){
+        $("profileSheet").classList.remove("show", "page-cover",
+          "full-page", "room-scope", "tab-page", "leaving");
+      }
+      else if(act === "edit") openAccount(true);
+      else if(act === "photo") pickProfilePhoto();
       else if(act === "remove-photo") removeProfilePhoto();
       else if(act === "name") startNameEdit();
       else if(act === "name-save") saveMyName();
@@ -16141,6 +16470,20 @@ function openProfile(id, anchor){
   fillProfile(id);
   openSheet("profileSheet", anchor);
 }
+/* عند الضغط على أي صورة (2026-12-31): any account picture
+   carrying data-ava-profile opens that account's full profile
+   page, and the tap never falls through to the row under it
+   (a conversation, a post, an invitation, a notification) */
+document.addEventListener("click", function(e){
+  var el = e.target && e.target.closest
+    ? e.target.closest("[data-ava-profile]") : null;
+  if(!el) return;
+  if(el.closest && el.closest("#profileSheet")) return;
+  var pid = el.getAttribute("data-ava-profile");
+  if(!pid) return;
+  e.preventDefault(); e.stopPropagation();
+  openProfile(pid, el);
+}, true);
 function refreshProfileIfOpen(id){
   var same = profileOf === id ||
     (id === "guest" && isGuestSeatId(profileOf)) ||
@@ -18497,6 +18840,23 @@ function dmIdentAvatarHtml(ident, lazy, noFrame){
 function dmAvatarHtml(conv, noFrame){
   return dmIdentAvatarHtml(dmLiveIdent(conv), true, noFrame);
 }
+/* the profile-page id behind a private identity, so tapping
+   their picture in الرسائل — the list, the conversation head
+   or a sender row — opens their full profile page */
+function dmProfileId(ident){
+  if(!ident) return "";
+  var live = dmLiveIdent(ident);
+  if(live.guest){
+    var peer = peerGuestForSnap(live.guest);
+    if(peer) return "guest:" + peerGuestKey(peer);
+    var acct = validDmId(live.guest.acct);
+    return acct ? "guest:" + acct : "";
+  }
+  if(live.profile === "haitham" || live.profile === "farah")
+    return live.profile;
+  if(live.profile === "owner") return "owner";
+  return "";
+}
 function dmLocalKey(){ return "majlis-dm-v1-" + dmPrimary; }
 function saveDmLocal(){
   if(!dmPrimary) return;
@@ -19737,8 +20097,14 @@ function dmMsgHtml(m, grp){
   }else{
     ident = dmLiveIdent(m.sender || dmOpenConv || {});
   }
+  var senderPid = m.mine ? me : dmProfileId(ident);
   var head = grp.first ? '<div class="dm-sender">' +
-    dmIdentAvatarHtml(ident, true, true) +
+    (senderPid
+      ? '<span role="button" data-ava-profile="' +
+        esc(senderPid) + '" aria-label="ملف ' +
+        esc(ident.name || "") + '">' +
+        dmIdentAvatarHtml(ident, true, true) + '</span>'
+      : dmIdentAvatarHtml(ident, true, true)) +
     nameLevelHtml('<span class="msg-name' +
       nameStyleClass(ident.style) + '">' +
       esc(ident.name || "") + '</span>', ident.xp, "", "pill",
@@ -19850,6 +20216,15 @@ function paintDmHead(conv){
   var live = dmLiveIdent(conv);
   var name = live.name || conv.name || "";
   var photo = live.photo;
+  var headAva = $("dmHeadAva");
+  if(headAva){
+    var headPid = dmProfileId(conv);
+    if(headPid){
+      headAva.setAttribute("data-ava-profile", headPid);
+      headAva.setAttribute("role", "button");
+      headAva.setAttribute("aria-label", "ملف " + name);
+    }else headAva.removeAttribute("data-ava-profile");
+  }
   var sig = [dmResolve(conv.other || ""), name, live.style || "",
     live.frame || "", live.profile || conv.profile || "",
     photo.length + ":" + photo.slice(-24),
@@ -19886,7 +20261,11 @@ function paintDmList(){
       '" data-dm-conv="' + esc(c.other) +
       '" aria-label="محادثة خاصة مع ' + esc(c.name) +
       (c.unread ? "، " + fmtPoints(c.unread) + " غير مقروءة" : "") + '">' +
-      dmAvatarHtml(c) +
+      (dmProfileId(c)
+        ? '<span role="button" data-ava-profile="' +
+          esc(dmProfileId(c)) + '" aria-label="ملف ' +
+          esc(c.name) + '">' + dmAvatarHtml(c) + '</span>'
+        : dmAvatarHtml(c)) +
       '<span class="who">' +
       /* no badge in the inbox list (2026-12-31: «شارة الليفل
          تنضاف هنا بس داخل المحادثات») — in الرسائل it stands
@@ -22465,7 +22844,14 @@ function openGamePicker(type, anchor){
       (off ? " off" : "") + '" data-pick="' + i +
       '" aria-disabled="' + off + '" aria-label="دعوة ' +
       esc(p.name) + '، ' + status + '">' +
-      '<span class="online-ava">' +
+      '<span class="online-ava"' +
+      ((p.seat || p.key.indexOf("a:") === 0 ||
+        p.key.indexOf("seat:") === 0)
+        ? ' role="button" data-ava-profile="' +
+          esc(p.seat || (p.key.indexOf("a:") === 0
+            ? "guest:" + p.key.slice(2) : p.key.slice(5))) +
+          '" aria-label="ملف ' + esc(p.name) + '"'
+        : "") + '>' +
       (p.avatar || esc(graphemeList(p.name)[0] || "؟")) +
       (off ? "" : '<span class="pres" aria-hidden="true"></span>') +
       '</span><span class="online-who">' +
@@ -23675,9 +24061,13 @@ function openSheet(id, anchor, mode){
      id === "themeSheet")
     keepSheets = ["accountSheet", "settingsSheet"].filter(
       function(p){ return $(p).classList.contains("show"); });
-  else if(id === "profileSheet" &&
-          $("onlineSheet").classList.contains("show"))
-    keepSheets = ["onlineSheet"];
+  else if(id === "profileSheet")
+    /* the full profile page stands over whatever opened it —
+       a conversation, الإعدادات, الإشعارات, the online list —
+       and going back reveals that page exactly as it was */
+    keepSheets = ["dmSheet", "settingsSheet", "accountSheet",
+      "onlineSheet", "arenaNotifSheet", "gamePickSheet"].filter(
+      function(p){ return $(p).classList.contains("show"); });
   else if(id === "accountSheet") keepSheets = ["settingsSheet"];
   else if(id === "giftSheet" && typeof dmGiftMode !== "undefined" &&
           dmGiftMode)
@@ -23770,7 +24160,19 @@ function openSheet(id, anchor, mode){
     startKbTracking(900);
     return;
   }
-  if(id === "profileSheet" || id === "storeSheet" || id === "themeSheet" || id === "frameSheet" || id === "gamePickSheet"){
+  if(id === "profileSheet"){
+    /* صفحة الملف الكاملة: pinned to the screen edges like
+       صفحة الحساب, no anchor morph, back at its top */
+    sheet.style.left = "0px"; sheet.style.top = "0px";
+    sheet.style.transform = ""; sheet.style.opacity = "";
+    sheet.style.transition = ""; sheet.style.boxShadow = "";
+    sheet.scrollTop = 0;
+    sheet.style.animation = "none"; void sheet.offsetWidth;
+    sheet.style.animation = "";
+    startKbTracking(900);
+    return;
+  }
+  if(id === "storeSheet" || id === "themeSheet" || id === "frameSheet" || id === "gamePickSheet"){
     /* profile card, points store and the backgrounds wheel:
        centered on screen (the wheel band is full width, so its
        centre is the screen centre in both directions). The
@@ -24579,7 +24981,10 @@ function paintRoomLobby(people){
   lobbySig = sig;
   peopleEl.classList.toggle("show", others.length > 0);
   peopleEl.innerHTML = others.map(function(x){
-    return '<span class="lobby-person"><span class="online-ava">' +
+    return '<span class="lobby-person">' +
+      '<span class="online-ava" role="button" ' +
+      'data-ava-profile="' + esc(x.id) +
+      '" aria-label="ملف ' + esc(x.name) + '">' +
       x.avatar + '</span>' +
       nameLevelHtml('<span class="lobby-name-text' +
         nameStyleClass(x.style) + '">' + esc(x.name) + '</span>',
@@ -25851,7 +26256,19 @@ function notifAvatarHtml(n){
       '<svg viewBox="0 0 24 24"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5.1 5 7.8 5c1.7 0 3.3.9 4.2 2.3C12.9 5.9 14.5 5 16.2 5 18.9 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8z"/></svg></span>'
     : '<span class="notif-kind reply" aria-hidden="true">' +
       '<svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5"/><path d="M4 10h7a6 6 0 0 1 6 6v3"/></svg></span>';
-  return '<span class="notif-ava">' + inner + badge + '</span>';
+  var pid = "";
+  if(n.author) pid = postProfileId(n.author);
+  else{
+    var lk = n.likeKey || (n.like && n.like.key) || "";
+    if(lk.indexOf("s:") === 0) pid = lk.slice(2);
+    else if(lk.indexOf("a:") === 0)
+      pid = (typeof dmPrimary !== "undefined" && dmPrimary &&
+        lk.slice(2) === dmPrimary) ? me : "guest:" + lk.slice(2);
+  }
+  return '<span class="notif-ava"' +
+    (pid ? ' role="button" data-ava-profile="' + esc(pid) +
+      '" aria-label="ملف ' + esc(n.name || "") + '"' : "") +
+    '>' + inner + badge + '</span>';
 }
 function renderArenaNotifs(){
   var list = arenaNotifications(), seen = arenaNotifSeenTs(),
@@ -27434,7 +27851,9 @@ function paintComposeHead(){
   var bannerKey = dispBanner(me);
   head.className = bannerHeadClass(bannerKey);
   head.innerHTML = bannerImgHtml(bannerKey) +
-    '<span class="post-ava" aria-hidden="true">' +
+    '<span class="post-ava" role="button" ' +
+    'data-ava-profile="' + esc(me) +
+    '" aria-label="ملفي الشخصي">' +
     dispAvatar(me, true) + '</span>' +
     '<span class="post-who"><span class="post-name">' +
     nameLevelHtml(styledNameHtml(dispName(me), myNameStyle()),
@@ -28905,6 +29324,9 @@ $("settingsBack").addEventListener("click", settingsBackAction);
       if(el.id !== "dmSheet" && el.id !== "settingsSheet" &&
          el.id !== "accountSheet") sheet = el;
     });
+    /* the full profile page stands over the page that opened
+       it, so it is always the first step back */
+    if(shown("profileSheet")) sheet = $("profileSheet");
     if(sheet){
       if(sheet.id === "moodSheet"){ cancelBio(); return true; }
       if(kbOpen && (kbKind === "name" || kbKind === "pass" ||
@@ -30371,9 +30793,14 @@ function modsMsg(text, ok){
   msg.className = "acc-msg" + (ok ? " ok" : "");
   msg.textContent = text || "";
 }
-function modPersonHtml(name, sub, avatar, act, key, label){
+function modPersonHtml(name, sub, avatar, act, key, label, pid){
   return '<div class="mod-person">' +
-    (avatar ? '<span class="online-ava">' + avatar + '</span>' : "") +
+    (avatar
+      ? '<span class="online-ava"' +
+        (pid ? ' role="button" data-ava-profile="' + esc(pid) +
+          '" aria-label="ملف ' + esc(name) + '"' : "") +
+        '>' + avatar + '</span>'
+      : "") +
     '<span class="who"><b>' + esc(name) + '</b><span>' + esc(sub) +
     '</span></span>' +
     '<span role="button" class="mod-act ' + act +
@@ -30440,8 +30867,13 @@ function paintMembers(){
         '<path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6' +
         'a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6' +
         'a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg></span>';
+    var memberPid = r.here ? r.here.id
+      : m.seat ? m.seat : "guest:" + m.k;
     return '<div class="mod-person member-row">' +
-      '<span class="online-ava">' + avatar + '</span>' +
+      '<span class="online-ava" role="button" ' +
+      'data-ava-profile="' + esc(memberPid) +
+      '" aria-label="ملف ' + esc(name) + '">' +
+      avatar + '</span>' +
       '<span class="m-who">' +
       nameLevelHtml('<b class="m-name' +
         nameStyleClass(style) + '">' + esc(name) + '</b>',
@@ -30493,7 +30925,8 @@ function paintOwnerPanel(){
     return modPersonHtml(here ? here.name : (m.n || m.u || "مشرف"),
       here ? "مشرف · في الغرفة الآن"
         : "مشرف" + (m.u ? " · @" + m.u : ""),
-      here ? here.avatar : "", "remove", m.k, "إزالة الإشراف");
+      here ? here.avatar : "", "remove", m.k, "إزالة الإشراف",
+      here ? here.id : "");
   }).join("") : '<div class="mod-empty">لا يوجد مشرفون الآن.</div>';
   var others = people.filter(function(x){ return !x.self && x.modKey; });
   presEl.innerHTML = others.length ? others.map(function(x){
@@ -30501,7 +30934,7 @@ function paintOwnerPanel(){
     return modPersonHtml(x.name,
       isMod ? "مشرف الآن" : (x.role === "guest" ? "زائر" : "عضو"),
       x.avatar, isMod ? "remove" : "assign", x.modKey,
-      isMod ? "إزالة الإشراف" : "تعيين مشرف");
+      isMod ? "إزالة الإشراف" : "تعيين مشرف", x.id);
   }).join("")
     : '<div class="mod-empty">لا أحد غيرك في الغرفة الآن — عيّن باسم المستخدم تحت.</div>';
   [listEl, presEl].forEach(function(el){
