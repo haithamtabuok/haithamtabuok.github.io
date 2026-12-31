@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612524000">
+<meta name="majlis-build" content="202612526000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1066,9 +1066,10 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
 #gameCard.show.play.result .gmain{min-height:40px;padding:8px;font-size:14.5px}
 #gameCard.show.play.result .game-foot{padding-top:8px}
 /* the approved count (Haitham, 2026-12-31): each player's name
-   in the yellow of «التفاصيل», then his five circles — a green
-   circle with a white check for every question he has finished,
-   a gold centre on the one he stands at, hollow for the rest.
+   in the yellow of «التفاصيل», then his five small golden dots
+   («نقاط ذهبية صغيرة بدل الصح الأخضر الكبير») — a filled gold
+   dot for every question he has finished, a pulsing gold dot on
+   the one he stands at, a hollow ring for the rest.
    The two rows share one name column so the circles line up,
    and each player walks his own five without waiting for the
    other: he can finish all five while the other is still on
@@ -1080,18 +1081,18 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
   text-overflow:ellipsis;white-space:nowrap;text-align:start;
   font-size:13.5px;font-weight:800;line-height:1.5;
   text-shadow:0 1px 3px rgba(2,10,24,.88)}
-#gameCard.show.play .gcount-dots{display:flex;gap:7px;direction:rtl}
-#gameCard.show.play .gdot{width:21px;height:21px;flex:none;border-radius:50%;
-  display:grid;place-items:center;font-size:12px;font-weight:900;color:#fff;
-  background:rgba(8,22,46,.18);border:1.5px solid rgba(255,255,255,.72);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
-#gameCard.show.play .gdot.now{border-color:var(--gold2);
-  box-shadow:0 0 0 3px rgba(236,211,160,.16),inset 0 1px 0 rgba(255,255,255,.25)}
-#gameCard.show.play .gdot.now::after{content:"";width:7px;height:7px;
-  border-radius:50%;background:var(--gold2)}
-#gameCard.show.play .gdot.done{background:linear-gradient(150deg,#3ddc84,#1fae5f);
-  border-color:rgba(140,255,190,.9);
-  box-shadow:0 3px 10px rgba(20,140,80,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+#gameCard.show.play .gcount-dots{display:flex;gap:9px;direction:rtl;align-items:center;
+  min-height:22px}
+#gameCard.show.play .gdot{width:8px;height:8px;flex:none;border-radius:50%;
+  background:transparent;border:1.5px solid rgba(236,211,160,.45)}
+#gameCard.show.play .gdot.now{background:var(--gold2);border-color:var(--gold2);
+  box-shadow:0 0 8px rgba(236,211,160,.75);
+  animation:gdotPulse 1.2s ease-in-out infinite}
+@keyframes gdotPulse{0%,100%{transform:scale(1);opacity:.75}
+  50%{transform:scale(1.35);opacity:1}}
+#gameCard.show.play .gdot.done{background:linear-gradient(150deg,#f0d69a,#c9a35c);
+  border-color:rgba(240,214,154,.95);
+  box-shadow:0 0 6px rgba(236,211,160,.45)}
 /* the score stands in two glass pills side by side, name and
    points together, exactly as approved — no second score row */
 #gameCard.show.play .gscorepills{display:flex;gap:8px;width:100%;
@@ -1105,8 +1106,10 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
 #gameCard.show.play .gscorepill .pname{min-width:0;overflow:hidden;
   text-overflow:ellipsis}
 #gameCard.show.play .gscorepill b{color:var(--gold2);font-weight:800;flex:none}
-/* finished all five, waiting for the other player: one clear
-   pill on the game screen, green check in the middle */
+/* finished all five, waiting for the other player: the other
+   player's own name writing now, with moving dots (Haitham,
+   2026-12-31: «خلصت بانتظار الطرف الثاني بدائي، المفروض اسم
+   الشخص وشي يتحرك») — no green check, no generic wording */
 #gameCard.show.play .gfinished{display:flex;align-items:center;
   justify-content:center;gap:8px;padding:7px 18px;border-radius:999px;
   background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(10,28,58,.30));
@@ -1115,11 +1118,19 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
   font-size:clamp(14px,4.4vw,16px);font-weight:800;line-height:1.5;
   color:var(--gold2);white-space:nowrap;
   text-shadow:0 1px 3px rgba(2,10,24,.88),0 0 14px rgba(2,10,24,.60)}
-#gameCard.show.play .gfinished .gcheck{width:24px;height:24px;flex:none;
-  border-radius:50%;display:grid;place-items:center;font-size:14px;
-  font-weight:900;color:#fff;
-  background:linear-gradient(150deg,#3ddc84,#1fae5f);
-  border:1px solid rgba(140,255,190,.9)}
+#gameCard.show.play .gfinished .gtyping{display:inline-flex;gap:4px;
+  align-items:center;flex:none}
+#gameCard.show.play .gfinished .gtyping i{width:6px;height:6px;
+  border-radius:50%;background:var(--gold2);
+  animation:gtyping 1.2s ease-in-out infinite}
+#gameCard.show.play .gfinished .gtyping i:nth-child(2){animation-delay:.15s}
+#gameCard.show.play .gfinished .gtyping i:nth-child(3){animation-delay:.3s}
+@keyframes gtyping{0%,60%,100%{transform:translateY(0);opacity:.35}
+  30%{transform:translateY(-4px);opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  #gameCard.show.play .gdot.now,
+  #gameCard.show.play .gfinished .gtyping i{animation:none}
+}
 #gameCard.show.play .choice.right{background:linear-gradient(150deg,rgba(87,217,154,.55),rgba(46,160,110,.40));
   border-color:rgba(87,217,154,.9);color:#fff;opacity:1}
 #gameCard.show.play .choice.wrong{background:linear-gradient(150deg,rgba(240,120,120,.45),rgba(190,70,70,.35));
@@ -1177,7 +1188,7 @@ body:has(#gameCard.show.play.page) #roomLiveMini{opacity:0;visibility:hidden;poi
 #gameCard.show.play.page .gq{font-size:21px;line-height:1.65}
 #gameCard.show.play.page .gcount{row-gap:8px}
 #gameCard.show.play.page .gcount-name{font-size:15px}
-#gameCard.show.play.page .gdot{width:23px;height:23px;font-size:13px}
+#gameCard.show.play.page .gdot{width:9px;height:9px}
 #gameCard.show.play.page .gfinished{font-size:clamp(15px,4.6vw,17.5px);padding:9px 20px}
 #gameCard.show.play.page .grow{gap:10px}
 #gameCard.show.play.page .choice{padding:15px 16px;font-size:16.5px}
@@ -6850,7 +6861,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612524000";
+var MAJLIS_BUILD = "202612526000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -15863,8 +15874,10 @@ function respondSync(obj){
   /* a game answer/invite sent while the requester was away:
      hand over the live game state so the game can finish
      instead of hanging on an answer that never arrived */
-  if(typeof activeGame !== "undefined" && activeGame && !activeGame.done)
-    publish({t:"sync-game", game:activeGame});
+  if(typeof activeGame !== "undefined" && activeGame &&
+     activeGame.state === "playing" &&
+     typeof publishGameSync === "function")
+    publishGameSync();
 }
 function cleanWireMsg(raw, publisherId){
   raw = raw || {};
@@ -20713,26 +20726,45 @@ function gameOppSlot(bag){
        bag[keys[i]] !== undefined) return bag[keys[i]];
   return undefined;
 }
+/* every slot on one side, merged question by question
+   (Haitham, 2026-12-31: «انا خلصت وهي خلصت بس معلق ع هنا» —
+   both had finished and the game hung on the waiting screen):
+   an answer stored under a different key than the slot being
+   read (account key vs seat key, a sync from another copy)
+   must still count, so no single slot is ever trusted alone.
+   Exactly two people play: my keys are mine, every other slot
+   is theirs, and the union is what the count and the finish
+   check read. A scalar is a one-question older-build game. */
+function mergedGameArr(bag, mineSide){
+  var out = [];
+  if(!bag) return out;
+  var mk = myGameKey();
+  var pref = mineSide ? [mk, me]
+    : [(activeGame && activeGame.oppKey) || "", peerId()];
+  var keys = Object.keys(bag).sort(function(x, y){
+    return (pref.indexOf(x) < 0 ? 9 : pref.indexOf(x)) -
+           (pref.indexOf(y) < 0 ? 9 : pref.indexOf(y));
+  });
+  keys.forEach(function(k){
+    var isMine = k === mk || k === me;
+    if(mineSide ? !isMine : isMine) return;
+    var v = bag[k];
+    var arr = Array.isArray(v) ? v : v === undefined ? [] : [v];
+    arr.forEach(function(x, i){
+      if(x !== undefined && out[i] === undefined) out[i] = x;
+    });
+  });
+  return out;
+}
 function gameAnswerArrPair(){
   var ans = (activeGame && activeGame.answers) || {};
-  var mine = ans[myGameKey()];
-  if(mine === undefined) mine = ans[me];
-  var theirs = gameOppSlot(ans);
-  /* a scalar is a one-question game saved by an older build */
-  return {mine:Array.isArray(mine) ? mine
-            : mine === undefined ? [] : [mine],
-          theirs:Array.isArray(theirs) ? theirs
-            : theirs === undefined ? [] : [theirs]};
+  return {mine:mergedGameArr(ans, true),
+          theirs:mergedGameArr(ans, false)};
 }
 function gameAnswerTsArrPair(){
   var ts = (activeGame && activeGame.answerTs) || {};
-  var mine = ts[myGameKey()];
-  if(mine === undefined) mine = ts[me];
-  var theirs = gameOppSlot(ts);
-  return {mine:Array.isArray(mine) ? mine
-            : mine === undefined ? [] : [mine],
-          theirs:Array.isArray(theirs) ? theirs
-            : theirs === undefined ? [] : [theirs]};
+  return {mine:mergedGameArr(ts, true),
+          theirs:mergedGameArr(ts, false)};
 }
 /* اعترافات, writing only, answers only (Haitham,
    2026-12-31: «احذفي منها التخمين واعتمدي ع الاجابات فقد
@@ -20749,10 +20781,7 @@ function secretTextOf(round, mineSide, field){
   if(!activeGame) return "";
   var bag = activeGame[field || "secretText"];
   if(!bag) return "";
-  var arr = mineSide
-    ? (bag[myGameKey()] !== undefined ? bag[myGameKey()] : bag[me])
-    : gameOppSlot(bag);
-  var v = Array.isArray(arr) ? arr[round] : "";
+  var v = mergedGameArr(bag, mineSide)[round];
   if(typeof v !== "string" && !mineSide){
     /* their texts may sit under a different key than their
        answer marker (sync from another copy): take any other
@@ -20839,16 +20868,16 @@ function roundInfo(type){
     myScore:myScore, oppScore:oppScore,
     lastDone:lastDone, winners:winners, rounds:rounds};
 }
-/* the five circles beside a player's name: green with a white
-   check for every finished question, gold centre on the one he
-   stands at, hollow for the ones still ahead of him */
+/* the five small golden dots beside a player's name: filled
+   gold for every finished question, pulsing gold on the one he
+   stands at, a hollow ring for the ones still ahead of him */
 function gameCountDotsHtml(arr, total, current){
   var h = "";
   for(var i = 0; i < total; i++){
     var done = !!(arr && arr[i] !== undefined);
     h += '<span class="gdot' +
       (done ? " done" : i === current ? " now" : "") +
-      '" aria-hidden="true">' + (done ? "✓" : "") + '</span>';
+      '" aria-hidden="true"></span>';
   }
   return h;
 }
@@ -21338,6 +21367,8 @@ function submitAnswer(answer, extra){
     gameId:activeGame.id, answer:answer, round:round},
     (extra && extra.secretText) ? {secretText:extra.secretText} : {},
     gameSenderFields()));
+  armGameSync();
+  setTimeout(function(){ publishGameSync(); }, 1200);
   maybeFinishGame();
 }
 /* one compact result card for every game (Haitham, 2026-12-29:
@@ -21369,6 +21400,58 @@ function gresHtml(title, head, myScore, oppScore, detail, detailLabel, strip, fo
       : '') +
     '</div>';
   return h;
+}
+/* the game state itself is rebroadcast while a game runs and
+   for three minutes after it finishes, in every game: one lost
+   answer event (a socket that died silently, a broker drop)
+   used to hang the finished player on the waiting screen for
+   good, because the other side had already finished, closed
+   the result, and nothing ever resent the missing answer.
+   Now the state heals itself within seconds and the result
+   stands the moment both sides hold all five. */
+var gameSyncTimer = null, gameSyncUntil = 0, lastGameSyncSnap = null;
+function publishGameSync(snap){
+  var g = snap || activeGame;
+  if(!g || g.state !== "playing") return;
+  /* only MY OWN answers ride the rebroadcast — the other
+     player's answers and texts are never echoed back, and the
+     result card stays off the wire entirely */
+  var mine = {}, myTs = {}, mySecret = {};
+  [myGameKey(), me].forEach(function(k){
+    if(g.answers && g.answers[k] !== undefined) mine[k] = g.answers[k];
+    if(g.answerTs && g.answerTs[k] !== undefined) myTs[k] = g.answerTs[k];
+    if(g.secretText && g.secretText[k] !== undefined)
+      mySecret[k] = g.secretText[k];
+  });
+  publish({t:"sync-game", game:{
+    id:g.id, type:g.type, idx:g.idx, idxs:g.idxs, state:g.state,
+    done:!!g.done, startedBy:g.startedBy, startedAt:g.startedAt,
+    toKey:g.toKey, selfKey:g.selfKey, selfName:g.selfName,
+    selfStyle:g.selfStyle, selfFemale:g.selfFemale,
+    selfSeat:g.selfSeat, answers:mine, answerTs:myTs,
+    secretText:mySecret}});
+}
+function armGameSync(){
+  if(gameSyncTimer) return;
+  gameSyncTimer = setInterval(function(){
+    loadGameState();
+    if(activeGame && activeGame.state === "playing" && !activeGame.done)
+      publishGameSync();
+    else if(lastGameSyncSnap && Date.now() < gameSyncUntil)
+      publishGameSync(lastGameSyncSnap);
+    else{
+      clearInterval(gameSyncTimer); gameSyncTimer = null;
+      lastGameSyncSnap = null;
+    }
+  }, 4000);
+}
+function keepGameSyncAlive(){
+  if(!activeGame) return;
+  try{ lastGameSyncSnap = JSON.parse(JSON.stringify(activeGame)); }
+  catch(e){ lastGameSyncSnap = activeGame; }
+  gameSyncUntil = Date.now() + 180000;
+  armGameSync();
+  publishGameSync(lastGameSyncSnap);
 }
 function maybeFinishGame(){
   loadGameState();
@@ -21491,6 +21574,7 @@ function maybeFinishGame(){
   }
   sysMsg(chatHtml, "game-" + activeGame.id);
   saveGame(); renderGame();
+  keepGameSyncAlive();
 }
 /* a game button acts on the FIRST touch, on pointerdown
    itself (Haitham, 2026-12-31: «اذا كتبت واخترت انتهيت لازم
@@ -21691,6 +21775,14 @@ function renderGame(){
     return;
   }
   var tInfo = roundInfo(type);
+  if(tInfo.round >= tInfo.total){
+    /* both have finished all five: the result stands NOW, on
+       whichever path the last answer arrived — a merged sync, a
+       restored game, a split key — never a hanging wait */
+    maybeFinishGame();
+    return;
+  }
+  armGameSync();
   var finished = tInfo.myRound >= tInfo.total;
   var tRound = Math.min(tInfo.myRound, tInfo.total - 1);
   var prompt = GAMES[type].prompts[tInfo.idxs[tRound]];
@@ -21712,9 +21804,9 @@ function renderGame(){
      his: say so clearly on the game screen — and nothing more:
      no answers and no details until he finishes too */
   var finishedHtml = finished
-    ? '<div class="gfinished" role="status"><span>خلصت</span>' +
-      '<span class="gcheck" aria-hidden="true">✓</span>' +
-      '<span>بانتظار الطرف الثاني</span></div>'
+    ? '<div class="gfinished" role="status">' + gameOppHtml() +
+      '<span>' + (oppF ? "تكتب الآن" : "يكتب الآن") + '</span>' +
+      '<span class="gtyping" aria-hidden="true"><i></i><i></i><i></i></span></div>'
     : "";
   var midHtml = orbHtml +
     (finished ? ""
