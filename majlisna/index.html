@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612534000">
+<meta name="majlis-build" content="202612536000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1357,6 +1357,56 @@ body:has(#gameCard.show.play.page) #roomLiveMini{opacity:0;visibility:hidden;poi
   background:rgba(8,22,46,.30);border:1px solid rgba(236,211,160,.52);color:var(--ink);
   text-shadow:0 1px 3px rgba(2,10,24,.88),0 0 12px rgba(2,10,24,.55);
   backdrop-filter:blur(6px) saturate(1.25);-webkit-backdrop-filter:blur(6px) saturate(1.25)}
+/* the approved invitation screen, in every game (Haitham,
+   2026-12-31: «الدعوة بهذا الشكل مش حلوه، طوريها» then
+   «نفذ ع الكل» on the mockup): the game icon stands big
+   inside a breathing gold ring, «بانتظار موافقتها Farah…»
+   with her name in gold, a hairline with a small diamond,
+   the brief explanation clear and centred under it, and
+   «إلغاء الدعوة» as one dark pill at the bottom of the
+   page — the ✕ stays at the top as before */
+#gameCard.show.play.page.waiting .game-mid{gap:17px;padding-top:16px}
+#gameCard.show.play.page.waiting .invite-orb{width:108px;height:108px;
+  border:1px solid rgba(240,214,154,.9);
+  box-shadow:0 14px 34px rgba(2,10,24,.45),0 0 0 5px rgba(8,22,46,.38),
+    0 0 0 6.5px rgba(236,211,160,.72),0 0 34px rgba(220,178,96,.50),
+    inset 0 1px 0 rgba(255,255,255,.55);
+  animation:inviteOrbBreathe 2.6s ease-in-out infinite}
+@keyframes inviteOrbBreathe{
+  0%,100%{box-shadow:0 14px 34px rgba(2,10,24,.45),0 0 0 5px rgba(8,22,46,.38),
+    0 0 0 6.5px rgba(236,211,160,.72),0 0 26px rgba(220,178,96,.38),
+    inset 0 1px 0 rgba(255,255,255,.55)}
+  50%{box-shadow:0 14px 34px rgba(2,10,24,.45),0 0 0 5px rgba(8,22,46,.38),
+    0 0 0 6.5px rgba(240,214,154,.95),0 0 44px rgba(220,178,96,.62),
+    inset 0 1px 0 rgba(255,255,255,.55)}}
+#gameCard.show.play.page.waiting .invite-wait{font-size:19px;line-height:1.65;
+  margin-top:4px}
+#gameCard.show.play.page.waiting .invite-wait .pname{color:#f0d69a;
+  font-style:italic}
+#gameCard.show.play.page.waiting .invite-rule{display:flex;align-items:center;
+  gap:9px;width:min(252px,64%)}
+#gameCard.show.play.page.waiting .invite-rule::before,
+#gameCard.show.play.page.waiting .invite-rule::after{content:"";flex:1;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(236,211,160,.60),transparent)}
+#gameCard.show.play.page.waiting .invite-rule i{width:7px;height:7px;flex:none;
+  transform:rotate(45deg);border:1px solid rgba(240,214,154,.85)}
+#gameCard.show.play.page.waiting .invite-how{font-size:15px;line-height:1.8;
+  font-weight:600;color:#f3e9d2;max-width:296px}
+#gameCard.show.play.page.waiting .game-foot{align-items:center}
+#gameCard.show.play.page.waiting .invite-cancel-btn{
+  width:min(224px,58vw);min-height:48px;margin-bottom:14px;
+  display:grid;place-items:center;border-radius:999px;cursor:pointer;
+  font-size:16px;font-weight:700;color:#f7ecd2;
+  background:rgba(8,22,46,.55);border:1px solid rgba(236,211,160,.58);
+  box-shadow:0 12px 30px rgba(2,10,24,.38),inset 0 1px 0 rgba(255,255,255,.28);
+  text-shadow:0 1px 3px rgba(2,10,24,.88);
+  backdrop-filter:blur(8px) saturate(1.25);
+  -webkit-backdrop-filter:blur(8px) saturate(1.25);
+  transition:transform .14s ease}
+#gameCard.show.play.page.waiting .invite-cancel-btn:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){
+  #gameCard.show.play.page.waiting .invite-orb{animation:none}
+}
 /* the invitation is a SMALL banner at the top, never a big
    card (Haitham, 2026-12-30: «اعتمد اهم شي مايكون كبير»):
    game icon, «فلان يدعوك لدخول الغرفة للعب», then دخول /
@@ -6970,7 +7020,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612534000";
+var MAJLIS_BUILD = "202612536000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -22103,12 +22153,18 @@ function renderGame(){
     var waitMid = orbHtml +
       '<div class="invite-wait">' +
       (activeGame.oppName
-        ? 'بانتظار موافقة ' + gameOppHtml() + '…'
+        ? 'بانتظار ' + (activeGame.oppFemale ? 'موافقتها ' : 'موافقته ') +
+          gameOppHtml() + '…'
         : 'بانتظار الموافقة…') +
       '</div>' +
+      '<div class="invite-rule" aria-hidden="true"><i></i></div>' +
       '<div class="invite-how">' + gameBriefHtml(type) + '</div>';
-    var waitRes = setGameParts(card, "show play page",
-      headHtml, waitMid, "", true, xHtml);
+    var waitFoot = '<div role="button" class="invite-cancel-btn" ' +
+      'id="gameInviteCancel">إلغاء الدعوة</div>';
+    var waitRes = setGameParts(card, "show play page waiting",
+      headHtml, waitMid, waitFoot, true, xHtml);
+    if(waitRes.footChanged)
+      bindGameTap($("gameInviteCancel"), function(){ cancelGame(false); });
     if(!waitRes.changed) return;
     gameAnswerEl = null;
     clearGameTyping();
