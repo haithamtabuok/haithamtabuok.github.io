@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612514000">
+<meta name="majlis-build" content="202612515000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1077,21 +1077,39 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
 #gameCard.show.play .game-cancel{background:transparent;border:0;color:var(--muted);
   font-size:13px;min-height:32px;padding:4px 12px;
   text-shadow:0 1px 3px rgba(2,10,24,.88)}
-/* keyboard up: the card glides up above the keys and its icon
-   shrinks in place — never an instant jump, and the icon never
-   vanishes (that height snap moved the focused answer field
-   mid-rise and iOS dropped the keyboard: «ما اقدر اكتب») */
+/* keyboard up: the card's height compacts smoothly (icon and
+   name shrink in place, gaps and paddings ease down — nothing
+   vanishes, that height snap moved the focused answer field
+   mid-rise and iOS dropped the keyboard: «ما اقدر اكتب»), and
+   positionGameCard rides it flush above the keys by measured
+   pixels. The old top:27% centre anchor ignored the card's
+   height, so a tall card's top and question slid off-screen
+   (his video 2026-12-31). */
 #gameCard.show.play{transition:top .32s ease}
+#gameCard.show.invite{transition:top .32s ease}
 #gameCard.show.play .invite-orb{transition:width .32s ease,height .32s ease}
 #gameCard.show.play .invite-name{transition:font-size .32s ease}
-html.kb-open #gameCard.show.play{top:27%}
+#gameCard.show.play .invite-box{transition:gap .32s ease,padding .32s ease}
+#gameCard.show.play .gq{transition:font-size .32s ease}
+#gameCard.show.play .choice{transition:transform .14s ease,padding .32s ease,font-size .32s ease}
+#gameCard.show.play .game-answer,#gameCard.show.play .gmain{transition:min-height .32s ease,padding .32s ease}
 html.kb-open #gameCard.show.play .invite-orb{width:30px;height:30px}
-html.kb-open #gameCard.show.play .invite-name{font-size:26px}
+html.kb-open #gameCard.show.play .invite-name{font-size:23px}
+html.kb-open #gameCard.show.play .invite-box{gap:6px;padding:10px 14px 8px}
+html.kb-open #gameCard.show.play .gq{font-size:16.5px;line-height:1.55}
+html.kb-open #gameCard.show.play .gplayer{padding:2px 8px;font-size:11px}
+html.kb-open #gameCard.show.play .choice{padding:10px 14px;font-size:15px}
+html.kb-open #gameCard.show.play .game-answer{min-height:46px;padding:10px 16px}
+html.kb-open #gameCard.show.play .gmain{min-height:46px;padding:10px}
+html.kb-open #gameCard.show.play .game-cancel{min-height:28px;padding:2px 12px}
 html.kb-open #gameCard.show.play.result .invite-name{font-size:23px}
 html.kb-open #gameCard.show.play.result .invite-orb{width:34px;height:34px}
 @media (prefers-reduced-motion:reduce){
-  #gameCard.show.play,#gameCard.show.play .invite-orb,
-  #gameCard.show.play .invite-name{transition:none}
+  #gameCard.show.play,#gameCard.show.invite,
+  #gameCard.show.play .invite-orb,#gameCard.show.play .invite-name,
+  #gameCard.show.play .invite-box,#gameCard.show.play .gq,
+  #gameCard.show.play .choice,#gameCard.show.play .game-answer,
+  #gameCard.show.play .gmain{transition:none}
 }
 @media (prefers-reduced-motion:reduce){
   #gameCard.show.play{animation:none}
@@ -6152,7 +6170,7 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
     <div role="button" data-cat="meet" data-arena-game="qa" aria-label="لعبة أسئلة عن بعض"><span class="game-orb"><img data-icon="game-qa" alt=""></span><b>أسئلة عن بعض</b><span class="game-brief">جاوبوا واكشفوا إجاباتكم!</span><span class="game-points">+10 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
     <div role="button" data-cat="speed" data-arena-game="challenge" aria-label="لعبة تحدي سريع"><span class="game-orb"><img data-icon="game-challenge" alt=""></span><b>تحدي سريع</b><span class="game-brief">نفّذ بسرعة واضغط «انتهيت»!</span><span class="game-points">+15 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
     <div role="button" data-cat="speed" data-arena-game="trivia" aria-label="لعبة تحدي المعلومات"><span class="game-orb"><img data-icon="game-trivia" alt=""></span><b>تحدي المعلومات</b><span class="game-brief">5 أسئلة والأسرع الصح يفوز!</span><span class="game-points">+15 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
-    <div role="button" data-cat="luck" data-arena-game="secret" hidden aria-label="لعبة صندوق الأسرار"><span class="game-orb"><img data-icon="game-secret" alt=""></span><b>صندوق الأسرار</b><span class="game-brief">اختر سرّك وخمّن سرّه!</span><span class="game-points">+30 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
+    <div role="button" data-cat="luck" data-arena-game="secret" hidden aria-label="لعبة صندوق الأسرار"><span class="game-orb"><img data-icon="game-secret" alt=""></span><b>صندوق الأسرار</b><span class="game-brief">اكتب سرّك وخمّن سرّه!</span><span class="game-points">+30 نقطة</span><span class="game-play"><span>العب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></span></div>
   </div>
   <div class="games-cats" aria-label="أقسام الألعاب">
     <span role="button" data-games-cat="meet" aria-pressed="false">ألعاب تعارف</span>
@@ -6737,7 +6755,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612514000";
+var MAJLIS_BUILD = "202612515000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -7035,8 +7053,8 @@ var RETIRED_GIFTS = {dance:"رقصة", hammer:"مطرقة"};
    لو خيّروك 12→70، أسئلة عن بعض 12→63، تحدي سريع 12→70،
    تحدي المعلومات 36→69، صندوق الأسرار 20→75. Trivia carries
    its supplied correct answer with two distractors; صندوق
-   الأسرار questions carry three secret choices each, as the
-   game mechanics require. */
+   الأسرار is writing only (Haitham, 2026-12-31: «احذف الخيارات
+   تكون كتابة فقط») — its questions carry no choices at all. */
 var GAMES = {
   wyr:{title:"لو خيّروك", prompts:[
     ["سفرة بحر هادية","سفرة جبل باردة"],["قهوة الصباح مع بعض","سهرة طويلة مع بعض"],
@@ -7214,87 +7232,89 @@ var GAMES = {
     ["ما أصغر كوكب في المجموعة الشمسية؟",["المريخ","عطارد","الزهرة"],1],
     ["ما العنصر الكيميائي رمزه H؟",["الأكسجين","الهيليوم","الهيدروجين"],2]]},
   /* صندوق الأسرار — لعبة اليوم (his pick 2026-12-30, five
-     questions then the winner): each question, both players
-     secretly pick the answer that is true for them from the
-     three, and guess the other's secret; a right guess takes
-     the doubled ✦ +30, and after the five the higher score
-     wins. */
+     questions then the winner; writing only since 2026-12-31,
+     «احذف الخيارات تكون كتابة فقط»): each question, both
+     players write the secret that is true for them in their
+     own words, approve it with «انتهيت», then write their
+     guess of the other's secret and approve that too; a right
+     guess takes the doubled ✦ +30, and after the five the
+     higher score wins. No choices anywhere in this game. */
   secret:{title:"صندوق الأسرار", prompts:[
-    ["وش أقرب شي لقلبك الحين؟",["قهوة هادية","طلعة على البحر","سهرة مع اللي أحب"]],
-    ["إذا زعلت، وش يروّقك بسرعة؟",["كلمة حلوة","أجلس لحالي شوي","طلعة بالسيارة"]],
-    ["وش أمنيتك القريبة؟",["سفرة حلوة","هدية مفاجئة","يوم كامل راحة"]],
-    ["وش أكثر شي يضحّكك؟",["نكتة سريعة","موقف محرج","ضحكة اللي أحب"]],
-    ["لو عندك يوم فاضي، كيف تقضيه؟",["نوم وروقان","لفّة وتسوق","قعدة مع الأهل"]],
-    ["وش مشروبك اللي ما تستغني عنه؟",["قهوة","شاي","عصير طازج"]],
-    ["وش المكان اللي ترتاح فيه؟",["على البحر","في الجبل","في البيت"]],
-    ["إذا جاك مبلغ مفاجئ، وش أول شي تسويه؟",["أهدي اللي أحب","أسافر","أدّخره"]],
-    ["وش أكثر شي تخاف تخسره؟",["وقتي مع اللي أحب","صحتي","ذكرياتي"]],
-    ["وش طبعك إذا حبيت أحد؟",["أدلّعه بالهدايا","أقضي وقتي معه","أقوله كلام حلو"]],
-    ["وش أجمل وقت عندك في اليوم؟",["الفجر الهادي","العصر","آخر الليل"]],
-    ["لو تختار هدية الحين، وش بتكون؟",["عطر فاخر","ساعة","سفرة لشخصين"]],
-    ["وش الشي اللي يلفت نظرك أول؟",["الابتسامة","الصوت","الأسلوب"]],
-    ["إذا تعبت من الدنيا، وين تروح؟",["للبحر","لأهلي","للي أحب"]],
-    ["وش حلمك اللي ما قلته لأحد؟",["بيت على البحر","مشروعي الخاص","ألفّ العالم"]],
-    ["وش أكثر أكلة تضعف قدامها؟",["كبسة","حلويات","مشاوي"]],
-    ["وش سرّ سعادتك الصغير؟",["أغنية أحبها","قهوة الصباح","رسالة من اللي أحب"]],
-    ["لو ترجع بك الأيام، وش تغيّر؟",["أقضي وقت أكثر مع أهلي","أسافر أكثر","ما أغيّر شي"]],
-    ["وش أكثر شي تتمنى تسمعه؟",["أنا فخور فيك","اشتقت لك","أنت أجمل صدفة"]],
-    ["إذا اخترت لون يشبهك، وش بيكون؟",["ذهبي","كحلي","أبيض"]],
-    ["سر صغير ما قلته لأحد؟",["سر عن مشاعري","سر عن موقف قديم","سر عن حلمي"]],
-    ["أمنية تخجل تقولها؟",["أمنية رومانسية","أمنية سفر","أمنية نجاح"]],
-    ["أكثر موقف محرج صار لك؟",["قدام الأهل","في الشغل","قدام اللي أحب"]],
-    ["شي سويته وندمت عليه؟",["كلمة قلتها","فرصة ضيعتها","قرار سريع"]],
-    ["حلم يتكرر معك؟",["حلم سفر","حلم سقوط","حلم شخص معين"]],
-    ["خوف ما يعرفه إلا القليل؟",["خوف من الفقد","خوف من الفشل","خوف من الوحدة"]],
-    ["ذكرى ما تقدر تنساها؟",["ذكرى طفولة","ذكرى سفر","ذكرى مع اللي أحب"]],
-    ["كلمة أثرت فيك لليوم؟",["كلمة تشجيع","كلمة عتاب","كلمة حب"]],
-    ["شي تتمنى ترجع تسويه؟",["سفرة قديمة","قعدة مع الأهل","هواية تركتها"]],
-    ["موهبة مخفية عندك؟",["رسم","غناء","طبخ"]],
-    ["أكثر شي يخليك تبكي؟",["فراق","ظلم","فرحة كبيرة"]],
-    ["سر عن طفولتك؟",["كنت مشاغب","كنت خجول","كنت أحب العزلة"]],
-    ["أغرب شي تحبه؟",["أكلة غريبة","عادة غريبة","مكان غريب"]],
-    ["موقف تمنيت تختفي فيه؟",["غلطة قدام الناس","تعثرت قدام الكل","نسيت اسم شخص"]],
-    ["شخص أثر فيك بدون ما يدري؟",["صديق","معلم","شخص من الأهل"]],
-    ["وعد قطعته على نفسك؟",["أهتم بصحتي","أحقق حلمي","ما أزعل اللي أحب"]],
-    ["أمنية لو تحققت بتغير حياتك؟",["سفر طويل","مشروع ناجح","بيت أحلامي"]],
-    ["أكثر لحظة حسيت فيها بالفخر؟",["نجاح بالشغل","إنجاز شخصي","كلمة من أهلي"]],
-    ["شي ما قلته للي تحبه؟",["مشاعر كبيرة","خوف أخسره","حلم مشترك"]],
-    ["عادة سرية تسويها لحالك؟",["أكلم نفسي","أغني لحالي","أرتب أشيائي"]],
-    ["أكثر سؤال يحرجك؟",["سؤال عن الماضي","سؤال عن مشاعري","سؤال عن خططي"]],
-    ["ذكرى تتمنى تعيشها مرة ثانية؟",["يوم مع الأهل","سفرة حلوة","أول لقاء"]],
-    ["شي تظاهر إنك تحبه وانت ما تحبه؟",["أكلة معينة","طلعة معينة","أغنية مشهورة"]],
-    ["أكبر كذبة بيضاء قلتها؟",["قلت أنا بخير","قلت وصلت وأنا بالطريق","قلت نسيت وأنا متذكر"]],
-    ["شي تتمنى الناس تفهمه عنك؟",["أحتاج هدوء أحيانًا","مشاعري أعمق مما أبين","أزعل بصمت"]],
-    ["لحظة حسيت فيها إنك ضعيف؟",["وقت مرض","وقت فراق","وقت ضغط الشغل"]],
-    ["سر عن أول حب؟",["كان إعجاب صامت","انتهى بسرعة","لسا أتذكره"]],
-    ["شي ودك تعتذر عنه؟",["كلمة جرحت","غياب طويل","وعد ما وفيته"]],
-    ["أكثر شي يخليك تحس بالذنب؟",["تقصير مع الأهل","زعل اللي أحب","تأجيل أحلامي"]],
-    ["حلم ما حققته للحين؟",["سفر بعيد","مشروعي الخاص","بيت على البحر"]],
-    ["شي تخبيه عن أهلك؟",["مشاعري","خططي","مصاريفي"]],
-    ["أكثر موقف ضحكت فيه لين تعبت؟",["موقف مع صديق","موقف بالشغل","موقف عائلي"]],
-    ["شي لو عرفه الناس عنك بينصدمون؟",["طبعي الحقيقي","هواية سرية","حلم كبير"]],
-    ["أمنية لشخص تحبه؟",["سعادة دائمة","صحة وعافية","نجاح كبير"]],
-    ["أكثر ذكرى توجعك؟",["فراق شخص","يوم صعب","كلمة جارحة"]],
-    ["شي تعلمته بالطريقة الصعبة؟",["الثقة","الصبر","الاعتماد على نفسي"]],
-    ["سر يخليك تبتسم كل ما تذكرته؟",["رسالة قديمة","موقف حلو","شخص معين"]],
-    ["وش الشي اللي ما بتقوله إلا لشخص واحد؟",["سر قلبي","خوفي الحقيقي","حلمي الكبير"]],
-    ["وش أكثر شي يخوفك بدون سبب واضح؟",["الظلام","الأماكن العالية","فقدان اللي أحب"]],
-    ["وش عادة غريبة عندك وتحبها؟",["أرتب كل شي","أكلم نفسي","أنام على صوت معين"]],
-    ["وش أول ذكرى تتذكرها من طفولتك؟",["لعب مع الأهل","أول يوم مدرسة","سفرة عائلية"]],
-    ["وش الشي اللي يخليك تضحك مهما كنت زعلان؟",["نكتة سريعة","ضحكة اللي أحب","موقف محرج"]],
-    ["وش أغرب حلم حلمت فيه؟",["أطير","أقابل نفسي","مكان ما أعرفه"]],
-    ["وش الشي اللي ما تقدر تستغني عنه يوميًا؟",["جوالي","قهوتي","كلام اللي أحب"]],
-    ["وش آخر شي خلاك تبتسم فجأة؟",["رسالة حلوة","ذكرى عابرة","كلمة من شخص"]],
-    ["وش أكبر درس تعلمته من غلطة؟",["ما أستعجل","أختار صح","أثق بنفسي"]],
-    ["وش الشي اللي يرفع مزاجك بسرعة؟",["أغنية أحبها","طلعة قصيرة","كلمة حلوة"]],
-    ["وش أكثر صفة تحبها في نفسك؟",["طيبة قلبي","صبري","ضحكتي"]],
-    ["وش صفة ودك تغيرها في نفسك؟",["العصبية","التأجيل","الخجل"]],
-    ["وش الشي اللي يخليك تحس بالأمان؟",["قرب الأهل","قرب اللي أحب","بيتي"]],
-    ["وش الشي اللي يخليك تبكي من الفرح؟",["نجاح كبير","لقاء بعد غياب","مفاجأة حلوة"]],
-    ["وش أغرب شي جربته في حياتك؟",["أكلة غريبة","مغامرة خطرة","سفر مفاجئ"]],
-    ["وش الشي اللي تتمنى يصير بكرة؟",["خبر حلو","لقاء اللي أحب","يوم راحة"]],
-    ["وش أكثر شي يزعجك بصمت؟",["الكلام الجارح","التجاهل","الضغط"]],
-    ["وش الشي اللي تحب تسويه وحدك؟",["أمشي لحالي","أسمع أغاني","أفكر بهدوء"]]]}
+    "وش أقرب شي لقلبك الحين؟",
+    "إذا زعلت، وش يروّقك بسرعة؟",
+    "وش أمنيتك القريبة؟",
+    "وش أكثر شي يضحّكك؟",
+    "لو عندك يوم فاضي، كيف تقضيه؟",
+    "وش مشروبك اللي ما تستغني عنه؟",
+    "وش المكان اللي ترتاح فيه؟",
+    "إذا جاك مبلغ مفاجئ، وش أول شي تسويه؟",
+    "وش أكثر شي تخاف تخسره؟",
+    "وش طبعك إذا حبيت أحد؟",
+    "وش أجمل وقت عندك في اليوم؟",
+    "لو تختار هدية الحين، وش بتكون؟",
+    "وش الشي اللي يلفت نظرك أول؟",
+    "إذا تعبت من الدنيا، وين تروح؟",
+    "وش حلمك اللي ما قلته لأحد؟",
+    "وش أكثر أكلة تضعف قدامها؟",
+    "وش سرّ سعادتك الصغير؟",
+    "لو ترجع بك الأيام، وش تغيّر؟",
+    "وش أكثر شي تتمنى تسمعه؟",
+    "إذا اخترت لون يشبهك، وش بيكون؟",
+    "سر صغير ما قلته لأحد؟",
+    "أمنية تخجل تقولها؟",
+    "أكثر موقف محرج صار لك؟",
+    "شي سويته وندمت عليه؟",
+    "حلم يتكرر معك؟",
+    "خوف ما يعرفه إلا القليل؟",
+    "ذكرى ما تقدر تنساها؟",
+    "كلمة أثرت فيك لليوم؟",
+    "شي تتمنى ترجع تسويه؟",
+    "موهبة مخفية عندك؟",
+    "أكثر شي يخليك تبكي؟",
+    "سر عن طفولتك؟",
+    "أغرب شي تحبه؟",
+    "موقف تمنيت تختفي فيه؟",
+    "شخص أثر فيك بدون ما يدري؟",
+    "وعد قطعته على نفسك؟",
+    "أمنية لو تحققت بتغير حياتك؟",
+    "أكثر لحظة حسيت فيها بالفخر؟",
+    "شي ما قلته للي تحبه؟",
+    "عادة سرية تسويها لحالك؟",
+    "أكثر سؤال يحرجك؟",
+    "ذكرى تتمنى تعيشها مرة ثانية؟",
+    "شي تظاهر إنك تحبه وانت ما تحبه؟",
+    "أكبر كذبة بيضاء قلتها؟",
+    "شي تتمنى الناس تفهمه عنك؟",
+    "لحظة حسيت فيها إنك ضعيف؟",
+    "سر عن أول حب؟",
+    "شي ودك تعتذر عنه؟",
+    "أكثر شي يخليك تحس بالذنب؟",
+    "حلم ما حققته للحين؟",
+    "شي تخبيه عن أهلك؟",
+    "أكثر موقف ضحكت فيه لين تعبت؟",
+    "شي لو عرفه الناس عنك بينصدمون؟",
+    "أمنية لشخص تحبه؟",
+    "أكثر ذكرى توجعك؟",
+    "شي تعلمته بالطريقة الصعبة؟",
+    "سر يخليك تبتسم كل ما تذكرته؟",
+    "وش الشي اللي ما بتقوله إلا لشخص واحد؟",
+    "وش أكثر شي يخوفك بدون سبب واضح؟",
+    "وش عادة غريبة عندك وتحبها؟",
+    "وش أول ذكرى تتذكرها من طفولتك؟",
+    "وش الشي اللي يخليك تضحك مهما كنت زعلان؟",
+    "وش أغرب حلم حلمت فيه؟",
+    "وش الشي اللي ما تقدر تستغني عنه يوميًا؟",
+    "وش آخر شي خلاك تبتسم فجأة؟",
+    "وش أكبر درس تعلمته من غلطة؟",
+    "وش الشي اللي يرفع مزاجك بسرعة؟",
+    "وش أكثر صفة تحبها في نفسك؟",
+    "وش صفة ودك تغيرها في نفسك؟",
+    "وش الشي اللي يخليك تحس بالأمان؟",
+    "وش الشي اللي يخليك تبكي من الفرح؟",
+    "وش أغرب شي جربته في حياتك؟",
+    "وش الشي اللي تتمنى يصير بكرة؟",
+    "وش أكثر شي يزعجك بصمت؟",
+    "وش الشي اللي تحب تسويه وحدك؟"]}
 };
 
 /* ---------- state ---------- */
@@ -7526,6 +7546,21 @@ function seatName(id){
   if(id !== "haitham" && id !== "farah") return defaultName(id);
   try{ var v = cleanName(localStorage.getItem("majlis-name-" + id) || "");
     return v.trim() ? v : defaultName(id); }catch(e){ return defaultName(id); }
+}
+function otherSeatId(id){ return id === "haitham" ? "farah" : "haitham"; }
+/* cross-contamination signature (his screenshot 2026-12-31:
+   «يطلع اسمي فرح عندها وعندي اشوفه هيثم»): this phone's mirror
+   of one seat carries the OTHER seat's name, stamped newer
+   than the owner's own name, so every timestamp gate refused
+   the owner's live correction forever. A mirror in that state
+   is never authoritative — the account's own live presence,
+   retained profile or message snapshot heals it. */
+function seatNameCrossed(id, incoming){
+  if(id !== "haitham" && id !== "farah") return false;
+  var local = seatName(id), other = seatName(otherSeatId(id));
+  var inc = cleanName(incoming || "").trim() || defaultName(id);
+  return local !== inc &&
+    (local === other || local === defaultName(otherSeatId(id)));
 }
 function nameTsOf(id){
   try{ return parseInt(localStorage.getItem("majlis-name-ts-" + id) || "0", 10) || 0; }catch(e){ return 0; }
@@ -9132,6 +9167,8 @@ try{
         photo:(ph && ph.length <= 40000) ? ph : "",
         photoTs:(typeof e.photoTs === "number" && isFinite(e.photoTs))
           ? e.photoTs : 0,
+        nameTs:(typeof e.nameTs === "number" && isFinite(e.nameTs))
+          ? e.nameTs : 0,
         seenAt:(typeof e.seenAt === "number" && isFinite(e.seenAt))
           ? e.seenAt : 0};
     });
@@ -9158,7 +9195,7 @@ function saveKnownAvatars(){
     rows[k] = {name:e.name, style:e.style, mood:e.mood,
       gender:e.gender, age:e.age,
       official:e.official, frame:e.frame, banner:e.banner || "", photo:"",
-      photoTs:e.photoTs, seenAt:e.seenAt};
+      photoTs:e.photoTs, nameTs:e.nameTs || 0, seenAt:e.seenAt};
   });
   try{
     localStorage.setItem("majlis-known-avatars-v1",
@@ -9205,18 +9242,31 @@ function rememberGuestAvatar(g, photoExplicit){
   var entry = knownAvatars[acct] ||
     {name:"", style:undefined, mood:undefined,
      gender:"man", age:"adult", official:0, frame:"", banner:"",
-     photo:"", photoTs:0, seenAt:0};
-  if(cleanName(g.name)) entry.name = cleanName(g.name);
-  if(g.style !== undefined || g.nameStyle !== undefined)
+     photo:"", photoTs:0, nameTs:0, seenAt:0};
+  /* the name (and the identity fields that travel with it) only
+     move from a source at least as fresh as what this phone
+     already knows of THIS account: an old post snapshot or a
+     photo message carrying a stale name must never overwrite
+     the account's current name (names crossing between
+     accounts, his report 2026-12-31) */
+  var gNameTs = (typeof g.nameTs === "number" && isFinite(g.nameTs))
+    ? g.nameTs : 0;
+  var nameFresh = !entry.name ||
+    (gNameTs > 0 && gNameTs >= (entry.nameTs || 0));
+  if(nameFresh && cleanName(g.name)){
+    entry.name = cleanName(g.name);
+    entry.nameTs = Math.max(gNameTs, entry.nameTs || 0);
+  }
+  if(nameFresh && (g.style !== undefined || g.nameStyle !== undefined))
     entry.style = cleanNameStyle(
       g.style !== undefined ? g.style : g.nameStyle);
-  if(g.mood !== undefined) entry.mood = cleanBio(g.mood);
+  if(nameFresh && g.mood !== undefined) entry.mood = cleanBio(g.mood);
   entry.gender = guestGender(g.gender);
   entry.age = guestAge(g.age);
   entry.official = g.official ? 1 : 0;
-  if(g.frame !== undefined)
+  if(nameFresh && g.frame !== undefined)
     entry.frame = FRAMES[g.frame] ? g.frame : "";
-  if(g.banner !== undefined)
+  if(nameFresh && g.banner !== undefined)
     entry.banner = cleanBanner(g.banner);
   entry.seenAt = Date.now();
   knownAvatars[acct] = entry;
@@ -9307,7 +9357,11 @@ function snapLiveIdentity(snap, fallback){
       official:peer.official ? 1 : 0, known:true};
   }
   if(known){
-    return {name:known.name || fallback.name || snap.name,
+    var snapNameFresh = snap.name && known.name &&
+      snap.name !== known.name &&
+      (snap.nameTs || 0) > (known.nameTs || 0);
+    return {name:snapNameFresh ? snap.name
+        : known.name || fallback.name || snap.name,
       style:(known.style === undefined
         ? cleanNameStyle(fallback.style || snap.style)
         : known.style),
@@ -9339,6 +9393,13 @@ function seatLiveIdentity(id, fallback){
   fallback = fallback || {};
   var nm = seatName(id);
   var nameKnown = nameTsOf(id) > 0 || nm !== defaultName(id);
+  if(fallback.name && seatNameCrossed(id, fallback.name)){
+    /* this phone's mirror of the seat carries the other seat's
+       name: the sender's own snapshot stands until the live
+       presence heals the mirror */
+    nm = cleanName(fallback.name);
+    nameKnown = true;
+  }
   if(/^guest\d{4}$/i.test(nm)){
     /* Guest#### pollution in a seat key is never the owner */
     nm = fallback.name && !/^guest\d{4}$/i.test(fallback.name)
@@ -9374,6 +9435,7 @@ function guestSnap(g){
   var nm = cleanName(g.name);
   return {name:nm.trim() ? nm : "Guest", gender:guestGender(g.gender),
     age:guestAge(g.age), official:g.official ? 1 : 0,
+    nameTs:g.nameTs || 0,
     style:cleanNameStyle(g.nameStyle),
     frame:FRAMES[g.frame] ? g.frame : "",
     banner:cleanBanner(g.banner),
@@ -9386,6 +9448,8 @@ function validGuestSnap(raw){
   if(!nm.trim()) return null;
   return {name:nm, gender:guestGender(raw.gender), age:guestAge(raw.age),
     official:(raw.official === true || raw.official === 1) ? 1 : 0,
+    nameTs:(typeof raw.nameTs === "number" && isFinite(raw.nameTs))
+      ? raw.nameTs : 0,
     style:cleanNameStyle(raw.style), acct:validDmId(raw.acct),
     frame:FRAMES[raw.frame] ? raw.frame : "",
     banner:cleanBanner(raw.banner)};
@@ -10216,7 +10280,8 @@ function msgOwn(m){
 function msgSenderLive(m){
   if(m.guest) return snapLiveIdentity(m.guest, m.guest);
   if(m.from === me && guest) return myLiveIdentity();
-  return seatLiveIdentity(m.from, {});
+  return seatLiveIdentity(m.from,
+    {name:m.name, style:m.nameStyle});
 }
 function msgSenderName(m){
   return msgSenderLive(m).name || seatDisplayName(m.from);
@@ -11213,9 +11278,7 @@ function kbEnter(){
   if(!el || !el._f) return;
   if(kbKind === "game"){
     if(activeGame && activeGame.type === "secret"){
-      gameDraft = fieldText(el);
-      closeKb();
-      renderGame();
+      approveSecretWriting();
       return;
     }
     var v = fieldText(el);
@@ -11497,7 +11560,8 @@ function applyRetained(id, obj, brokerI){
       ((localDefault && Math.floor(obj.points) !== START_POINTS[id]) ||
        (id === "haitham" && provisionalGrant && obj.millionGrant &&
         balances[id] === 1000000));
-    if(pointsYield || retTs > localTs || fieldFresh(id, field) ||
+    var crossedName = field === "name" && seatNameCrossed(id, obj.name);
+    if(pointsYield || retTs > localTs || crossedName || fieldFresh(id, field) ||
        (localTs === 0 && localDefault &&
         (field === "mood" || field === "points" || field === "seat" || field === "theme" || field === "frame" || field === "banner"))){
       if(apply(retTs)) changed = true;
@@ -11506,7 +11570,8 @@ function applyRetained(id, obj, brokerI){
   take("name", nameTsOf(id), obj.nameTs, function(ts){
     var nm = cleanName(obj.name), before = seatName(id);
     var stBefore = nameStyleOf(id);
-    storeName(id, (!nm.trim() || nm === defaultName(id)) ? "" : nm, ts);
+    storeName(id, (!nm.trim() || nm === defaultName(id)) ? "" : nm,
+      Math.max(ts, nameTsOf(id)));
     if(obj.nameStyle !== undefined) storeNameStyle(id, obj.nameStyle);
     return seatName(id) !== before || nameStyleOf(id) !== stBefore;
   });
@@ -15710,6 +15775,8 @@ function cleanWireMsg(raw, publisherId){
                         guest: validGuestSnap(raw.quote.guest),
                         text: exactText(raw.quote.text || "", 120, 1024)} : null,
     acct: validDmId(raw.acct),
+    name: cleanName(raw.name),
+    nameStyle: cleanNameStyle(raw.nameStyle),
     guest: validGuestSnap(raw.guest),
     targetGuest: validGuestSnap(raw.targetGuest),
     targetName: cleanName(raw.targetName),
@@ -15866,6 +15933,9 @@ function sendChat(partial){
   var m = Object.assign({id:uid(), from:me, ts:Date.now(), kind:"text", text:""}, partial);
   if(typeof dmPrimary !== "undefined" && dmPrimary) m.acct = dmPrimary;
   if(guest) m.guest = guestSnap(guest);
+  /* the sender's own name travels with the message, so no
+     phone's mirror of another account can rename the sender */
+  m.name = dispName(me); m.nameStyle = myNameStyle();
   if(quoteOf && m.kind === "text"){ m.quote = quoteOf; clearQuote(); }
   addMessage(m);
   publish({t:"msg", msg:m});
@@ -16175,11 +16245,13 @@ async function onWire(raw, wireTopic, brokerI){
       }
       if(typeof obj.photoTs === "number" && obj.photoTs > guest.photoTs)
         publish({t:"photo-req"});
-      if(typeof obj.nameTs === "number" && obj.nameTs > guest.nameTs &&
+      if(typeof obj.nameTs === "number" &&
+         (obj.nameTs > guest.nameTs || gSnap.name !== guest.name) &&
          (gSnap.name !== guest.name ||
           gSnap.style !== cleanNameStyle(guest.nameStyle))){
         guest.name = gSnap.name; guest.nameStyle = gSnap.style;
-        guest.nameTs = obj.nameTs; gChanged = true;
+        guest.nameTs = Math.max(obj.nameTs, guest.nameTs || 0);
+        gChanged = true;
       }
       if((obj.nameChanged || !/^guest\d{4}$/i.test(guest.name)) &&
          !guest.nameChanged){ guest.nameChanged = true; gChanged = true; }
@@ -16233,6 +16305,8 @@ async function onWire(raw, wireTopic, brokerI){
       typeof obj.enteredAt === "number" &&
       obj.enteredAt > prevGuestSrc.enteredAt);
     peerGuest = {name:gSnap.name, nameStyle:gSnap.style,
+      nameTs:(typeof obj.nameTs === "number" && isFinite(obj.nameTs))
+        ? obj.nameTs : 0,
       gender:gSnap.gender, age:gSnap.age,
       mood:gMood, points:gPoints, frame:gFrame,
       banner:(obj.banner === undefined && samePeerGuest)
@@ -16314,11 +16388,18 @@ async function onWire(raw, wireTopic, brokerI){
        the mirror this phone holds for seeding/restore */
     var freshLegacy = legacy && !(obj.nameTs > 0) && !(obj.photoTs > 0) &&
       (nameTsOf(peer) > 0 || photoTsOf(peer) > 0);
-    if(typeof obj.nameTs === "number" && obj.nameTs > nameTsOf(peer)){
+    /* the live sender speaks for their own seat: their current
+       name heals this phone's mirror even when the mirror was
+       stamped newer by a cross-contaminated write (his name
+       showed as Farah on her phone, HAITHAM on his) */
+    if(typeof obj.nameTs === "number" &&
+       (obj.nameTs > nameTsOf(peer) ||
+        (cleanName(obj.name).trim() || defaultName(peer)) !==
+          seatName(peer))){
       var nm = cleanName(obj.name), nameBefore = seatName(peer);
       var stBefore = nameStyleOf(peer);
       storeName(peer, (!nm.trim() || nm === defaultName(peer)) ? "" : nm,
-        obj.nameTs);
+        Math.max(obj.nameTs, nameTsOf(peer)));
       if(obj.nameStyle !== undefined) storeNameStyle(peer, obj.nameStyle);
       if(seatName(peer) !== nameBefore ||
          nameStyleOf(peer) !== stBefore) mirrorChanged = true;
@@ -16378,19 +16459,23 @@ async function onWire(raw, wireTopic, brokerI){
         toast(seatDisplayName(peer) + (peer === "farah" ? " انتقلت" : " انتقل") + " إلى مقعد آخر.");
       }
     }
-    if(typeof obj.photoTs === "number" && obj.photoTs > photoTsOf(peer)){
+    if(typeof obj.photoTs === "number" && obj.photoTs !== photoTsOf(peer)){
       publish({t:"photo-req"});
     }
-    if(typeof obj.frameTs === "number" && obj.frameTs > frameTsOf(peer)){
+    if(typeof obj.frameTs === "number" &&
+       (obj.frameTs > frameTsOf(peer) ||
+        (FRAMES[obj.frame] ? obj.frame : "") !== frameOf(peer))){
       var frameIn = FRAMES[obj.frame] ? obj.frame : "";
       if(frameIn !== frameOf(peer)) mirrorChanged = true;
-      storeFrame(peer, frameIn, obj.frameTs);
+      storeFrame(peer, frameIn, Math.max(obj.frameTs, frameTsOf(peer)));
       renderChat(false); refreshPostFrames();
     }
-    if(typeof obj.bannerTs === "number" && obj.bannerTs > bannerTsOf(peer)){
+    if(typeof obj.bannerTs === "number" &&
+       (obj.bannerTs > bannerTsOf(peer) ||
+        cleanBanner(obj.banner) !== bannerOf(peer))){
       var bannerIn = cleanBanner(obj.banner);
       if(bannerIn !== bannerOf(peer)) mirrorChanged = true;
-      storeBanner(peer, bannerIn, obj.bannerTs);
+      storeBanner(peer, bannerIn, Math.max(obj.bannerTs, bannerTsOf(peer)));
       refreshPostFrames();
     }
     if(obj.gifts){
@@ -16587,19 +16672,20 @@ async function onWire(raw, wireTopic, brokerI){
     if(!selfOther) peerLastSeen = Date.now();
     var photoOfId = selfOther ? me : peerId();
     var pts2 = typeof obj.photoTs === "number" ? obj.photoTs : 0;
-    if(pts2 > photoTsOf(photoOfId)){
+    if(pts2 !== photoTsOf(photoOfId)){
       var ph = safeImg(obj.photo);
       if(ph && ph.length >= 340000){
         downscaleAccountPhoto(ph, pts2).then(function(d){
-          if(d && pts2 > photoTsOf(photoOfId)){
-            storePhoto(photoOfId, d, pts2);
+          if(d){
+            storePhoto(photoOfId, d,
+              Math.max(pts2, photoTsOf(photoOfId)));
             refreshIdentityEverywhere();
             queueRetained(photoOfId);
           }
         });
       }
       else if(ph || !obj.photo){
-        storePhoto(photoOfId, ph, pts2);
+        storePhoto(photoOfId, ph, Math.max(pts2, photoTsOf(photoOfId)));
         refreshIdentityEverywhere();
         queueRetained(photoOfId);
       }
@@ -20439,7 +20525,7 @@ function gameBriefHtml(type){
   if(type === "trivia")
     return "خمسة أسئلة، ولكل سؤال ثلاث خيارات. الأسرع بالإجابة الصحيحة ياخذ ✦ +15 وحده.";
   if(type === "secret")
-    return "خمسة أسئلة: اختر سرّك من ثلاث خيارات، وخمّن سرّ الطرف الثاني. التخمين الصح ✦ +30، وبعد الخمسة يتحدد الفائز.";
+    return "خمسة أسئلة، كتابة فقط بدون خيارات: اكتب سرّك بكلماتك واضغط «انتهيت» لاعتماده، ثم اكتب تخمينك لسرّ الطرف الثاني واضغط «انتهيت». التخمين الصح ✦ +30، وبعد الخمسة يتحدد الفائز.";
   if(type === "qa")
     return "كل واحد يجاوب على السؤال، وبعدها تطلع إجاباتكم. ✦ +10 لكل واحد.";
   return "نفّذوا التحدي في المحادثة، وأول واحد يخلص يضغط «انتهيت». الأسرع ✦ +15 والثاني ✦ +5.";
@@ -20521,21 +20607,58 @@ function triviaInfo(){
     myScore:myScore, oppScore:oppScore,
     lastDone:lastDone, winners:winners};
 }
-/* صندوق الأسرار: five questions, both players hide a secret
-   pick and guess the other's in the same round; the answer
-   travels as one number (secret*3+guess) in the same per-round
-   array تحدي المعلومات uses, so invite/accept/answer/sync all
-   carry it unchanged. A right guess takes the doubled +30. */
+/* صندوق الأسرار, writing only: five questions, both players
+   write their secret and their guess of the other's secret in
+   their own words in the same round, each approved with
+   «انتهيت». The per-round answer slot تحدي المعلومات uses
+   carries only the submitted marker; the two written texts
+   ride beside it (secretText + secretGuess), so invite/
+   accept/answer/sync all carry them unchanged. A right guess
+   takes the doubled +30. */
 var secretPick = null;
-function secretTextOf(round, mineSide){
-  if(!activeGame || !activeGame.secretText) return "";
+var gameDraftOverride = null;
+function secretTextOf(round, mineSide, field){
+  if(!activeGame) return "";
+  var bag = activeGame[field || "secretText"];
+  if(!bag) return "";
   var key = mineSide ? myGameKey()
     : (activeGame.oppKey || peerId());
-  var arr = activeGame.secretText[key];
+  var arr = bag[key];
   if(!Array.isArray(arr) && !mineSide)
-    arr = activeGame.secretText[peerId()];
+    arr = bag[peerId()];
   var v = Array.isArray(arr) ? arr[round] : "";
   return typeof v === "string" ? v : "";
+}
+function secretNormWords(t){
+  var stop = {"في":1,"من":1,"على":1,"الى":1,"إلى":1,"عن":1,"مع":1,
+    "انا":1,"أنا":1,"اللي":1,"شي":1,"شيء":1,"ما":1,"لا":1,"او":1,
+    "أو":1,"كل":1,"هو":1,"هي":1,"كان":1,"يكون":1,"عندي":1,"لي":1,
+    "له":1,"لها":1,"هذا":1,"هذه":1,"بس":1,"مره":1,"مرة":1,"بعد":1,
+    "عند":1,"بين":1,"غير":1,"اكثر":1,"أكثر":1,"جدا":1,"جدًا":1};
+  return String(t || "")
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[إأآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/[^\u0621-\u064Aa-zA-Z0-9\s]/g, " ")
+    .toLowerCase().split(/\s+/)
+    .filter(function(w){ return w.length >= 3 && !stop[w]; })
+    .map(function(w){
+      return w.length > 4 && w.indexOf("ال") === 0 ? w.slice(2) : w;
+    });
+}
+/* a written guess is right when it names the secret: the same
+   words, or one meaningful word of the guess inside the
+   secret (or the other way round) — «قهوة» guesses
+   «قهوة الصباح», «زواجي» guesses «زواج» */
+function secretGuessRight(guess, secret){
+  var g = secretNormWords(guess), sec = secretNormWords(secret);
+  if(!g.length || !sec.length) return false;
+  return g.some(function(w){
+    return sec.some(function(x){
+      return w === x ||
+        (w.length >= 4 && x.length >= 3 && w.indexOf(x) >= 0) ||
+        (x.length >= 4 && w.length >= 3 && x.indexOf(w) >= 0);
+    });
+  });
 }
 function secretInfo(){
   var idxs = triviaIdxsOf(activeGame), total = idxs.length;
@@ -20549,12 +20672,11 @@ function secretInfo(){
       rounds.push(null); continue;
     }
     lastDone = r;
-    var mySecret = Math.floor(a / 3), myGuess = a % 3;
-    var oppSecret = Math.floor(b / 3), oppGuess = b % 3;
-    var mine = myGuess === oppSecret, theirs = oppGuess === mySecret;
-    rounds.push({mySecret:mySecret, myGuess:myGuess,
-      oppSecret:oppSecret, oppGuess:oppGuess,
-      mine:mine, theirs:theirs});
+    var mine = secretGuessRight(secretTextOf(r, true, "secretGuess"),
+                                secretTextOf(r, false));
+    var theirs = secretGuessRight(secretTextOf(r, false, "secretGuess"),
+                                  secretTextOf(r, true));
+    rounds.push({mine:mine, theirs:theirs});
     if(mine) myScore += 30;
     if(theirs) oppScore += 30;
   }
@@ -20987,14 +21109,16 @@ function onGameEvent(obj){
         }
         activeGame.answers[aKey] = tArr;
         activeGame.answerTs[aKey] = tTs;
-        if(typeof obj.secretText === "string" && obj.secretText){
-          activeGame.secretText = activeGame.secretText || {};
-          var stArr2 = Array.isArray(activeGame.secretText[aKey])
-            ? activeGame.secretText[aKey] : [];
-          if(stArr2[tRound] === undefined)
-            stArr2[tRound] = obj.secretText.slice(0, 300);
-          activeGame.secretText[aKey] = stArr2;
-        }
+        ["secretText", "secretGuess"].forEach(function(f){
+          if(typeof obj[f] === "string" && obj[f]){
+            activeGame[f] = activeGame[f] || {};
+            var stArr2 = Array.isArray(activeGame[f][aKey])
+              ? activeGame[f][aKey] : [];
+            if(stArr2[tRound] === undefined)
+              stArr2[tRound] = obj[f].slice(0, 300);
+            activeGame[f][aKey] = stArr2;
+          }
+        });
       }else{
         activeGame.answers[aKey] = obj.answer;
         activeGame.answerTs[aKey] = obj.ts || Date.now();
@@ -21037,13 +21161,15 @@ function submitAnswer(answer, extra){
     arr[round] = answer; tsArr[round] = Date.now();
     activeGame.answers[myGameKey()] = arr;
     activeGame.answerTs[myGameKey()] = tsArr;
-    if(extra && extra.secretText){
-      activeGame.secretText = activeGame.secretText || {};
-      var stArr = Array.isArray(activeGame.secretText[myGameKey()])
-        ? activeGame.secretText[myGameKey()] : [];
-      stArr[round] = extra.secretText;
-      activeGame.secretText[myGameKey()] = stArr;
-    }
+    ["secretText", "secretGuess"].forEach(function(f){
+      if(extra && extra[f]){
+        activeGame[f] = activeGame[f] || {};
+        var stArr = Array.isArray(activeGame[f][myGameKey()])
+          ? activeGame[f][myGameKey()] : [];
+        stArr[round] = extra[f];
+        activeGame[f][myGameKey()] = stArr;
+      }
+    });
   }else{
     activeGame.answers[myGameKey()] = answer;
     activeGame.answerTs[myGameKey()] = Date.now();
@@ -21051,7 +21177,8 @@ function submitAnswer(answer, extra){
   saveGame(); renderGame();
   publish(Object.assign({t:"game", ev:"answer",
     gameId:activeGame.id, answer:answer, round:round},
-    (extra && extra.secretText) ? {secretText:extra.secretText} : {},
+    (extra && extra.secretText) ? {secretText:extra.secretText,
+      secretGuess:extra.secretGuess || ""} : {},
     gameSenderFields()));
   maybeFinishGame();
 }
@@ -21155,17 +21282,19 @@ function maybeFinishGame(){
     var sInfo = secretInfo();
     myGain = sInfo.myScore;
     var sRows = sInfo.idxs.map(function(qIdx, r){
-      var q = GAMES.secret.prompts[qIdx], opts = q[1] || [];
+      var q = GAMES.secret.prompts[qIdx];
       var rd = sInfo.rounds[r] || {};
       return '<div class="gres-row">' +
         '<span class="gres-num">' + (r + 1) + '</span>' +
-        '<span class="gres-q">' + esc(q[0]) +
-          '<span class="gres-a">سرّي: ' + esc(opts[rd.mySecret] || "—") +
-          (secretTextOf(r, true)
-            ? " — «" + esc(secretTextOf(r, true)) + "»" : "") +
-          ' · سرّ الطرف الثاني: ' + esc(opts[rd.oppSecret] || "—") +
-          (secretTextOf(r, false)
-            ? " — «" + esc(secretTextOf(r, false)) + "»" : "") +
+        '<span class="gres-q">' + esc(q) +
+          '<span class="gres-a">سرّي: «' +
+          esc(secretTextOf(r, true) || "—") + '»' +
+          ' · تخميني: «' +
+          esc(secretTextOf(r, true, "secretGuess") || "—") + '»' +
+          '<br>سرّ الطرف الثاني: «' +
+          esc(secretTextOf(r, false) || "—") + '»' +
+          ' · تخمينه: «' +
+          esc(secretTextOf(r, false, "secretGuess") || "—") + '»' +
           '</span></span>' +
         '<span class="gres-marks">' +
           '<span class="gres-mark ' + (rd.mine ? "gres-ok" : "gres-bad") +
@@ -21233,8 +21362,10 @@ function renderGame(){
   loadGameState();
   var card = $("gameCard");
   var wasGameTyping = kbOpen && kbKind === "game";
-  if(wasGameTyping && kbTarget) gameDraft = fieldText(kbTarget);
-  if(!activeGame){ gameDraft = ""; gameAnswerEl = null; card.className = ""; card.innerHTML = ""; clearGameTyping(); return; }
+  if(gameDraftOverride !== null){
+    gameDraft = gameDraftOverride; gameDraftOverride = null;
+  }else if(wasGameTyping && kbTarget) gameDraft = fieldText(kbTarget);
+  if(!activeGame){ gameDraft = ""; gameAnswerEl = null; card.className = ""; card.innerHTML = ""; clearGameTyping(); positionGameCard(); return; }
   card.className = "show";
   var type = activeGame.type, prompt = GAMES[type].prompts[activeGame.idx];
   var h = '<div class="gt">' + GAMES[type].title + '</div>';
@@ -21253,6 +21384,7 @@ function renderGame(){
     card.innerHTML = h;
     gameAnswerEl = null;
     clearGameTyping();
+    positionGameCard();
     $("gameCancel").addEventListener("click", function(){
       cancelGame(false);
     });
@@ -21295,6 +21427,7 @@ function renderGame(){
     card.innerHTML = h;
     gameAnswerEl = null;
     clearGameTyping();
+    positionGameCard();
     return;
   }
   /* trivia: question X of 5, running score, and a short reveal
@@ -21329,18 +21462,21 @@ function renderGame(){
         (d < tInfo.total - 1 ? " " : "");
   }
   var sPick = (type === "secret" && secretPick &&
-    secretPick.id === activeGame.id && secretPick.round === tRound)
-    ? secretPick.value : null;
+    secretPick.id === activeGame.id && secretPick.round === tRound &&
+    !secretPick.editing)
+    ? secretPick.text : null;
   var sMine = type === "secret" ? tInfo.mine[tRound] : undefined;
   var sPhase = "";
   if(type === "secret" && tReveal < 0){
     sPhase = sMine !== undefined
-      ? "سرّك: " + esc((prompt[1] || [])[Math.floor(sMine / 3)] || "—")
-      : sPick === null ? "١ · اختر سرّك"
-      : "٢ · خمّن سرّ الطرف الثاني";
+      ? "اعتمدت كتابتك ✓"
+      : sPick === null ? "١ · اكتب سرّك ثم «انتهيت»"
+      : "٢ · اكتب تخمينك لسرّ الطرف الثاني ثم «انتهيت»";
   }
   h += '<div class="gq">' +
-    esc(type === "wyr" ? "لو خيّروك…" : isRoundGame(type) ? prompt[0] : prompt) + '</div>' +
+    esc(type === "wyr" ? "لو خيّروك…"
+      : type === "secret" ? prompt
+      : isRoundGame(type) ? prompt[0] : prompt) + '</div>' +
     (sPhase ? '<div class="gphase">' + sPhase + '</div>' : '') +
     (tInfo
       ? '<div class="gprog"><span>السؤال ' + (tRound + 1) + ' من ' +
@@ -21353,13 +21489,15 @@ function renderGame(){
       ? '<div class="gwait">' +
         (function(){
           var rd = tInfo.rounds[tReveal] || {};
-          var opts = prompt[1] || [];
-          var myWritten = secretTextOf(tReveal, true);
-          var oppWritten = secretTextOf(tReveal, false);
-          var lines = "سرّك كان: " + esc(opts[rd.mySecret] || "—") +
-            (myWritten ? " — «" + esc(myWritten) + "»" : "") +
-            "<br>سرّ الطرف الثاني كان: " + esc(opts[rd.oppSecret] || "—") +
-            (oppWritten ? " — «" + esc(oppWritten) + "»" : "") + "<br>";
+          var lines = "سرّك كان: «" +
+            esc(secretTextOf(tReveal, true) || "—") + "»" +
+            "<br>تخمينك: «" +
+            esc(secretTextOf(tReveal, true, "secretGuess") || "—") + "»" +
+            "<br>سرّ الطرف الثاني كان: «" +
+            esc(secretTextOf(tReveal, false) || "—") + "»" +
+            "<br>تخمينه: «" +
+            esc(secretTextOf(tReveal, false, "secretGuess") || "—") +
+            "»<br>";
           if(rd.mine && rd.theirs) lines += "خمّنتوا صح الاثنين ✦ +30 لكل واحد";
           else if(rd.mine) lines += "خمّنت سرّه صح ✦ +30";
           else if(rd.theirs) lines += gameOppHtml() +
@@ -21399,34 +21537,19 @@ function renderGame(){
         '" data-c="' + i + '">' + esc(opt) + '</div>';
     }).join("") + '</div>';
   }else if(type === "secret"){
-    /* صندوق الأسرار (his report 2026-12-31: «اللعبة فيها شي غلط
-       مافيه مكان الاجابه نكتب في شات الغرفة»): the choices were
-       written inside maybeFinishGame, where they never rendered,
-       so the card fell through to the انتهيت button with no way
-       to answer. The writing place stands inside the card itself
-       — write your secret in your own words, pick it from the
-       three choices, then guess the other player's secret; the
-       written words ride with the answer and show at the reveal,
-       the points stay on the choices as settled. */
-    var sRd = tReveal >= 0 ? (tInfo.rounds[tReveal] || {}) : null;
-    var sGuess = sMine !== undefined ? sMine % 3 : null;
+    /* صندوق الأسرار, writing only (Haitham, 2026-12-31: «احذف
+       الخيارات تكون كتابة فقط» + «حطي خيار انتهيت تعتمد الكتابة
+       لو ضغطته»): no choices at all — the writing place stands
+       inside the card itself, «انتهيت» approves the writing:
+       first your secret, then your guess of the other's secret.
+       Both written texts ride with the answer and show at the
+       reveal; the points stay on a right guess as settled. */
     if(sMine === undefined && tReveal < 0)
-      h += '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div></div>';
-    h += '<div class="grow">' + (prompt[1] || []).map(function(opt, i){
-      var cls = "";
-      if(sRd)
-        cls = i === sRd.oppSecret ? " right"
-          : i === sRd.myGuess ? " wrong" : " dim";
-      else if(sMine !== undefined)
-        cls = i === sGuess ? " picked" : " dim";
-      else if(sPick !== null)
-        cls = i === sPick ? " picked" : "";
-      return '<div role="button" class="choice' + cls +
-        '" data-c="' + i + '">' + esc(opt) + '</div>';
-    }).join("") + '</div>' +
-    (sPick !== null && sMine === undefined && tReveal < 0
-      ? '<div role="button" class="secret-back" id="secretBack">تغيير سرّي</div>'
-      : '');
+      h += '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
+        '<div role="button" class="gmain" id="secretDone">انتهيت ✓</div></div>' +
+        (sPick !== null
+          ? '<div role="button" class="secret-back" id="secretBack">تغيير سرّي</div>'
+          : '');
   }else if(type === "qa"){
     if(mine === undefined)
       h += '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
@@ -21442,33 +21565,35 @@ function renderGame(){
       if(card.querySelector(".choice.right")) return;
       if(gameAnswerPair().mine !== undefined) return;
       var c = parseInt(b.getAttribute("data-c"), 10);
-      if(activeGame && activeGame.type === "secret"){
-        var info = secretInfo();
-        if(kbOpen && kbKind === "game"){
-          gameDraft = fieldText(kbTarget);
-          closeKb();
-        }
-        if(!secretPick || secretPick.id !== activeGame.id ||
-           secretPick.round !== info.round){
-          secretPick = {id:activeGame.id, round:info.round, value:c};
-          renderGame();
-        }else{
-          var encoded = secretPick.value * 3 + c;
-          secretPick = null;
-          var written = gameDraft.trim().slice(0, 300);
-          gameDraft = "";
-          submitAnswer(encoded,
-            written ? {secretText:written} : null);
-        }
-        return;
-      }
       submitAnswer(c);
     });
   });
   var secretBackBtn = $("secretBack");
-  if(secretBackBtn) secretBackBtn.addEventListener("click", function(){
-    secretPick = null; renderGame();
-  });
+  if(secretBackBtn){
+    secretBackBtn.addEventListener("pointerdown", function(e){
+      e.preventDefault();
+    });
+    secretBackBtn.addEventListener("click", function(){
+      if(!secretPick) return;
+      secretPick.guessDraft =
+        (kbOpen && kbKind === "game" && kbTarget)
+          ? fieldText(kbTarget) : gameDraft;
+      secretPick.editing = true;
+      gameDraftOverride = secretPick.text;
+      renderGame();
+    });
+  }
+  var secretDoneBtn = $("secretDone");
+  if(secretDoneBtn){
+    /* pointerdown preventDefault keeps the device keyboard up
+       through the phase change, like the QA send button */
+    secretDoneBtn.addEventListener("pointerdown", function(e){
+      e.preventDefault();
+    });
+    secretDoneBtn.addEventListener("click", function(){
+      approveSecretWriting();
+    });
+  }
   var gameCancelBtn = $("gameCancel");
   if(gameCancelBtn) gameCancelBtn.addEventListener("click", function(){
     cancelGame(true);
@@ -21481,7 +21606,10 @@ function renderGame(){
        keyboard under the game card, composer bar hidden meanwhile */
     makeField(slot, {kind:"game",
       placeholder:(activeGame && activeGame.type === "secret")
-        ? "اكتب سرّك بكلماتك هنا…" : "اكتب إجابتك هنا…",
+        ? (sPick !== null
+            ? "اكتب تخمينك لسرّ الطرف الثاني هنا…"
+            : "اكتب سرّك بكلماتك هنا…")
+        : "اكتب إجابتك هنا…",
       maxGraphemes:300, value:gameDraft,
       onEnter:function(){ kbEnter(); },
       onInput:function(){ gameDraft = fieldText(slot); }});
@@ -21520,6 +21648,86 @@ function renderGame(){
   var done = $("gameDone");
   if(done) done.addEventListener("click", function(){ submitAnswer("done"); });
   clearGameTyping();
+  positionGameCard();
+}
+/* «انتهيت» approves the writing (Haitham, 2026-12-31): the
+   first press adopts the written secret and moves to the
+   guess, keyboard still up; the second adopts the written
+   guess and submits both texts for the round. Enter in the
+   field does the same as the button. */
+function approveSecretWriting(){
+  if(!activeGame || activeGame.type !== "secret") return;
+  var info = secretInfo();
+  if(info.round >= info.total) return;
+  if(info.mine[info.round] !== undefined) return;
+  var v = ((kbOpen && kbKind === "game" && kbTarget)
+    ? fieldText(kbTarget) : gameDraft).trim().slice(0, 300);
+  if(!v){
+    toast(secretPick && !secretPick.editing &&
+          secretPick.id === activeGame.id &&
+          secretPick.round === info.round
+      ? "اكتب تخمينك أولًا، ثم اضغط «انتهيت»."
+      : "اكتب سرّك أولًا، ثم اضغط «انتهيت».");
+    return;
+  }
+  if(!secretPick || secretPick.id !== activeGame.id ||
+     secretPick.round !== info.round){
+    secretPick = {id:activeGame.id, round:info.round, text:v,
+      guessDraft:"", editing:false};
+    gameDraftOverride = "";
+    renderGame();
+  }else if(secretPick.editing){
+    secretPick.text = v;
+    secretPick.editing = false;
+    gameDraftOverride = secretPick.guessDraft || "";
+    renderGame();
+  }else{
+    var secret = secretPick.text;
+    secretPick = null;
+    gameDraftOverride = "";
+    gameDraft = "";
+    closeKb();
+    submitAnswer(1, {secretText:secret, secretGuess:v});
+  }
+}
+/* Game card height + movement with the keyboard (his video
+   2026-12-31): the card was centred by percentage (top:42%,
+   then 27% with the keys up), so a tall card's top slid off
+   the screen and the question vanished above it while the
+   bottom still floated over the keys. Now the card keeps its
+   resting place while the keys rise and only rides up, flush
+   above them, once they would cover it — measured from the
+   visual viewport every sync frame, never past the header
+   line, and capped to the visible height with its own scroll
+   if a long question ever makes it taller than the space. */
+function positionGameCard(){
+  var card = $("gameCard");
+  if(!card) return;
+  var vv = window.visualViewport;
+  var shrink = (vv && typeof restVvH !== "undefined" && restVvH)
+    ? Math.max(0, restVvH - Math.round(vv.height)) : 0;
+  if(!card.classList.contains("show") ||
+     !(card.classList.contains("play") ||
+       card.classList.contains("invite")) || shrink <= 4){
+    if(card.style.top){
+      card.style.top = ""; card.style.maxHeight = "";
+      card.style.overflowY = ""; card.style.transition = "";
+    }
+    return;
+  }
+  var vvH = Math.round(vv.height);
+  var boxTop = (typeof restRectTop !== "undefined" &&
+    restRectTop !== null) ? restRectTop : 0;
+  var topClear = boxTop + 62, bottomClear = vvH - 8;
+  var avail = Math.max(220, bottomClear - topClear);
+  card.style.transition = "none";
+  card.style.maxHeight = avail + "px";
+  card.style.overflowY = card.scrollHeight > avail ? "auto" : "";
+  var h = Math.min(card.offsetHeight, avail);
+  var restTopEdge = window.innerHeight * 0.42 - h / 2;
+  var topEdge = Math.max(topClear,
+    Math.min(restTopEdge, bottomClear - h));
+  card.style.top = Math.round(topEdge + h / 2) + "px";
 }
 
 /* ---------- reactions & quote ---------- */
@@ -23404,6 +23612,7 @@ function learnAuthorAvatar(a){
     return;
   }
   rememberGuestAvatar({acct:a.guest.acct, name:a.name,
+    nameTs:a.guest.nameTs || 0,
     style:a.style, mood:a.mood,
     gender:a.guest.gender, age:a.guest.age,
     official:a.guest.official, photo:a.photo, photoTs:0,
@@ -26503,6 +26712,10 @@ function syncKeyboard(){
   if(typeof syncDmNoticeKbLift === "function") syncDmNoticeKbLift();
   /* حالتي's card rides just above the keys, whole and clear */
   if(typeof positionMoodSheet === "function") positionMoodSheet();
+  /* the game card rides flush above the keys, whole (see
+     positionGameCard) — driven here so it follows the keys
+     frame by frame instead of jumping by percentage */
+  positionGameCard();
   /* centred boxes (profile, points store, backgrounds) stay
      centred in the visible box while the keys rise or fall —
      opened in the same tap that dismisses the keyboard, they
