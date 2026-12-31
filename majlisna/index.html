@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612536000">
+<meta name="majlis-build" content="202612538000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -426,6 +426,79 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .role-badge.sm{gap:4px;padding:3px 8px}
 .role-badge.sm svg{width:12px;height:12px}
 .role-badge.sm b{font-size:9px}
+/* level badge (لفل لكل حساب, 2026-12-31): the icon itself
+   changes shape and colour with every level — a new shape
+   every five levels, a deeper shade and one more spark dot
+   at each level inside the five — and the number rides
+   beside it in one small pill that reads on the room
+   background and on the white pages alike */
+.lvl-badge{display:inline-flex;align-items:center;gap:3px;flex:none;
+  padding:2px 7px 2px 5px;border-radius:999px;color:#fff;
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 9px rgba(2,10,24,.35);
+  text-shadow:0 1px 3px rgba(2,10,24,.45);white-space:nowrap;
+  vertical-align:middle;line-height:1}
+.lvl-badge svg{width:15px;height:15px;flex:none;display:block;
+  filter:drop-shadow(0 1px 2px rgba(2,10,24,.4))}
+.lvl-badge b{font-size:10.5px;font-weight:800;line-height:1.25}
+.lvl-badge.sm{padding:1.5px 6px 1.5px 4px;gap:2.5px}
+.lvl-badge.sm svg{width:12.5px;height:12.5px}
+.lvl-badge.sm b{font-size:9.5px}
+.lvl-badge.big{padding:4px 12px 4px 8px;gap:5px}
+.lvl-badge.big svg{width:22px;height:22px}
+.lvl-badge.big b{font-size:14px}
+/* on a seat the badge sits on the picture's lower edge,
+   centred, so the name line and seat height never move */
+.seat-lvl{position:absolute;left:50%;bottom:-8px;z-index:4;
+  transform:translateX(-50%);pointer-events:none}
+.seat-lvl .lvl-badge{padding:1.5px 6px 1.5px 4px}
+.seat-lvl .lvl-badge svg{width:12.5px;height:12.5px}
+.seat-lvl .lvl-badge b{font-size:9.5px}
+.msg-sender .lvl-badge{cursor:pointer}
+/* profile: big badge, progress to the next level under it */
+.prof-level{display:flex;flex-direction:column;align-items:center;
+  gap:6px;margin-top:9px}
+.prof-level-bar{width:168px;max-width:70%;height:6px;border-radius:999px;
+  background:rgba(255,255,255,.18);overflow:hidden;
+  box-shadow:inset 0 1px 2px rgba(2,10,24,.35)}
+.prof-level-fill{height:100%;border-radius:999px;
+  transition:width .5s ease}
+.prof-level-note{font-size:11px;font-weight:700;color:rgba(255,255,255,.88);
+  text-shadow:0 1px 6px rgba(2,10,24,.7);line-height:1.4}
+@media (prefers-reduced-motion:reduce){.prof-level-fill{transition:none}}
+/* level-up notice: one small glass capsule at the top, the
+   new level's own icon in it — for whoever just reached it,
+   seen by everyone in the room */
+#levelNotice{position:fixed;left:50%;
+  top:calc(env(safe-area-inset-top,0px) + 58px);z-index:94;
+  display:flex;align-items:center;gap:9px;width:fit-content;
+  max-width:calc(100vw - 24px);padding:6px 14px 6px 9px;
+  border-radius:999px;color:#fff;pointer-events:none;
+  background:linear-gradient(150deg,rgba(24,44,82,.88),rgba(8,20,44,.92));
+  border:1px solid rgba(236,211,160,.55);
+  box-shadow:0 14px 34px rgba(2,10,24,.45),inset 0 1px 0 rgba(255,255,255,.28);
+  backdrop-filter:blur(18px) saturate(1.4);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);
+  opacity:0;visibility:hidden;
+  transform:translate(-50%,-14px) scale(.95);
+  transition:opacity .32s ease,transform .45s cubic-bezier(.2,1.35,.32,1),visibility 0s linear .45s}
+#levelNotice.show{opacity:1;visibility:visible;
+  transform:translate(-50%,0) scale(1);
+  transition:opacity .32s ease,transform .45s cubic-bezier(.2,1.35,.32,1)}
+#levelNotice .lvl-notice-ic{display:grid;place-items:center;flex:none}
+#levelNotice .lvl-notice-ic svg{width:30px;height:30px;display:block;
+  filter:drop-shadow(0 2px 6px rgba(2,10,24,.5))}
+#levelNotice .lvl-notice-text{display:flex;flex-direction:column;
+  line-height:1.35;min-width:0}
+#levelNotice .lvl-notice-text b{font-size:13.5px;font-weight:800;
+  white-space:nowrap;text-shadow:var(--text-shadow)}
+#levelNotice .lvl-notice-text span{font-size:11px;font-weight:700;
+  color:var(--gold2);white-space:nowrap;text-shadow:var(--text-shadow)}
+@media (prefers-reduced-motion:reduce){
+  #levelNotice{transform:translate(-50%,0);
+    transition:opacity .25s ease,visibility 0s linear .25s}
+  #levelNotice.show{transform:translate(-50%,0);
+    transition:opacity .25s ease}}
 .prof-role{display:flex;justify-content:center;margin-top:6px}
 /* in the profile the badge stays small and in proportion with
    the name and bio around it — Arabic word and icon only,
@@ -6912,6 +6985,7 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
 </div></div>
 <div id="entryNotice" role="status" aria-live="polite"></div>
 <div id="updateCapsule" role="status" aria-live="polite" aria-hidden="true"><span class="update-capsule-dot" aria-hidden="true"></span><span id="updateCapsuleText">يتوفر تحديث جديد</span><div role="button" id="updateCapsuleBtn" aria-label="حدّث التطبيق الآن">حدّث الآن</div><div role="button" id="updateCapsuleClose" aria-label="إغلاق إشعار التحديث"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></div></div>
+<div id="levelNotice" role="status" aria-live="polite"></div>
 <div id="toast"></div>
 <div id="pkgBlock" aria-hidden="true"></div>
 <div id="pkgNotice" role="status" aria-live="polite"></div>
@@ -7020,7 +7094,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612536000";
+var MAJLIS_BUILD = "202612538000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8312,7 +8386,7 @@ function cleanMember(raw){
   var j = (typeof raw.j === "number" && isFinite(raw.j) && raw.j > 0)
     ? Math.min(raw.j, Date.now() + 86400000) : 0;
   return {k:k, u:u, n:n, s:cleanNameStyle(raw.s), seat:seat,
-    j:j || ts, ts:ts};
+    xp:cleanXp(raw.xp), j:j || ts, ts:ts};
 }
 function memberList(){
   return Object.keys(membersReg).map(function(k){
@@ -8420,6 +8494,9 @@ function mergeMember(raw){
   }
   var j = e.j;
   if(j && (!cur.j || j < cur.j)){ cur.j = j; changed = true; }
+  if(e.xp !== null && (cleanXp(cur.xp) === null || e.xp > cur.xp)){
+    cur.xp = e.xp; changed = true;
+  }
   if(changed) storeMembersReg();
   return changed;
 }
@@ -8441,7 +8518,8 @@ mergeMember({k:"seat:haitham", u:"haitham",
 storeMembersReg();
 function membersFingerprint(list, gone){
   return list.map(function(m){
-    return m.k + ":" + m.ts + ":" + m.n + ":" + m.u;
+    return m.k + ":" + m.ts + ":" + m.n + ":" + m.u + ":" +
+      (cleanXp(m.xp) === null ? "" : m.xp);
   }).sort().join(",") + "|" + (gone || []).map(function(g){
     return g.k + ":" + g.u;
   }).sort().join(",");
@@ -8513,18 +8591,20 @@ function announceMember(){
     var cur = null;
     memberList().forEach(function(m){ if(m.u === user) cur = m; });
     if(!cur || cur.n !== dispName(me) || cur.s !== myNameStyle() ||
-       cur.k !== dmPrimary)
+       cur.k !== dmPrimary ||
+       (cleanXp(cur.xp) === null || myXpValue() > cur.xp))
       changed = mergeMember({k:dmPrimary, u:user, n:dispName(me),
-        s:myNameStyle(), seat:guest ? "" : me,
+        s:myNameStyle(), seat:guest ? "" : me, xp:myXpValue(),
         j:cur ? cur.j : Date.now(), ts:Date.now()});
   }else if(!guest){
     /* legacy seat account (no username yet): still a member */
     var seatCur = membersReg["seat:" + me];
     if(!seatCur || seatCur.n !== seatDisplayName(me) ||
-       seatCur.s !== nameStyleOf(me))
+       seatCur.s !== nameStyleOf(me) ||
+       (cleanXp(seatCur.xp) === null || myXpValue() > seatCur.xp))
       changed = mergeMember({k:"seat:" + me,
         u:me === "haitham" ? "haitham" : "",
-        n:seatDisplayName(me), s:nameStyleOf(me),
+        n:seatDisplayName(me), s:nameStyleOf(me), xp:myXpValue(),
         j:seatCur ? seatCur.j : Date.now(), ts:Date.now()});
   }
   /* anyone the owner made مشرف by username is registered */
@@ -8550,9 +8630,11 @@ function notePresentMembers(){
     var k = x.modKey.indexOf("acct:") === 0
       ? x.modKey.slice(5) : x.modKey;
     var cur = membersReg[k] || null;
-    if(cur && cur.n === x.name && cur.s === (x.style || "")) return;
+    if(cur && cur.n === x.name && cur.s === (x.style || "") &&
+       !(cleanXp(x.xp) !== null &&
+         (cleanXp(cur.xp) === null || x.xp > cur.xp))) return;
     if(mergeMember({k:k, u:x.role === "owner" ? "haitham" : "",
-      n:x.name, s:x.style || "",
+      n:x.name, s:x.style || "", xp:cleanXp(x.xp),
       seat:(x.id === "haitham" || x.id === "farah") ? x.id : "",
       j:cur ? cur.j : Date.now(), ts:Date.now()})) changed = true;
   });
@@ -9688,6 +9770,9 @@ function rememberGuestAvatar(g, photoExplicit){
   entry.gender = guestGender(g.gender);
   entry.age = guestAge(g.age);
   entry.official = g.official ? 1 : 0;
+  if(cleanXp(g.xp) !== null &&
+     (cleanXp(entry.xp) === null || g.xp > entry.xp))
+    entry.xp = g.xp;
   if(nameFresh && g.frame !== undefined)
     entry.frame = FRAMES[g.frame] ? g.frame : "";
   if(nameFresh && g.banner !== undefined)
@@ -9757,7 +9842,7 @@ function myLiveIdentity(){
     gender:guest ? guest.gender : (me === "farah" ? "woman" : "man"),
     age:guest ? guest.age : "adult",
     official:guest ? (guest.official ? 1 : 0) : 1,
-    known:true};
+    xp:myXpValue(), known:true};
 }
 function snapLiveIdentity(snap, fallback){
   fallback = fallback || {};
@@ -9778,7 +9863,10 @@ function snapLiveIdentity(snap, fallback){
       banner:cleanBanner(peer.banner),
       mood:cleanBio(peer.mood),
       gender:peer.gender, age:peer.age,
-      official:peer.official ? 1 : 0, known:true};
+      official:peer.official ? 1 : 0,
+      xp:cleanXp(peer.xp) !== null ? peer.xp
+        : (known ? cleanXp(known.xp) : cleanXp(snap.xp)),
+      known:true};
   }
   if(known){
     var snapNameFresh = snap.name && known.name &&
@@ -9795,6 +9883,7 @@ function snapLiveIdentity(snap, fallback){
       banner:cleanBanner(known.banner),
       mood:(known.mood === undefined
         ? cleanBio(fallback.mood) : known.mood),
+      xp:cleanXp(known.xp) !== null ? known.xp : cleanXp(snap.xp),
       gender:known.gender || snap.gender,
       age:known.age || snap.age,
       official:known.official ? 1 : 0, known:true};
@@ -9806,6 +9895,7 @@ function snapLiveIdentity(snap, fallback){
       : (FRAMES[snap.frame] ? snap.frame : ""),
     banner:cleanBanner(fallback.banner) || cleanBanner(snap.banner),
     mood:cleanBio(fallback.mood),
+    xp:cleanXp(snap.xp),
     gender:snap.gender, age:snap.age,
     official:snap.official ? 1 : 0, known:false};
 }
@@ -9846,6 +9936,8 @@ function seatLiveIdentity(id, fallback){
       ? storedMood(id) : cleanBio(fallback.mood),
     gender:id === "farah" ? "woman" : "man", age:"adult",
     official:1,
+    xp:cleanXp(seatXp[id]) !== null ? seatXp[id]
+      : cleanXp(fallback.xp),
     known:nameKnown || photoTsOf(id) > 0 || frameTsOf(id) > 0 ||
       bannerTsOf(id) > 0 || moodTsOf(id) > 0};
 }
@@ -9863,6 +9955,8 @@ function guestSnap(g){
     style:cleanNameStyle(g.nameStyle),
     frame:FRAMES[g.frame] ? g.frame : "",
     banner:cleanBanner(g.banner),
+    xp:(g === guest && typeof myXpValue === "function")
+      ? myXpValue() : cleanXp(g.xp),
     acct:(g === guest && typeof dmPrimary !== "undefined" && dmPrimary)
       ? dmPrimary : (validDmId(g.acct) || validDmId(g.dm) || "")};
 }
@@ -9876,7 +9970,7 @@ function validGuestSnap(raw){
       ? raw.nameTs : 0,
     style:cleanNameStyle(raw.style), acct:validDmId(raw.acct),
     frame:FRAMES[raw.frame] ? raw.frame : "",
-    banner:cleanBanner(raw.banner)};
+    banner:cleanBanner(raw.banner), xp:cleanXp(raw.xp)};
 }
 /* identity is the account, never the display name or the shared
    internal seat: two accounts may share both, and neither may
@@ -9943,6 +10037,7 @@ function peerGuestForId(id){
     official:known.official, frame:known.frame || "",
     banner:known.banner || "", photo:known.photo || "",
     photoTs:known.photoTs || 0, points:null,
+    xp:cleanXp(known.xp),
     acct:key, dm:key, knownOnly:true};
   return null;
 }
@@ -10256,6 +10351,464 @@ function dispPoints(id){
   if(id === me && guest) return guest.points;
   return pointsOf(id);
 }
+
+/* ---------- level system: لفل لكل حساب ----------
+   Haitham's order 2026-12-31 («اريد احط لفل لكل حد بالروم»,
+   then «أيقونات اللفل تتغير شكلها ولونها مع كل لفل»): every
+   account carries its own level, earned from playing and
+   taking part — a room or private message +1, a finished
+   game +20 for both players, a gift by its price
+   (√price, so a قلب is +3 and قبلة حب +316), a post in
+   الساحة +10 and a reply +3. Each next level needs more
+   experience than the one before (level L stands at
+   25(L−1)² + 50(L−1) total), so the first levels come
+   quickly and the high ones are earned slowly. The icon
+   changes with every level: a new shape every five levels
+   (medallion, shield, gem, crown, flame, wings, diamond,
+   burst, then richer rounds of the same), and inside each
+   five the colour deepens level by level with one more
+   spark dot over the shape. Reaching a level raises the
+   small capsule at the top for the person themselves and
+   for everyone in the room. An account's experience is
+   its own — guest record, seat mirror, retained profile,
+   account record, members registry and live presence all
+   carry it and merge highest-wins, so it follows the
+   account to any device and never rewinds. On the first
+   run of this build each account is seeded once from the
+   activity traces it already left (gifts sent and
+   received, games finished on this phone, room messages
+   still in the retained history, posts and replies, and
+   how long the account has been in the room), so هيثم
+   and فرح start at the level their playing already
+   earned instead of level 1. */
+var seatXp = {haitham:null, farah:null};
+var seatXpTs = {haitham:0, farah:0};
+var seatXpSeeded = {haitham:false, farah:false};
+try{
+  ["haitham","farah"].forEach(function(id){
+    var v = parseInt(localStorage.getItem("majlis-xp-" + id) || "", 10);
+    if(!isNaN(v) && v >= 0) seatXp[id] = v;
+    seatXpTs[id] = parseInt(localStorage.getItem(
+      "majlis-xp-ts-" + id) || "0", 10) || 0;
+    seatXpSeeded[id] =
+      localStorage.getItem("majlis-xp-seeded-" + id) === "1";
+  });
+}catch(e){}
+function cleanXp(v){
+  return (typeof v === "number" && isFinite(v) && v >= 0)
+    ? Math.min(100000000, Math.floor(v)) : null;
+}
+function xpForLevel(level){
+  var n = Math.max(0, Math.floor(level) - 1);
+  return 25 * n * n + 50 * n;
+}
+function levelOfXp(xp){
+  xp = cleanXp(xp) || 0;
+  var level = 1;
+  while(xp >= xpForLevel(level + 1)) level++;
+  return level;
+}
+function xpProgress(xp){
+  xp = cleanXp(xp) || 0;
+  var level = levelOfXp(xp), cur = xpForLevel(level),
+    next = xpForLevel(level + 1);
+  return {level:level, into:xp - cur, need:next - cur,
+    remain:next - xp,
+    pct:Math.max(0, Math.min(100,
+      Math.round((xp - cur) * 100 / (next - cur))))};
+}
+function giftXp(price){
+  return Math.max(1, Math.round(Math.sqrt(Math.max(0, price || 0))));
+}
+function myXpValue(){
+  if(guest) return cleanXp(guest.xp) || 0;
+  return cleanXp(seatXp[me]) || 0;
+}
+function myXpSeeded(){
+  return guest ? !!guest.xpSeeded : !!seatXpSeeded[me];
+}
+function dispXp(id){
+  if(isGuestSeatId(id)){
+    var pg = peerGuestForId(id);
+    return pg ? cleanXp(pg.xp) : null;
+  }
+  if(id === "owner") return cleanXp(seatXp[me]);
+  if(id === me && guest) return myXpValue();
+  if(id === "haitham" || id === "farah") return cleanXp(seatXp[id]);
+  return null;
+}
+function storeSeatXp(id){
+  try{
+    if(seatXp[id] === null)
+      localStorage.removeItem("majlis-xp-" + id);
+    else localStorage.setItem("majlis-xp-" + id, String(seatXp[id]));
+    localStorage.setItem("majlis-xp-ts-" + id,
+      String(seatXpTs[id] || 0));
+    if(seatXpSeeded[id])
+      localStorage.setItem("majlis-xp-seeded-" + id, "1");
+  }catch(e){}
+}
+/* fold an experience value into a seat mirror; experience
+   only ever grows, so the highest value seen wins and a
+   stale copy can never rewind anyone's level */
+function mergeSeatXp(id, xp, seeded){
+  if(id !== "haitham" && id !== "farah") return false;
+  var v = cleanXp(xp), changed = false;
+  if(v !== null && (seatXp[id] === null || v > seatXp[id])){
+    seatXp[id] = v; seatXpTs[id] = Date.now(); changed = true;
+  }
+  if(seeded && !seatXpSeeded[id]){
+    seatXpSeeded[id] = true; changed = true;
+  }
+  if(changed) storeSeatXp(id);
+  return changed;
+}
+function setMyXp(xp, seeded){
+  var v = cleanXp(xp) || 0;
+  if(guest){
+    guest.xp = v; guest.xpTs = Date.now();
+    if(seeded) guest.xpSeeded = true;
+    saveGuestProfile();
+  }else if(me === "haitham" || me === "farah"){
+    seatXp[me] = v; seatXpTs[me] = Date.now();
+    if(seeded) seatXpSeeded[me] = true;
+    storeSeatXp(me);
+  }
+}
+function mergeMyXp(xp, seeded){
+  var v = cleanXp(xp), changed = false;
+  if(v !== null && v > myXpValue()){ setMyXp(v, seeded); changed = true; }
+  else if(seeded && !myXpSeeded()){
+    setMyXp(myXpValue(), true); changed = true;
+  }
+  if(changed) paintXpSurfaces();
+  return changed;
+}
+/* the icon: shape by five-level tier, colour deepening and
+   spark dots growing at every single level inside the tier,
+   so no two neighbouring levels ever look the same */
+var LEVEL_SHAPES = ["medal","shield","gem","crown","flame",
+  "wings","diamond","burst"];
+var LEVEL_HUES = [28, 212, 45, 150, 222, 348, 272, 190];
+var LEVEL_SATS = [58, 26, 88, 62, 78, 74, 68, 82];
+function levelColors(level){
+  var tier = Math.floor((level - 1) / 5), step = (level - 1) % 5;
+  var hue = (LEVEL_HUES[tier % 8] + step * 7 +
+    Math.floor(tier / 8) * 24) % 360;
+  var sat = Math.min(95, LEVEL_SATS[tier % 8] + step * 5);
+  var light = 40 + step * 5;
+  return {tier:tier, step:step, hue:hue, sat:sat, light:light,
+    fill:"hsl(" + hue + "," + sat + "%," + light + "%)",
+    deep:"hsl(" + hue + "," + sat + "%," + (light - 15) + "%)",
+    soft:"hsl(" + hue + "," + sat + "%," + (light + 20) + "%)"};
+}
+function levelShapePath(shape, fill, deep){
+  var a = ' fill="' + fill + '" stroke="' + deep +
+    '" stroke-width="1.3" stroke-linejoin="round"';
+  if(shape === "shield")
+    return '<path d="M12 2.2 19.6 5v6.4c0 4.9-3.2 8.4-7.6 10.4C7.6 19.8 4.4 16.3 4.4 11.4V5Z"' + a + '/>';
+  if(shape === "gem")
+    return '<polygon points="12,2.4 19.8,7 19.8,17 12,21.6 4.2,17 4.2,7"' + a + '/>';
+  if(shape === "crown")
+    return '<path d="M3.4 17.6 4.9 8.2l4.6 3.7L12 5.2l2.5 6.7 4.6-3.7 1.5 9.4Z"' + a + '/>' +
+      '<rect x="4.2" y="18.4" width="15.6" height="2.4" rx="1.1"' + a + '/>';
+  if(shape === "flame")
+    return '<path d="M13.6 2.2c.4 3.1 2.2 4.9 3.7 6.7 1.3 1.6 2.3 3.2 2.3 5.3a7.6 7.6 0 1 1-15.2 0c0-2.4 1.1-4.3 2.4-6 .4 1.3 1.1 2.3 2.1 3-.6-3.2 1.4-6.6 4.7-9Z"' + a + '/>';
+  if(shape === "wings")
+    return '<path d="M7.4 9.6 1.6 6.4l2 4.2-2.2.4 3.4 3.4M16.6 9.6l5.8-3.2-2 4.2 2.2.4-3.4 3.4"' +
+      ' fill="' + fill + '" stroke="' + deep +
+      '" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<circle cx="12" cy="12.4" r="6.2"' + a + '/>';
+  if(shape === "diamond")
+    return '<polygon points="7.2,3.6 16.8,3.6 21,9.2 12,20.8 3,9.2"' + a + '/>' +
+      '<path d="M3 9.2h18M7.2 3.6 12 9.2l4.8-5.6M12 9.2v11.6" fill="none" stroke="' +
+      deep + '" stroke-width=".9" opacity=".65"/>';
+  if(shape === "burst"){
+    var pts = [];
+    for(var i = 0; i < 16; i++){
+      var r = i % 2 ? 7.4 : 10.4, t = Math.PI * i / 8 - Math.PI / 2;
+      pts.push((12 + r * Math.cos(t)).toFixed(1) + "," +
+        (12 + r * Math.sin(t)).toFixed(1));
+    }
+    return '<polygon points="' + pts.join(" ") + '"' + a + '/>';
+  }
+  return '<circle cx="12" cy="12" r="9.6"' + a + '/>' +
+    '<circle cx="12" cy="12" r="7.4" fill="none" stroke="' +
+    deep + '" stroke-width=".9" opacity=".55"/>';
+}
+function levelIconSvg(level){
+  level = Math.max(1, Math.floor(level) || 1);
+  var c = levelColors(level);
+  var shape = LEVEL_SHAPES[c.tier % LEVEL_SHAPES.length];
+  var starScale = 0.72 + c.step * 0.11;
+  var dots = "";
+  for(var i = 0; i <= c.step; i++){
+    var ang = Math.PI * (0.5 + (c.step / 2 - i) * 0.17);
+    dots += '<circle cx="' + (12 + 10.6 * Math.cos(ang)).toFixed(1) +
+      '" cy="' + (12 - 10.6 * Math.sin(ang)).toFixed(1) +
+      '" r="1.15" fill="' + c.soft + '"/>';
+  }
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    levelShapePath(shape, c.fill, c.deep) +
+    '<g transform="translate(12 12.4) scale(' + starScale.toFixed(2) +
+    ')"><polygon points="0,-5.4 1.35,-1.85 5.14,-1.67 2.18,0.71 3.18,4.37 0,2.29 -3.18,4.37 -2.18,0.71 -5.14,-1.67 -1.35,-1.85" ' +
+    'fill="#fff8e6" stroke="' + c.deep +
+    '" stroke-width=".8" stroke-linejoin="round"/></g>' + dots + '</svg>';
+}
+function levelBadgeHtml(xp, size){
+  var v = cleanXp(xp);
+  if(v === null) return "";
+  var level = levelOfXp(v), c = levelColors(level);
+  return '<span class="lvl-badge' + (size ? " " + size : "") +
+    '" style="background:linear-gradient(160deg,' + c.soft +
+    "," + c.fill + " 55%," + c.deep + ')" aria-label="لفل ' +
+    level + '" title="لفل ' + level + '">' + levelIconSvg(level) +
+    "<b>" + level + "</b></span>";
+}
+/* repaint every surface that shows a level, each guarded by
+   its own renderer so an unchanged surface writes nothing */
+function paintXpSurfaces(){
+  try{ renderSeats(); }catch(e){}
+  try{ renderChat(false); }catch(e){}
+  try{ renderPosts(); }catch(e){}
+  try{
+    if($("profileSheet").classList.contains("show") &&
+       !$("profileSheet").classList.contains("editing") &&
+       typeof profileOf !== "undefined" && profileOf)
+      fillProfile(profileOf);
+  }catch(e){}
+  try{ if(typeof paintOnline === "function") paintOnline(true); }
+  catch(e){}
+  try{ if(typeof paintAccount === "function") paintAccount(); }
+  catch(e){}
+  try{
+    if(typeof paintMembers === "function" &&
+       $("membersEdit").classList.contains("open"))
+      paintMembers();
+  }catch(e){}
+}
+/* the level-up capsule at the top, queued so two arrivals
+   in the same moment stand one after the other */
+var levelNoticeQueue = [], levelNoticeShowing = false;
+var levelNoticeSeen = {};
+function showLevelNotice(name, level, self, female, seedNote){
+  levelNoticeQueue.push({name:name, level:level, self:!!self,
+    female:!!female, seedNote:!!seedNote});
+  pumpLevelNotice();
+}
+function pumpLevelNotice(){
+  if(levelNoticeShowing || !levelNoticeQueue.length) return;
+  var el = $("levelNotice");
+  if(!el){ levelNoticeQueue = []; return; }
+  var n = levelNoticeQueue.shift();
+  levelNoticeShowing = true;
+  var title = n.self
+    ? (n.seedNote ? "لفلك الحالي " + n.level
+      : "وصلت لفل " + n.level + "!")
+    : n.name + (n.female ? " وصلت لفل " : " وصل لفل ") +
+      n.level + "!";
+  var sub = n.self
+    ? (n.seedNote ? "بناءً على لعبك ومشاركتك السابقة"
+      : "أيقونة لفلك تغيّرت شكلًا ولونًا")
+    : "مبروك!";
+  el.innerHTML = '<span class="lvl-notice-ic">' +
+    levelIconSvg(n.level) + '</span>' +
+    '<span class="lvl-notice-text"><b>' + esc(title) +
+    "</b><span>" + esc(sub) + "</span></span>";
+  el.classList.add("show");
+  setTimeout(function(){
+    el.classList.remove("show");
+    setTimeout(function(){
+      levelNoticeShowing = false;
+      pumpLevelNotice();
+    }, 480);
+  }, 3600);
+}
+/* experience sync is throttled: the value is saved on this
+   phone the moment it is earned and rides live presence
+   within seconds, while the retained copies (profile,
+   account record, members registry) republish in one go
+   shortly after — never one retained publish per message */
+var xpSyncTimer = null;
+function scheduleXpSync(delay){
+  clearTimeout(xpSyncTimer);
+  xpSyncTimer = setTimeout(flushXpSync, delay || 12000);
+}
+function flushXpSync(){
+  clearTimeout(xpSyncTimer);
+  if(!me) return;
+  if(guest){
+    saveGuestProfile();
+    if(typeof queueAccountSync === "function") queueAccountSync();
+  }else{
+    queueRetained(me);
+    if(typeof accountUser !== "undefined" && accountUser &&
+       typeof queueAccountSync === "function") queueAccountSync();
+  }
+  if(typeof announceMember === "function") announceMember();
+}
+function addXp(n){
+  if(!me || !n || n <= 0) return;
+  xpOwnerCheck();
+  if(!myXpSeeded()) xpPreSeed += n;
+  var oldLevel = levelOfXp(myXpValue());
+  setMyXp(myXpValue() + n);
+  var newLevel = levelOfXp(myXpValue());
+  if(newLevel > oldLevel){
+    showLevelNotice(dispName(me), newLevel, true,
+      guest ? guest.gender === "woman" : me === "farah", false);
+    publish({t:"levelup", level:newLevel, xp:myXpValue(),
+      name:dispName(me), guest:guest ? 1 : 0,
+      guestSnap:guest ? guestSnap(guest) : null,
+      female:(guest ? guest.gender === "woman" : me === "farah")
+        ? 1 : 0});
+    flushXpSync();
+    sendPresence();
+    paintXpSurfaces();
+  }else{
+    scheduleXpSync();
+    try{
+      if($("profileSheet").classList.contains("show") &&
+         profileOf === me) fillProfile(me);
+    }catch(e){}
+  }
+  trySeedXp();
+}
+function onLevelUpEvent(obj){
+  var level = Math.floor(obj.level);
+  if(!isFinite(level) || level < 1 || level > 500) return;
+  var key = (validDmId(obj.acctId) || obj.from || "") + ":" + level;
+  var now = Date.now();
+  if(levelNoticeSeen[key] && now - levelNoticeSeen[key] < 90000)
+    return;
+  levelNoticeSeen[key] = now;
+  var xp = cleanXp(obj.xp);
+  if(obj.guestSnap && obj.guestSnap.acct &&
+     typeof knownAvatars !== "undefined"){
+    var known = knownAvatars[obj.guestSnap.acct];
+    if(known && xp !== null &&
+       (cleanXp(known.xp) === null || xp > known.xp))
+      known.xp = xp;
+    var peer = peerGuestForSnap(validGuestSnap(obj.guestSnap));
+    if(peer && xp !== null) peer.xp = xp;
+  }else if(obj.from === "haitham" || obj.from === "farah"){
+    mergeSeatXp(obj.from, xp, true);
+  }
+  var name = cleanName(obj.name) ||
+    seatDisplayName(obj.from === "farah" ? "farah" : "haitham");
+  showLevelNotice(name, level, false,
+    obj.female === 1 || obj.female === true, false);
+  paintXpSurfaces();
+}
+/* the one-time seed from previous activity (see the block
+   head): counted only from traces this account itself
+   left, on its own phone, once the retained profile and
+   account record have landed so a synced level from
+   another copy is never seeded over */
+var xpPreSeed = 0, xpSeedOwnerKey = "", xpSeedReadyAt = 0;
+var xpSeedTimer = null;
+function xpOwnerCheck(){
+  var key = accountStorageKey();
+  if(xpSeedOwnerKey !== key){
+    xpSeedOwnerKey = key;
+    xpPreSeed = 0;
+    xpSeedReadyAt = 0;
+  }
+}
+function seedXpFromActivity(){
+  var xp = 0, earliest = 0;
+  var led = guest ? cleanGiftLedger(guest.gifts)
+    : giftLedgerOf(me);
+  xp += Math.min(900, Math.round(Math.sqrt(
+    (led.value || 0) * Math.max(1, led.recv || 0))));
+  xp += Math.min(700, (led.sent || 0) * 22);
+  try{
+    loadGameState();
+    xp += Math.min(900, Object.keys(awarded || {}).length * 35);
+  }catch(e){}
+  var mineMsgs = 0, seenMsg = {};
+  function scanMsg(m){
+    if(!m || !m.id || seenMsg[m.id]) return;
+    seenMsg[m.id] = 1;
+    if(m.ts && (!earliest || m.ts < earliest)) earliest = m.ts;
+    var own = guest ? (m.guest && snapIsMine(m.guest))
+      : (!m.guest && m.from === me);
+    if(own && m.kind !== "sys") mineMsgs++;
+  }
+  Object.keys(histStore || {}).forEach(function(id){
+    scanMsg(histStore[id]);
+  });
+  (messages || []).forEach(scanMsg);
+  xp += Math.min(500, mineMsgs * 2);
+  var myPosts = 0, myReplies = 0;
+  Object.keys(postsStore || {}).forEach(function(id){
+    var p = postsStore[id];
+    if(!p || p.deleted) return;
+    if(postMine(p)){
+      myPosts++;
+      if(p.ts && (!earliest || p.ts < earliest)) earliest = p.ts;
+    }
+    (p.replies || []).forEach(function(r){
+      if(r && !r.deleted && postMine(r)) myReplies++;
+    });
+  });
+  xp += Math.min(600, myPosts * 15 + myReplies * 5);
+  var joined = 0;
+  memberList().forEach(function(m){
+    if((typeof accountUser !== "undefined" && accountUser &&
+        m.u === accountUser) ||
+       (!guest && m.seat === me && !m.u) ||
+       (typeof dmPrimary !== "undefined" && dmPrimary &&
+        m.k === dmPrimary))
+      joined = m.j || m.ts || joined;
+  });
+  if(guest && guest.createdAt) joined = guest.createdAt;
+  var start = joined || earliest;
+  if(start){
+    var days = Math.floor((Date.now() - start) / 86400000);
+    if(days > 0) xp += Math.min(700, days * 100);
+  }
+  return xp;
+}
+function trySeedXp(){
+  if(!me || myXpSeeded()) return;
+  xpOwnerCheck();
+  if(myXpSeeded()) return;
+  var ready = (typeof profileReady !== "undefined" && profileReady) &&
+    !(typeof accountUser !== "undefined" && accountUser &&
+      typeof accountRecordSeen !== "undefined" &&
+      !accountRecordSeen);
+  if(!ready){
+    clearTimeout(xpSeedTimer);
+    xpSeedTimer = setTimeout(trySeedXp, 4000);
+    return;
+  }
+  /* give the retained history and posts a moment to land
+     so their traces count in the seed */
+  if(!xpSeedReadyAt){
+    xpSeedReadyAt = Date.now();
+    clearTimeout(xpSeedTimer);
+    xpSeedTimer = setTimeout(trySeedXp, 6000);
+    return;
+  }
+  if(Date.now() - xpSeedReadyAt < 6000){
+    clearTimeout(xpSeedTimer);
+    xpSeedTimer = setTimeout(trySeedXp,
+      6100 - (Date.now() - xpSeedReadyAt));
+    return;
+  }
+  var base = Math.max(0, myXpValue() - xpPreSeed);
+  var total = Math.max(base, seedXpFromActivity()) + xpPreSeed;
+  xpPreSeed = 0;
+  setMyXp(total, true);
+  flushXpSync();
+  sendPresence();
+  paintXpSurfaces();
+  var level = levelOfXp(total);
+  if(level > 1)
+    showLevelNotice(dispName(me), level, true,
+      guest ? guest.gender === "woman" : me === "farah", true);
+}
 function freeGuestSeatPos(){
   /* only people present right now hold a seat; an offline
      account's remembered seat is free for whoever enters */
@@ -10533,6 +11086,7 @@ function freshGuest(username, display, gender, age){
     secured:false, nameChanged:false, usernameChanged:false,
     official:false, photo:"", photoTs:0, store:null, storeTs:0,
     dmAliases:[], seat:(typeof me !== "undefined" ? me : ""),
+    xp:0, xpTs:now, xpSeeded:false,
     gifts:emptyGiftLedger()};
 }
 function normalizeGuest(raw, username){
@@ -10571,6 +11125,10 @@ function normalizeGuest(raw, username){
     : [];
   g.photo = safeImg(raw.photo);
   if(g.photo.length >= 2000000) g.photo = "";
+  g.xp = cleanXp(raw.xp) || 0;
+  g.xpTs = (typeof raw.xpTs === "number" && isFinite(raw.xpTs))
+    ? raw.xpTs : 0;
+  g.xpSeeded = raw.xpSeeded === true || raw.xpSeeded === 1;
   g.gifts = cleanGiftLedger(raw.gifts);
   var storeNeed = {p10:5, p25:10, p60:20};
   g.store = (raw.store && storeNeed[raw.store.pkg] &&
@@ -11836,6 +12394,9 @@ function profilePayload(id){
     frame:frameOf(id), frameTs:frameTsOf(id),
     banner:bannerOf(id), bannerTs:bannerTsOf(id),
     gifts:giftLedgerOf(id), giftsTs:giftsTsOf(id),
+    xp:(id === me && !guest) ? myXpValue() : cleanXp(seatXp[id]),
+    xpSeeded:(id === me && !guest) ? (myXpSeeded() ? 1 : 0)
+      : (seatXpSeeded[id] ? 1 : 0),
     store:storedStoreOf(id), storeTs:storeTsOf(id),
     updatedAt:Date.now()
   };
@@ -12086,6 +12647,10 @@ function applyRetained(id, obj, brokerI){
       storeGiftLedger(id, mergedLedger.l); changed = true;
     }
   }
+  if(cleanXp(obj.xp) !== null){
+    if(mergeSeatXp(id, obj.xp, !!obj.xpSeeded)) changed = true;
+    if(id === me && !guest) mergeMyXp(obj.xp, !!obj.xpSeeded);
+  }
   /* running points package: newest timestamp wins */
   if(typeof obj.storeTs === "number" && obj.storeTs > storeTsOf(id)){
     storeStoreMirror(id, obj.store, obj.storeTs);
@@ -12164,6 +12729,7 @@ function finishProfileRestore(gen){
      profile (a fresh account seeded with defaults adopts the
      real name/photo/points here) */
   if(typeof accountUser !== "undefined" && accountUser) queueAccountSync();
+  trySeedXp();
 }
 /* after a timed-out restore, keep re-subscribing (each subscribe
    redelivers the retained copies) until both accounts have landed,
@@ -12306,6 +12872,7 @@ function accountCore(rec){
     rec.name, rec.nameTs, rec.nameStyle || "", rec.nameChanged ? 1 : 0, rec.usernameChanged ? 1 : 0, rec.photo ? rec.photo.length + ":" + rec.photo.slice(-24) : "",
     rec.photoTs, rec.mood, rec.moodTs, rec.points, rec.pointsTs,
     rec.millionGrant, rec.claimed100 ? 1 : 0,
+    rec.xp || 0, rec.xpSeeded ? 1 : 0,
     rec.seatPos, rec.seatTs, rec.theme, rec.themeTs,
     rec.frame, rec.frameTs, rec.banner || "", rec.bannerTs || 0,
     (rec.grantsApplied || []).join(","),
@@ -12373,6 +12940,8 @@ async function buildAccountRecord(){
       claimed100:!!guest.claimed100,
       store:guest.store || null, storeTs:guest.storeTs || 0,
       dmAliases:(guest.dmAliases || []).slice(-6),
+      xp:myXpValue(), xpSeeded:guest.xpSeeded ? 1 : 0,
+      xpTs:guest.xpTs || 0,
       gifts:cleanGiftLedger(guest.gifts),
       seatPos:myEnteredAt ? mySeatPos : guest.seatPos,
       seatTs:Math.max(guest.seatTs || 0, mySeatChoiceAt || 0),
@@ -12421,6 +12990,12 @@ function applyAccountRecord(rec, force, strict){
     if(rec.gifts){
       var gMerged = mergeGiftLedger(guest.gifts, rec.gifts);
       if(gMerged.changed){ guest.gifts = gMerged.l; gChanged = true; }
+    }
+    if(cleanXp(rec.xp) !== null && rec.xp > myXpValue()){
+      guest.xp = rec.xp; guest.xpTs = Date.now(); gChanged = true;
+    }
+    if(rec.xpSeeded && !guest.xpSeeded){
+      guest.xpSeeded = true; gChanged = true;
     }
     if(Array.isArray(rec.dmAliases)){
       var aliasBefore = (guest.dmAliases || []).join(",");
@@ -12553,6 +13128,7 @@ function applyAccountRecord(rec, force, strict){
       refreshIdentityEverywhere();
     }
     if(typeof checkGrants === "function") checkGrants();
+    trySeedXp();
     return gChanged;
   }
   var changed = false, changedFields = {};
@@ -12632,6 +13208,16 @@ function applyAccountRecord(rec, force, strict){
     if(typeof paintStoreProgress === "function") paintStoreProgress();
     changed = true;
   }
+  if(strict){
+    seatXp[me] = cleanXp(rec.xp) || 0;
+    seatXpSeeded[me] = !!rec.xpSeeded;
+    seatXpTs[me] = Date.now();
+    storeSeatXp(me);
+    changed = true;
+  }else if(cleanXp(rec.xp) !== null){
+    if(mergeSeatXp(me, rec.xp, !!rec.xpSeeded)) changed = true;
+    mergeMyXp(rec.xp, !!rec.xpSeeded);
+  }
   take("mood", rec.moodTs, moodTsOf(me), function(ts){
     var mv = cleanBio(rec.mood);
     var before = storedMood(me);
@@ -12706,6 +13292,7 @@ function applyAccountRecord(rec, force, strict){
     if($("giftSheet").classList.contains("show")) buildGiftGrid();
   }
   if(typeof checkGrants === "function") checkGrants();
+  trySeedXp();
   return changed;
 }
 function staleAccountLogout(msg){
@@ -14408,7 +14995,10 @@ function msgHtml(m, cont){
     return '<div class="gift-row group-first'+(reacts?" has-reacts":"")+'">'+
       '<div class="msg-sender">'+
       '<div role="button" class="msg-ava"'+msgSenderAttrs(m)+' aria-label="ملف '+esc(msgSenderName(m))+'" title="'+esc(msgSenderName(m))+'">'+msgSenderAvatar(m, true)+'</div>'+
-      '<span class="msg-name'+nameStyleClass(msgSenderStyle(m))+'"'+msgSenderAttrs(m)+' title="'+esc(msgSenderName(m))+'">'+esc(msgSenderName(m))+'</span></div>'+
+      '<span class="msg-name'+nameStyleClass(msgSenderStyle(m))+'"'+msgSenderAttrs(m)+' title="'+esc(msgSenderName(m))+'">'+esc(msgSenderName(m))+'</span>'+
+      levelBadgeHtml(msgSenderLive(m).xp !== null &&
+        msgSenderLive(m).xp !== undefined
+        ? msgSenderLive(m).xp : m.xp, "sm") +'</div>'+
       '<div class="gift-note" data-id="'+esc(m.id)+'">'+
       '<div class="gift-card-main"><span class="gift-card-title">'+
       ((m.guest ? m.guest.gender === "woman" : m.from === "farah") ? "أرسلت" : "أرسل") + ' إلى <span class="gift-recip'+nameStyleClass(msgRecipientStyle(m))+'">' + esc(msgRecipientName(m)) + '</span>' +
@@ -14425,7 +15015,10 @@ function msgHtml(m, cont){
   if(!cont){
     h += '<div class="msg-sender">'+
       '<div role="button" class="msg-ava"'+msgSenderAttrs(m)+' aria-label="ملف '+esc(msgSenderName(m))+'" title="'+esc(msgSenderName(m))+'">'+msgSenderAvatar(m, true)+'</div>'+
-      '<span class="msg-name'+nameStyleClass(msgSenderStyle(m))+'"'+msgSenderAttrs(m)+' title="'+esc(msgSenderName(m))+'">'+esc(msgSenderName(m))+'</span></div>';
+      '<span class="msg-name'+nameStyleClass(msgSenderStyle(m))+'"'+msgSenderAttrs(m)+' title="'+esc(msgSenderName(m))+'">'+esc(msgSenderName(m))+'</span>'+
+      levelBadgeHtml(msgSenderLive(m).xp !== null &&
+        msgSenderLive(m).xp !== undefined
+        ? msgSenderLive(m).xp : m.xp, "sm") +'</div>';
   }
   h += '<div class="msg-wrap">'+
     '<span class="swipe-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 7V3l6 6-6 6v-4c-5 0-8 1.6-10 5 .8-5.4 3.8-9 10-9z"/></svg></span>'+
@@ -14493,7 +15086,10 @@ function msgSig(m, cont){
     m.targetGuest ? m.targetGuest.name : (m.targetName || ""),
     m.quote ? m.quote.from + ":" + msgQuoteLive(m).name + ":" +
       msgQuoteLive(m).style + ":" + m.quote.text : "",
-    msgSenderName(m), msgRecipientName(m)].join("\u0001");
+    msgSenderName(m), msgRecipientName(m),
+    levelOfXp(msgSenderLive(m).xp !== null &&
+      msgSenderLive(m).xp !== undefined
+      ? msgSenderLive(m).xp : m.xp)].join("\u0001");
 }
 function reactSig(m){
   if(!m.reactions) return "";
@@ -14933,7 +15529,10 @@ function renderSeats(){
     return '<div class="seat'+(isMe?" me":"")+(pos===justMovedPos?" just-moved":"")+
       (typing?" typing-glow":"")+
       '" data-pos="'+pos+'" data-account="'+id+'">'+
-      '<div role="button" class="avatar" aria-label="ملف '+esc(dispName(id))+'">'+dispAvatar(id)+'</div>'+
+      '<div role="button" class="avatar" aria-label="ملف '+esc(dispName(id))+'">'+dispAvatar(id)+
+      (dispXp(id) !== null
+        ? '<span class="seat-lvl">'+levelBadgeHtml(dispXp(id), "sm")+'</span>'
+        : "")+'</div>'+
       '<div role="button" class="nm'+nameStyleClass(dispNameStyle(id))+
       '" aria-label="ملف '+esc(dispName(id))+'">'+esc(dispName(id))+'</div></div>';
   }).join("");
@@ -15058,6 +15657,24 @@ function giftStatsFor(id){
   });
   return st;
 }
+/* the profile's level: the big icon of the level reached,
+   the bar towards the next one, and what remains to it */
+function levelProfileHtml(id){
+  var xp = dispXp(id);
+  if(xp === null) return "";
+  var pr = xpProgress(xp), c = levelColors(pr.level);
+  return '<div class="prof-level">' +
+    levelBadgeHtml(xp, "big") +
+    '<div class="prof-level-bar" role="progressbar" ' +
+    'aria-label="تقدم اللفل" aria-valuemin="0" aria-valuemax="' +
+    pr.need + '" aria-valuenow="' + pr.into + '">' +
+    '<div class="prof-level-fill" style="width:' + pr.pct +
+    '%;background:linear-gradient(90deg,' + c.fill + "," +
+    c.soft + ')"></div></div>' +
+    '<div class="prof-level-note">لفل ' + pr.level +
+    " · باقي " + fmtPoints(pr.remain) + " خبرة للفل " +
+    (pr.level + 1) + "</div></div>";
+}
 function fillProfile(id){
   profileOf = id;
   var isMe = id === me, st = statusOf(id), name = dispName(id);
@@ -15121,6 +15738,7 @@ function fillProfile(id){
         '<div class="prof-name"><span class="prof-name-text'+
         nameStyleClass(dispNameStyle(id))+'">'+esc(name)+'</span></div>'+
         '<div class="prof-role">' + roleBadgeHtml(roleOf(id)) + '</div>' +
+        levelProfileHtml(id) +
         /* حالتي alone under the name, display only on the card —
            editing lives solely in إعدادات الحساب (accMood) */
         '<div class="prof-bio-line'+(bioText ? "" : " empty")+'" aria-label="حالتي '+esc(name)+'">'+esc(bioText || "بدون حالة")+'</div></div>'+
@@ -15577,6 +16195,7 @@ function presentPeople(){
   var people = [];
   if(peerOwnerPresent()){
     people.push({key:"peer", id:peerId(), pos:peerSeatPos, self:false,
+      xp:dispXp(peerId()),
       modKey:"seat:" + peerId(),
       role:roleOf(peerId()),
       name:seatDisplayName(peerId()),
@@ -15591,6 +16210,7 @@ function presentPeople(){
     var gAcct = validDmId(g.acct) || validDmId(g.dm);
     people.push({key:"guest:" + peerGuestKey(g),
       id:"guest:" + peerGuestKey(g), pos:g.seatPos, self:false,
+      xp:cleanXp(g.xp),
       modKey:gAcct ? "acct:" + gAcct : "",
       role:roleOf("guest:" + peerGuestKey(g)),
       name:g.name, style:cleanNameStyle(g.nameStyle),
@@ -15601,6 +16221,7 @@ function presentPeople(){
   });
   if(guest && ownerPresent()){
     people.push({key:"owner", id:"owner", pos:ownerSeatPos, self:false,
+      xp:dispXp("owner"),
       modKey:"",
       role:roleOf("owner"),
       name:seatDisplayName(me),
@@ -15610,6 +16231,7 @@ function presentPeople(){
       target:me, targetGuest:null, targetName:seatDisplayName(me)});
   }
   people.push({key:"self", id:me, pos:mySeatPos, self:true,
+    xp:myXpValue(),
     modKey:"",
     role:myRole(),
     name:dispName(me), style:myNameStyle(),
@@ -15652,7 +16274,8 @@ function paintOnline(force){
   });
   var sig = rows.map(function(x){
     return x.key + "|" + x.name + "|" + (x.style || "") + "|" +
-      (x.avaSig || "") + "|" + x.pos + "|" + (x.role || "");
+      (x.avaSig || "") + "|" + x.pos + "|" + (x.role || "") +
+      "|" + (cleanXp(x.xp) === null ? "" : levelOfXp(x.xp));
   }).join(",");
   if(sig === onlineSig) return;
   onlineSig = sig;
@@ -15667,7 +16290,8 @@ function paintOnline(force){
       '<span class="online-status">' +
       (x.self ? "أنت · متصل"
         : "متصل · " + (seated ? "في مقعد" : "بدون مقعد")) +
-      '</span></span>' + roleBadgeHtml(x.role, true) + '</div>';
+      '</span></span>' + levelBadgeHtml(x.xp, "sm") +
+      roleBadgeHtml(x.role, true) + '</div>';
   }).join("") : '<div class="online-empty"><span>لا أحد متصل الآن</span></div>';
   sweepLoadedImgs(list);
   stripFocusable(list);
@@ -16217,6 +16841,7 @@ function cleanWireMsg(raw, publisherId){
     acct: validDmId(raw.acct),
     name: cleanName(raw.name),
     nameStyle: cleanNameStyle(raw.nameStyle),
+    xp: cleanXp(raw.xp),
     guest: validGuestSnap(raw.guest),
     targetGuest: validGuestSnap(raw.targetGuest),
     targetName: cleanName(raw.targetName),
@@ -16368,6 +16993,7 @@ function applyHist(obj, brokerI){
   queueHistPublish();
   /* old accounts surface from the history that just landed */
   if(typeof discoverMembers === "function") discoverMembers();
+  trySeedXp();
 }
 function sendChat(partial){
   var m = Object.assign({id:uid(), from:me, ts:Date.now(), kind:"text", text:""}, partial);
@@ -16376,10 +17002,14 @@ function sendChat(partial){
   /* the sender's own name travels with the message, so no
      phone's mirror of another account can rename the sender */
   m.name = dispName(me); m.nameStyle = myNameStyle();
+  m.xp = myXpValue();
   if(quoteOf && m.kind === "text"){ m.quote = quoteOf; clearQuote(); }
   addMessage(m);
   publish({t:"msg", msg:m});
   if(m.kind === "text") storeOnText(m.text);
+  /* level experience: a message +1, a gift by its price */
+  if(m.kind === "gift") addXp(giftXp(m.price));
+  else if(m.kind === "text" || m.kind === "image") addXp(1);
   return m;
 }
 function sendPresence(){
@@ -16406,6 +17036,7 @@ function sendPresence(){
       frame:guest.frame, frameTs:guest.frameTs,
       banner:cleanBanner(guest.banner), bannerTs:guest.bannerTs || 0,
       dm:dmPrimary, dmAlt:dmIds,
+      xp:myXpValue(), xpSeeded:guest.xpSeeded ? 1 : 0,
       mic:"off", gifts:giftSummary(guest.gifts)});
     return;
   }
@@ -16421,6 +17052,7 @@ function sendPresence(){
     frame:frameOf(me), frameTs:frameTsOf(me),
     banner:bannerOf(me), bannerTs:bannerTsOf(me),
     dm:dmPrimary, dmAlt:dmIds,
+    xp:myXpValue(), xpSeeded:myXpSeeded() ? 1 : 0,
     mic:"off", gifts:giftSummary(giftLedgerOf(me))});
 }
 /* The leave signal is encrypted ahead of time so an explicit
@@ -16453,6 +17085,7 @@ function sendLeave(){
 function closeRoomConnection(){
   /* explicit exit only: leave goes to BOTH brokers, then every
      socket closes; the other phone drops my seat at once */
+  flushXpSync();
   publishHistNow();
   if(typeof publishPostsNow === "function") publishPostsNow();
   if(roomEntered && myEnteredAt)
@@ -16719,6 +17352,12 @@ async function onWire(raw, wireTopic, brokerI){
         var selfMerged = mergeGiftLedger(guest.gifts, obj.gifts);
         if(selfMerged.changed){ guest.gifts = selfMerged.l; gChanged = true; }
       }
+      if(cleanXp(obj.xp) !== null && obj.xp > myXpValue()){
+        guest.xp = obj.xp; guest.xpTs = Date.now(); gChanged = true;
+      }
+      if(obj.xpSeeded && !guest.xpSeeded){
+        guest.xpSeeded = true; gChanged = true;
+      }
       if(!guest.official &&
          guestReadyOfficial(guest, accountUser || guest.username)){
         guest.official = true; gChanged = true;
@@ -16756,6 +17395,8 @@ async function onWire(raw, wireTopic, brokerI){
         : (samePeerGuest
            ? cleanGiftLedger(existingPeer.gifts) : emptyGiftLedger()),
       official:obj.official ? 1 : 0, role:cleanRole(obj.role),
+      xp:cleanXp(obj.xp) !== null ? obj.xp
+        : (samePeerGuest ? cleanXp(existingPeer.xp) : null),
       photo:peerPhotoTs > 0 ? prevPeerPhoto : "",
       photoTs:peerPhotoTs,
       enteredAt:(typeof obj.enteredAt === "number" && obj.enteredAt > 0)
@@ -16923,6 +17564,15 @@ async function onWire(raw, wireTopic, brokerI){
       if(presMerged.changed){
         storeGiftLedger(peer, presMerged.l); mirrorChanged = true;
       }
+    }
+    if(cleanXp(obj.xp) !== null){
+      var xpLevelBefore = levelOfXp(seatXp[peer]);
+      if(mergeSeatXp(peer, obj.xp, !!obj.xpSeeded)){
+        mirrorChanged = true;
+        if(levelOfXp(seatXp[peer]) !== xpLevelBefore)
+          paintXpSurfaces();
+      }
+      if(selfOther && !guest) mergeMyXp(obj.xp, !!obj.xpSeeded);
     }
     if(mirrorChanged) queueRetained(peer); /* back up the mirror / heal retained */
     if(selfOther && mirrorChanged) paintSettings();
@@ -17252,6 +17902,9 @@ async function onWire(raw, wireTopic, brokerI){
   else if(obj.t === "game"){ onGameEvent(obj); }
   else if(obj.t === "yt"){ onYtEvent(obj); }
   else if(obj.t === "point"){ awardPoints(obj.amount || 0, obj.reason); }
+  else if(obj.t === "levelup"){
+    if(obj.cid !== clientId) onLevelUpEvent(obj);
+  }
 }
 function showTyping(){
   var el = $("typing");
@@ -18319,6 +18972,11 @@ async function sendDmPayload(partial, convOverride){
   if(ownBase !== recipBase)
     dmPublishRetained(ownBase + "/" + obj.id,
       await dmEncode(dmPrimary, obj));
+  /* level experience: a private message +1, a private gift
+     by its price; an owner grant earns nothing */
+  if(obj.kind === "gift") addXp(giftXp(partial.price));
+  else if(obj.kind === "text" || obj.kind === "image" ||
+          obj.kind === "video" || obj.kind === "voice") addXp(1);
   return m;
 }
 function sendDm(text){
@@ -21879,6 +22537,7 @@ function maybeFinishGame(){
        a «+10 نقطة» toast over it was the duplicated notice
        Haitham rejected («الاشعار مكرر ماريده») */
     awardPoints(myGain, "");
+    addXp(20); /* a finished game: +20 level experience */
   }
   sysMsg(chatHtml, "game-" + activeGame.id);
   saveGame(); renderGame();
@@ -24831,6 +25490,7 @@ async function myPostAuthor(){
     acct:(typeof dmPrimary !== "undefined" && dmPrimary) || "",
     guest:guest ? guestSnap(guest) : null,
     name:dispName(me), style:myNameStyle(), role:myRole(),
+    xp:myXpValue(),
     frame:dispFrame(me), banner:dispBanner(me),
     mood:dispMood(me), photo:ident.photo};
 }
@@ -25398,6 +26058,8 @@ function postHeadHtml(a, ts, tailHtml){
     postAvatarHtml(a) + '</span>' +
     '<span class="post-who"><span class="post-name">' +
     styledNameHtml(live.name, live.style) +
+    levelBadgeHtml(live.xp !== null && live.xp !== undefined
+      ? live.xp : a.xp, "sm") +
     (liveRole ? roleBadgeHtml(liveRole, true) : "") +
     '</span><span class="post-when">' + esc(postWhen(ts)) +
     '</span></span>' +
@@ -26347,6 +27009,7 @@ function paintComposeHead(){
     dispAvatar(me, true) + '</span>' +
     '<span class="post-who"><span class="post-name">' +
     styledNameHtml(dispName(me), myNameStyle()) +
+    levelBadgeHtml(myXpValue(), "sm") +
     roleBadgeHtml(myRole(), true) +
     '</span><span class="post-when">الآن</span></span>';
   sweepLoadedImgs(head);
@@ -26492,6 +27155,7 @@ async function publishPost(){
     if(scroller) scroller.scrollTop = 0;
     publish({t:"post", ev:"add", post:post});
     queuePostsPublish(300);
+    addXp(10); /* a post in الساحة: +10 level experience */
   }finally{
     postPublishing = false;
     postCountPaint();
@@ -26553,6 +27217,7 @@ async function sendReply(postId){
   publish({t:"post", ev:"reply", postId:postId, reply:reply,
     post:postsStore[postId]});
   queuePostsPublish(300);
+  addXp(3); /* a reply in الساحة: +3 level experience */
 }
 /* أي حد يشوف المنشور يقدر يعجب به — عضو أو زائر، وحتى صاحب
    المنشور نفسه. الضغطة الثانية تلغي الإعجاب، والكل يشوف
@@ -28337,7 +29002,8 @@ function paintAccount(){
     ? "@" + accountUser + (guestIsOfficial() ? " · حساب رسمي" : "")
     : "بدون حساب";
   $("accHeadPoints").textContent = "✦ " + balanceLabel() +
-    (ownerUnlimited() ? "" : " نقطة");
+    (ownerUnlimited() ? "" : " نقطة") +
+    " · لفل " + levelOfXp(myXpValue());
   $("accNameVal").textContent = dispName(me);
   applyNameStyle($("accNameVal"), myNameStyle());
   var needName = guestNeedsName();
@@ -29348,6 +30014,8 @@ function paintMembers(){
       nameStyleClass(style) + '">' + esc(name) + '</b>' +
       '<span class="m-sub">' + esc(subParts.join(" · ")) +
       '</span></span>' +
+      levelBadgeHtml(r.here && cleanXp(r.here.xp) !== null
+        ? r.here.xp : m.xp, "sm") +
       roleBadgeHtml(r.role, true) + del + '</div>';
   }).join("")
     : '<div class="mod-empty">لا يوجد أعضاء مسجلون بعد.</div>';
