@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612605000">
+<meta name="majlis-build" content="202612606000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -6659,6 +6659,59 @@ body.room-morphing[data-morph-to="settings"]
 .pfbg-who small{font-size:12px;font-weight:700;color:#8a6d1f;
   text-shadow:0 1px 0 rgba(255,255,255,.7),
     0 2px 12px rgba(255,255,255,.9)}
+/* اختيار خلفية الملف, the better way he approved from the
+   proposal picture (2026-12-31: «اقترح لي طريقة افضل
+   للاختيار من كذا. نفذ»): one big live preview of the
+   profile head on top, every background in a single strip
+   under it — the picked one ringed gold with its check —
+   and one clear تركيب button, instead of scrolling a tall
+   column of full-size cards */
+.pfbg-preview{position:relative;border-radius:20px;
+  overflow:hidden;border:1px solid rgba(185,138,62,.35);
+  box-shadow:0 12px 28px rgba(138,109,31,.16);margin-top:4px}
+.pfbg-preview .pfbg-art,.pfbg-preview .pfbg-none{
+  aspect-ratio:16/10}
+.pfbg-live{position:absolute;top:10px;inset-inline-start:10px;
+  z-index:2;display:inline-flex;align-items:center;gap:6px;
+  padding:4px 11px;border-radius:999px;font-size:11.5px;
+  font-weight:800;color:#6d5518;background:rgba(255,255,255,.85);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:0 4px 12px rgba(138,109,31,.18)}
+.pfbg-live i{width:7px;height:7px;border-radius:50%;
+  background:#c9a35c;flex:none}
+.pfbg-strip{display:flex;gap:10px;margin-top:16px;
+  padding-top:3px}
+.pfbg-thumb{flex:1;min-width:0;cursor:pointer;
+  text-align:center;-webkit-tap-highlight-color:transparent}
+.pfbg-thumb-art{position:relative;display:block;
+  border-radius:16px;overflow:hidden;
+  border:2px solid rgba(0,0,0,.08);
+  transition:transform .18s ease,border-color .18s ease,
+    box-shadow .18s ease}
+.pfbg-thumb .pfbg-art,.pfbg-thumb .pfbg-none{
+  aspect-ratio:10/14;-webkit-mask-image:none;mask-image:none}
+.pfbg-thumb.sel .pfbg-thumb-art{border-color:var(--gold);
+  transform:translateY(-3px);
+  box-shadow:0 0 0 1px var(--gold),
+    0 12px 24px rgba(138,109,31,.28)}
+.pfbg-thumb:active .pfbg-thumb-art{transform:scale(.97)}
+.pfbg-thumb .banner-check{top:6px;inset-inline-end:6px;
+  width:20px;height:20px;font-size:11px}
+.pfbg-thumb-name{display:block;margin-top:7px;font-size:11.5px;
+  font-weight:700;color:rgba(0,0,0,.58);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.pfbg-thumb.sel .pfbg-thumb-name{color:#8a6d1f;font-weight:800}
+.pfbg-apply{margin-top:18px;padding:14px;border-radius:999px;
+  text-align:center;font-size:16px;font-weight:800;
+  color:#2a1f05;cursor:pointer;
+  background:linear-gradient(160deg,#f3d488,#d9a94e);
+  box-shadow:0 12px 26px rgba(185,138,62,.35);
+  transition:transform .15s ease}
+.pfbg-apply:active{transform:scale(.98)}
+.pfbg-apply.is-cur{background:#f3ecdb;color:rgba(0,0,0,.45);
+  box-shadow:none}
+@media (prefers-reduced-motion:reduce){
+  .pfbg-thumb-art,.pfbg-apply{transition:none}}
 /* the frame's spill is reserved BELOW the pinned head:
    the hero is pulled up under the transparent head so the
    خلفية الملف artwork reaches the very top, so this padding
@@ -7497,8 +7550,8 @@ body.room-morphing[data-morph-to="settings"]
      each previewed as the profile head itself with his own
      picture and name standing on it -->
 <div class="sheet-wrap" id="pfbgSheet"><div class="backdrop" data-close></div><div class="sheet">
-  <div class="grab"></div><h2>خلفية الملف</h2><p class="hint">تظهر أعلى صفحة ملفك خلف صورتك واسمك، عندك وعند الكل.</p>
-  <div class="banner-list" id="pfbgList"></div>
+  <div class="grab"></div><h2>خلفية الملف</h2><p class="hint">اختر من الشريط وشوفها فوق مثل ما بتطلع بملفك، وبعدها ركّبها.</p>
+  <div id="pfbgList"></div>
 </div></div>
 
 <!-- settings, split by entry, both full pages: bottom-bar tab
@@ -7786,7 +7839,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612605000";
+var MAJLIS_BUILD = "202612606000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -30714,47 +30767,75 @@ $("bannerBack").addEventListener("click", function(){
    on it; tapping one saves it to his account at once and it
    dresses his profile here and on every other phone
    (presence + retained + account record + registry) */
+var pfbgPick = null;
 function paintPfbgs(){
   var cur = dispPbg(me);
+  if(pfbgPick === null) pfbgPick = cur;
   var opts = [{key:"", name:"بدون خلفية"}].concat(
     PFGB_ORDER.map(function(k){ return {key:k, name:PFBGS[k].name}; }));
-  $("pfbgList").innerHTML = opts.map(function(o){
+  var pickOpt = opts.filter(function(o){
+    return o.key === pfbgPick; })[0] || opts[0];
+  var pb = PFBGS[pickOpt.key];
+  var preview = '<div class="pfbg-preview">' +
+    (pb ? '<img class="pfbg-art" src="' + pb.img +
+           '" alt="" aria-hidden="true" draggable="false">'
+       : '<span class="pfbg-none"></span>') +
+    '<span class="pfbg-live"><i></i>معاينة</span>' +
+    '<span class="pfbg-who"><span class="post-ava" aria-hidden="true">' +
+      dispAvatar(me, true) + '</span>' +
+    '<b class="' + nameStyleClass(myNameStyle()).trim() + '">' +
+      esc(dispName(me)) + '</b>' +
+    '<small>' + esc(pickOpt.name) + '</small></span></div>';
+  var strip = '<div class="pfbg-strip" role="listbox" ' +
+    'aria-label="خلفيات الملف">' + opts.map(function(o){
     var b = PFBGS[o.key];
-    return '<div role="button" class="banner-opt pfbg-opt' +
-      (cur === o.key ? " sel" : "") +
-      '" data-pfbg="' + o.key +
+    return '<div role="option" class="pfbg-thumb' +
+      (pfbgPick === o.key ? " sel" : "") +
+      '" data-pfbg="' + o.key + '" aria-selected="' +
+      (pfbgPick === o.key ? "true" : "false") +
       '" aria-label="خلفية الملف ' + esc(o.name) + '">' +
+      '<span class="pfbg-thumb-art">' +
       (b ? '<img class="pfbg-art" src="' + b.img +
              '" alt="" aria-hidden="true" draggable="false">'
          : '<span class="pfbg-none"></span>') +
-      '<span class="pfbg-who"><span class="post-ava" aria-hidden="true">' +
-        dispAvatar(me, true) + '</span>' +
-      '<b class="' + nameStyleClass(myNameStyle()).trim() + '">' +
-        esc(dispName(me)) + '</b>' +
-      '<small>' + esc(o.name) + '</small></span>' +
-      (cur === o.key
+      (pfbgPick === o.key
         ? '<span class="banner-check" aria-hidden="true">✓</span>' : "") +
-      '</div>';
-  }).join("");
+      '</span><span class="pfbg-thumb-name">' + esc(o.name) +
+      '</span></div>';
+  }).join("") + '</div>';
+  var isCur = pfbgPick === cur;
+  $("pfbgList").innerHTML = preview + strip +
+    '<div role="button" class="pfbg-apply' +
+    (isCur ? " is-cur" : "") + '" id="pfbgApply">' +
+    (isCur ? "هذي خلفيتك الحالية"
+           : "تركيب «" + esc(pickOpt.name) + "»") + '</div>';
   sweepLoadedImgs($("pfbgList"));
   stripFocusable($("pfbgList"));
   $("pfbgList").querySelectorAll("[data-pfbg]").forEach(function(btn){
     btn.addEventListener("click", function(){
-      var v = btn.getAttribute("data-pfbg");
-      if(v === dispPbg(me)) return;
-      if(guest){
-        guest.pbg = v; guest.pbgTs = Date.now(); saveGuestProfile();
-      }else storePbg(me, v, Date.now());
-      paintPfbgs(); refreshProfileIfOpen(me);
-      $("pfbgSheet").classList.remove("show");
-      sendPresence(); queueRetained(me);
-      if(typeof announceSoon === "function") announceSoon();
-      toast(v ? "تم تحديث خلفية الملف إلى: " + PFBGS[v].name + "."
-              : "تمت إزالة خلفية الملف.");
+      pfbgPick = btn.getAttribute("data-pfbg");
+      paintPfbgs();
     });
+  });
+  $("pfbgApply").addEventListener("click", function(){
+    var v = pfbgPick;
+    if(v === dispPbg(me)){
+      $("pfbgSheet").classList.remove("show");
+      return;
+    }
+    if(guest){
+      guest.pbg = v; guest.pbgTs = Date.now(); saveGuestProfile();
+    }else storePbg(me, v, Date.now());
+    paintPfbgs(); refreshProfileIfOpen(me);
+    $("pfbgSheet").classList.remove("show");
+    sendPresence(); queueRetained(me);
+    if(typeof announceSoon === "function") announceSoon();
+    toast(v ? "تم تحديث خلفية الملف إلى: " + PFBGS[v].name + "."
+            : "تمت إزالة خلفية الملف.");
   });
 }
 function openPfbgPicker(){
+  pfbgPick = dispPbg(me);
   paintPfbgs();
   openSheet("pfbgSheet", document.querySelector(".pf-bg-btn"));
 }
