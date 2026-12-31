@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612615000">
+<meta name="majlis-build" content="202612616000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -6647,7 +6647,7 @@ body.room-morphing[data-morph-to="settings"]
 .pf-icon-btn.pf-bg-btn svg{width:19px;height:19px}
 .pf-hero{position:relative;isolation:isolate;text-align:center;
   margin-top:calc(-1 * var(--topbar-h));
-  padding:calc(22px + var(--topbar-h)) 18px 0;
+  padding:calc(8px + var(--topbar-h)) 18px 0;
   background:radial-gradient(90% 70% at 50% 0%,
     rgba(236,211,160,.28),transparent 62%)}
 /* the picture in proportion with the page (2026-12-31: «صوره
@@ -6761,9 +6761,15 @@ body.room-morphing[data-morph-to="settings"]
    خلفية الملف artwork reaches the very top, so this padding
    must carry the head's height too — plain 38px slid the
    framed picture up into the status bar (his screenshot
-   2026-12-31: «الصوره نزلها تحت») */
+   2026-12-31: «الصوره نزلها تحت»). Raised 26px with
+   everything attached to it — frame, camera mark, name,
+   badges, حالة and every card below follow in flow (his
+   order 2026-12-31: «يحتاج الصوره ترتفع لفوق لانها نازله
+   تحت كثير… ارفعيها مع كل شي مرتبط بها»): the frame's top
+   now stands just under the head marks, centred clear of
+   the gear and background circles at the edges */
 .pf-hero:has(.ava-frame){
-  padding-top:calc(38px + var(--topbar-h))}
+  padding-top:calc(12px + var(--topbar-h))}
 #profileSheet .prof-ava{width:96px;height:96px;
   margin:0 auto 16px;font-size:34px;background:#f4ead2;
   color:#8a6d1f;box-shadow:0 12px 28px rgba(138,109,31,.20)}
@@ -7871,7 +7877,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612615000";
+var MAJLIS_BUILD = "202612616000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8588,6 +8594,7 @@ var GAMES = {
 
 /* ---------- state ---------- */
 var me = localStorage.getItem("majlis-seat") || "";
+if(me !== "haitham" && me !== "farah") me = "";
 /* ONE public room for everyone: there is no room code, no code
    field and no separate rooms — every account and guest who
    registers lands in this same single room. The fixed public
@@ -9941,8 +9948,9 @@ function paintGrantPeople(){
           ((c.seat || (c.guest && c.guest.acct) ||
             (c.profile && c.profile !== "guest"))
             ? ' role="button" data-ava-profile="' +
-              esc(c.seat || (c.guest && c.guest.acct
-                ? "guest:" + c.guest.acct : c.profile)) +
+              esc(c.guest && c.guest.acct
+                ? "guest:" + c.guest.acct
+                : (c.seat || c.profile)) +
               '" aria-label="ملف ' + esc(c.name) + '"'
             : "") + '>' + c.avatar + '</span>' +
           '<span class="who"><b class="' +
@@ -10925,8 +10933,17 @@ function snapIsMine(snap){
     return acct === dmPrimary;
   var guestAlt = guest.username
     ? "Guest" + String(guest.username).slice(5) : "";
-  return snap.name === guest.name ||
-    !!(guestAlt && snap.name === guestAlt);
+  if(snap.name !== guest.name &&
+     !(guestAlt && snap.name === guestAlt)) return false;
+  /* the name fallback binds only while no other present
+     account carries the same display name */
+  var list = (typeof freshPeerGuests === "function")
+    ? freshPeerGuests() : [];
+  for(var i = 0; i < list.length; i++)
+    if(list[i].name === snap.name &&
+       !(list[i].acct && typeof dmPrimary !== "undefined" &&
+         list[i].acct === dmPrimary)) return false;
+  return true;
 }
 function peerGuestKey(g){
   return g ? (g.acct || g.dm || ("name:" + g.name + ":" + (g.seat || ""))) : "";
@@ -10951,12 +10968,23 @@ function freshPeerGuests(){
 function peerGuestForSnap(snap){
   if(!snap) return null;
   var acct = validDmId(snap.acct), list = freshPeerGuests();
-  for(var i = 0; i < list.length; i++){
-    var g = list[i];
-    if(acct && g.acct) { if(acct === g.acct) return g; }
-    else if(snap.name === g.name) return g;
+  if(acct){
+    for(var i = 0; i < list.length; i++)
+      if(list[i].acct && acct === list[i].acct) return list[i];
+    return null;
   }
-  return null;
+  /* a legacy snapshot with no account id: the name alone
+     binds only when exactly one present account carries it —
+     two accounts sharing a display name must never adopt
+     each other's profile, gifts or messages */
+  var found = null;
+  for(var j = 0; j < list.length; j++){
+    if(snap.name === list[j].name){
+      if(found) return null;
+      found = list[j];
+    }
+  }
+  return found;
 }
 function snapIsPeer(snap){ return !!peerGuestForSnap(snap); }
 function isGuestSeatId(id){
@@ -11118,6 +11146,12 @@ function wireEntryRole(wireRole, acct, fromSeat, guestPresence){
   return r === "guest" ? "guest" : "member";
 }
 function roleOf(id){
+  /* my own badge is my account's role, never the internal
+     seat this phone sits on: فرح's completed account can sit
+     on the haitham seat, and حسابي then wore مالك الغرفة —
+     her page, his badge (2026-12-31: «فرح اذا ضغطت على
+     حسابي يفتح لها حسابها فيه لخبطة») */
+  if(id && id === me) return myRole();
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
     if(!pg) return "guest";
@@ -12776,12 +12810,24 @@ function seatOccupants(){
   if(roomEntered) place(me, mySeatPos);
   /* only currently present accounts sit: the peer owner while
      their presence is fresh, a present guest, and — while I am
-     the guest — the seat owner while they themselves are here */
-  if(peerOwnerPresent()) place(peerId(), peerSeatPos);
+     the guest — the seat owner while they themselves are here.
+     One person, one seat: when the legacy presence and the
+     account presence carry the same account id, the account
+     seat alone stands */
+  var guestAccts = {};
+  freshPeerGuests().forEach(function(g){
+    var a = validDmId(g.acct) || validDmId(g.dm);
+    if(a) guestAccts[a] = true;
+  });
+  if(peerOwnerPresent() &&
+     !(typeof peerDm !== "undefined" && validDmId(peerDm) &&
+       guestAccts[peerDm])) place(peerId(), peerSeatPos);
   freshPeerGuests().forEach(function(g){
     place("guest:" + peerGuestKey(g), g.seatPos);
   });
-  if(guest && ownerPresent()) place("owner", ownerSeatPos);
+  if(guest && ownerPresent() &&
+     !(typeof ownerDm !== "undefined" && validDmId(ownerDm) &&
+       guestAccts[ownerDm])) place("owner", ownerSeatPos);
   return occ;
 }
 function posOfAccount(id){
@@ -16229,7 +16275,7 @@ function msgSenderAccount(m){
     var peer = peerGuestForSnap(m.guest);
     if(peer) return "guest:" + peerGuestKey(peer);
     var acct = validDmId(m.guest.acct);
-    return acct ? "guest:" + acct : "guest";
+    return acct ? "guest:" + acct : "";
   }
   if(m.from === me && guest) return "owner";
   return m.from;
@@ -16395,7 +16441,7 @@ function seatAccountForMsg(m){
   if(m.guest){
     if(snapIsMine(m.guest)) return me;
     var peer = peerGuestForSnap(m.guest);
-    return peer ? "guest:" + peerGuestKey(peer) : "guest";
+    return peer ? "guest:" + peerGuestKey(peer) : "";
   }
   if(m.from === me && guest) return "owner";
   return m.from;
@@ -17366,6 +17412,24 @@ function saveMyName(){
 })();
 function openProfile(id, anchor, asTab){
   if(!id) return;
+  /* every tap lands on the account itself, never a stand-in
+     (2026-12-31: «تاكدي من كل ضغطة تكون مربوطة بالحساب
+     نفسه مو شي ثاني»): my account under its guest id is me;
+     the bare "guest" is nobody in particular — it resolves
+     only through the snapshot the tap itself carried, and
+     with no account on that snapshot it opens no one rather
+     than whoever happens to be present; "owner" with no
+     guest session is my own seat, i.e. me */
+  if(id === "guest"){
+    var snapAcct = (typeof guestViewSnap !== "undefined" &&
+      guestViewSnap) ? validDmId(guestViewSnap.acct) : "";
+    if(!snapAcct) return;
+    id = "guest:" + snapAcct;
+  }
+  if(isGuestSeatId(id) && typeof dmPrimary !== "undefined" &&
+     dmPrimary && id.slice(6) === dmPrimary) id = me;
+  if(id === "owner" && !guest) id = me;
+  if(!id) return;
   var wrap = $("profileSheet"), sheet = wrap.querySelector(".sheet");
   /* from the bottom bar (حسابي) my profile is that tab's
      first page: bar pinned, no back arrow, no back swipe,
@@ -17959,7 +18023,16 @@ function preloadGiftVideos(){
    A gift can only go to one of these; alone, it goes to myself. */
 function presentPeople(){
   var people = [];
-  if(peerOwnerPresent()){
+  var guestAccts = {};
+  freshPeerGuests().forEach(function(g){
+    var a = validDmId(g.acct) || validDmId(g.dm);
+    if(a) guestAccts[a] = true;
+  });
+  var peerIsGuestAcct = typeof peerDm !== "undefined" &&
+    validDmId(peerDm) && guestAccts[peerDm];
+  var ownerIsGuestAcct = typeof ownerDm !== "undefined" &&
+    validDmId(ownerDm) && guestAccts[ownerDm];
+  if(peerOwnerPresent() && !peerIsGuestAcct){
     people.push({key:"peer", id:peerId(), pos:peerSeatPos, self:false,
       xp:dispXp(peerId()), points:balances[peerId()],
       gifts:giftLedgerOf(peerId()),
@@ -17988,7 +18061,7 @@ function presentPeople(){
         (g.photo ? g.photo.length : 0) + "|" + (g.frame || ""),
       target:g.seat, targetGuest:guestSnap(g), targetName:""});
   });
-  if(guest && ownerPresent()){
+  if(guest && ownerPresent() && !ownerIsGuestAcct){
     people.push({key:"owner", id:"owner", pos:ownerSeatPos, self:false,
       xp:dispXp("owner"), points:balances[me],
       gifts:giftLedgerOf(me), pbg:pbgOf(me), pbgTs:pbgTsOf(me),
@@ -23916,11 +23989,14 @@ function gameInvitePeople(){
     if(!p || !p.key || !p.name) return;
     var cur = byKey[p.key], i;
     if(!cur){
-      /* the same person under a seat key and an account key */
+      /* the same person under a seat key and an account key:
+         bridged by seat AND name together — the display name
+         alone never merges two accounts, however alike */
       for(i = 0; i < out.length; i++){
         var x = out[i];
-        if(x.name === p.name &&
-           (!x.seat || !p.seat || x.seat === p.seat)){ cur = x; break; }
+        if(p.seat && x.seat === p.seat && x.name === p.name){
+          cur = x; break;
+        }
       }
     }
     if(!cur){ byKey[p.key] = p; out.push(p); return; }
@@ -23972,6 +24048,8 @@ function gameInvitePeople(){
         ? "a:" + ownerDm : "seat:" + seat;
     }else if(x.modKey && x.modKey.indexOf("acct:") === 0){
       key = "a:" + x.modKey.slice(5);
+      if(x.target === "haitham" || x.target === "farah")
+        seat = x.target;
     }else key = "guestname:" + x.name;
     add({key:key, name:x.name, style:x.style || "", female:false,
       seat:seat, xp:x.xp, role:x.role,
@@ -24011,8 +24089,9 @@ function openGamePicker(type, anchor){
       ((p.seat || p.key.indexOf("a:") === 0 ||
         p.key.indexOf("seat:") === 0)
         ? ' role="button" data-ava-profile="' +
-          esc(p.seat || (p.key.indexOf("a:") === 0
-            ? "guest:" + p.key.slice(2) : p.key.slice(5))) +
+          esc(p.key.indexOf("a:") === 0
+            ? "guest:" + p.key.slice(2)
+            : (p.seat || p.key.slice(5))) +
           '" aria-label="ملف ' + esc(p.name) + '"'
         : "") + '>' +
       (p.avatar || esc(graphemeList(p.name)[0] || "؟")) +
@@ -32152,7 +32231,8 @@ function paintMembers(){
         'a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6' +
         'a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg></span>';
     var memberPid = r.here ? r.here.id
-      : m.seat ? m.seat : "guest:" + m.k;
+      : /^[a-f0-9]{16,64}$/.test(m.k) ? "guest:" + m.k
+      : m.seat;
     return '<div class="mod-person member-row">' +
       '<span class="online-ava" role="button" ' +
       'data-ava-profile="' + esc(memberPid) +
