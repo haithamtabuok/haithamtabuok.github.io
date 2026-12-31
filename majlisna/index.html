@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612604000">
+<meta name="majlis-build" content="202612605000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -6799,12 +6799,25 @@ body.room-morphing[data-morph-to="settings"]
 .pf-card-head .pf-all svg{width:13px;height:13px;
   stroke:currentColor;fill:none;stroke-width:2;
   stroke-linecap:round;stroke-linejoin:round}
-.pf-badge-rows{display:flex;flex-direction:column;gap:10px}
-.pf-badge-row{display:flex;align-items:center;gap:10px;
-  --bh:26px;font-size:13.5px;font-weight:700;color:#111}
+/* شاراتي مرتبة (2026-12-31: «مش مرتبات اقترح لي ترتيب
+   لهم. نفذ»): each badge stands in its own soft tile, the
+   two tiles sharing the card's full height beside الهدايا
+   instead of clinging to the top edge over a tall empty
+   card; the icons share one fixed column so the names line
+   up, and the level number disc clears the card edge */
+.pf-badges-card{display:flex;flex-direction:column}
+.pf-badge-rows{flex:1;display:flex;flex-direction:column;
+  gap:10px}
+.pf-badge-row{flex:1;display:flex;align-items:center;
+  gap:12px;padding:10px 14px;border-radius:16px;
+  background:linear-gradient(160deg,#fdf8ec,#faf1da);
+  border:1px solid rgba(185,138,62,.22);
+  --bh:34px;font-size:14.5px;font-weight:800;color:#111}
+.pf-badge-ic{flex:none;width:52px;display:grid;
+  place-items:center}
 .pf-badge-row .role-ic svg{height:var(--bh)}
 .pf-badge-row .lvl-seg{margin-inline-start:0}
-.pf-badge-row .lvl-seg img{height:var(--bh)}
+.pf-badge-row .lvl-seg img{height:38px}
 .pf-badge-row .lvl-num{position:absolute;bottom:-6px;top:auto;
   right:-10px;left:auto;z-index:2;
   min-width:17px;height:17px;padding:0 2px;border-radius:999px;
@@ -7773,7 +7786,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612604000";
+var MAJLIS_BUILD = "202612605000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -16975,13 +16988,15 @@ function fillProfile(id){
       '<div class="pf-level-big">' + levelIconHtml(pr.level) +
         '<b>' + pr.level + '</b></div></div>';
   }
-  var badgesCard = '<div class="pf-card">' +
+  var badgesCard = '<div class="pf-card pf-badges-card">' +
     '<div class="pf-card-head"><b>شاراتي</b></div>' +
     '<div class="pf-badge-rows">' +
-      '<div class="pf-badge-row">' + roleIconHtml(role) +
+      '<div class="pf-badge-row"><span class="pf-badge-ic">' +
+        roleIconHtml(role) + '</span>' +
         '<span>' + esc(ROLE_BADGES[role].ar) + '</span></div>' +
       (xp !== null && xp !== undefined
-        ? '<div class="pf-badge-row">' + levelSegHtml(xp) +
+        ? '<div class="pf-badge-row"><span class="pf-badge-ic">' +
+          levelSegHtml(xp) + '</span>' +
           '<span>لفل ' + levelOfXp(xp) + '</span></div>'
         : "") +
     '</div></div>';
