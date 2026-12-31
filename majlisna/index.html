@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612568000">
+<meta name="majlis-build" content="202612574000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -483,6 +483,13 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .name-lvl>.lvl-seg>.lvl-num{display:block;margin:0;overflow:visible;
   font-size:calc(var(--bh) * .44);font-weight:900;line-height:1;
   color:#fff}
+/* on the white pages (الرسائل and the account head inside
+   الإعدادات) a white number would vanish against the page, so
+   there it takes the badge's own deep ink — same place, same
+   size, no outline; the room chat and the dark profile card
+   keep the plain white number exactly as approved */
+.acc-head .acc-badges .lvl-num,
+#dmSheet .name-lvl>.lvl-seg>.lvl-num{color:var(--lvl-ink)}
 /* badge height = the name's height in every place:
    chat/DM sender name 16px, seat 13.5px, profile 26px,
    account head 22px, settings 19px, الساحة 17px,
@@ -2815,8 +2822,19 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
   stroke-linecap:round;stroke-linejoin:round}
 .acc-head b{display:block;font-family:var(--name-font);font-size:22px;font-weight:400;line-height:1.45;margin-top:9px;
   white-space:pre;unicode-bidi:isolate;overflow:hidden;text-overflow:ellipsis}
-.acc-head .acc-sub{color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.6}
-.acc-head .acc-sub .pts{color:var(--gold2)}
+/* the account's badges row (2026-12-31: «يتبدل هذا وتنظاف
+   كل الشارات الموجودة حاليًا ومستقبلًا هنا بقياسات
+   متناسقة»): it stands where the @username · balance line
+   stood, under the bare name, and every badge the account
+   holds — role, level, and any badge added later — stands
+   here at one height (--bh) with one gap, whatever artwork
+   it carries; accountBadgesHtml is the one list to extend */
+.acc-badges{--bh:30px;display:flex;align-items:center;
+  justify-content:center;gap:16px;margin-top:9px;min-height:var(--bh)}
+.acc-badges>*{flex:0 0 auto}
+.acc-badges img,.acc-badges svg{height:var(--bh);width:auto;
+  max-width:none;object-fit:contain;display:block}
+.acc-badges .lvl-seg{margin-inline-start:0}
 .acc-bio{max-width:430px;margin:7px auto 0;color:rgba(255,255,255,.90);
   font-size:13.5px;font-weight:500;line-height:1.75;word-break:break-word;white-space:pre-wrap;unicode-bidi:isolate}
 .acc-edit{display:none;padding:10px 12px 12px}
@@ -7006,7 +7024,7 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
       <span class="acc-cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></span>
     </div>
     <div id="accHeadName"></div>
-    <div class="acc-sub"><span id="accHeadUser"></span> · <span class="pts" id="accHeadPoints"></span></div>
+    <div class="acc-badges" id="accHeadBadges" aria-label="شاراتي"></div>
     <div class="acc-bio" id="accHeadBio" style="display:none"></div>
   </div>
   <div class="set-group-label">الصورة والاسم</div>
@@ -7207,7 +7225,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612568000";
+var MAJLIS_BUILD = "202612574000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10699,25 +10717,43 @@ function levelSegHtml(xp, size){
     levelIconHtml(level) +
     '<b class="lvl-num" aria-hidden="true">' + level + "</b></span>";
 }
+/* every badge the account holds, in one row at one size:
+   the role badge and the level badge today, and any badge
+   created later joins this same list — it then stands in
+   the account head automatically, at the row's --bh height
+   beside the others (2026-12-31: «كل الشارات الموجودة
+   حاليًا ومستقبلًا هنا بقياسات متناسقة») */
+function accountBadgesHtml(){
+  return [roleIconHtml(myRole()), levelSegHtml(myXpValue())]
+    .filter(Boolean).join("");
+}
 /* name unit; kind "pill" / "seat" frame the NAME alone with
    the badge free beside it, outside the frame; anything else
-   is the plain name line. الشارات بالشات الي بالغرفة فقط
-   (2026-12-31: «شارات هذي تكون بالشات الي بالغرفة فقط», his
-   الرسائل screenshot with the role icons beside every name):
-   the role icon and the level badge stand beside a name ONLY
-   on a room-chat sender row (roomChat === true — the room
-   message row and the room gift row, the two callers that
-   pass it). Every other surface — الرسائل list, title and
-   sender, الساحة posts, replies and compose, الألعاب picker,
-   مدخل الغرفة, the online list, members, profile, account,
-   banner picker, settings and seats — renders the bare name
-   alone, whatever xp/role its caller passes, so no surface
-   can leak a badge outside the room chat again. */
-function nameLevelHtml(nameHtml, xp, size, kind, role, roomChat){
-  var seg = roomChat === true ? levelSegHtml(xp, size) : "";
+   is the plain name line. Where the badges may stand
+   (2026-12-31, settled place by place with him): the room
+   chat sender row is approved as it stands and never changes
+   — role icon, name, level badge (mode === true, the room
+   message row and the room gift row). شارة الليفل وحدها,
+   with no role icon beside it, also stands in the profile
+   and inside a الرسائل conversation alone — its title and
+   the sender row, never the inbox list (2026-12-31:
+   «تنضاف هنا بس داخل المحادثات»; mode === "level", those
+   three callers). Inside الإعدادات the name stands bare
+   and every badge the account holds stands in the row
+   under it instead (accountBadgesHtml). Every
+   other surface — الساحة posts, replies and compose,
+   الألعاب picker, مدخل الغرفة, the online list, members,
+   banner picker, the outer settings card, the الرسائل
+   inbox list and seats — renders the bare name alone, whatever
+   xp/role its caller passes, so no badge can leak anywhere
+   he did not put it. */
+function nameLevelHtml(nameHtml, xp, size, kind, role, mode){
+  var roomChat = mode === true;
+  var seg = (roomChat || mode === "level")
+    ? levelSegHtml(xp, size) : "";
   return '<span class="name-lvl ' + (kind || "plain") +
     (seg ? " has-lvl" : "") + '">' +
-    (roomChat === true && role !== null ? roleIconHtml(role) : "") +
+    (roomChat && role !== null ? roleIconHtml(role) : "") +
     nameHtml + seg + "</span>";
 }
 /* repaint every surface that shows a level, each guarded by
@@ -15940,7 +15976,7 @@ function fillProfile(id){
         '<div class="prof-name">' +
         nameLevelHtml('<span class="prof-name-text'+
           nameStyleClass(dispNameStyle(id))+'">'+esc(name)+'</span>',
-          dispXp(id), "big", "plain", roleOf(id)) + '</div>'+
+          dispXp(id), "big", "plain", null, "level") + '</div>'+
         levelProfileHtml(id) +
         /* حالتي alone under the name, display only on the card —
            editing lives solely in إعدادات الحساب (accMood) */
@@ -19625,7 +19661,7 @@ function dmMsgHtml(m, grp){
     nameLevelHtml('<span class="msg-name' +
       nameStyleClass(ident.style) + '">' +
       esc(ident.name || "") + '</span>', ident.xp, "", "pill",
-      (ident.role)) +
+      null, "level") +
     '</div>' : "";
   var when = grp.last
     ? '<span class="when">' + esc(fmtTime(m.ts)) + '</span>' : "";
@@ -19744,7 +19780,7 @@ function paintDmHead(conv){
   if(!t || !a) return;
   t.innerHTML = nameLevelHtml('<span class="dm-title-text' +
     nameStyleClass(live.style) + '">' + esc(name) + '</span>',
-    live.xp, "", "plain", (live.role));
+    live.xp, "", "plain", null, "level");
   t.className = "dm-title";
   a.innerHTML = dmIdentAvatarHtml({name:name, style:live.style,
     profile:live.profile || conv.profile || "", frame:live.frame,
@@ -19771,9 +19807,12 @@ function paintDmList(){
       (c.unread ? "، " + fmtPoints(c.unread) + " غير مقروءة" : "") + '">' +
       dmAvatarHtml(c) +
       '<span class="who">' +
+      /* no badge in the inbox list (2026-12-31: «شارة الليفل
+         تنضاف هنا بس داخل المحادثات») — in الرسائل it stands
+         inside the conversation alone, never on this list */
       nameLevelHtml('<span class="dm-conv-name' +
         nameStyleClass(c.style) + '">' + esc(c.name) + '</span>',
-        c.xp, "", "plain", (c.role)) + '<span>' +
+        null, "", "plain", null) + '<span>' +
         esc((c.last.mine ? "أنت: " : "") + dmPreviewText(c.last)) + '</span></span>' +
       '<span class="meta"><span class="when">' + esc(dmWhen(c.last.ts)) + '</span>' +
       (c.unread ? '<span class="dm-unread">' + (c.unread > 99 ? "99+" : c.unread) + '</span>' : '') +
@@ -29293,16 +29332,14 @@ function paintAccount(){
   if(!me) return;
   var hasAcct = !!accountUser;
   var av = $("accAvatar"); if(av) av.innerHTML = dispAvatar(me);
+  /* the name stands bare here: every badge the account
+     holds stands in the row under it, at one size, where
+     the @username · balance line stood */
   $("accHeadName").innerHTML = nameLevelHtml(
     '<span class="acc-head-name-text' +
     nameStyleClass(myNameStyle()) + '">' + esc(dispName(me)) +
-    '</span>', myXpValue(), "big", "plain",
-    (myRole()));
-  $("accHeadUser").textContent = hasAcct
-    ? "@" + accountUser + (guestIsOfficial() ? " · حساب رسمي" : "")
-    : "بدون حساب";
-  $("accHeadPoints").textContent = "✦ " + balanceLabel() +
-    (ownerUnlimited() ? "" : " نقطة");
+    '</span>', null, "big", "plain", null);
+  $("accHeadBadges").innerHTML = accountBadgesHtml();
   $("accNameVal").textContent = dispName(me);
   applyNameStyle($("accNameVal"), myNameStyle());
   var needName = guestNeedsName();
