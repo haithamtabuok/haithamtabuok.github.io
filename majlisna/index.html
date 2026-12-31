@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612621000">
+<meta name="majlis-build" content="202612622000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2753,6 +2753,18 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
 #setUpdate.is-error #updateHint{color:var(--danger);font-weight:700}
 #setUpdate.is-error .val{color:var(--danger);
   border-color:rgba(240,154,154,.45)}
+/* ملفات التطبيق: every picture, background, frame, game image,
+   gift clip and sound is saved on the phone itself after its
+   first download (publish loader store), so the app opens whole
+   even on a weak connection; this row reports that saving and
+   one tap completes it now */
+#setAssets .val{padding:3px 10px;border-radius:999px;
+  border:1px solid transparent}
+#setAssets.is-current #assetsHint{color:var(--ok);font-weight:700}
+#setAssets.is-current .set-ic{color:var(--ok)}
+#setAssets.is-current .val{color:var(--ok);font-weight:700;
+  background:rgba(87,217,154,.14);border-color:rgba(87,217,154,.45)}
+#setAssets.is-downloading #assetsHint{color:var(--gold2);font-weight:700}
 .build-stamp{text-align:center;color:var(--muted);font-size:11px;margin-top:12px;
   letter-spacing:.4px;opacity:.85}
 /* Settings are split by entry, never duplicated, and BOTH are
@@ -5715,6 +5727,8 @@ html[data-theme="castle"] #installGate{
   background:linear-gradient(90deg,rgba(240,199,94,.28),rgba(224,52,47,.10))}
 #setUpdate.is-available #updateHint{color:#8a6d1f}
 #setUpdate.is-error .val{border-color:rgba(198,40,40,.45)}
+#setAssets.is-current .val{background:rgba(30,125,70,.10);
+  border-color:rgba(30,125,70,.45)}
 .build-stamp{color:rgba(0,0,0,.45)}
 .acc-back{color:#111}
 .acc-back:active{background:rgba(0,0,0,.05)}
@@ -7740,6 +7754,7 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
   <div class="set-group-label">التطبيق</div>
   <div class="set-group">
     <div role="button" class="set-row is-checking" id="setUpdate"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg></span><span class="t"><b>تحديث التطبيق</b><span id="updateHint">جارٍ التحقق من توفر إصدار أحدث…</span><span class="update-bar" id="updateBar"><i></i></span></span><span class="val" id="updateVal">التحقق</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
+    <div role="button" class="set-row" id="setAssets"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3.5v10m0 0 4-4m-4 4-4-4M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/></svg></span><span class="t"><b>ملفات التطبيق</b><span id="assetsHint">تُحفظ على جهازك لتفتح فورًا حتى مع نت ضعيف</span><span class="update-bar" id="assetsBar"><i></i></span></span><span class="val" id="assetsVal"></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
   </div>
   <div class="build-stamp" id="buildStamp"></div>
 </div></div>
@@ -7798,25 +7813,133 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
 
 <script>
 (function(){
+/* ---------- publish loader + on-device asset store ----------
+   Every app file (backgrounds, frames, banners, game art, gift
+   icons, gift clips, sounds) is published as .b64 chunks beside
+   this page. The first time a file is needed it downloads once,
+   is decoded, and is SAVED ON THE PHONE in Cache Storage
+   (majlis-assets-v1) as part of the installed app's own data.
+   From then on it opens from the device — instantly, offline,
+   on any connection, across updates — and is never downloaded
+   again unless that file itself changes (its stamp changes).
+   After entry the rest of the catalogue saves itself quietly in
+   the background, pictures and sounds first, gift clips last,
+   a few lanes at a time so a weak connection is never choked;
+   it pauses offline or in the background and resumes where it
+   stopped, and on save-data / 2G it holds the big clips back
+   until the connection improves or the user taps حفظ الكل in
+   الإعدادات ← ملفات التطبيق. */
 /* STABLE asset stamp: chunk URLs keep this stamp across builds so the
    phone cache survives updates (page asset refs use ?v=a1). Do NOT bump
    with MAJLIS_BUILD; change only when an asset file itself changes. */
 var BUILD="202612300500";
 /* per-asset stamp overrides: only assets whose file itself changed
-   (gift-palace.mp4 re-encoded with a keyframe every second in
-   202612320500) so the phone refetches just that clip, not all */
+   so the phone refetches just that file, not all of them */
 var STAMPS={"assets/gift-heart-icon.webp":"202612602000","assets/gift-kiss-icon.webp":"202612602000","assets/gift-rose-icon.webp":"202612602000","assets/gift-cat-icon.webp":"202612602000","assets/gift-batman-icon.webp":"202612602000","assets/gift-fireworks-icon.webp":"202612602000","assets/gift-poop-icon.webp":"202612602000","assets/gift-matcha-icon.webp":"202612602000","assets/gift-v60-icon.webp":"202612602000","assets/gift-candy-icon.webp":"202612602000","assets/gift-kabsa-icon.webp":"202612602000","assets/gift-halwa-icon.webp":"202612602000","assets/gift-cake-icon.webp":"202612602000","assets/gift-blueroses-icon.webp":"202612602000","assets/gift-grandfireworks-icon.webp":"202612602000","assets/gift-pearl-icon.webp":"202612602000","assets/gift-ferrari-icon.webp":"202612602000","assets/gift-yacht-icon.webp":"202612602000","assets/gift-bra-icon.webp":"202612602000","assets/gift-boxer-icon.webp":"202612602000","assets/gift-palace-icon.webp":"202612602000","assets/gift-sport-icon.webp":"202612602000","assets/gift-loverskiss-icon.webp":"202612602000","assets/game-wyr.webp":"202612465000","assets/game-qa.webp":"202612465000","assets/game-daily-trophy.webp":"202612469000","assets/gift-palace.mp4":"202612336000","assets/gift-palace-hero.webp":"202612336000","assets/frame-pink.webp":"202612324000","assets/frame-pink-anim.webp":"202612324000","assets/frame-fire-real.webp":"202612324000","assets/frame-fire-real-anim.webp":"202612324000","assets/gift-blueroses-alpha.mp4":"202612370000","assets/gift-boxer-alpha.mp4":"202612370000","assets/gift-boxer-icon.webp":"202612370000","assets/gift-boxer.webp":"202612370000","assets/gift-bra-alpha.mp4":"202612370000","assets/gift-cake-alpha.mp4":"202612370000","assets/gift-candy-alpha.mp4":"202612370000","assets/gift-ferrari-alpha.mp4":"202612370000","assets/gift-halwa-alpha.mp4":"202612370000","assets/gift-kabsa-alpha.mp4":"202612370000","assets/gift-loverskiss-alpha.mp4":"202612370000","assets/gift-loverskiss-icon.webp":"202612370000","assets/gift-loverskiss.webp":"202612370000","assets/gift-matcha-alpha.mp4":"202612370000","assets/gift-palace-alpha.mp4":"202612370000","assets/gift-pearl-alpha.mp4":"202612370000","assets/gift-sound-boxer.m4a":"202612370000","assets/gift-sound-loverskiss.m4a":"202612370000","assets/gift-sound-sport.m4a":"202612370000","assets/gift-sound-v60.m4a":"202612370000","assets/gift-sound-yacht.m4a":"202612370000","assets/gift-sport-alpha.mp4":"202612370000","assets/gift-sport-icon.webp":"202612370000","assets/gift-sport.webp":"202612370000","assets/gift-v60-alpha.mp4":"202612370000","assets/gift-v60-icon.webp":"202612370000","assets/gift-v60.webp":"202612370000","assets/gift-yacht-alpha.mp4":"202612370000","assets/gift-yacht-icon.webp":"202612370000","assets/gift-yacht.webp":"202612370000","assets/frame-rose.webp":"202612420000","assets/frame-rose-anim.webp":"202612420000","assets/frame-royal.webp":"202612420000","assets/frame-royal-anim.webp":"202612420000","assets/frame-ruby.webp":"202612420000","assets/frame-ruby-anim.webp":"202612420000","assets/batman-city.webp":"202612487000","assets/desert-night.webp":"202612487000","assets/rose-twilight.webp":"202612487000","assets/banner-lantern.webp":"202612491000","assets/banner-pink.webp":"202612491000","assets/banner-hearts.webp":"202612491000","assets/banner-firewave.webp":"202612491000","assets/banner-roses.webp":"202612493000","assets/banner-batcity.webp":"202612493000","assets/banner-mooncloud.webp":"202612493000","assets/banner-wavebolt.webp":"202612493000","assets/banner-palms.webp":"202612493000","assets/level-01.webp":"202612558000","assets/level-02.webp":"202612558000","assets/level-03.webp":"202612558000","assets/level-04.webp":"202612558000","assets/level-05.webp":"202612558000","assets/level-06.webp":"202612558000","assets/level-07.webp":"202612558000","assets/level-08.webp":"202612558000","assets/level-09.webp":"202612558000","assets/level-10.webp":"202612558000","assets/level-11.webp":"202612558000","assets/level-12.webp":"202612558000","assets/level-13.webp":"202612558000","assets/level-14.webp":"202612558000","assets/level-15.webp":"202612558000","assets/level-16.webp":"202612558000","assets/level-17.webp":"202612558000","assets/level-18.webp":"202612558000","assets/level-19.webp":"202612558000","assets/level-20.webp":"202612558000","assets/level-21.webp":"202612558000","assets/level-22.webp":"202612558000","assets/level-23.webp":"202612558000","assets/level-24.webp":"202612558000","assets/level-25.webp":"202612558000","assets/level-26.webp":"202612558000","assets/level-27.webp":"202612558000","assets/level-28.webp":"202612558000","assets/level-29.webp":"202612558000","assets/level-30.webp":"202612558000","assets/level-31.webp":"202612558000","assets/level-32.webp":"202612558000","assets/level-33.webp":"202612558000","assets/level-34.webp":"202612558000","assets/level-35.webp":"202612558000","assets/level-36.webp":"202612558000","assets/level-37.webp":"202612558000","assets/level-38.webp":"202612558000","assets/level-39.webp":"202612558000","assets/level-40.webp":"202612558000","assets/level-41.webp":"202612558000","assets/level-42.webp":"202612558000","assets/level-43.webp":"202612558000","assets/level-44.webp":"202612558000","assets/level-45.webp":"202612558000","assets/level-46.webp":"202612558000","assets/level-47.webp":"202612558000","assets/level-48.webp":"202612558000","assets/level-49.webp":"202612558000","assets/level-50.webp":"202612558000","assets/level-51.webp":"202612558000","assets/level-52.webp":"202612558000","assets/level-53.webp":"202612558000","assets/level-54.webp":"202612558000","assets/level-55.webp":"202612558000","assets/level-56.webp":"202612558000","assets/level-57.webp":"202612558000","assets/level-58.webp":"202612558000","assets/level-59.webp":"202612558000","assets/level-60.webp":"202612558000"};
 var MANIFEST={"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":26,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":22,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/game-trivia.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":7,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":-1,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":-1,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":-1,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":-1,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":1,"assets/gift-palace-icon.webp":-1,"assets/gift-palace.mp4":26,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":-1,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26,"assets/entry-bg.webp":5,"assets/gift-sound-heart.mp3":-1,"assets/gift-sound-kiss.mp3":-1,"assets/gift-sound-rose.mp3":2,"assets/gift-sound-cat.mp3":-1,"assets/gift-sound-batman.mp3":2,"assets/gift-sound-fireworks.mp3":-1,"assets/gift-sound-poop.mp3":-1,"assets/gift-sound-palace.mp3":-1,"assets/gift-sound-bra.mp3":-1,"assets/gift-sound2-heart.mp3":-1,"assets/gift-sound2-kiss.mp3":2,"assets/gift-sound2-rose.mp3":2,"assets/gift-sound2-cat.mp3":-1,"assets/gift-sound2-batman.mp3":2,"assets/gift-sound2-fireworks.mp3":-1,"assets/gift-sound2-poop.mp3":-1,"assets/gift-sound2-palace.mp3":2,"assets/gift-sound2-bra.mp3":-1,"assets/gift-sound3-heart.mp3":2,"assets/gift-sound3-kiss.mp3":-1,"assets/gift-sound3-rose.mp3":2,"assets/gift-sound3-cat.mp3":2,"assets/gift-sound3-batman.mp3":2,"assets/gift-sound3-fireworks.mp3":2,"assets/gift-sound3-poop.mp3":2,"assets/gift-sound3-palace.mp3":2,"assets/gift-sound3-bra.mp3":2,"assets/gift-sound4-batman.mp3":2,"assets/gift-sound4-bra.mp3":2,"assets/gift-sound4-heart.mp3":2,"assets/gift-sound4-palace.mp3":2,"assets/gift-sound4-poop.mp3":2,"assets/gift-sound5-rose.mp3":2,"assets/gift-sound5-cat.mp3":2,"assets/gift-sound6-cat.mp3":2,"assets/gift-sound7-cat.mp3":2,"assets/app-logo-cut.webp":-1,"assets/gift-sound8-kiss.mp3":-1,"assets/gift-sound9-rose.mp3":2,"assets/gift-blueroses-hero.webp":-1,"assets/gift-blueroses-icon.webp":-1,"assets/gift-blueroses.mp4":23,"assets/gift-blueroses.webp":-1,"assets/gift-cake-hero.webp":-1,"assets/gift-cake-icon.webp":-1,"assets/gift-cake.mp4":38,"assets/gift-cake.webp":-1,"assets/gift-candy-hero.webp":-1,"assets/gift-candy-icon.webp":-1,"assets/gift-candy.mp4":34,"assets/gift-candy.webp":-1,"assets/gift-ferrari-hero.webp":-1,"assets/gift-ferrari-icon.webp":-1,"assets/gift-ferrari.mp4":26,"assets/gift-ferrari.webp":-1,"assets/gift-grandfireworks-hero.webp":-1,"assets/gift-grandfireworks-icon.webp":-1,"assets/gift-grandfireworks.mp4":30,"assets/gift-grandfireworks.webp":-1,"assets/gift-halwa-hero.webp":-1,"assets/gift-halwa-icon.webp":-1,"assets/gift-halwa.mp4":26,"assets/gift-halwa.webp":-1,"assets/gift-kabsa-hero.webp":-1,"assets/gift-kabsa-icon.webp":-1,"assets/gift-kabsa.mp4":33,"assets/gift-kabsa.webp":-1,"assets/gift-matcha-hero.webp":-1,"assets/gift-matcha-icon.webp":-1,"assets/gift-matcha.mp4":19,"assets/gift-matcha.webp":-1,"assets/gift-pearl-hero.webp":-1,"assets/gift-pearl-icon.webp":-1,"assets/gift-pearl.mp4":36,"assets/gift-pearl.webp":-1,"assets/gift-sound-blueroses.m4a":-1,"assets/gift-sound-cake.m4a":-1,"assets/gift-sound-candy.m4a":-1,"assets/gift-sound-ferrari.m4a":-1,"assets/gift-sound-grandfireworks.m4a":-1,"assets/gift-sound-halwa.m4a":-1,"assets/gift-sound-kabsa.m4a":-1,"assets/gift-sound-matcha.m4a":-1,"assets/gift-sound-pearl.m4a":-1,"assets/gift-blueroses-alpha.mp4":12,"assets/gift-boxer-alpha.mp4":8,"assets/gift-boxer-icon.webp":-1,"assets/gift-boxer.webp":-1,"assets/gift-cake-alpha.mp4":13,"assets/gift-candy-alpha.mp4":12,"assets/gift-ferrari-alpha.mp4":9,"assets/gift-halwa-alpha.mp4":10,"assets/gift-kabsa-alpha.mp4":11,"assets/gift-loverskiss-alpha.mp4":6,"assets/gift-loverskiss-icon.webp":-1,"assets/gift-loverskiss.webp":-1,"assets/gift-matcha-alpha.mp4":7,"assets/gift-palace-alpha.mp4":2,"assets/gift-pearl-alpha.mp4":12,"assets/gift-sound-boxer.m4a":-1,"assets/gift-sound-loverskiss.m4a":-1,"assets/gift-sound-sport.m4a":1,"assets/gift-sound-v60.m4a":-1,"assets/gift-sound-yacht.m4a":-1,"assets/gift-sport-alpha.mp4":5,"assets/gift-sport-icon.webp":-1,"assets/gift-sport.webp":-1,"assets/gift-v60-alpha.mp4":6,"assets/gift-v60-icon.webp":-1,"assets/gift-v60.webp":-1,"assets/gift-yacht-alpha.mp4":8,"assets/gift-yacht-icon.webp":-1,"assets/gift-yacht.webp":-1,"assets/frame-rose.webp":3,"assets/frame-rose-anim.webp":24,"assets/frame-royal.webp":3,"assets/frame-royal-anim.webp":26,"assets/frame-ruby.webp":3,"assets/frame-ruby-anim.webp":22,"assets/game-secret.webp":4,"assets/game-daily-trophy.webp":9,"assets/batman-city.webp":6,"assets/desert-night.webp":7,"assets/rose-twilight.webp":9,"assets/banner-lantern.webp":-1,"assets/banner-pink.webp":2,"assets/banner-hearts.webp":-1,"assets/banner-firewave.webp":2,"assets/banner-roses.webp":2,"assets/banner-batcity.webp":-1,"assets/banner-mooncloud.webp":-1,"assets/banner-wavebolt.webp":2,"assets/banner-palms.webp":2,"assets/pfbg-palace.webp":4,"assets/banner-pfpalace.webp":4,"assets/banner-pfroses.webp":3,"assets/banner-pfstars.webp":2,"assets/pfbg-roses.webp":3,"assets/pfbg-stars.webp":3};
 var cache={};
 var TYPES={m4a:"audio/mp4",mp3:"audio/mpeg",mp4:"video/mp4",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",json:"application/json",webmanifest:"application/manifest+json"};
 function typeOf(u){var e=(u.split(".").pop()||"").toLowerCase();return TYPES[e]||"application/octet-stream";}
+function stampOf(clean){return STAMPS[clean]||BUILD;}
+var standalone=false;
+try{standalone=!!navigator.standalone||!!(window.matchMedia&&(
+ matchMedia("(display-mode: standalone)").matches||
+ matchMedia("(display-mode: fullscreen)").matches||
+ matchMedia("(display-mode: minimal-ui)").matches));}catch(e){}
+try{if(navigator.storage&&navigator.storage.persist)
+ navigator.storage.persist().catch(function(){});}catch(e){}
+
+/* ----- the on-device store ----- */
+var STORE="majlis-assets-v1";
+var storeOk=!!(window.caches&&caches.open);
+var storeP=null;
+function store(){
+ if(!storeOk)return Promise.resolve(null);
+ if(!storeP)storeP=caches.open(STORE).catch(function(){storeOk=false;return null;});
+ return storeP;
+}
+function storeKey(clean){
+ try{return new URL(clean,location.href).href+"?s="+stampOf(clean);}
+ catch(e){return clean+"?s="+stampOf(clean);}
+}
+var saved={},savedReady=false,pendingPuts={};
+var progressCbs=[];
+function notify(){var st=stats();progressCbs.forEach(function(cb){
+ try{cb(st);}catch(e){}});}
+function markSaved(clean){
+ if(!saved[clean]){saved[clean]=true;notify();}
+}
+function scanSaved(){
+ return store().then(function(c){
+  if(!c)return;
+  return c.keys().then(function(reqs){
+   var want={};
+   catalogue().all.forEach(function(k){want[k]=true;});
+   reqs.forEach(function(r){
+    try{
+     var u=new URL(r.url);
+     var i=u.pathname.indexOf("/assets/");
+     if(i<0)return;
+     var clean=u.pathname.slice(i+1);
+     if(want[clean]&&(u.searchParams.get("s")||"")===stampOf(clean))
+      saved[clean]=true;
+     else c.delete(r).catch(function(){}); /* stale version: prune */
+    }catch(e){}
+   });
+   savedReady=true;notify();
+  });
+ }).catch(function(){});
+}
+
+/* ----- catalogue: everything the app ships, in save order ----- */
+var catalogueCache=null;
+function estBytes(clean){
+ var c=MANIFEST[clean];
+ if(c===undefined)return 20000;
+ if(c<0)return 75000;
+ return Math.abs(c)*(clean.indexOf("alpha")>=0?500000:100000)*0.75;
+}
+function catalogue(){
+ if(catalogueCache)return catalogueCache;
+ var pics=[],sounds=[],clips=[];
+ Object.keys(MANIFEST).forEach(function(k){
+  if(/\.mp4$/i.test(k))clips.push(k);
+  else if(/\.(mp3|m4a)$/i.test(k))sounds.push(k);
+  else pics.push(k);
+ });
+ for(var i=1;i<=60;i++)
+  pics.push("assets/level-"+(i<10?"0":"")+i+".webp");
+ var bySize=function(a,b){return estBytes(a)-estBytes(b);};
+ pics.sort(bySize);sounds.sort(bySize);clips.sort(bySize);
+ catalogueCache={pics:pics,sounds:sounds,clips:clips,
+  all:pics.concat(sounds,clips)};
+ return catalogueCache;
+}
+function stats(){
+ var all=catalogue().all,sv=0,tb=0,sb=0;
+ all.forEach(function(k){
+  var e=estBytes(k);tb+=e;
+  if(saved[k]){sv++;sb+=e;}
+ });
+ return{total:all.length,saved:sv,totalBytes:tb,savedBytes:sb,
+  downloading:!!prefetchRun,deferred:!!deferredClips,
+  supported:storeOk};
+}
+
+/* ----- fetching (first download only) ----- */
 function fetchText(url,tries){
- return fetch(url).then(function(r){
-  if(!r.ok) throw new Error("chunk "+r.status+" "+url);
+ var ctl=("AbortController" in window)?new AbortController():null;
+ var timer=ctl?setTimeout(function(){ctl.abort();},45000):null;
+ return fetch(url,ctl?{signal:ctl.signal}:undefined).then(function(r){
+  if(timer)clearTimeout(timer);
+  if(!r.ok)throw new Error("chunk "+r.status+" "+url);
   return r.text();
  }).catch(function(e){
-  if(tries<=1) throw e;
-  return new Promise(function(res){setTimeout(res,400*(4-tries));}).then(function(){return fetchText(url,tries-1);});
+  if(timer)clearTimeout(timer);
+  if(tries<=1)throw e;
+  var wait=Math.min(8000,600*Math.pow(2,4-tries));
+  return new Promise(function(res){setTimeout(res,wait);})
+   .then(function(){return fetchText(url,tries-1);});
  });
 }
 function pool(items,limit,fn){
@@ -7834,63 +7957,198 @@ function pool(items,limit,fn){
   next();
  });
 }
-window.__asset=function(u){
- var clean=String(u).split("?")[0];
-  var stamp=STAMPS[clean]||BUILD;
- if(cache[clean]) return cache[clean];
+function fetchAssetBlob(clean,bg){
+ var stamp=stampOf(clean);
  var count=MANIFEST[clean];
  var p;
  if(count===undefined){
-  /* unknown asset: single file, then numbered chunks, sequential fallback */
-  p=fetchText(clean+".b64?v="+stamp,2).catch(function(){
+  /* unknown asset: single file, then numbered chunks */
+  p=fetchText(clean+".b64?v="+stamp,3).catch(function(){
    var parts=[],i=0;
    function step(){
-    return fetchText(clean+".b64."+i+"?v="+stamp,2).then(function(t){parts.push(t);i++;return step();})
-     .catch(function(){if(!parts.length)throw new Error("asset missing "+clean);return parts;});
+    return fetchText(clean+".b64."+i+"?v="+stamp,3)
+     .then(function(t){parts.push(t);i++;return step();})
+     .catch(function(){
+      if(!parts.length)throw new Error("asset missing "+clean);
+      return parts;});
    }
    return step();
   }).then(function(t){return Array.isArray(t)?t.join(""):t;});
  }else if(count<0){
-  p=fetchText(clean+".b64?v="+stamp,3);
+  p=fetchText(clean+".b64?v="+stamp,4);
  }else{
   var idx=[];for(var i=0;i<count;i++)idx.push(i);
-  p=pool(idx,8,function(i){return fetchText(clean+".b64."+i+"?v="+stamp,3);})
-   .then(function(parts){return parts.join("");});
+  p=pool(idx,bg?3:8,function(i){
+   return fetchText(clean+".b64."+i+"?v="+stamp,4);
+  }).then(function(parts){return parts.join("");});
  }
- var result=p.then(function(t){
+ return p.then(function(t){
   t=t.replace(/\s+/g,"");
   var bin=atob(t),a=new Uint8Array(bin.length);
   for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
-  return URL.createObjectURL(new Blob([a],{type:typeOf(clean)}));
+  return new Blob([a],{type:typeOf(clean)});
  });
+}
+window.__asset=function(u,opts){
+ var clean=String(u).split("?")[0];
+ if(cache[clean])return cache[clean];
+ var bg=!!(opts&&opts.bg);
+ var result=store().then(function(c){
+  if(!c)return null;
+  return c.match(storeKey(clean)).then(function(r){
+   return r?r.blob():null;
+  }).catch(function(){return null;});
+ }).then(function(blob){
+  if(blob){markSaved(clean);return blob;}
+  return fetchAssetBlob(clean,bg).then(function(fresh){
+   /* save on the device for every later open; the picture
+      itself never waits on the saving */
+   pendingPuts[clean]=store().then(function(c){
+    if(!c)return;
+    return c.put(storeKey(clean),new Response(fresh,{
+     headers:{"Content-Type":typeOf(clean)}}));
+   }).then(function(){markSaved(clean);})
+    .catch(function(){});
+   return fresh;
+  });
+ }).then(function(blob){return URL.createObjectURL(blob);});
  cache[clean]=result;
  result.catch(function(){if(cache[clean]===result)delete cache[clean];});
  return result;
 };
 function fix(el){
  var src=el.getAttribute&&el.getAttribute("src");
- if(!src||src.indexOf("assets/")!==0) return;
- if(el.dataset.fixedSrc===src) return;
+ if(!src||src.indexOf("assets/")!==0)return;
+ if(el.dataset.fixedSrc===src)return;
  el.dataset.fixedSrc=src;
  var clean=src.split("?")[0];
  window.__asset(clean).then(function(u){
-  if(el.getAttribute("src")===src) el.src=u;
+  if(el.getAttribute("src")===src)el.src=u;
  }).catch(function(){
-  if(el.dataset.fixedSrc===src) delete el.dataset.fixedSrc;
+  if(el.dataset.fixedSrc===src)delete el.dataset.fixedSrc;
  });
 }
 new MutationObserver(function(ms){
  ms.forEach(function(m){
-  if(m.type==="attributes") fix(m.target);
+  if(m.type==="attributes")fix(m.target);
   m.addedNodes&&m.addedNodes.forEach(function(n){
    if(n.querySelectorAll)n.querySelectorAll("img,video").forEach(fix);
    if(n.tagName==="IMG"||n.tagName==="VIDEO")fix(n);
   });
  });
 }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});
-/* alpha gifts (202612370000) chunk at 500k chars, older assets at 100k; loader only needs the count */
-/* largest gifts first, immediately — before app boot contention */
-try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-bra-alpha.mp4");}catch(e){}
+
+/* ----- background saving of the whole catalogue ----- */
+var prefetchRun=null,deferredClips=false,manualSave=false;
+function connInfo(){
+ var c=navigator.connection||{};
+ return{saveData:!!c.saveData,type:c.effectiveType||""};
+}
+function waitUsable(){
+ return new Promise(function(resolve){
+  (function check(){
+   if(navigator.onLine!==false&&!document.hidden){resolve();return;}
+   setTimeout(check,1500);
+  })();
+ });
+}
+function saveTier(list,lanes){
+ var queue=list.filter(function(k){return !saved[k];});
+ var failed=[];
+ var idx=0;
+ function worker(){
+  if(idx>=queue.length)return Promise.resolve();
+  var clean=queue[idx++];
+  return waitUsable()
+   .then(function(){return window.__asset(clean,{bg:true});})
+   .then(function(){return pendingPuts[clean]||null;})
+   .catch(function(){failed.push(clean);})
+   .then(worker);
+ }
+ var runs=[];
+ for(var i=0;i<Math.min(lanes,queue.length);i++)runs.push(worker());
+ return Promise.all(runs).then(function(){return failed;});
+}
+function startPrefetch(manual){
+ if(manual)manualSave=true;
+ if(prefetchRun||!storeOk||!standalone)return;
+ prefetchRun=scanSaved().then(function(){
+  var cat=catalogue();
+  var conn=connInfo();
+  var weak=conn.saveData||conn.type==="slow-2g"||conn.type==="2g";
+  deferredClips=weak&&!manualSave&&
+   cat.clips.some(function(k){return !saved[k];});
+  notify();
+  var tiers=[{list:cat.pics,lanes:3},{list:cat.sounds,lanes:3}];
+  if(!deferredClips)
+   tiers.push({list:cat.clips,lanes:conn.type==="3g"?1:2});
+  var round=0;
+  function runTiers(){
+   var chain=Promise.resolve(),failed=[];
+   tiers.forEach(function(t){
+    chain=chain.then(function(){
+     return saveTier(t.list,t.lanes).then(function(f){
+      failed=failed.concat(f);});
+    });
+   });
+   return chain.then(function(){
+    round++;
+    if(failed.length&&round<3&&navigator.onLine!==false){
+     /* a weak connection drops some files: rest, then retry
+        only what is missing — saved files are never refetched */
+     return new Promise(function(r){
+      setTimeout(r,round===1?6000:20000);}).then(runTiers);
+    }
+   });
+  }
+  return runTiers();
+ }).catch(function(){}).then(function(){
+  prefetchRun=null;
+  var cat=catalogue();
+  var conn=connInfo();
+  deferredClips=(conn.saveData||conn.type==="slow-2g"||
+   conn.type==="2g")&&!manualSave&&
+   cat.clips.some(function(k){return !saved[k];});
+  notify();
+ });
+ notify();
+}
+window.__assetStore={
+ supported:storeOk,
+ stats:stats,
+ start:function(manual){startPrefetch(!!manual);},
+ onProgress:function(cb){
+  progressCbs.push(cb);
+  scanSaved().then(function(){try{cb(stats());}catch(e){}});
+ }
+};
+window.addEventListener("online",function(){
+ if(standalone)startPrefetch(false);});
+document.addEventListener("visibilitychange",function(){
+ if(!document.hidden&&standalone)startPrefetch(false);});
+/* begin quietly once the app is in and idle, so entry, chat and
+   the first pictures always win the connection */
+function schedulePrefetch(){
+ var go=function(){startPrefetch(false);};
+ if(window.requestIdleCallback)requestIdleCallback(go,{timeout:9000});
+ else setTimeout(go,4000);
+}
+if(standalone){
+ if(document.readyState==="complete")schedulePrefetch();
+ else window.addEventListener("load",schedulePrefetch);
+ scanSaved();
+}
+/* app shell: a service worker keeps the page itself and the
+   fonts on the device too (offline open, instant reopen), while
+   navigations stay network-first so an update is never masked */
+try{
+ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener("load",function(){
+   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
+    .catch(function(){});
+  });
+ }
+}catch(e){}
 })();
 </script>
 
@@ -7900,7 +8158,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612621000";
+var MAJLIS_BUILD = "202612622000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -32873,6 +33131,61 @@ async function runAppUpdate(){
   }
 }
 $("setUpdate").addEventListener("click", runAppUpdate);
+/* ملفات التطبيق row: mirrors the publish loader's on-device
+   asset store (window.__assetStore) — saved count, live saving
+   progress, and one tap to complete the saving now. In the
+   editing copy there is no loader store, so the row says the
+   saving happens in the installed app and does nothing. */
+function paintAssetsRow(st){
+  var row = $("setAssets"), hint = $("assetsHint"),
+      val = $("assetsVal"), bar = $("assetsBar");
+  if(!row || !hint || !val || !bar) return;
+  var store = window.__assetStore;
+  if(!store || !store.supported){
+    row.classList.remove("is-current", "is-downloading");
+    hint.textContent = "تُحفظ على الجهاز داخل التطبيق المثبّت";
+    val.textContent = "";
+    bar.classList.remove("on");
+    return;
+  }
+  st = st || store.stats();
+  var pct = st.total ? Math.floor(st.savedBytes * 100 / st.totalBytes) : 100;
+  if(st.saved >= st.total){
+    row.classList.add("is-current");
+    row.classList.remove("is-downloading");
+    hint.textContent = "محفوظة على جهازك بالكامل — تفتح فورًا حتى مع نت ضعيف";
+    val.textContent = "محفوظة ✓";
+    bar.classList.remove("on");
+  }else if(st.downloading){
+    row.classList.remove("is-current");
+    row.classList.add("is-downloading");
+    hint.textContent = "جارٍ حفظ ملفات التطبيق على جهازك… " + pct + "٪";
+    val.textContent = pct + "٪";
+    bar.classList.add("on");
+    bar.firstChild.style.width = pct + "%";
+  }else if(st.deferred){
+    row.classList.remove("is-current", "is-downloading");
+    hint.textContent = "الصور والأصوات محفوظة — اضغط لحفظ فيديوهات الهدايا أيضًا";
+    val.textContent = "حفظ الكل";
+    bar.classList.remove("on");
+  }else{
+    row.classList.remove("is-current", "is-downloading");
+    hint.textContent = "اضغط لحفظ كل الصور والخلفيات والهدايا على جهازك";
+    val.textContent = "حفظ الآن";
+    bar.classList.remove("on");
+  }
+  row.setAttribute("aria-label", "ملفات التطبيق — " + hint.textContent);
+}
+$("setAssets").addEventListener("click", function(){
+  var store = window.__assetStore;
+  if(store && store.supported){
+    store.start(true);
+    paintAssetsRow();
+  }
+});
+if(window.__assetStore && window.__assetStore.onProgress)
+  window.__assetStore.onProgress(paintAssetsRow);
+paintAssetsRow();
 $("updateCapsuleBtn").addEventListener("click", runAppUpdate);
 $("updateCapsuleClose").addEventListener("click", dismissUpdateCapsule);
 /* quiet check shortly after entry and whenever settings open
