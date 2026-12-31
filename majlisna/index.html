@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612586000">
+<meta name="majlis-build" content="202612588000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -483,13 +483,16 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .name-lvl>.lvl-seg>.lvl-num{display:block;margin:0;overflow:visible;
   font-size:calc(var(--bh) * .44);font-weight:900;line-height:1;
   color:#fff}
-/* on the white pages (الرسائل and the account head inside
-   الإعدادات) a white number would vanish against the page, so
-   there it takes the badge's own deep ink — same place, same
-   size, no outline; the room chat and the dark profile card
-   keep the plain white number exactly as approved */
-.acc-head .acc-badges .lvl-num,
-#dmSheet .name-lvl>.lvl-seg>.lvl-num{color:var(--lvl-ink)}
+/* in ملف الإعدادات the badges stand exactly as in the room —
+   same badges, same sizes, same number place — with one
+   change only: the level number is black and bold on the
+   white page (2026-12-31: «حط نفس الشارات ونفس المقاسات
+   الي بالروم بس حول لون الرقم الى اسود فقط وخلي الرقم
+   عريض»). The room chat and the dark profile card keep the
+   plain white number exactly as approved, and inside a
+   الرسائل conversation the badge stands with no number at
+   all (see the #dmSheet rules below) */
+.acc-head .acc-badges .lvl-num{color:#000;font-weight:900}
 /* badge height = the name's height in every place:
    chat/DM sender name 16px, seat 13.5px, profile 26px,
    account head 22px, settings 19px, الساحة 17px,
@@ -2829,31 +2832,22 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
    holds — role, level, and any badge added later — stands
    here at one height (--bh) with one gap, whatever artwork
    it carries; accountBadgesHtml is the one list to extend */
-.acc-badges{--bh:32px;display:flex;align-items:stretch;
-  justify-content:center;gap:30px;margin-top:10px;min-height:var(--bh)}
-/* each badge stands with its name under it, labels on one
-   line — a professional account profile, not loose icons
-   (2026-12-31: «عدله بطريقة تليق لبروفايل حساب احترافي») */
-.acc-badge{display:flex;flex-direction:column;align-items:center;
-  justify-content:flex-end;gap:4px}
-.acc-badge>span{font-size:10.5px;font-weight:700;line-height:1.3;
-  color:rgba(0,0,0,.55);white-space:nowrap}
+/* the same badges at the room's own size (2026-12-31:
+   «في ملف الاعدادات حط نفس الشارات ونفس المقاسات الي
+   بالروم»): --bh and the gap are the room chat unit's
+   (.name-lvl.pill), the role icon and the level badge both
+   stand at that height, the level segment keeps its room
+   margin and its number on the badge's outer lower corner
+   exactly as in the room — only the number's colour turns
+   black and bold (the rule above). No writing under the
+   badges: the room carries none */
+.acc-badges{--bh:19px;display:flex;align-items:center;
+  justify-content:center;gap:4px;margin-top:10px;min-height:var(--bh)}
+.acc-badge{display:inline-flex;align-items:center}
 .acc-badges>*{flex:0 0 auto}
 .acc-badges img,.acc-badges svg{height:var(--bh);width:auto;
   max-width:none;object-fit:contain;display:block}
-/* the role person is wide and flat beside the tall level
-   badge, so at one height it read much bigger (2026-12-31:
-   «شارة المالك كبيرة ومش متناسقة مع الثانيات») — it stands
-   at three quarters of the row height, the two badges then
-   carrying the same visual weight */
-.acc-badges .role-ic svg{height:calc(var(--bh) * .75)}
-.acc-badges .lvl-seg{margin-inline-start:0}
-/* the level number stands clear of its badge, in the gap,
-   big and in the badge's deep ink on the white page —
-   never straddling the artwork (2026-12-31: «رقم شارة
-   الليفل مش واضح») */
-.acc-badges .lvl-num{font-size:calc(var(--bh) * .46);
-  inset-inline-start:-17px;bottom:-3px}
+.acc-badges .role-ic svg{height:var(--bh)}
 .acc-bio{max-width:430px;margin:7px auto 0;color:rgba(255,255,255,.90);
   font-size:13.5px;font-weight:500;line-height:1.75;word-break:break-word;white-space:pre-wrap;unicode-bidi:isolate}
 .acc-edit{display:none;padding:10px 12px 12px}
@@ -6170,11 +6164,15 @@ body:not(.room-inside) .prof-name svg{stroke:#8a6d1f}
 body:not(.room-inside) .prof-name .name-lvl{gap:18px}
 body:not(.room-inside) .prof-name .lvl-num{color:var(--lvl-ink);
   font-size:12.5px;inset-inline-start:-15px;bottom:-2px}
-/* the same clear number inside a الرسائل conversation:
-   outside the badge, in the gap, readable on white */
-#dmSheet .name-lvl{gap:18px}
-#dmSheet .lvl-num{font-size:12px;inset-inline-start:-15px;
-  bottom:-2px}
+/* inside a الرسائل conversation the level badge stands
+   right beside the name with NO number, never far from it
+   (2026-12-31: «في المحادثات داخل الرسائل حط الشارة بجنب
+   الاسم بدون رقم ولاتخليها بعيد عن الاسم»): the room's
+   8px segment margin existed only to clear the number, so
+   with no number it goes, and the unit gap is a close 5px */
+#dmSheet .name-lvl{gap:5px}
+#dmSheet .lvl-seg{margin-inline-start:0}
+#dmSheet .lvl-num{display:none}
 body:not(.room-inside) .prof-level-bar{
   background:rgba(0,0,0,.10);box-shadow:none}
 body:not(.room-inside) .prof-level-note{
@@ -7290,7 +7288,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612586000";
+var MAJLIS_BUILD = "202612588000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10796,8 +10794,7 @@ function accountBadgesHtml(){
   ];
   return badges.filter(function(b){ return b.icon; })
     .map(function(b){
-      return '<span class="acc-badge">' + b.icon +
-        "<span>" + esc(b.label) + "</span></span>";
+      return '<span class="acc-badge">' + b.icon + "</span>";
     }).join("");
 }
 /* name unit; kind "pill" / "seat" frame the NAME alone with
@@ -20616,16 +20613,26 @@ function playGiftSound(key, token, offset, force){
 var giftAnimId = 0, giftRaf = 0, giftKeyRaf = 0, giftTimer = 0, giftWatch = 0, giftVideoTimer = 0;
 var giftPlayerEl = null; /* the video element playing the current gift */
 var giftQueue = [], giftPlaying = false, giftShowContext = "";
-/* where a gift show may stand: inside the room alone —
-   the gift video and its notice pill alike (2026-12-31:
-   «اشعار الهدايا وفيديو الهدايا خليها تظهر في الغرفة
-   فقط»). Entered-and-capsuled on الساحة does not count,
-   and a private gift stays as its message card in the
-   conversation with no show over any page. A gift that
-   lands while he stands elsewhere never covers the page
-   he is on */
+/* where a gift show may stand: a room gift inside the room
+   alone — the gift video and its notice pill alike
+   (2026-12-31: «اشعار الهدايا وفيديو الهدايا خليها تظهر
+   في الغرفة فقط»). Entered-and-capsuled on الساحة does
+   not count. A private gift — including one sent from
+   outside the room, which reaches its person بالخاص —
+   shows inside its own conversation while that
+   conversation stands open, and nowhere else: landed
+   while he stands on another page it stays as its message
+   card, and tapping the card replays it. (The old gate
+   refused every private show outright, so a gift sent or
+   received بالخاص deducted and carded but its video never
+   opened — his report 2026-12-31: «الهدايا ليش عندي
+   ماتشتغل») */
 function giftContextVisible(context){
-  if(context === "dm") return false;
+  if(context === "dm"){
+    var dm = $("dmSheet");
+    return !!(dm && dm.classList.contains("show") &&
+      dm.classList.contains("in-conv"));
+  }
   return !!(typeof roomEntered !== "undefined" && roomEntered &&
     typeof currentTab !== "undefined" && currentTab === "room");
 }
@@ -20642,6 +20649,11 @@ function stopGiftShow(){
 function playGift(key, fromId, instant, targetId, ident, context){
   if(!GIFTS[key]) return;
   context = context === "dm" ? "dm" : "room";
+  /* the stage wears its context class exactly: a dm-gift
+     class left over from a private attempt would hide the
+     next room show under the dm visibility rule */
+  var stageEl = $("giftStage");
+  if(stageEl) stageEl.classList.toggle("dm-gift", context === "dm");
   if(!giftContextVisible(context)) return;
   if(instant){
     ensureGiftAudio(); /* inside the sender's tap: unlock the sound */
