@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612574000">
+<meta name="majlis-build" content="202612576000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3931,8 +3931,8 @@ html.kb-open #giftStage .inner{margin-top:calc(var(--gw) / var(--ga) * -.5 - 9lv
    paints only inside the room, a private gift only while
    the private page stands open — never over الساحة or any
    other page, whatever state the player is in */
-body:not(.room-inside) #giftStage,
-body:not(.room-inside) #giftStageNotice,
+body:not(.room-inside) #giftStage:not(.dm-gift),
+body:not(:has(#dmSheet.show.in-conv)) #giftStage.dm-gift,
 body:not(.room-inside) #levelNotice{
   visibility:hidden !important}
 #giftCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
@@ -6132,12 +6132,51 @@ body:not(.room-inside) .btn.ghost.invite-cancel{
   background:#fff;color:#111;
   border:1px solid rgba(0,0,0,.14)}
 #dmSheet .gift-card-meta{border-top-color:rgba(0,0,0,.09)}
-/* profile card, on a white page */
-body:not(.room-inside) .prof-pill{
+/* profile card, on a white page (2026-12-31: «النصوص
+   الباهتة في الملف تتصلح وتكون واضحة»): the card is white
+   outside the room, so every line on it — own profile and
+   anyone else's alike — stands in clear black/gold, never
+   the room card's white and pale blue */
+body:not(.room-inside) #profileSheet .prof-pill,
+body:not(.room-inside) #profileSheet.peer .prof-pill{
   background:rgba(0,0,0,.05);
-  color:#111;border-color:rgba(0,0,0,.10)}
+  color:#111;border-color:rgba(0,0,0,.10);text-shadow:none}
+body:not(.room-inside) #profileSheet .prof-pill.points,
+body:not(.room-inside) #profileSheet.peer .prof-pill.points{
+  color:#8a6d1f}
+body:not(.room-inside) #profileSheet .prof-name,
+body:not(.room-inside) #profileSheet.peer .prof-name{
+  color:#111;text-shadow:none}
+body:not(.room-inside) .prof-name svg{stroke:#8a6d1f}
+body:not(.room-inside) .prof-name .lvl-num{color:var(--lvl-ink)}
+body:not(.room-inside) .prof-level-bar{
+  background:rgba(0,0,0,.10);box-shadow:none}
+body:not(.room-inside) .prof-level-note{
+  color:rgba(0,0,0,.62);text-shadow:none}
+body:not(.room-inside) .prof-bio-line{
+  color:rgba(0,0,0,.78);text-shadow:none}
+body:not(.room-inside) .prof-bio-line.empty{
+  color:rgba(0,0,0,.48)}
+body:not(.room-inside) .prof-gifts{
+  background:#fff;border-color:rgba(185,138,62,.38)}
+body:not(.room-inside) .prof-gifts-head{
+  border-bottom-color:rgba(0,0,0,.08)}
+body:not(.room-inside) .prof-gifts-head b svg{stroke:#8a6d1f}
+body:not(.room-inside) .prof-gifts-all{color:#8a6d1f}
+body:not(.room-inside) .prof-gstat span{color:rgba(0,0,0,.60)}
+body:not(.room-inside) .prof-gstat + .prof-gstat{
+  border-inline-start-color:rgba(0,0,0,.08)}
+body:not(.room-inside) .prof-gifts-list{
+  border-top-color:rgba(0,0,0,.08)}
+body:not(.room-inside) .prof-gift-row .vl{color:#8a6d1f}
+body:not(.room-inside) .prof-gifts-empty{color:rgba(0,0,0,.55)}
+body:not(.room-inside) #profileSheet.peer .prof-round{
+  color:#111}
 body:not(.room-inside) #profileSheet.peer .prof-round .orb{
-  background:#fff;border-color:rgba(0,0,0,.12)}
+  background:#fff;border-color:rgba(0,0,0,.12);
+  box-shadow:0 6px 18px rgba(0,0,0,.10)}
+body:not(.room-inside) #profileSheet.peer .prof-round svg{
+  stroke:#8a6d1f}
 /* gifts / store / plus / youtube sheets, outside the room */
 body:not(.room-inside) .gift-tabs [role="button"].on{
   color:#8a6d1f}
@@ -7225,7 +7264,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612574000";
+var MAJLIS_BUILD = "202612576000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -15947,11 +15986,16 @@ function fillProfile(id){
   }
   var below = "";
   if(isMe){
+    /* the seat line belongs to the room alone: opened from
+       الساحة or any white page, my profile carries no
+       «اختر مقعدًا» (2026-12-31) */
     below = giftsBox(giftStatsFor(id))+
-      '<div class="prof-seat-row"><span role="button" class="prof-seat-btn" data-prof-act="' +
-        (mySeatPos >= 0 ? "seat-leave" : "seat-pick") + '">' +
-        (mySeatPos >= 0 ? "مغادرة المقعد" : "اختر مقعدًا") +
-        '</span></div>';
+      (document.body.classList.contains("room-inside")
+        ? '<div class="prof-seat-row"><span role="button" class="prof-seat-btn" data-prof-act="' +
+          (mySeatPos >= 0 ? "seat-leave" : "seat-pick") + '">' +
+          (mySeatPos >= 0 ? "مغادرة المقعد" : "اختر مقعدًا") +
+          '</span></div>'
+        : "");
   }else{
     below = giftsBox(giftStatsFor(id))+
       '<div class="prof-rounds">'+
@@ -16007,7 +16051,19 @@ function fillProfile(id){
         closeSheets();
         toast("اضغط + في أي مقعد فاضي للجلوس.");
       }
-      else if(act === "gift") openGiftsFor(id);
+      else if(act === "gift"){
+        /* inside the room the gift is a room gift; sent from
+           anywhere outside it (الساحة, a profile there), it
+           reaches its person بالخاص instead (2026-12-31:
+           «الهدية اذا رسلتها له من مكان خارج الغرفة
+           المفروض توصله ع الخاص») — his conversation opens
+           with the gift box standing over it */
+        if(document.body.classList.contains("room-inside"))
+          openGiftsFor(id);
+        else openDmWith(id).then(function(){
+          if(dmOpenConv) openDmGifts();
+        });
+      }
       else if(act === "dm") openDmWith(id);
     });
   });
