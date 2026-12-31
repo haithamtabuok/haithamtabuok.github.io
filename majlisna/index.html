@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612616000">
+<meta name="majlis-build" content="202612617000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3349,7 +3349,11 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
    settings itself hides the moment they open, so its panel
    never ghosts through the frosted background. */
 #dmSheet{background:transparent}
+#dmSheet .sheet{animation:none}
 #dmSheet .dm-inbox-page{z-index:1;animation:none}
+/* every bottom-bar page — الغرفة, الرسائل, الساحة, الألعاب,
+   حسابي — opens in the same instant, no slide, fade or pop */
+#arenaPage,#gamesPage,#roomLobby{animation:none;transition:none}
 #dmSheet .dm-conv-page{z-index:0;pointer-events:none;visibility:hidden}
 #dmSheet.in-conv .dm-conv-page{z-index:2;pointer-events:auto;visibility:visible}
 #dmSheet.in-conv .dm-inbox-page{visibility:hidden}
@@ -4332,9 +4336,7 @@ body:has(#profileSheet.as-tab.show)
   background:linear-gradient(90deg,#c9a35c,#8a6d1f)}
 #tabBar [data-tab]{flex:1;min-width:0;min-height:51px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:2px;position:relative;
-  color:rgba(255,255,255,.94);cursor:pointer;
-  transition:color .18s ease,transform .15s ease}
-#tabBar [data-tab]:active{transform:scale(.93)}
+  color:rgba(255,255,255,.94);cursor:pointer}
 /* legibility on ANY background picture, bright corners included,
    comes from the shadow alone — never from a fill behind the bar */
 #tabBar [data-tab] svg{width:26px;height:26px;stroke:currentColor;fill:none;
@@ -4398,14 +4400,11 @@ body:has(#dmSheet.show.in-conv) #tabBar{display:none!important}
   transform-origin:20px 50%;
   touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-touch-callout:none;
-  transition:opacity .28s ease,transform .38s cubic-bezier(.22,1.25,.36,1),
-    bottom .45s cubic-bezier(.22,1,.36,1),visibility 0s linear .38s}
+  transition:none}
 #roomLiveMini.dragging{transition:none;transform:scale(1.03);
   box-shadow:0 20px 42px rgba(2,10,24,.58),inset 0 1px 0 rgba(255,255,255,.42)}
 #roomLiveMini.show{opacity:1;visibility:visible;pointer-events:auto;
-  transform:none;
-  transition:opacity .28s ease,transform .38s cubic-bezier(.22,1.25,.36,1),
-    bottom .45s cubic-bezier(.22,1,.36,1),visibility 0s}
+  transform:none;transition:none}
 body[data-tab="dm"] #roomLiveMini{
   bottom:calc(var(--tab-h) + 74px)}
 /* inside a conversation the bar is gone and the writing bar
@@ -6573,7 +6572,15 @@ body.room-morphing[data-morph-to="settings"]
    باقي الصفحات وحدها مثلهم»): an instant swap, no slide-in
    — the slide stays only for a profile pushed over another
    page, like إعدادات الغرفة and صفحة المنشور */
-#profileSheet.as-tab .sheet{animation:none}
+/* outrank body:not(.room-inside) #profileSheet .sheet above:
+   its extra element specificity kept the side slide alive
+   on حسابي from every other tab (his order 2026-12-31:
+   «طريقة فتح حسابي جانبية انا قلت لك خليها نفس باقي
+   الشريط») — the tab page swaps instantly, no slide */
+#profileSheet.as-tab .sheet,
+body:not(.room-inside) #profileSheet.as-tab .sheet,
+#profileSheet.as-tab.own .sheet,
+#profileSheet.as-tab.peer .sheet{animation:none}
 /* the head stands pinned at the top (2026-12-31: «الصفحة لو
    نزلتها لتحت تنكشف فراغ ابيض فوق الهيدر ثبته»): sticky over
    the scrolling page on a solid white ground under the waves,
@@ -7877,7 +7884,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612616000";
+var MAJLIS_BUILD = "202612617000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -25432,7 +25439,11 @@ function openSheet(id, anchor, mode){
     sheet.style.transition = ""; sheet.style.boxShadow = "";
     sheet.scrollTop = 0;
     sheet.style.animation = "none"; void sheet.offsetWidth;
-    sheet.style.animation = "";
+    /* حسابي from the bottom bar swaps in instantly like
+       every other tab page — the side slide belongs only
+       to a profile pushed over another page */
+    sheet.style.animation =
+      wrap.classList.contains("as-tab") ? "none" : "";
     startKbTracking(900);
     return;
   }
@@ -26626,8 +26637,12 @@ $("roomExitBtn").addEventListener("click", confirmLeaveRoom);
     settings = $("settingsSheet");
   if(!app || !arena || !mini) return;
   var sw = null, swipedAt = 0, animating = false, morph = null;
-  var reduced = !!(window.matchMedia &&
-    matchMedia("(prefers-reduced-motion: reduce)").matches);
+  /* no morph movement at all: the swipe still lands on the
+     page he came from and the capsule still returns him to
+     the room, both in the same instant like every other
+     bottom-bar page (his order 2026-12-31: «خلي الفتح بكل
+     صفحات الشريط السفلي سريع ماريد حركات») */
+  var reduced = true;
   function clamp01(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
   function lerp(a, b, t){ return a + (b - a) * t; }
   function clearDrag(animate){
