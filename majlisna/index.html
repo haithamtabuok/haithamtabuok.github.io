@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612522000">
+<meta name="majlis-build" content="202612523000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -990,8 +990,8 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
 #gameCard.show{display:block}
 #gameCard .gt{font-size:12px;color:var(--gold2);font-weight:700}
 #gameCard .ghead{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#gameCard .invite-box.game-box{position:relative}
-#gameCard .game-x{position:absolute;top:10px;inset-inline-end:10px;z-index:3;
+#gameCard .game-x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));
+  inset-inline-end:16px;z-index:5;
   width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
   font-size:15px;font-weight:700;line-height:1;color:var(--ink);cursor:pointer;
   background:rgba(8,22,46,.30);border:1px solid rgba(236,211,160,.52);
@@ -1019,9 +1019,7 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
   backdrop-filter:none;-webkit-backdrop-filter:none;text-align:center;
   transform:translateX(-50%);animation:gameCardIn .32s ease both}
 @keyframes gameCardIn{from{opacity:0}to{opacity:1}}
-#gameCard.show.play .invite-box.game-box{max-height:min(62lvh,520px)}
-#gameCard.show.play .game-mid{gap:10px}
-#gameCard.show.play .invite-box{gap:10px;padding:16px 18px 14px}
+#gameCard.show.play .game-mid{gap:12px}
 #gameCard.show.play .invite-orb{width:54px;height:54px}
 #gameCard.show.play .gq{font-size:19px;font-weight:700;line-height:1.65;margin:0;color:var(--ink);
   text-shadow:0 1px 3px rgba(2,10,24,.88),0 0 14px rgba(2,10,24,.60)}
@@ -1062,7 +1060,6 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
    name inside — scores + detail live in the compact chat
    card under it, and no points toast repeats it */
 #gameCard.show.play.result{width:min(216px,calc(100vw - 96px))}
-#gameCard.show.play.result .invite-box{gap:5px;padding:10px 12px 9px}
 #gameCard.show.play.result .invite-orb{width:34px;height:34px}
 #gameCard.show.play.result .invite-name{font-size:23px}
 #gameCard.show.play.result .gres-head{font-size:15.5px}
@@ -1123,9 +1120,6 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
   font-weight:900;color:#fff;
   background:linear-gradient(150deg,#3ddc84,#1fae5f);
   border:1px solid rgba(140,255,190,.9)}
-.greveal-block{display:flex;flex-direction:column;gap:8px;width:100%}
-.greveal-q{font-size:13px;font-weight:800;line-height:1.6;text-align:center;
-  color:var(--gold2);text-shadow:0 1px 3px rgba(2,10,24,.88)}
 #gameCard.show.play .choice.right{background:linear-gradient(150deg,rgba(87,217,154,.55),rgba(46,160,110,.40));
   border-color:rgba(87,217,154,.9);color:#fff;opacity:1}
 #gameCard.show.play .choice.wrong{background:linear-gradient(150deg,rgba(240,120,120,.45),rgba(190,70,70,.35));
@@ -1133,29 +1127,24 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
 #gameCard.show.play .game-cancel{background:transparent;border:0;color:var(--muted);
   font-size:13px;min-height:32px;padding:4px 12px;
   text-shadow:0 1px 3px rgba(2,10,24,.88)}
-/* the keyboard never shrinks or resizes the game (Haitham,
-   2026-12-31: «اذا ضغطت الكيبور اللعبة تصغر» / «اللعبة
-   تتحرك»): no kb-open compaction, no size/top transitions
-   anywhere on the card. The page inner simply takes the
-   visible height (syncGamePage, direct assignment exactly
-   like the app box and صفحة كتابة المنشور), the card's
-   middle scrolls inside its own rounded border, and the
-   writing place + «انتهيت» stay pinned inside the card
-   above the keys. Nothing changes size, nothing eases,
-   nothing is clipped square. */
-/* the game is a FULL PAGE while playing (Haitham, 2026-12-31:
-   «الحل نخلي اللعبة صفحة كاملة»): the floating card overlapped
-   the seats and chat, and the kb-open compaction above shrank
-   the whole game the moment the keyboard rose («اذا ضغطت
-   الكيبور اللعبة تصغر»). Now the playing game stands on its
-   own page over the room picture — nothing of the room shows
-   through or around it — and, like صفحة كتابة المنشور, the
-   page box keeps its full resting height behind the keys
-   while only .game-inner shrinks to the visible height, so
-   the writing place and «انتهيت» ride flush above the
-   keyboard/accessory pill and NOTHING inside the page
-   changes size when the keys rise or fall. تحدي سريع alone
-   keeps the floating card: it is played in the chat itself. */
+/* the game is a FULL PAGE with NO BOX, in every game
+   (Haitham, 2026-12-31: «اللعبة صفحة كاملة بدون مربع،
+   ثابتة ما تتحرك ولا تصغر مع الكيبورد، والكتابة تحت
+   فوق الكيبورد، في كل الألعاب» — «ليش انا عندي صفحة
+   كاملة ومحصور في مربع يزاحم الكيبورد؟»). The page
+   stands at the full resting height behind the keys and
+   NEVER shrinks, moves or re-centres: title, icon,
+   question and the count are anchored from the top in
+   fixed places, the middle scrolls in the space left
+   for it, and ONLY the foot — the writing place and
+   «انتهيت», or the choices — lifts above the keyboard
+   (syncGamePage drives its transform frame by frame,
+   exactly like the private page's writing box). Nothing
+   else on the page changes size or place when the keys
+   rise or fall, and there is no glass box to clip,
+   shrink or fight the keyboard. تحدي سريع stands on the
+   same page as every other game, with its own writing
+   place at the bottom. */
 #gameCard.show.play.page{position:fixed;inset:0;left:0;top:0;z-index:68;
   width:100%;height:var(--full-h);margin:0;padding:0;border:0;border-radius:0;
   box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
@@ -1166,64 +1155,35 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
 @keyframes gamePageIn{from{opacity:0}to{opacity:1}}
 body:has(#gameCard.show.play.page) #tabBar{display:none!important}
 body:has(#gameCard.show.play.page) #roomLiveMini{opacity:0;visibility:hidden;pointer-events:none}
-/* one whole card: name above, then the glass box holding
-   EVERYTHING — icon, question, phase, progress, score, both
-   players and, pinned at the box's own bottom inside its
-   rounded border, the action (choices / writing place +
-   «انتهيت» / next / close) and cancel. The old split (box in
-   a scroll area, action in a foot outside it) is what cut
-   the box square and hid phase/progress/score/players below
-   the cut while the input floated detached (his screenshots
-   2026-12-31: «القص الي يخرب الشكل احذفه»). Now only
-   .game-mid scrolls, inside the border, when the keyboard
-   leaves less room than the card wants; the border, the
-   writing place and «انتهيت» are never clipped and never
-   covered by the keys. */
-.game-inner{max-width:560px;height:100%;margin:0 auto;display:flex;flex-direction:column;
-  padding:calc(8px + env(safe-area-inset-top,0px)) 18px
-    calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-html.kb-open .game-inner{padding-bottom:10px}
+.game-inner{position:relative;max-width:560px;height:100%;margin:0 auto;
+  display:flex;flex-direction:column;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 20px
+    calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .game-main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;
-  justify-content:center}
+  justify-content:flex-start}
 .game-main .invite-name{flex:none}
-#gameCard .invite-box.game-box{flex:0 1 auto;min-height:0;max-height:100%;
-  width:100%;display:flex;flex-direction:column;gap:0}
-.game-mid{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+.game-mid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
   display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;
-  padding-bottom:2px}
+  padding:4px 0 16px}
+/* the foot stands in the page flow at the resting bottom;
+   the keyboard lifts ONLY this, by transform, so the page
+   layout above it never moves or shrinks */
 .game-foot{flex:none;width:100%;display:flex;flex-direction:column;gap:10px;
-  padding-top:12px}
-.game-foot:empty{display:none;padding-top:0}
+  will-change:transform}
+.game-foot:empty{display:none}
 #gameCard.show.play.page .invite-name{font-size:38px}
-#gameCard.show.play.page .invite-box{gap:12px;padding:20px 20px 18px;width:100%}
 #gameCard.show.play.page .invite-orb{width:60px;height:60px}
 #gameCard.show.play.page .gq{font-size:21px;line-height:1.65}
 #gameCard.show.play.page .gcount{row-gap:8px}
 #gameCard.show.play.page .gcount-name{font-size:15px}
 #gameCard.show.play.page .gdot{width:23px;height:23px;font-size:13px}
-#gameCard.show.play.page .gscorepill{padding:7px 14px;font-size:14px}
 #gameCard.show.play.page .gfinished{font-size:clamp(15px,4.6vw,17.5px);padding:9px 20px}
 #gameCard.show.play.page .grow{gap:10px}
 #gameCard.show.play.page .choice{padding:15px 16px;font-size:16.5px}
 #gameCard.show.play.page .game-answer{min-height:56px;padding:14px 20px;font-size:16.5px}
 #gameCard.show.play.page .gmain{min-height:56px;padding:14px;font-size:17.5px}
-#gameCard.show.play.page .game-cancel{min-height:36px;padding:6px 14px;font-size:13.5px}
-#gameCard.show.play.page .gwait{font-size:14.5px;line-height:1.75}
-/* the round reveal, in clear labelled rows that stay until
-   «السؤال التالي» is pressed — the answers never vanish on a
-   timer again («الاجابات تختفي قبل ما الحق اشوف») */
-.greveal{width:100%;display:flex;flex-direction:column;gap:8px;text-align:center}
-.greveal-row{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;padding:9px 13px;border-radius:14px;
-  background:rgba(8,22,46,.30);border:1px solid rgba(236,211,160,.30)}
-.greveal-row .gl{flex:none;font-size:12px;font-weight:800;color:var(--gold2);
-  text-shadow:0 1px 3px rgba(2,10,24,.88)}
-.greveal-row .gv{width:100%;min-width:0;font-size:15.5px;font-weight:700;line-height:1.6;text-align:center;
-  color:var(--ink);overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(2,10,24,.88)}
-#gameCard.show.play:not(.page) .greveal-row{padding:7px 10px}
-#gameCard.show.play:not(.page) .greveal-row .gv{font-size:14px}
-.greveal-verdict{text-align:center;font-size:15px;font-weight:800;line-height:1.7;
-  color:var(--gold2);text-shadow:0 1px 3px rgba(2,10,24,.88),0 0 14px rgba(2,10,24,.60)}
+#gameCard.show.play.page .gwait{font-size:15.5px;line-height:1.75}
 /* the result stands on the same full page, answers open,
    until «إغلاق» — no 2.8s disappearance */
 #gameCard.show.play.page.result{width:100%}
@@ -1250,16 +1210,9 @@ html.kb-open .game-inner{padding-bottom:10px}
 @media (prefers-reduced-motion:reduce){
   #gameCard.show.play{animation:none}
 }
-/* game invite (waiting): slim card centred across the screen,
-   raised just above its middle — game name in gold Ruqaa above the box, its icon below
-   the name inside the box, then waiting + cancel. Same for all
-   four games. */
-#gameCard.show.invite{position:fixed;left:50%;bottom:96px;z-index:65;width:min(300px,calc(100vw - 48px));
-  margin:0;padding:0;background:transparent;border:0;box-shadow:none;
-  backdrop-filter:none;-webkit-backdrop-filter:none;text-align:center;
-  transform:translateX(-50%);animation:gameCardIn .32s ease both}
-#gameCard.show.invite .invite-box.game-box{max-height:min(62lvh,520px)}
-#gameCard.show.invite .game-mid{gap:9px}
+/* waiting stands on the same full page as play, in every
+   game — gold name above, icon, who is waited for, and the
+   brief explanation, with the ✕ at the top of the page */
 .invite-name{font-family:"Aref Ruqaa","IBM Plex Sans Arabic",serif;font-weight:700;
   font-size:34px;line-height:1.6;white-space:nowrap;margin:0 0 4px;
   background:linear-gradient(160deg,#fff9e6 0%,#f7e5b6 42%,#ecc97f 74%,#d3a856 100%);
@@ -1342,8 +1295,10 @@ html.kb-open .game-inner{padding-bottom:10px}
 .game-pick-btn.locked{background:rgba(255,255,255,.08);
   border-color:rgba(255,255,255,.18);color:rgba(234,242,255,.55);text-shadow:none}
 /* «لا يستطيع اللعب حاليًا» in the room's own style, centred on
-   the screen where the waiting card stood — the same gold name,
-   icon and clear-glass box, never the dark pill at the bottom */
+   the screen — the same gold name and icon, with no box around
+   them, never the dark pill at the bottom */
+#gameNotice .invite-box{background:none;border:0;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
 #gameNotice{position:fixed;left:50%;top:42%;z-index:88;
   width:min(264px,calc(100vw - 72px));text-align:center;
   opacity:0;visibility:hidden;pointer-events:none;
@@ -6895,7 +6850,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612522000";
+var MAJLIS_BUILD = "202612523000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -11422,6 +11377,14 @@ function kbEnter(){
   var el = kbTarget;
   if(!el || !el._f) return;
   if(kbKind === "game"){
+    if(activeGame && activeGame.type === "challenge"){
+      var cv = fieldText(el).trim();
+      if(!cv) return;
+      gameDraftOverride = ""; gameDraft = "";
+      setFieldText(el, "");
+      sendChat({text:cv.slice(0, 1000)});
+      return;
+    }
     if(activeGame && activeGame.type === "secret"){
       approveConfessionWriting();
       return;
@@ -20704,7 +20667,7 @@ function gameBriefHtml(type){
     return "5 أسئلة كتابة فقط، بدون انتظار الثاني — اكتب اعترافك واضغط «انتهيت». كل اعتراف ✦ +30.";
   if(type === "qa")
     return "5 أسئلة كتابة، بدون انتظار الثاني — كل إجابة ✦ +10 لكل واحد.";
-  return "5 تحديات في المحادثة، بدون انتظار الثاني — الأسرع ✦ +15، والثاني ✦ +5.";
+  return "5 تحديات، بدون انتظار الثاني — نفّذ بسرعة واضغط «انتهيت». الأسرع ✦ +15، والثاني ✦ +5.";
 }
 /* EVERY game is five questions now (Haitham, 2026-12-31:
    «حددي التعميم والتصليح ع كل الالعاب وكثر الاسالة الى 5
@@ -21590,8 +21553,8 @@ function markRevealSeen(round){
    to next, playing to finished), and only then are its buttons
    bound again — no duplicated listeners, no duplicated field.
    Same HTML = same state = leave everything as it stands. */
-function setGameParts(card, cls, headHtml, midHtml, footHtml, isPage){
-  var html = isPage ? gamePageHtml(headHtml, midHtml, footHtml)
+function setGameParts(card, cls, headHtml, midHtml, footHtml, isPage, xHtml){
+  var html = isPage ? gamePageHtml(headHtml, midHtml, footHtml, xHtml)
                     : gameFloatHtml(headHtml, midHtml, footHtml);
   if(card._gh === html && card.className === cls){
     positionGameCard();
@@ -21600,9 +21563,12 @@ function setGameParts(card, cls, headHtml, midHtml, footHtml, isPage){
   var mid = card.querySelector(".game-mid");
   var foot = card.querySelector(".game-foot");
   var structOk = !!(mid && foot &&
-    (!card.querySelector(".game-inner")) === !isPage);
+    (!card.querySelector(".game-inner")) === !isPage &&
+    (!!card.querySelector(".game-x")) === !!xHtml &&
+    !card.querySelector(".invite-box"));
   card._gh = html; card.className = cls;
   if(!structOk){
+    card._footLift = null;
     card.innerHTML = html;
     card._hh = headHtml; card._mh = midHtml; card._fh = footHtml;
     return {changed:true, footChanged:true};
@@ -21620,20 +21586,22 @@ function setGameParts(card, cls, headHtml, midHtml, footHtml, isPage){
   }
   var footChanged = card._fh !== footHtml;
   if(footChanged){
+    card._footLift = null;
     foot.innerHTML = footHtml;
     card._fh = footHtml;
   }
   return {changed:true, footChanged:footChanged};
 }
-function gamePageHtml(headHtml, midHtml, footHtml){
-  return '<div class="game-inner"><div class="game-main">' + headHtml +
-    '<div class="invite-box game-box"><div class="game-mid">' + midHtml +
-    '</div><div class="game-foot">' + footHtml + '</div></div></div></div>';
+function gamePageHtml(headHtml, midHtml, footHtml, xHtml){
+  return '<div class="game-inner">' + (xHtml || "") +
+    '<div class="game-main">' + headHtml +
+    '<div class="game-mid">' + midHtml + '</div></div>' +
+    '<div class="game-foot">' + footHtml + '</div></div>';
 }
 function gameFloatHtml(headHtml, midHtml, footHtml){
   return headHtml +
-    '<div class="invite-box game-box"><div class="game-mid">' + midHtml +
-    '</div><div class="game-foot">' + footHtml + '</div></div>';
+    '<div class="game-mid">' + midHtml +
+    '</div><div class="game-foot">' + footHtml + '</div>';
 }
 var gameRevealRound = -1;
 function renderGame(){
@@ -21671,17 +21639,17 @@ function renderGame(){
     clearGameTyping(); positionGameCard(); return;
   }
   var type = activeGame.type;
-  /* one keyboard owner at a time, in every game: تحدي سريع is
-     played in the chat, so the chat keyboard is its own; the
-     writing games own the keyboard through their answer field;
-     every other game screen — waiting, choices, reveal,
+  /* one keyboard owner at a time, in every game: the writing
+     games — أسئلة عن بعض, اعترافات and تحدي سريع — own the
+     keyboard through their writing place at the bottom of the
+     page; every other game screen — waiting, choices,
      finished, result — stands with no keyboard over it. A chat
-     or private keyboard left up when a full-page game opens is
-     dismissed here once, instead of overlapping the game page
-     and its action («بدون تكرار ولا تداخل»). */
-  var kbAllowed = type === "challenge" ? "chat"
-    : (activeGame.state === "playing" && !activeGame.done &&
-       (type === "qa" || type === "secret")) ? "game" : "";
+     or private keyboard left up when the game page opens is
+     dismissed here once, instead of overlapping the page
+     («بدون تكرار ولا تداخل»). */
+  var kbAllowed = (activeGame.state === "playing" && !activeGame.done &&
+       (type === "qa" || type === "secret" || type === "challenge") &&
+       gameAnswerPair().mine === undefined) ? "game" : "";
   if(kbOpen && kbKind !== kbAllowed) closeKb();
   document.documentElement.classList.toggle("game-typing",
     kbOpen && kbKind === "game");
@@ -21691,10 +21659,8 @@ function renderGame(){
   var xHtml = '<div role="button" class="game-x" ' +
     'aria-label="إلغاء اللعبة">✕</div>';
   if(activeGame.state === "waiting"){
-    /* waiting stands on the same full page as play (تحدي
-       سريع alone floats over the chat it is played in), so
-       the card never overlaps the seats or the chat */
-    var waitPage = type !== "challenge";
+    /* waiting stands on the same full page as play, in every
+       game, so nothing overlaps the seats or the chat */
     var waitMid = orbHtml +
       '<div class="invite-wait">' +
       (activeGame.oppName
@@ -21702,25 +21668,28 @@ function renderGame(){
         : 'بانتظار الموافقة…') +
       '</div>' +
       '<div class="invite-how">' + gameBriefHtml(type) + '</div>';
-    var waitFoot = xHtml;
-    var waitRes = setGameParts(card,
-      waitPage ? "show play page" : "show invite",
-      headHtml, waitMid, waitFoot, waitPage);
+    var waitRes = setGameParts(card, "show play page",
+      headHtml, waitMid, "", true, xHtml);
     if(!waitRes.changed) return;
     gameAnswerEl = null;
     clearGameTyping();
     positionGameCard();
     return;
   }
-  /* playing: a FULL PAGE (Haitham, 2026-12-31: «الحل نخلي
-     اللعبة صفحة كاملة») — gold name, icon, clear glass over
-     the room picture, the question, the count, the score and
-     the one action standing in the page foot where the
-     keyboard can never cover or shrink it. تحدي سريع alone
-     keeps the floating card, because it is played in the chat
-     itself. Each player walks his own five questions without
-     waiting for the other (2026-12-31). */
-  var isPage = type !== "challenge";
+  /* playing: a FULL PAGE with no box in EVERY game (Haitham,
+     2026-12-31: «اللعبة صفحة كاملة بدون مربع، ثابتة ما
+     تتحرك ولا تصغر مع الكيبورد، والكتابة تحت فوق
+     الكيبورد، في كل الألعاب») — gold name, icon, question
+     and the count anchored from the top, the one action in
+     the foot at the bottom, and only that foot lifts above
+     the keyboard. Each player walks his own five questions
+     without waiting for the other, and NO answer or detail
+     shows until BOTH have finished all five («التفاصيل
+     والإجابات ما تظهر إلا إذا خلصوا الاثنين، في كل
+     الألعاب»): there is no per-round reveal and no answers
+     on the finished-waiting screen — everything stands in
+     the result once both are done. */
+  var isPage = true;
   var oppF = !!activeGame.oppFemale;
   if(activeGame.done){
     /* the result stands on the page with every answer open
@@ -21733,9 +21702,8 @@ function renderGame(){
       '</div>';
     var closeHtml =
       '<div role="button" class="gmain" id="gameClose">إغلاق</div>';
-    var doneRes = setGameParts(card,
-      "show play result" + (isPage ? " page" : ""),
-      headHtml, orbHtml + resHtml, closeHtml, isPage);
+    var doneRes = setGameParts(card, "show play result page",
+      headHtml, orbHtml + resHtml, closeHtml, true, "");
     if(!doneRes.changed) return;
     gameAnswerEl = null;
     clearGameTyping();
@@ -21748,82 +21716,9 @@ function renderGame(){
     return;
   }
   var tInfo = roundInfo(type);
-  var tReveal = gameRevealRoundOf(tInfo);
-  gameRevealRound = tReveal;
   var finished = tInfo.myRound >= tInfo.total;
-  var tRound = tReveal >= 0 ? tReveal
-    : Math.min(tInfo.myRound, tInfo.total - 1);
+  var tRound = Math.min(tInfo.myRound, tInfo.total - 1);
   var prompt = GAMES[type].prompts[tInfo.idxs[tRound]];
-  /* one round's answers, centred like the result details, each
-     player named in the yellow of «التفاصيل» */
-  function revealHtmlFor(r, withQuestion){
-    var promptR = GAMES[type].prompts[tInfo.idxs[r]];
-    var rd = tInfo.rounds[r] || {};
-    var rAns = tInfo.mine[r], rTheirAns = tInfo.theirs[r];
-    function rrow(labelHtml, valueHtml){
-      return '<div class="greveal-row"><span class="gl">' + labelHtml +
-        '</span><span class="gv">' + valueHtml + '</span></div>';
-    }
-    var rowsHtml = "", verdict = "";
-    if(type === "wyr"){
-      rowsHtml = rrow(gameMyHtml() + (gameMyFemale() ? " اختارت" : " اختار"),
-                    esc(promptR[rAns] || "—")) +
-                 rrow(gameOppHtml() + (oppF ? " اختارت" : " اختار"),
-                    esc(promptR[rTheirAns] || "—"));
-      verdict = rd.same ? "اتفقتوا" : "اختلفتوا";
-    }else if(type === "qa"){
-      rowsHtml = rrow(gameMyHtml(), esc(rAns)) +
-                 rrow(gameOppHtml(), esc(rTheirAns));
-      verdict = "";
-    }else if(type === "secret"){
-      rowsHtml = rrow(gameMyHtml(),
-                    "«" + esc(secretTextOf(r, true) || "—") + "»") +
-                 rrow(gameOppHtml(),
-                    "«" + esc(secretTextOf(r, false) || "—") + "»");
-      verdict = "اكتملت اعترافاتكم";
-    }else if(type === "challenge"){
-      rowsHtml = rrow(gameMyHtml(),
-                    (rd.winner === "mine" || rd.winner === "both"
-                      ? (gameMyFemale() ? "خلصت أولًا" : "خلص أولًا")
-                      : (gameMyFemale() ? "خلصت ثانيًا" : "خلص ثانيًا"))) +
-                 rrow(gameOppHtml(),
-                    (rd.winner === "theirs" || rd.winner === "both"
-                      ? (oppF ? "خلصت أولًا" : "خلص أولًا")
-                      : (oppF ? "خلصت ثانيًا" : "خلص ثانيًا")));
-      verdict = rd.winner === "both" ? "خلصتوا بنفس الوقت"
-        : rd.winner === "mine"
-          ? gameMyHtml() + (gameMyFemale() ? " خلصت أولًا" : " خلص أولًا")
-          : gameOppHtml() + (oppF ? " خلصت أولًا" : " خلص أولًا");
-    }else{ /* trivia */
-      var opts = promptR[1] || [];
-      rowsHtml = rrow("الصح", esc(opts[promptR[2]] || "—")) +
-        rrow(gameMyHtml(), esc(opts[rAns] || "—") + " " +
-          (rAns === promptR[2] ? "✓" : "✕")) +
-        rrow(gameOppHtml(), esc(opts[rTheirAns] || "—") + " " +
-          (rTheirAns === promptR[2] ? "✓" : "✕"));
-      verdict = rd.winner === "mine"
-          ? "إجابتك الصحيحة كانت الأسرع"
-        : rd.winner === "theirs"
-          ? gameOppHtml() +
-            (oppF ? " إجابتها الصحيحة كانت الأسرع"
-                  : " إجابته الصحيحة كانت الأسرع")
-        : rd.winner === "both"
-          ? "إجاباتكم الصحيحة وصلت بنفس الوقت"
-          : "لم يُجب أحد إجابة صحيحة";
-    }
-    var qHtml = "";
-    if(withQuestion){
-      var qText = type === "wyr"
-          ? promptR[0] + " أو " + promptR[1] + "؟"
-        : type === "trivia" ? promptR[0] : promptR;
-      qHtml = '<div class="greveal-q">' +
-        (type === "challenge" ? "التحدي " : "السؤال ") + (r + 1) +
-        " — " + esc(qText) + '</div>';
-    }
-    return '<div class="greveal-block">' + qHtml + rowsHtml +
-      (verdict ? '<div class="greveal-verdict">' + verdict + '</div>' : "") +
-      '</div>';
-  }
   function countRow(nameHtml, plainName, arr, current, doneCount){
     return '<span class="gcount-name" role="img" aria-label="' +
       esc(plainName) + ": " + doneCount + " من " + tInfo.total + '">' +
@@ -21839,39 +21734,22 @@ function renderGame(){
       tInfo.theirs, tInfo.oppRound, tInfo.oppDone) +
     '</div>';
   /* finished all five while the other player is still walking
-     his: say so clearly on the game screen, and let the rounds
-     he completes stand here as he completes them */
+     his: say so clearly on the game screen — and nothing more:
+     no answers and no details until he finishes too */
   var finishedHtml = finished
     ? '<div class="gfinished" role="status"><span>خلصت</span>' +
       '<span class="gcheck" aria-hidden="true">✓</span>' +
       '<span>بانتظار الطرف الثاني</span></div>'
     : "";
-  var waitingReveals = "";
-  if(finished){
-    for(var wr = 0; wr < tInfo.total; wr++)
-      if(tInfo.mine[wr] !== undefined &&
-         tInfo.theirs[wr] !== undefined)
-        waitingReveals += revealHtmlFor(wr, true);
-    if(waitingReveals)
-      waitingReveals = '<div class="greveal">' + waitingReveals + '</div>';
-  }
   var midHtml = orbHtml +
     (finished ? ""
       : '<div class="gq">' +
-        esc(type === "wyr"
-            ? (tReveal >= 0 ? prompt[0] + " أو " + prompt[1] + "؟"
-                            : "لو خيّروك…")
+        esc(type === "wyr" ? "لو خيّروك…"
           : type === "trivia" ? prompt[0] : prompt) + '</div>') +
-    countHtml + finishedHtml +
-    (tReveal >= 0
-      ? '<div class="greveal">' + revealHtmlFor(tReveal, false) + '</div>'
-      : waitingReveals);
+    countHtml + finishedHtml;
   var actionHtml = "";
   if(finished){
     actionHtml = "";
-  }else if(tReveal >= 0){
-    actionHtml = '<div role="button" class="gmain" id="gameNext">' +
-      (type === "challenge" ? "التحدي التالي" : "السؤال التالي") + '</div>';
   }else if(type === "wyr"){
     actionHtml = '<div class="grow">' +
       '<div role="button" class="choice" data-c="0">' + esc(prompt[0]) + '</div>' +
@@ -21894,11 +21772,15 @@ function renderGame(){
     actionHtml = '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
       '<div role="button" class="gmain" id="gameSend">إرسال إجابتي</div></div>';
   }else{
-    actionHtml = '<div class="grow"><div role="button" class="gmain" id="gameDone">انتهيت ✓</div></div>';
+    /* تحدي سريع on the same page: the writing place stands at
+       the bottom above the keyboard — Enter sends the writing
+       to the room chat, «انتهيت» sends what stands written
+       and finishes the challenge */
+    actionHtml = '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
+      '<div role="button" class="gmain" id="gameDone">انتهيت ✓</div></div>';
   }
-  var res = setGameParts(card,
-    "show play" + (isPage ? " page" : ""),
-    headHtml, midHtml, actionHtml + xHtml, isPage);
+  var res = setGameParts(card, "show play page",
+    headHtml, midHtml, actionHtml, true, xHtml);
   if(!res.changed) return;
   if(!res.footChanged){
     /* only the middle moved — the other player's circles or
@@ -21917,10 +21799,6 @@ function renderGame(){
       submitAnswer(c);
     });
   });
-  bindGameTap($("gameNext"), function(){
-    markRevealSeen(gameRevealRound);
-    renderGame();
-  });
   bindGameTap($("secretDone"), function(){
     approveConfessionWriting();
   });
@@ -21933,7 +21811,9 @@ function renderGame(){
     makeField(slot, {kind:"game",
       placeholder:(activeGame && activeGame.type === "secret")
         ? "اكتب اعترافك بكلماتك هنا…"
-        : "اكتب إجابتك هنا…",
+        : (activeGame && activeGame.type === "challenge")
+          ? "اكتب هنا…"
+          : "اكتب إجابتك هنا…",
       maxGraphemes:300, value:gameDraft,
       onEnter:function(){ kbEnter(); },
       onInput:function(){ gameDraft = fieldText(slot); }});
@@ -21975,7 +21855,18 @@ function renderGame(){
       if(slot) openKb(slot, "game");
     }
   });
-  bindGameTap($("gameDone"), function(){ submitAnswer("done"); });
+  bindGameTap($("gameDone"), function(){
+    var slotEl = $("gameAnswerSlot");
+    var v = ((kbOpen && kbKind === "game" && kbTarget)
+      ? fieldText(kbTarget)
+      : slotEl ? fieldText(slotEl) : gameDraft).trim();
+    if(v){
+      gameDraftOverride = ""; gameDraft = "";
+      if(slotEl) setFieldText(slotEl, "");
+      sendChat({text:v.slice(0, 1000)});
+    }
+    submitAnswer("done");
+  });
   clearGameTyping();
   positionGameCard();
 }
@@ -21985,8 +21876,8 @@ function renderGame(){
    phase after it. Enter in the field does the same as the
    button. The keyboard stays up and the same writing place,
    cleared in place, takes the next confession; renderGame
-   dismisses the keys once if the next screen is a reveal,
-   the finished-waiting screen or the result. */
+   dismisses the keys once if the next screen is the
+   finished-waiting screen or the result. */
 function approveConfessionWriting(){
   if(!activeGame || activeGame.type !== "secret") return;
   var info = roundInfo("secret");
@@ -22004,31 +21895,21 @@ function approveConfessionWriting(){
   if(slot) setFieldText(slot, "");
   submitAnswer(1, {secretText:v});
 }
-/* Game page + floating card geometry (Haitham, 2026-12-31:
-   «الاخطاء بعدها موجوده والكيبور يتداخل واللعبة تتحرك …
-   والقص الي يخرب الشكل احذفه»). Root causes of the last
-   build, all removed here:
-   (1) .game-inner's height EASED toward its target on its
-       own clock: when the tracking loop stopped before the
-       ease finished (keys dismissed, round submitted), the
-       page stayed stuck at keyboard height — card cut square
-       at mid-screen, phase/progress/score/players hidden
-       below the cut, input and «انتهيت» floating detached,
-       half the screen empty under them (his screenshots).
-       The ease itself was also the visible movement.
-   (2) the action stood in a foot OUTSIDE the glass box, so
-       any short scroll area clipped the box's bottom edge
-       straight and detached the writing place from the card.
-   Now: the inner height is set INSTANTLY every sync frame,
-   corrected from its own measured bottom so it lands
-   exactly on the visual viewport's bottom (the accessory
-   pill's top) — the same closed loop the app box rides,
-   with no easing, no remembered shown height, nothing to
-   stick. At rest that is the full height again, always.
-   The whole game stands inside one rounded box whose
-   middle scrolls internally; the writing place and
-   «انتهيت» are pinned inside the box above the keys.
-   syncKeyboard drives this every frame. */
+/* Game page geometry (Haitham, 2026-12-31: «الصفحة تكون
+   ثابته وماتتحرك. اللعبة صفحة كاملة بدون مربع، ثابتة ما
+   تتحرك ولا تصغر مع الكيبورد، والكتابة تحت فوق
+   الكيبورد، في كل الألعاب»). The page box keeps its full
+   resting height behind the keys and its top on the app
+   box's resting top; the inner column is NEVER shrunk —
+   that shrink, with the content centred inside a glass
+   box, was the game moving and getting smaller under the
+   keyboard. Only the foot (writing place + «انتهيت», or
+   the choices) lifts, by transform, landing its bottom
+   10px above the keyboard/accessory pill exactly as the
+   private page's writing box does: it stands still while
+   the keys travel through its resting bottom clearance,
+   then rises flush with them and settles back as they
+   fall. syncKeyboard drives this every frame. */
 function syncGamePage(top, visH, fullH){
   var card = $("gameCard");
   if(!card) return;
@@ -22041,15 +21922,30 @@ function syncGamePage(top, visH, fullH){
   card.style.top = Math.round(top) + "px";
   card.style.height = Math.round(fullH) + "px";
   var inner = card.querySelector(".game-inner");
-  if(!inner) return;
-  var target = visH;
-  var vv = window.visualViewport;
-  if(vv && !(vv.scale > 1.01) && inner.offsetHeight > 0){
-    var bottom = inner.getBoundingClientRect().bottom;
-    target = inner.offsetHeight + (Math.round(vv.height) - bottom);
-    target = Math.max(240, Math.min(fullH + 80, target));
+  if(inner && inner.style.height) inner.style.height = "";
+  var foot = card.querySelector(".game-foot");
+  if(!foot) return;
+  var shrink = Math.max(0, Math.round(fullH - visH));
+  if(shrink <= 4 && foot.offsetHeight > 0){
+    /* measure the resting bottom clearance once at rest, so
+       the lift arithmetic is exact on every phone */
+    var cr = card.getBoundingClientRect();
+    var fr = foot.getBoundingClientRect();
+    if(cr.height > 0 && fr.height > 0)
+      card._footClear = Math.max(0, Math.round(cr.bottom - fr.bottom));
   }
-  inner.style.height = Math.round(target) + "px";
+  var clear = (typeof card._footClear === "number")
+    ? card._footClear : 48;
+  var drop = (typeof iosAccessoryDrop !== "undefined" && iosAccessoryDrop)
+    ? Math.round(iosAccessoryDrop *
+        Math.min(1, shrink / Math.max(1,
+          (typeof dockBottomPad !== "undefined" && dockBottomPad) || 44)) * 100) / 100
+    : 0;
+  var lift = Math.max(0, Math.round(shrink - clear + 10 - drop));
+  if(card._footLift !== lift){
+    card._footLift = lift;
+    foot.style.transform = lift ? "translateY(" + (-lift) + "px)" : "";
+  }
 }
 function positionGameCard(){
   var card = $("gameCard");
@@ -22069,28 +21965,17 @@ function positionGameCard(){
     if(card.style.bottom) card.style.bottom = "";
     return;
   }
-  /* تحدي سريع floats over the chat it is played in, anchored
-     by its BOTTOM just above the composer bar — measured
-     from the bar's own rect every sync frame, so it rides
-     the keyboard exactly as the bar does, never centred by
-     percentage, never shrunk, never capped with a square
-     clip: if the space above the bar is short, the box's
-     middle scrolls inside its rounded border instead. */
   card.style.top = ""; card.style.height = "";
   card.style.maxHeight = ""; card.style.overflowY = "";
   var vv = window.visualViewport;
   var dockEl = (typeof dock !== "undefined") ? dock : $("dock");
-  var bottom = 96, avail = 0;
+  var bottom = 96;
   if(dockEl && dockEl.offsetHeight > 0){
     var dr = dockEl.getBoundingClientRect();
     bottom = Math.round(window.innerHeight -
       (vv ? (vv.offsetTop || 0) : 0) - dr.top + 10);
-    avail = Math.round(dr.top - 128);
   }
   card.style.bottom = Math.max(8, bottom) + "px";
-  var box = card.querySelector(".game-box");
-  if(box && avail > 0)
-    box.style.maxHeight = Math.max(180, avail) + "px";
 }
 
 /* ---------- reactions & quote ---------- */
