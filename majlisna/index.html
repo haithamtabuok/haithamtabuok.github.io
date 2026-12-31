@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612593000">
+<meta name="majlis-build" content="202612594000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -7500,7 +7500,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612593000";
+var MAJLIS_BUILD = "202612594000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10088,6 +10088,17 @@ try{
           ? e.photoTs : 0,
         nameTs:(typeof e.nameTs === "number" && isFinite(e.nameTs))
           ? e.nameTs : 0,
+        /* the profile numbers ride the remembered row too:
+           level, balance and the gift ledger summary their
+           presence last carried — without them an offline
+           account's full profile stood empty (his report
+           2026-12-31: «ضغطت على صوره فرح وصوره اكثر من حساب
+           مافيه معلومات مع انه لفلها عالي وعندها هدايا») */
+        xp:cleanXp(e.xp),
+        points:(typeof e.points === "number" && isFinite(e.points))
+          ? Math.max(0, Math.floor(e.points)) : null,
+        gifts:(e.gifts && typeof e.gifts === "object")
+          ? cleanGiftLedger(e.gifts) : null,
         seenAt:(typeof e.seenAt === "number" && isFinite(e.seenAt))
           ? e.seenAt : 0};
     });
@@ -10114,7 +10125,11 @@ function saveKnownAvatars(){
     rows[k] = {name:e.name, style:e.style, mood:e.mood,
       gender:e.gender, age:e.age,
       official:e.official, frame:e.frame, banner:e.banner || "", photo:"",
-      photoTs:e.photoTs, nameTs:e.nameTs || 0, seenAt:e.seenAt};
+      photoTs:e.photoTs, nameTs:e.nameTs || 0, seenAt:e.seenAt,
+      xp:cleanXp(e.xp),
+      points:(typeof e.points === "number" && isFinite(e.points))
+        ? Math.max(0, Math.floor(e.points)) : null,
+      gifts:e.gifts ? giftSummary(e.gifts) : null};
   });
   try{
     localStorage.setItem("majlis-known-avatars-v1",
@@ -10161,7 +10176,8 @@ function rememberGuestAvatar(g, photoExplicit){
   var entry = knownAvatars[acct] ||
     {name:"", style:undefined, mood:undefined,
      gender:"man", age:"adult", official:0, frame:"", banner:"",
-     photo:"", photoTs:0, nameTs:0, seenAt:0};
+     photo:"", photoTs:0, nameTs:0, seenAt:0,
+     xp:null, points:null, gifts:null};
   /* the name (and the identity fields that travel with it) only
      move from a source at least as fresh as what this phone
      already knows of THIS account: an old post snapshot or a
@@ -10180,12 +10196,21 @@ function rememberGuestAvatar(g, photoExplicit){
     entry.style = cleanNameStyle(
       g.style !== undefined ? g.style : g.nameStyle);
   if(nameFresh && g.mood !== undefined) entry.mood = cleanBio(g.mood);
-  entry.gender = guestGender(g.gender);
-  entry.age = guestAge(g.age);
-  entry.official = g.official ? 1 : 0;
+  if(g.gender !== undefined) entry.gender = guestGender(g.gender);
+  if(g.age !== undefined) entry.age = guestAge(g.age);
+  if(g.official !== undefined) entry.official = g.official ? 1 : 0;
   if(cleanXp(g.xp) !== null &&
      (cleanXp(entry.xp) === null || g.xp > entry.xp))
     entry.xp = g.xp;
+  /* balance + gift totals from their live presence (room or
+     app): remembered with the identity so their profile
+     shows the real numbers while they are away; a source
+     that carries neither (a photo, an old post) never
+     clears what presence already taught this phone */
+  if(typeof g.points === "number" && isFinite(g.points))
+    entry.points = Math.max(0, Math.floor(g.points));
+  if(g.gifts && typeof g.gifts === "object")
+    entry.gifts = mergeGiftLedger(entry.gifts, g.gifts).l;
   if(nameFresh && g.frame !== undefined)
     entry.frame = FRAMES[g.frame] ? g.frame : "";
   if(nameFresh && g.banner !== undefined)
@@ -10452,7 +10477,10 @@ function peerGuestForId(id){
     gender:known.gender, age:known.age,
     official:known.official, frame:known.frame || "",
     banner:known.banner || "", photo:known.photo || "",
-    photoTs:known.photoTs || 0, points:null,
+    photoTs:known.photoTs || 0,
+    points:(typeof known.points === "number" &&
+      isFinite(known.points)) ? known.points : null,
+    gifts:known.gifts || null,
     xp:cleanXp(known.xp),
     acct:key, dm:key, knownOnly:true};
   return null;
@@ -10889,14 +10917,42 @@ function myXpValue(){
 function myXpSeeded(){
   return guest ? !!guest.xpSeeded : !!seatXpSeeded[me];
 }
+/* an account's level from every copy this phone already
+   holds — the members registry announce and the private
+   identity cache — so a profile opened while they are away
+   shows their real level even before their next presence
+   refreshes the remembered row (2026-12-31) */
+function knownXpForAcct(acct){
+  var best = null;
+  if(typeof membersReg !== "undefined" && membersReg[acct])
+    best = cleanXp(membersReg[acct].xp);
+  if(typeof dmIdentCache !== "undefined" && dmIdentCache[acct]){
+    var v = cleanXp(dmIdentCache[acct].xp);
+    if(v !== null && (best === null || v > best)) best = v;
+  }
+  return best;
+}
 function dispXp(id){
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
-    return pg ? cleanXp(pg.xp) : null;
+    var v = pg ? cleanXp(pg.xp) : null;
+    var acct = pg ? (validDmId(pg.acct) || validDmId(pg.dm))
+      : validDmId(id.slice(6));
+    var kv = acct ? knownXpForAcct(acct) : null;
+    if(kv !== null && (v === null || kv > v)) v = kv;
+    return v;
   }
   if(id === "owner") return cleanXp(seatXp[me]);
   if(id === me && guest) return myXpValue();
-  if(id === "haitham" || id === "farah") return cleanXp(seatXp[id]);
+  if(id === "haitham" || id === "farah"){
+    var sv = cleanXp(seatXp[id]);
+    if(typeof membersReg !== "undefined"){
+      var row = membersReg["seat:" + id];
+      var rv = row ? cleanXp(row.xp) : null;
+      if(rv !== null && (sv === null || rv > sv)) sv = rv;
+    }
+    return sv;
+  }
   return null;
 }
 function storeSeatXp(id){
@@ -16357,7 +16413,9 @@ function fillProfile(id){
           '</span>' +
         '<span class="pf-chip">✦ ' +
           (role === "owner" ? "∞ غير محدود"
-            : fmtPoints(dispPoints(id)) + " نقطة") + '</span>' +
+            : dispPoints(id) === null || dispPoints(id) === undefined
+              ? "— نقطة"
+              : fmtPoints(dispPoints(id)) + " نقطة") + '</span>' +
       '</div>' +
     '</div>' +
     '<div class="pf-body">' +
@@ -16421,7 +16479,13 @@ function fillProfile(id){
           if(dmOpenConv) openDmGifts();
         });
       }
-      else if(act === "dm") openDmWith(id);
+      else if(act === "dm"){
+        /* رسالة opens the conversation alone — never with a
+           gift box left standing over it from an earlier tap */
+        if(typeof dmGiftMode !== "undefined" && dmGiftMode)
+          closeDmGiftSheet();
+        openDmWith(id);
+      }
     });
   });
 }
@@ -20421,6 +20485,14 @@ function openDmConv(conv){
      single frame — no slide, so the inbox header and the
      account name never share a frame, and the name is
      there from the first frame, instant */
+  /* the full profile page may be standing over this very
+     conversation (opened by tapping their picture inside
+     it): رسالة on that page must land IN the conversation,
+     not leave the profile covering it so the tap's result
+     only appears after the next tap (his report
+     2026-12-31: «الضغط على كلمة رساله وهدية ملخبطين») */
+  $("profileSheet").classList.remove("show", "page-cover",
+    "full-page", "room-scope", "tab-page", "leaving", "editing");
   markDmRead(dmOpenConv.other);
   if(!renderDm(true)) paintDmList();
   var thread = $("dmThread");
@@ -22713,8 +22785,19 @@ function sendAppPresence(force){
   var now = Date.now();
   if(!force && now - lastAppPresenceAt < 5000) return;
   lastAppPresenceAt = now;
+  /* app presence also carries the profile numbers — level
+     (senderXp), balance, gift totals and حالة — so any
+     phone that sees this account in the app remembers them
+     for their full profile while they are away, not only
+     while they stand inside the room (2026-12-31) */
   publish(Object.assign({t:"app-presence",
-    inRoom:roomEntered ? 1 : 0}, gameSenderFields()));
+    inRoom:roomEntered ? 1 : 0,
+    senderPoints:myBalance(),
+    senderGifts:giftSummary(guest ? guest.gifts
+      : giftLedgerOf(me)),
+    senderMood:dispMood(me),
+    senderNameTs:guest ? (guest.nameTs || 0) : nameTsOf(me)},
+    gameSenderFields()));
 }
 function noteAppPresence(obj){
   var acct = validDmId(obj.acctId) || validDmId(obj.dm);
@@ -22727,6 +22810,17 @@ function noteAppPresence(obj){
   appPeople[key] = {key:key, name:sender.name, style:sender.style,
     female:sender.female, seat:seat, xp:sender.xp,
     inRoom:obj.inRoom === 1, ts:Date.now()};
+  if(acct && sender.name){
+    rememberGuestAvatar({acct:acct, name:sender.name,
+      nameTs:(typeof obj.senderNameTs === "number" &&
+        isFinite(obj.senderNameTs)) ? obj.senderNameTs : 0,
+      style:sender.style, mood:obj.senderMood,
+      gender:sender.female ? "woman" : "man",
+      xp:sender.xp, points:obj.senderPoints,
+      gifts:obj.senderGifts});
+    if(typeof refreshProfileIfOpen === "function")
+      refreshProfileIfOpen("guest:" + acct);
+  }
 }
 /* is this invite addressed to me? An untargeted invite is an
    older build's broadcast and still lands; a targeted one
