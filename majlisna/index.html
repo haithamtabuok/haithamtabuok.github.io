@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612513000">
+<meta name="majlis-build" content="202612514000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -6737,7 +6737,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612513000";
+var MAJLIS_BUILD = "202612514000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -11212,6 +11212,12 @@ function kbEnter(){
   var el = kbTarget;
   if(!el || !el._f) return;
   if(kbKind === "game"){
+    if(activeGame && activeGame.type === "secret"){
+      gameDraft = fieldText(el);
+      closeKb();
+      renderGame();
+      return;
+    }
     var v = fieldText(el);
     if(!v.trim()) return;
     gameDraft = "";
@@ -20521,6 +20527,16 @@ function triviaInfo(){
    array تحدي المعلومات uses, so invite/accept/answer/sync all
    carry it unchanged. A right guess takes the doubled +30. */
 var secretPick = null;
+function secretTextOf(round, mineSide){
+  if(!activeGame || !activeGame.secretText) return "";
+  var key = mineSide ? myGameKey()
+    : (activeGame.oppKey || peerId());
+  var arr = activeGame.secretText[key];
+  if(!Array.isArray(arr) && !mineSide)
+    arr = activeGame.secretText[peerId()];
+  var v = Array.isArray(arr) ? arr[round] : "";
+  return typeof v === "string" ? v : "";
+}
 function secretInfo(){
   var idxs = triviaIdxsOf(activeGame), total = idxs.length;
   var ap = gameAnswerArrPair(), tp = gameAnswerTsArrPair();
@@ -20971,6 +20987,14 @@ function onGameEvent(obj){
         }
         activeGame.answers[aKey] = tArr;
         activeGame.answerTs[aKey] = tTs;
+        if(typeof obj.secretText === "string" && obj.secretText){
+          activeGame.secretText = activeGame.secretText || {};
+          var stArr2 = Array.isArray(activeGame.secretText[aKey])
+            ? activeGame.secretText[aKey] : [];
+          if(stArr2[tRound] === undefined)
+            stArr2[tRound] = obj.secretText.slice(0, 300);
+          activeGame.secretText[aKey] = stArr2;
+        }
       }else{
         activeGame.answers[aKey] = obj.answer;
         activeGame.answerTs[aKey] = obj.ts || Date.now();
@@ -20996,7 +21020,7 @@ function onGameEvent(obj){
     }
   }
 }
-function submitAnswer(answer){
+function submitAnswer(answer, extra){
   loadGameState();
   if(!activeGame) return;
   var round = null;
@@ -21013,6 +21037,13 @@ function submitAnswer(answer){
     arr[round] = answer; tsArr[round] = Date.now();
     activeGame.answers[myGameKey()] = arr;
     activeGame.answerTs[myGameKey()] = tsArr;
+    if(extra && extra.secretText){
+      activeGame.secretText = activeGame.secretText || {};
+      var stArr = Array.isArray(activeGame.secretText[myGameKey()])
+        ? activeGame.secretText[myGameKey()] : [];
+      stArr[round] = extra.secretText;
+      activeGame.secretText[myGameKey()] = stArr;
+    }
   }else{
     activeGame.answers[myGameKey()] = answer;
     activeGame.answerTs[myGameKey()] = Date.now();
@@ -21020,6 +21051,7 @@ function submitAnswer(answer){
   saveGame(); renderGame();
   publish(Object.assign({t:"game", ev:"answer",
     gameId:activeGame.id, answer:answer, round:round},
+    (extra && extra.secretText) ? {secretText:extra.secretText} : {},
     gameSenderFields()));
   maybeFinishGame();
 }
@@ -21129,7 +21161,11 @@ function maybeFinishGame(){
         '<span class="gres-num">' + (r + 1) + '</span>' +
         '<span class="gres-q">' + esc(q[0]) +
           '<span class="gres-a">سرّي: ' + esc(opts[rd.mySecret] || "—") +
+          (secretTextOf(r, true)
+            ? " — «" + esc(secretTextOf(r, true)) + "»" : "") +
           ' · سرّ الطرف الثاني: ' + esc(opts[rd.oppSecret] || "—") +
+          (secretTextOf(r, false)
+            ? " — «" + esc(secretTextOf(r, false)) + "»" : "") +
           '</span></span>' +
         '<span class="gres-marks">' +
           '<span class="gres-mark ' + (rd.mine ? "gres-ok" : "gres-bad") +
@@ -21153,24 +21189,6 @@ function maybeFinishGame(){
     chatHtml = gresHtml(secretTitle, secretHead, sInfo.myScore, sInfo.oppScore,
       sRows, "تفاصيل الأسئلة", "", true);
     secretPick = null;
-  }else if(type === "secret"){
-    var sRd = tReveal >= 0 ? (tInfo.rounds[tReveal] || {}) : null;
-    var sGuess = sMine !== undefined ? sMine % 3 : null;
-    h += '<div class="grow">' + (prompt[1] || []).map(function(opt, i){
-      var cls = "";
-      if(sRd)
-        cls = i === sRd.oppSecret ? " right"
-          : i === sRd.myGuess ? " wrong" : " dim";
-      else if(sMine !== undefined)
-        cls = i === sGuess ? " picked" : " dim";
-      else if(sPick !== null)
-        cls = "";
-      return '<div role="button" class="choice' + cls +
-        '" data-c="' + i + '">' + esc(opt) + '</div>';
-    }).join("") + '</div>' +
-    (sPick !== null && sMine === undefined && tReveal < 0
-      ? '<div role="button" class="secret-back" id="secretBack">تغيير سرّي</div>'
-      : '');
   }else if(type === "qa"){
     myGain = 10;
     var qaDetail =
@@ -21336,8 +21354,12 @@ function renderGame(){
         (function(){
           var rd = tInfo.rounds[tReveal] || {};
           var opts = prompt[1] || [];
+          var myWritten = secretTextOf(tReveal, true);
+          var oppWritten = secretTextOf(tReveal, false);
           var lines = "سرّك كان: " + esc(opts[rd.mySecret] || "—") +
-            "<br>سرّ الطرف الثاني كان: " + esc(opts[rd.oppSecret] || "—") + "<br>";
+            (myWritten ? " — «" + esc(myWritten) + "»" : "") +
+            "<br>سرّ الطرف الثاني كان: " + esc(opts[rd.oppSecret] || "—") +
+            (oppWritten ? " — «" + esc(oppWritten) + "»" : "") + "<br>";
           if(rd.mine && rd.theirs) lines += "خمّنتوا صح الاثنين ✦ +30 لكل واحد";
           else if(rd.mine) lines += "خمّنت سرّه صح ✦ +30";
           else if(rd.theirs) lines += gameOppHtml() +
@@ -21376,6 +21398,35 @@ function renderGame(){
       return '<div role="button" class="choice' + cls +
         '" data-c="' + i + '">' + esc(opt) + '</div>';
     }).join("") + '</div>';
+  }else if(type === "secret"){
+    /* صندوق الأسرار (his report 2026-12-31: «اللعبة فيها شي غلط
+       مافيه مكان الاجابه نكتب في شات الغرفة»): the choices were
+       written inside maybeFinishGame, where they never rendered,
+       so the card fell through to the انتهيت button with no way
+       to answer. The writing place stands inside the card itself
+       — write your secret in your own words, pick it from the
+       three choices, then guess the other player's secret; the
+       written words ride with the answer and show at the reveal,
+       the points stay on the choices as settled. */
+    var sRd = tReveal >= 0 ? (tInfo.rounds[tReveal] || {}) : null;
+    var sGuess = sMine !== undefined ? sMine % 3 : null;
+    if(sMine === undefined && tReveal < 0)
+      h += '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div></div>';
+    h += '<div class="grow">' + (prompt[1] || []).map(function(opt, i){
+      var cls = "";
+      if(sRd)
+        cls = i === sRd.oppSecret ? " right"
+          : i === sRd.myGuess ? " wrong" : " dim";
+      else if(sMine !== undefined)
+        cls = i === sGuess ? " picked" : " dim";
+      else if(sPick !== null)
+        cls = i === sPick ? " picked" : "";
+      return '<div role="button" class="choice' + cls +
+        '" data-c="' + i + '">' + esc(opt) + '</div>';
+    }).join("") + '</div>' +
+    (sPick !== null && sMine === undefined && tReveal < 0
+      ? '<div role="button" class="secret-back" id="secretBack">تغيير سرّي</div>'
+      : '');
   }else if(type === "qa"){
     if(mine === undefined)
       h += '<div class="grow"><div id="gameAnswerSlot" class="game-answer"></div>' +
@@ -21393,6 +21444,10 @@ function renderGame(){
       var c = parseInt(b.getAttribute("data-c"), 10);
       if(activeGame && activeGame.type === "secret"){
         var info = secretInfo();
+        if(kbOpen && kbKind === "game"){
+          gameDraft = fieldText(kbTarget);
+          closeKb();
+        }
         if(!secretPick || secretPick.id !== activeGame.id ||
            secretPick.round !== info.round){
           secretPick = {id:activeGame.id, round:info.round, value:c};
@@ -21400,7 +21455,10 @@ function renderGame(){
         }else{
           var encoded = secretPick.value * 3 + c;
           secretPick = null;
-          submitAnswer(encoded);
+          var written = gameDraft.trim().slice(0, 300);
+          gameDraft = "";
+          submitAnswer(encoded,
+            written ? {secretText:written} : null);
         }
         return;
       }
@@ -21421,7 +21479,10 @@ function renderGame(){
   if(slot){
     /* native field like the composer: tapping it opens the device
        keyboard under the game card, composer bar hidden meanwhile */
-    makeField(slot, {kind:"game", placeholder:"اكتب إجابتك هنا…", maxGraphemes:300, value:gameDraft,
+    makeField(slot, {kind:"game",
+      placeholder:(activeGame && activeGame.type === "secret")
+        ? "اكتب سرّك بكلماتك هنا…" : "اكتب إجابتك هنا…",
+      maxGraphemes:300, value:gameDraft,
       onEnter:function(){ kbEnter(); },
       onInput:function(){ gameDraft = fieldText(slot); }});
     bindFieldTap(slot, "game");
