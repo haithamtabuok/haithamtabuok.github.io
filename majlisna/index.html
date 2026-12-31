@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612598000">
+<meta name="majlis-build" content="202612599000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -6882,21 +6882,48 @@ body.room-morphing[data-morph-to="settings"] #tabBar,
 </div>
 
 <script>
-/* splash failsafe: if the main script ever dies before boot
-   (his «مافتحت» on the navy splash), the white splash still
-   lifts once the page itself has loaded instead of holding
-   the app shut forever; a merely slow download keeps it,
-   because readyState stays "loading" until the script runs */
-setTimeout(function(){
-  var sp = document.getElementById("splash");
-  if(sp && !window.__majlisBooted &&
-     document.readyState !== "loading"){
-    sp.classList.add("gone");
-    setTimeout(function(){
-      if(sp.parentNode) sp.parentNode.removeChild(sp);
-    }, 700);
-  }
-}, 10000);
+/* splash failsafe (2026-12-31, Farah's «شاشه بيضاء بس»):
+   the main script died at boot — cleanPbg read PFBGS before
+   its var assignment ran, in the members-registry seed — so
+   boot never fired and lifting the splash only uncovered a
+   blank white page (entry stays hidden until showEntry).
+   The root fix defines PFBGS before the registry; this net
+   is for any future boot death: poll instead of one shot,
+   reload ONCE cache-busted so a phone holding a broken
+   cached build fetches the fixed one by itself (its data
+   is untouched — same origin, same storage), and if that
+   copy still cannot boot, lift the splash and stand the
+   entry page up rather than leave a white screen. A slow
+   download keeps the splash: readyState stays "loading"
+   until the main script has run. */
+(function(){
+  var tries = 0;
+  var timer = setInterval(function(){
+    tries++;
+    if(window.__majlisBooted){ clearInterval(timer); return; }
+    if(tries < 8 || document.readyState === "loading") return;
+    clearInterval(timer);
+    var meta = document.querySelector('meta[name="majlis-build"]');
+    var build = meta ? meta.getAttribute("content") : "";
+    try{
+      if(sessionStorage.getItem("majlis-boot-retry") !== build){
+        sessionStorage.setItem("majlis-boot-retry", build);
+        location.replace(location.pathname +
+          "?u=" + build + "&r=1");
+        return;
+      }
+    }catch(e){}
+    var sp = document.getElementById("splash");
+    if(sp){
+      sp.classList.add("gone");
+      setTimeout(function(){
+        if(sp.parentNode) sp.parentNode.removeChild(sp);
+      }, 700);
+    }
+    var entry = document.getElementById("entry");
+    if(entry) entry.style.display = "block";
+  }, 1000);
+})();
 </script>
 
 <!-- entry: account login / create. Creating binds the account
@@ -7657,7 +7684,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612598000";
+var MAJLIS_BUILD = "202612599000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8924,6 +8951,23 @@ function applyRoomName(obj, brokerI, live){
 var membersTopic = "", membersReg = {}, membersGone = {},
   membersBrokerFp = ["", ""];
 var membersTimer = null, membersPublishing = false;
+/* خلفية الملف: the three approved artworks for the top of
+   the full profile page — قصر ذهبي, ورود وردية, نجوم كحلية
+   (his approval 2026-12-31 of the three mockups, then of the
+   image button beside the gear). Each account picks its own
+   from that button on its own profile; the choice persists
+   per account and syncs exactly like خلفية الساحة — presence,
+   retained profile, account record, remembered identity and
+   the members registry, timestamped — so it stands on their
+   profile on every phone, present or away. "" = no
+   background, the white page exactly as it was. */
+var PFBGS = {
+  palace:{name:"قصر ذهبي", img:"assets/pfbg-palace.webp?v=a1"},
+  roses:{name:"ورود وردية", img:"assets/pfbg-roses.webp?v=a1"},
+  stars:{name:"نجوم كحلية", img:"assets/pfbg-stars.webp?v=a1"}
+};
+var PFGB_ORDER = ["palace","roses","stars"];
+function cleanPbg(v){ return PFBGS[v] ? v : ""; }
 function cleanMemberKey(k){
   k = String(k || "");
   return (k === "seat:haitham" || k === "seat:farah" ||
@@ -10160,23 +10204,6 @@ function bannerHeadClass(key){
   var b = BANNERS[key]; if(!b) return "post-head";
   return "post-head has-banner" + (b.ink === "dark" ? " ink-dark" : "");
 }
-/* خلفية الملف: the three approved artworks for the top of
-   the full profile page — قصر ذهبي, ورود وردية, نجوم كحلية
-   (his approval 2026-12-31 of the three mockups, then of the
-   image button beside the gear). Each account picks its own
-   from that button on its own profile; the choice persists
-   per account and syncs exactly like خلفية الساحة — presence,
-   retained profile, account record, remembered identity and
-   the members registry, timestamped — so it stands on their
-   profile on every phone, present or away. "" = no
-   background, the white page exactly as it was. */
-var PFBGS = {
-  palace:{name:"قصر ذهبي", img:"assets/pfbg-palace.webp?v=a1"},
-  roses:{name:"ورود وردية", img:"assets/pfbg-roses.webp?v=a1"},
-  stars:{name:"نجوم كحلية", img:"assets/pfbg-stars.webp?v=a1"}
-};
-var PFGB_ORDER = ["palace","roses","stars"];
-function cleanPbg(v){ return PFBGS[v] ? v : ""; }
 /* seat-mirror only, exactly like bannerOf: هيثم/فرح keep
    theirs in the seat keys below, while every other account —
    guest or official — carries its own in its account record
@@ -32926,12 +32953,13 @@ document.addEventListener("visibilitychange", function(){
 });
 ytPaintControls();
 
-/* boot on DOM-ready, never on window "load": load waits for every
-   picture, font and preloaded clip, which after an update (cold
-   cache) left the splash stuck for tens of seconds */
-if(document.readyState === "loading")
-  document.addEventListener("DOMContentLoaded", bootSplash);
-else bootSplash();
+/* boot NOW, not on DOMContentLoaded: this script stands after
+   every element it touches, and DOMContentLoaded also waits
+   for the deferred MQTT library from its CDN — a slow or
+   dead CDN held the splash shut with the app fully parsed
+   behind it. Window "load" is worse still (every picture,
+   font and preloaded clip). */
+bootSplash();
 /* an update reload lands on ?u=<build> (fresh HTML, warm assets);
    tidy the address back so the next launch is the plain app URL */
 try{
