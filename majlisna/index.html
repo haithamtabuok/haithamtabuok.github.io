@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612613000">
+<meta name="majlis-build" content="202612615000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4314,7 +4314,8 @@ body:has(#modal.show,#imgView.show,#entry.show,#pfGiftsPage.show) #tabBar{visibi
    back arrow and no bar, exactly as before. The bar and
    the room capsule stand above the profile page (74) and
    below every page pushed over it (75+). */
-body:has(#profileSheet.as-tab.show) #tabBar,
+body:has(#profileSheet.as-tab.show) #tabBar{
+  display:flex;visibility:visible;z-index:75}
 body:has(#profileSheet.as-tab.show) #roomLiveMini{z-index:75}
 body:has(#profileSheet.as-tab.show)
   #tabBar [data-tab].on:not([data-tab="settings"]){
@@ -7870,7 +7871,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612613000";
+var MAJLIS_BUILD = "202612615000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -25235,10 +25236,19 @@ function openSheet(id, anchor, mode){
   else if(id === "profileSheet")
     /* the full profile page stands over whatever opened it —
        a conversation, الإعدادات, الإشعارات, the online list —
-       and going back reveals that page exactly as it was */
-    keepSheets = ["dmSheet", "settingsSheet", "accountSheet",
-      "onlineSheet", "arenaNotifSheet", "gamePickSheet"].filter(
-      function(p){ return $(p).classList.contains("show"); });
+       and going back reveals that page exactly as it was.
+       profileSheet itself is kept too: openProfile stamps
+       as-tab on it BEFORE calling here when حسابي opens from
+       its bottom-bar tab, and closeSheets stripping that
+       stamp was exactly why the bottom bar never stood on
+       حسابي (his order 2026-12-31: «الشريط السفلي ثابت في
+       حسابي») — the page showed as a pushed sheet, so the
+       bar hid under it */
+    keepSheets = ["profileSheet", "dmSheet", "settingsSheet",
+      "accountSheet", "onlineSheet", "arenaNotifSheet",
+      "gamePickSheet"].filter(
+      function(p){ return p === "profileSheet" ||
+        $(p).classList.contains("show"); });
   else if(id === "accountSheet")
     keepSheets = ["profileSheet", "settingsSheet"].filter(
       function(p){ return $(p).classList.contains("show"); });
