@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612564000">
+<meta name="majlis-build" content="202612568000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -512,9 +512,8 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
   color:#111;text-shadow:none;background:none;border:0;
   box-shadow:none;backdrop-filter:none;
   -webkit-backdrop-filter:none}
-/* seat: the same bare name under the picture, badges at
-   its height either side; a long name ellipsis-es inside
-   its own span, the badges never squeezed */
+/* seat: the bare name alone under the picture, no badges;
+   a long name ellipsis-es inside its own span */
 .seat:not(.empty) .nm{height:20px;display:flex;align-items:center;
   justify-content:center;overflow:visible}
 .seat .seat-name{flex:0 1 auto;min-width:0;max-width:70px;
@@ -3915,7 +3914,8 @@ html.kb-open #giftStage .inner{margin-top:calc(var(--gw) / var(--ga) * -.5 - 9lv
    the private page stands open — never over الساحة or any
    other page, whatever state the player is in */
 body:not(.room-inside) #giftStage,
-body:not(.room-inside) #giftStageNotice{
+body:not(.room-inside) #giftStageNotice,
+body:not(.room-inside) #levelNotice{
   visibility:hidden !important}
 #giftCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 /* the sent gift is the thing itself: a freeform transparent cutout,
@@ -7207,7 +7207,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612564000";
+var MAJLIS_BUILD = "202612568000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10699,24 +10699,26 @@ function levelSegHtml(xp, size){
     levelIconHtml(level) +
     '<b class="lvl-num" aria-hidden="true">' + level + "</b></span>";
 }
-/* name + level as one merged unit; kind "pill" / "seat" frame
-   the NAME alone with the badge free beside it, outside the
-   frame; anything else is the plain name line. With no known
-   experience the name stands alone exactly as before. */
-function nameLevelHtml(nameHtml, xp, size, kind, role){
-  var seg = levelSegHtml(xp, size);
+/* name unit; kind "pill" / "seat" frame the NAME alone with
+   the badge free beside it, outside the frame; anything else
+   is the plain name line. الشارات بالشات الي بالغرفة فقط
+   (2026-12-31: «شارات هذي تكون بالشات الي بالغرفة فقط», his
+   الرسائل screenshot with the role icons beside every name):
+   the role icon and the level badge stand beside a name ONLY
+   on a room-chat sender row (roomChat === true — the room
+   message row and the room gift row, the two callers that
+   pass it). Every other surface — الرسائل list, title and
+   sender, الساحة posts, replies and compose, الألعاب picker,
+   مدخل الغرفة, the online list, members, profile, account,
+   banner picker, settings and seats — renders the bare name
+   alone, whatever xp/role its caller passes, so no surface
+   can leak a badge outside the room chat again. */
+function nameLevelHtml(nameHtml, xp, size, kind, role, roomChat){
+  var seg = roomChat === true ? levelSegHtml(xp, size) : "";
   return '<span class="name-lvl ' + (kind || "plain") +
     (seg ? " has-lvl" : "") + '">' +
-    (role === null ? "" : roleIconHtml(role)) +
+    (roomChat === true && role !== null ? roleIconHtml(role) : "") +
     nameHtml + seg + "</span>";
-}
-/* مالك الغرفة's badge stands in the room only (2026-12-31:
-   «مالك الغرفة هذي تكون بالغرفة فقط») — on every surface
-   outside it (الإعدادات, الساحة, الرسائل, الألعاب, مدخل
-   الغرفة) the owner's name carries no role icon, while
-   مشرف/عضو/زائر keep theirs beside their names as before */
-function roleOutsideRoom(role){
-  return cleanRole(role) === "owner" ? null : role;
 }
 /* repaint every surface that shows a level, each guarded by
    its own renderer so an unchanged surface writes nothing */
@@ -11937,11 +11939,9 @@ function paintSettings(){
   if(!me) return;
   var av = $("setAvatar"); if(av) av.innerHTML = dispAvatar(me);
   var nm = $("setName");
-  /* the settings card itself carries no badges (2026-12-31:
-     «احذفهم، خليه موجود بس داخل الاعدادات مش من برع») — the
-     level stands inside the account page alone, and مالك
-     الغرفة's badge in the room alone; here the name stands
-     by itself over حالتي */
+  /* no badges here (2026-12-31: «شارات هذي تكون بالشات الي
+     بالغرفة فقط») — the name stands by itself over حالتي,
+     as it does on every surface outside the room chat */
   if(nm) nm.innerHTML = nameLevelHtml(
     '<span class="set-name-text' + nameStyleClass(myNameStyle()) +
     '">' + esc(dispName(me)) + '</span>', null, "", "plain",
@@ -15191,7 +15191,7 @@ function msgHtml(m, cont){
         msgSenderLive(m).xp !== null &&
         msgSenderLive(m).xp !== undefined
         ? msgSenderLive(m).xp : m.xp, "", "pill",
-        msgSenderLive(m).role) +'</div>'+
+        msgSenderLive(m).role, true) +'</div>'+
       '<div class="gift-note" data-id="'+esc(m.id)+'">'+
       '<div class="gift-card-main"><span class="gift-card-title">'+
       ((m.guest ? m.guest.gender === "woman" : m.from === "farah") ? "أرسلت" : "أرسل") + ' إلى <span class="gift-recip'+nameStyleClass(msgRecipientStyle(m))+'">' + esc(msgRecipientName(m)) + '</span>' +
@@ -15215,7 +15215,7 @@ function msgHtml(m, cont){
         msgSenderLive(m).xp !== null &&
         msgSenderLive(m).xp !== undefined
         ? msgSenderLive(m).xp : m.xp, "", "pill",
-        msgSenderLive(m).role) +'</div>';
+        msgSenderLive(m).role, true) +'</div>';
   }
   h += '<div class="msg-wrap">'+
     '<span class="swipe-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 7V3l6 6-6 6v-4c-5 0-8 1.6-10 5 .8-5.4 3.8-9 10-9z"/></svg></span>'+
@@ -15722,7 +15722,10 @@ function renderSeats(){
         Date.now() < peerTypingUntil) ||
       (isMe && typeof kbOpen !== "undefined" && kbOpen && typeof input !== "undefined" && fieldText(input).length > 0);
     /* no حالتي pill under the seat: the bio lives only in the
-       account profile, under the name */
+       account profile, under the name. No badges on the seat
+       either — neither the role nor the level; the name alone
+       stands under the picture (2026-12-31: «الشارات في
+       المقعد احذفهم، ما يظهر بالمقعد إلا الاسم فقط») */
     return '<div class="seat'+(isMe?" me":"")+(pos===justMovedPos?" just-moved":"")+
       (typing?" typing-glow":"")+
       '" data-pos="'+pos+'" data-account="'+id+'">'+
@@ -19622,7 +19625,7 @@ function dmMsgHtml(m, grp){
     nameLevelHtml('<span class="msg-name' +
       nameStyleClass(ident.style) + '">' +
       esc(ident.name || "") + '</span>', ident.xp, "", "pill",
-      roleOutsideRoom(ident.role)) +
+      (ident.role)) +
     '</div>' : "";
   var when = grp.last
     ? '<span class="when">' + esc(fmtTime(m.ts)) + '</span>' : "";
@@ -19741,7 +19744,7 @@ function paintDmHead(conv){
   if(!t || !a) return;
   t.innerHTML = nameLevelHtml('<span class="dm-title-text' +
     nameStyleClass(live.style) + '">' + esc(name) + '</span>',
-    live.xp, "", "plain", roleOutsideRoom(live.role));
+    live.xp, "", "plain", (live.role));
   t.className = "dm-title";
   a.innerHTML = dmIdentAvatarHtml({name:name, style:live.style,
     profile:live.profile || conv.profile || "", frame:live.frame,
@@ -19770,7 +19773,7 @@ function paintDmList(){
       '<span class="who">' +
       nameLevelHtml('<span class="dm-conv-name' +
         nameStyleClass(c.style) + '">' + esc(c.name) + '</span>',
-        c.xp, "", "plain", roleOutsideRoom(c.role)) + '<span>' +
+        c.xp, "", "plain", (c.role)) + '<span>' +
         esc((c.last.mine ? "أنت: " : "") + dmPreviewText(c.last)) + '</span></span>' +
       '<span class="meta"><span class="when">' + esc(dmWhen(c.last.ts)) + '</span>' +
       (c.unread ? '<span class="dm-unread">' + (c.unread > 99 ? "99+" : c.unread) + '</span>' : '') +
@@ -22333,7 +22336,7 @@ function openGamePicker(type, anchor){
       '</span><span class="online-who">' +
       nameLevelHtml('<span class="online-name' +
         nameStyleClass(p.style) + '">' + esc(p.name) + '</span>',
-        p.xp, "", "plain", roleOutsideRoom(p.role)) +
+        p.xp, "", "plain", (p.role)) +
       '<span class="online-status">' + status +
       '</span></span><span class="game-pick-btn' +
       (off ? " locked" : "") + '">دعوة</span></div>';
@@ -24445,7 +24448,7 @@ function paintRoomLobby(people){
       x.avatar + '</span>' +
       nameLevelHtml('<span class="lobby-name-text' +
         nameStyleClass(x.style) + '">' + esc(x.name) + '</span>',
-        x.xp, "", "plain", roleOutsideRoom(x.role)) + '</span>';
+        x.xp, "", "plain", (x.role)) + '</span>';
   }).join("");
   sweepLoadedImgs(peopleEl);
 }
@@ -26350,7 +26353,7 @@ function postHeadHtml(a, ts, tailHtml){
     '<span class="post-who"><span class="post-name">' +
     nameLevelHtml(styledNameHtml(live.name, live.style),
       live.xp !== null && live.xp !== undefined
-      ? live.xp : a.xp, "", "plain", roleOutsideRoom(liveRole)) +
+      ? live.xp : a.xp, "", "plain", (liveRole)) +
     '</span><span class="post-when">' + esc(postWhen(ts)) +
     '</span></span>' +
     (tailHtml || "");
@@ -26431,7 +26434,7 @@ function postReplyHtml(p, r){
     '<span class="post-reply-head">' +
     nameLevelHtml(styledNameHtml(live.name, live.style),
       live.xp !== null && live.xp !== undefined ? live.xp : r.xp,
-      "", "plain", roleOutsideRoom(authorRoleLive(r))) +
+      "", "plain", (authorRoleLive(r))) +
     '<span class="post-when">' + esc(postWhen(r.ts)) + '</span>' +
     '<span role="button" class="reply-to-btn" data-reply-to="' +
     esc(p.id) + "|" + esc(r.id) + '" aria-label="الرد على ' +
@@ -27300,7 +27303,7 @@ function paintComposeHead(){
     dispAvatar(me, true) + '</span>' +
     '<span class="post-who"><span class="post-name">' +
     nameLevelHtml(styledNameHtml(dispName(me), myNameStyle()),
-      myXpValue(), "", "plain", roleOutsideRoom(myRole())) +
+      myXpValue(), "", "plain", (myRole())) +
     '</span><span class="post-when">الآن</span></span>';
   sweepLoadedImgs(head);
 }
@@ -29010,7 +29013,7 @@ function paintBanners(){
       nameLevelHtml('<span class="banner-name-text' +
         nameStyleClass(myNameStyle()) + '">' + esc(dispName(me)) +
         '</span>', myXpValue(), "", "plain",
-        roleOutsideRoom(myRole())) +
+        (myRole())) +
       '<small>' + esc(o.name) + '</small></span></span>' +
       (cur === o.key
         ? '<span class="banner-check" aria-hidden="true">✓</span>' : "") +
@@ -29294,7 +29297,7 @@ function paintAccount(){
     '<span class="acc-head-name-text' +
     nameStyleClass(myNameStyle()) + '">' + esc(dispName(me)) +
     '</span>', myXpValue(), "big", "plain",
-    roleOutsideRoom(myRole()));
+    (myRole()));
   $("accHeadUser").textContent = hasAcct
     ? "@" + accountUser + (guestIsOfficial() ? " · حساب رسمي" : "")
     : "بدون حساب";
