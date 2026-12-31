@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612619000">
+<meta name="majlis-build" content="202612620000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -7889,7 +7889,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612619000";
+var MAJLIS_BUILD = "202612620000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -9965,6 +9965,12 @@ function paintGrantPeople(){
             ? ' role="button" data-ava-profile="' +
               esc(c.guest && c.guest.acct
                 ? "guest:" + c.guest.acct
+                : (c.seat === "haitham" || c.seat === "farah")
+                  ? "seat:" + c.seat
+                : (c.profile === "haitham" ||
+                   c.profile === "farah")
+                  ? "seat:" + c.profile
+                : c.profile === "owner" ? "seat:haitham"
                 : (c.seat || c.profile)) +
               '" aria-label="ملف ' + esc(c.name) + '"'
             : "") + '>' + c.avatar + '</span>' +
@@ -11184,6 +11190,59 @@ function wireEntryRole(wireRole, acct, fromSeat, guestPresence){
   if(r === "owner" && !ownerAcctId) return "owner";
   return r === "guest" ? "guest" : "member";
 }
+/* ---- whose profile is it: the account, never the seat ----
+   فرح's completed account can sit on the haitham seat (her
+   guest record carries whatever internal seat her phone sat
+   on), so on her phone me === "haitham" while the account
+   signed in is hers. A tap on هيثم's picture that carried
+   the bare seat id "haitham" then matched me and opened HER
+   account (2026-12-31: «إذا ضغطت على صورة هيثم ما يطلع
+   لها حسابه، يطلع حسابها فقط»). The bare seat id keeps its
+   old contract — it means the signed-in account itself
+   (حسابي, my own seat, my own posts) — and a seat's PERSON
+   is named seat:haitham / seat:farah wherever a picture tap
+   can mean them: الساحة, الرسائل, الشات, الإشعارات,
+   الأعضاء, الألعاب, منح النقاط. openProfile canonicalises
+   every id through profileIdFor, and every identity resolver
+   below reads seat:x from that seat's own mirror, never
+   from the signed-in guest — so a picture always opens the
+   account in the picture, on any phone, from any surface. */
+function myAcctId(){
+  return (typeof dmPrimary !== "undefined" &&
+    validDmId(dmPrimary)) || "";
+}
+function seatPersonId(id){
+  if(id === "owner") return "haitham";
+  if(typeof id === "string" && id.indexOf("seat:") === 0){
+    var seat = id.slice(5);
+    return (seat === "haitham" || seat === "farah") ? seat : "";
+  }
+  return "";
+}
+function idIsMine(id){
+  if(!id) return false;
+  if(isGuestSeatId(id)){
+    var acct = validDmId(id.slice(6));
+    return !!(acct && myAcctId() && acct === myAcctId());
+  }
+  var seat = seatPersonId(id) ||
+    ((id === "haitham" || id === "farah") ? id : "");
+  if(seat){
+    if(!guest) return seat === me;
+    return seat === "haitham" && !!(ownerAcctId && myAcctId() &&
+      ownerAcctId === myAcctId());
+  }
+  return id === me;
+}
+function profileIdFor(id){
+  if(!id) return "";
+  if(id === me) return me;
+  if(idIsMine(id)) return me;
+  var seat = seatPersonId(id) ||
+    ((id === "haitham" || id === "farah") ? id : "");
+  if(seat) return "seat:" + seat;
+  return id;
+}
 function roleOf(id){
   /* my own badge is my account's role, never the internal
      seat this phone sits on: فرح's completed account can sit
@@ -11191,6 +11250,15 @@ function roleOf(id){
      her page, his badge (2026-12-31: «فرح اذا ضغطت على
      حسابي يفتح لها حسابها فيه لخبطة») */
   if(id && id === me) return myRole();
+  var seatP = seatPersonId(id);
+  if(seatP){
+    if(seatP === "haitham") return "owner";
+    if(isModKey("seat:" + seatP)) return "moderator";
+    if(seatP === peerId() && !roomModsTs &&
+       cleanRole(peerRole) && cleanRole(peerRole) !== "owner")
+      return peerRole;
+    return "member";
+  }
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
     if(!pg) return "guest";
@@ -11343,6 +11411,8 @@ function seatDisplayName(id){
    seen from this phone, "owner" is the seat owner while I am the
    guest on their seat, my own seat shows the guest while I am one */
 function dispName(id){
+  var seatP = seatPersonId(id);
+  if(seatP) return seatDisplayName(seatP);
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
     return pg ? pg.name : "Guest";
@@ -11352,6 +11422,8 @@ function dispName(id){
   return seatDisplayName(id);
 }
 function dispNameStyle(id){
+  var seatP = seatPersonId(id);
+  if(seatP) return nameStyleOf(seatP);
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
     return pg ? cleanNameStyle(pg.nameStyle) : "";
@@ -11364,6 +11436,8 @@ function myNameStyle(){
   return guest ? cleanNameStyle(guest.nameStyle) : nameStyleOf(me);
 }
 function dispAvatar(id, lazy){
+  var seatP = seatPersonId(id);
+  if(seatP) return avatarInner(seatP, lazy);
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
     if(pg) return guestAvatarForSnap(guestSnap(pg), lazy);
@@ -11375,6 +11449,8 @@ function dispAvatar(id, lazy){
   return avatarInner(id, lazy);
 }
 function dispFrame(id){
+  var seatP = seatPersonId(id);
+  if(seatP) return frameOf(seatP);
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
     return pg && FRAMES[pg.frame] ? pg.frame : "";
@@ -11386,6 +11462,8 @@ function dispFrame(id){
 function dispBanner(id){
   var linked = bannerForPbg(dispPbg(id));
   if(linked) return linked;
+  var seatP = seatPersonId(id);
+  if(seatP) return bannerOf(seatP);
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
     return pg ? cleanBanner(pg.banner) : "";
@@ -11401,6 +11479,8 @@ function dispBanner(id){
    whichever copy is stamped newest wins, so removing it
    really removes it everywhere */
 function dispPbg(id){
+  var seatP = seatPersonId(id);
+  if(seatP) return pbgOf(seatP);
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
     var acct = (pg && (validDmId(pg.acct) || validDmId(pg.dm))) ||
@@ -11423,6 +11503,8 @@ function dispPbg(id){
   return pbgOf(id);
 }
 function dispMood(id){
+  var seatP = seatPersonId(id);
+  if(seatP) return storedMood(seatP);
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
     return pg ? (pg.mood || "") : "";
@@ -11432,6 +11514,8 @@ function dispMood(id){
   return storedMood(id);
 }
 function dispPoints(id){
+  var seatP = seatPersonId(id);
+  if(seatP) return pointsOf(seatP);
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
     if(pg && typeof pg.points === "number" && isFinite(pg.points))
@@ -11555,6 +11639,16 @@ function dispXp(id){
     var kv = acct ? knownXpForAcct(acct) : null;
     if(kv !== null && (v === null || kv > v)) v = kv;
     return v;
+  }
+  var seatP = seatPersonId(id);
+  if(seatP){
+    var sv2 = cleanXp(seatXp[seatP]);
+    if(typeof membersReg !== "undefined"){
+      var row2 = membersReg["seat:" + seatP];
+      var rv2 = row2 ? cleanXp(row2.xp) : null;
+      if(rv2 !== null && (sv2 === null || rv2 > sv2)) sv2 = rv2;
+    }
+    return sv2;
   }
   if(id === "owner") return cleanXp(seatXp[me]);
   if(id === me && guest) return myXpValue();
@@ -12873,6 +12967,13 @@ function posOfAccount(id){
   return -1;
 }
 function statusOf(id){
+  var seatP = seatPersonId(id);
+  if(seatP){
+    var sm = storedMood(seatP);
+    return {text:sm, mood:sm,
+      on:(seatP === peerId() && peerOwnerPresent()) ||
+         (seatP === "haitham" && ownerPresent())};
+  }
   if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
     var gm = pg ? (pg.mood || "") : "";
@@ -16314,7 +16415,8 @@ function msgSenderAccount(m){
     var acct = validDmId(m.guest.acct);
     return acct ? "guest:" + acct : "";
   }
-  if(m.from === me && guest) return "owner";
+  if(m.from === "haitham" || m.from === "farah")
+    return "seat:" + m.from;
   return m.from;
 }
 function msgSenderAttrs(m){
@@ -17036,9 +17138,10 @@ function giftStatsFor(id){
       l = mergeGiftLedger(l, known.gifts).l;
   }
   else{
-    l = giftLedgerOf(id === "owner" ? me : id);
+    var ledgerSeat = seatPersonId(id) || id;
+    l = giftLedgerOf(ledgerSeat);
     var seatRow = (typeof membersReg !== "undefined")
-      ? membersReg["seat:" + (id === "owner" ? me : id)] : null;
+      ? membersReg["seat:" + ledgerSeat] : null;
     if(seatRow && seatRow.g)
       l = mergeGiftLedger(l, seatRow.g).l;
   }
@@ -17069,7 +17172,8 @@ function levelProfileHtml(id){
 }
 function fillProfile(id){
   profileOf = id;
-  var isMe = id === me, st = statusOf(id), name = dispName(id);
+  var isMe = id === me || idIsMine(id),
+    st = statusOf(id), name = dispName(id);
   var bioText = cleanBio(st.mood);
   var role = roleOf(id), xp = dispXp(id);
   var gs = giftStatsFor(id);
@@ -17468,7 +17572,7 @@ function openProfile(id, anchor, asTab){
   }
   if(isGuestSeatId(id) && typeof dmPrimary !== "undefined" &&
      dmPrimary && id.slice(6) === dmPrimary) id = me;
-  if(id === "owner" && !guest) id = me;
+  id = profileIdFor(id);
   if(!id) return;
   var wrap = $("profileSheet"), sheet = wrap.querySelector(".sheet");
   /* from the bottom bar (حسابي) my profile is that tab's
@@ -17852,7 +17956,7 @@ document.addEventListener("click", function(e){
   openProfile(pid, el);
 }, true);
 function refreshProfileIfOpen(id){
-  var same = profileOf === id ||
+  var same = profileOf === id || profileOf === profileIdFor(id) ||
     (id === "guest" && isGuestSeatId(profileOf)) ||
     (profileOf === "guest" && isGuestSeatId(id));
   if(same && $("profileSheet").classList.contains("show") &&
@@ -18266,15 +18370,17 @@ function presentPeople(){
   });
   if(guest && ownerPresent() && !ownerIsGuestAcct){
     people.push({key:"owner", id:"owner", pos:ownerSeatPos, self:false,
-      xp:dispXp("owner"), points:balances[me],
-      gifts:giftLedgerOf(me), pbg:pbgOf(me), pbgTs:pbgTsOf(me),
+      xp:dispXp("seat:haitham"), points:balances.haitham,
+      gifts:giftLedgerOf("haitham"), pbg:pbgOf("haitham"),
+      pbgTs:pbgTsOf("haitham"),
       modKey:"",
-      role:roleOf("owner"),
-      name:seatDisplayName(me),
-      style:nameStyleOf(me),
-      avatar:avatarInner(me, true),
-      avaSig:avatarKey(me) + "|" + frameOf(me),
-      target:me, targetGuest:null, targetName:seatDisplayName(me)});
+      role:roleOf("seat:haitham"),
+      name:seatDisplayName("haitham"),
+      style:nameStyleOf("haitham"),
+      avatar:avatarInner("haitham", true),
+      avaSig:avatarKey("haitham") + "|" + frameOf("haitham"),
+      target:"haitham", targetGuest:null,
+      targetName:seatDisplayName("haitham")});
   }
   people.push({key:"self", id:me, pos:mySeatPos, self:true,
     xp:myXpValue(), points:myBalance(),
@@ -18415,9 +18521,12 @@ function openGiftsFor(id){
   /* id is only a preference (the profile whose gift button was
      tapped); the recipient is always chosen from the people
      present in the room, shown in the picker above the box */
+  var preferSeat = seatPersonId(id);
   var prefer = isGuestSeatId(id)
       ? (peerGuestForId(id)
           ? "guest:" + peerGuestKey(peerGuestForId(id)) : "")
+    : preferSeat === "haitham" ? "owner"
+    : preferSeat && preferSeat === peerId() ? "peer"
     : id === "owner" ? "owner"
     : id === peerId() ? "peer"
     : id === me ? "self" : "";
@@ -20258,8 +20367,8 @@ function dmProfileId(ident){
     return acct ? "guest:" + acct : "";
   }
   if(live.profile === "haitham" || live.profile === "farah")
-    return live.profile;
-  if(live.profile === "owner") return "owner";
+    return "seat:" + live.profile;
+  if(live.profile === "owner") return "seat:haitham";
   return "";
 }
 function dmLocalKey(){ return "majlis-dm-v1-" + dmPrimary; }
@@ -21881,16 +21990,19 @@ async function openDmWith(profileId){
         frame:FRAMES[dmPeer.frame] ? dmPeer.frame : ""} : null};
     other = (dmPeer && validDmId(dmPeer.dm)) ||
       await dmHash("guestname:" + ident.name);
-  }else if(profileId === "owner"){
-    ident = {name:seatDisplayName(me), style:nameStyleOf(me),
-      profile:"owner", frame:frameOf(me), photo:photoOf(me),
-      guest:null};
-    other = validDmId(ownerDm) || await dmHash("seat:" + me);
+  }else if(seatPersonId(profileId) === "haitham"){
+    ident = {name:seatDisplayName("haitham"),
+      style:nameStyleOf("haitham"),
+      profile:"owner", frame:frameOf("haitham"),
+      photo:photoOf("haitham"), guest:null};
+    other = validDmId(ownerDm) || await dmHash("seat:haitham");
   }else{
+    var dmSeat = seatPersonId(profileId) || profileId;
     ident = {name:dispName(profileId), style:dispNameStyle(profileId),
-      profile:profileId, frame:frameOf(profileId),
-      photo:photoOf(profileId), guest:null};
-    other = validDmId(peerDm) || await dmHash("seat:" + profileId);
+      profile:dmSeat, frame:frameOf(dmSeat),
+      photo:photoOf(dmSeat), guest:null};
+    other = (dmSeat === peerId() && validDmId(peerDm)) ||
+      await dmHash("seat:" + dmSeat);
   }
   ident.photo = await dmThumb(ident.photo);
   dmIdentCache[dmResolve(other)] = cleanDmIdent(ident);
@@ -24300,7 +24412,8 @@ function openGamePicker(type, anchor){
         ? ' role="button" data-ava-profile="' +
           esc(p.key.indexOf("a:") === 0
             ? "guest:" + p.key.slice(2)
-            : (p.seat || p.key.slice(5))) +
+            : p.key.indexOf("seat:") === 0 ? p.key
+            : "seat:" + p.seat) +
           '" aria-label="ملف ' + esc(p.name) + '"'
         : "") + '>' +
       (p.avatar || esc(graphemeList(p.name)[0] || "؟")) +
@@ -27763,7 +27876,7 @@ function notifAvatarHtml(n){
   if(n.author) pid = postProfileId(n.author);
   else{
     var lk = n.likeKey || (n.like && n.like.key) || "";
-    if(lk.indexOf("s:") === 0) pid = lk.slice(2);
+    if(lk.indexOf("s:") === 0) pid = "seat:" + lk.slice(2);
     else if(lk.indexOf("a:") === 0)
       pid = (typeof dmPrimary !== "undefined" && dmPrimary &&
         lk.slice(2) === dmPrimary) ? me : "guest:" + lk.slice(2);
@@ -27940,6 +28053,8 @@ function postProfileId(a){
     var acct = validDmId(a.guest.acct);
     return acct ? "guest:" + acct : "";
   }
+  if(a.from === "haitham" || a.from === "farah")
+    return "seat:" + a.from;
   return a.from || "";
 }
 /* a liker's current name, resolved from their account key —
@@ -32412,7 +32527,7 @@ function paintMembers(){
         'a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg></span>';
     var memberPid = r.here ? r.here.id
       : /^[a-f0-9]{16,64}$/.test(m.k) ? "guest:" + m.k
-      : m.seat;
+      : m.seat ? "seat:" + m.seat : "";
     return '<div class="mod-person member-row">' +
       '<span class="online-ava" role="button" ' +
       'data-ava-profile="' + esc(memberPid) +
