@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612628000">
+<meta name="majlis-build" content="202612629000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4155,24 +4155,24 @@ body:not(.room-inside) #levelNotice{
   -webkit-mask-image:radial-gradient(ellipse 52% var(--my) at 50% 50%,#000 58%,rgba(0,0,0,.55) 80%,transparent 97%);
   mask-image:radial-gradient(ellipse 52% var(--my) at 50% 50%,#000 58%,rgba(0,0,0,.55) 80%,transparent 97%)}
 #giftVideo.on,.gift-vid.on{opacity:1;visibility:visible;transition:opacity .08s ease,visibility 0s}
-/* Every gift plays exactly like the cat (Haitham's order,
-   2026-12-29): the original video scene itself, whole and
-   undistorted — no cut-out background, no matte, no square.
-   Each clip sits in the cat's own box (top 28%, width
-   min(112vw,650px), height that width / .947) fitted inside
-   it at its own aspect (--gar), centred, so every gift is
-   the cat's size; the same radial feather as the cat
-   dissolves all four edges into the room, and a soft dark
-   shadow (#giftShadow) rides under it so no rectangle edge
-   can ever show. The stacked colour+alpha files play their
-   top half only: the element aspect is the colour half's
-   aspect and object-position 50% 0% pins that half to the
-   box, so the matte half below never enters the frame —
-   the scene is the untouched original, at full quality.
-   The still scene picture rides in the exact same box while
-   the clip arrives, so nothing jumps when motion starts. */
-#giftShadow{position:absolute;z-index:1;left:50%;top:var(--gt,28%);
-  width:var(--gwid,min(112vw,650px));aspect-ratio:var(--gar,.947);
+/* Scene gifts (band:1 — وردة، قطوة، باتمان، كبسة, the ones
+   with no clean matte): the original video scene itself,
+   whole and undistorted, at the gift's own size (--gwid,
+   centred at --gcy — no longer the old 112vw cat box that
+   zoomed every gift past the screen edges, his 2027-01-01
+   «اغلب الهدايا مكبرة ومايبين منها شي»). The radial feather
+   dissolves all four edges into the room and a soft dark
+   shadow (#giftShadow) rides under it, so no rectangle or
+   black oval can show. كبسة's stacked file plays its top
+   half only: the element aspect is the colour half's aspect
+   and object-position 50% 0% pins that half to the box, so
+   the matte half below never enters the frame. The still
+   scene picture rides in the exact same box while the clip
+   arrives, so nothing jumps when motion starts. The same
+   box is the مفرغة gifts' last-resort fallback. */
+#giftShadow{position:absolute;z-index:1;left:50%;
+  top:calc(var(--full-h) * var(--gcy,.38) - var(--gwid,min(92vw,530px)) / var(--gar,.947) / 2);
+  width:var(--gwid,min(92vw,530px));aspect-ratio:var(--gar,.947);
   transform:translateX(-50%) translateY(14px) scale(1.05);border-radius:50%;
   background:radial-gradient(ellipse at 50% 50%,rgba(2,8,20,.62) 0%,rgba(2,8,20,.44) 55%,rgba(2,8,20,.16) 76%,transparent 89%);
   filter:blur(16px);opacity:0;visibility:hidden;pointer-events:none;
@@ -4180,40 +4180,91 @@ body:not(.room-inside) #levelNotice{
 #giftStage.gift-band.show:not(.gift-fade) #giftShadow{opacity:1;visibility:visible;
   transition:opacity .25s ease,visibility 0s}
 html.kb-open #giftShadow{margin-top:-9lvh}
-#giftStage.gift-band .gift-vid{top:var(--gt,28%);width:var(--gwid,min(112vw,650px));
+#giftStage.gift-band .gift-vid,#giftStage.gift-cut .gift-vid{
+  top:calc(var(--full-h) * var(--gcy,.38) - var(--gwid,min(92vw,530px)) / var(--gar,.947) / 2);
+  width:var(--gwid,min(92vw,530px));
   aspect-ratio:var(--gar,.947);object-position:50% 0%;--my:52%;
-  -webkit-mask-image:radial-gradient(ellipse 52% var(--my) at 50% 50%,#000 58%,rgba(0,0,0,.55) 80%,transparent 97%);
-  mask-image:radial-gradient(ellipse 52% var(--my) at 50% 50%,#000 58%,rgba(0,0,0,.55) 80%,transparent 97%)}
-#giftStage.gift-band .inner{top:var(--gt,28%);width:var(--gwid,min(112vw,650px));
-  aspect-ratio:var(--gar,.947);margin-left:calc(var(--gwid,min(112vw,650px)) * -.5);margin-top:0;
+  -webkit-mask-image:radial-gradient(ellipse 52% var(--my) at 50% 50%,#000 46%,rgba(0,0,0,.5) 74%,transparent 95%);
+  mask-image:radial-gradient(ellipse 52% var(--my) at 50% 50%,#000 46%,rgba(0,0,0,.5) 74%,transparent 95%)}
+#giftStage.gift-band .gift-vid.on{animation:giftSceneIn .55s cubic-bezier(.2,1.25,.36,1) both}
+@keyframes giftSceneIn{0%{transform:translateX(-50%) translateY(14px) scale(.94)}
+  60%{transform:translateX(-50%) translateY(-3px) scale(1.045)}
+  100%{transform:translateX(-50%) translateY(0) scale(1.03)}}
+#giftStage.gift-band .inner{
+  top:calc(var(--full-h) * var(--gcy,.38) - var(--gwid,min(92vw,530px)) / var(--gar,.947) / 2);
+  width:var(--gwid,min(92vw,530px));
+  aspect-ratio:var(--gar,.947);margin-left:calc(var(--gwid,min(92vw,530px)) * -.5);margin-top:0;
   animation:none;
-  -webkit-mask-image:radial-gradient(ellipse 52% 52% at 50% 50%,#000 58%,rgba(0,0,0,.55) 80%,transparent 97%);
-  mask-image:radial-gradient(ellipse 52% 52% at 50% 50%,#000 58%,rgba(0,0,0,.55) 80%,transparent 97%)}
+  -webkit-mask-image:radial-gradient(ellipse 52% 52% at 50% 50%,#000 46%,rgba(0,0,0,.5) 74%,transparent 95%);
+  mask-image:radial-gradient(ellipse 52% 52% at 50% 50%,#000 46%,rgba(0,0,0,.5) 74%,transparent 95%)}
 #giftStage.gift-band img.hero{object-fit:cover;object-position:var(--gpos,50% 50%);filter:none}
 html.kb-open #giftStage.gift-band .inner{margin-top:-9lvh}
-/* fitted inside the cat box: --gwid/--gar keep each scene's
-   own aspect, --gt centres shorter scenes in the box */
-#giftStage[data-gift="heart"]{--gt:calc(28% + min(9.3vw,54px));--gwid:min(112vw,650px);--gar:1.125;--gpos:50% 50%}
-#giftStage[data-gift="kiss"]{--gt:28%;--gwid:min(89.6vw,520px);--gar:.758;--gpos:50% 50%}
-#giftStage[data-gift="rose"]{--gt:calc(28% + min(25.2vw,146px));--gwid:min(112vw,650px);--gar:1.651;--gpos:50% 50%}
-#giftStage[data-gift="cat"]{--gt:28%;--gwid:min(112vw,650px);--gar:.947;--gpos:50% 50%}
-#giftStage[data-gift="batman"]{--gt:28%;--gwid:min(76vw,441px);--gar:.643;--gpos:50% 38%}
-#giftStage[data-gift="poop"]{--gt:28%;--gwid:min(66.5vw,386px);--gar:.563;--gpos:50% 50%}
-#giftStage[data-gift="matcha"]{--gt:28%;--gwid:min(90vw,522px);--gar:.761;--gpos:50% 64%}
-#giftStage[data-gift="v60"]{--gt:28%;--gwid:min(94.6vw,549px);--gar:.80;--gpos:50% 50%}
-#giftStage[data-gift="candy"]{--gt:28%;--gwid:min(112vw,650px);--gar:.950;--gpos:50% 50%}
-#giftStage[data-gift="kabsa"]{--gt:calc(28% + min(2vw,12px));--gwid:min(112vw,650px);--gar:.981;--gpos:50% 82%}
-#giftStage[data-gift="halwa"]{--gt:28%;--gwid:min(112vw,650px);--gar:.950;--gpos:50% 24%}
-#giftStage[data-gift="cake"]{--gt:28%;--gwid:min(94.6vw,549px);--gar:.80;--gpos:50% 68%}
-#giftStage[data-gift="blueroses"]{--gt:28%;--gwid:min(94.6vw,549px);--gar:.80;--gpos:50% 38%}
-#giftStage[data-gift="pearl"]{--gt:28%;--gwid:min(104.1vw,604px);--gar:.881;--gpos:50% 50%}
-#giftStage[data-gift="ferrari"]{--gt:calc(28% + min(4.3vw,25px));--gwid:min(112vw,650px);--gar:1.022;--gpos:50% 62%}
-#giftStage[data-gift="yacht"]{--gt:calc(28% + min(4.3vw,25px));--gwid:min(112vw,650px);--gar:1.022;--gpos:50% 34%}
-#giftStage[data-gift="boxer"]{--gt:28%;--gwid:min(108.9vw,632px);--gar:.921;--gpos:50% 38%}
-#giftStage[data-gift="sport"]{--gt:calc(28% + min(2vw,12px));--gwid:min(112vw,650px);--gar:.981;--gpos:50% 62%}
-#giftStage[data-gift="loverskiss"]{--gt:28%;--gwid:min(101.8vw,591px);--gar:.861;--gpos:50% 46%}
-#giftStage[data-gift="palace"]{--gt:28%;--gwid:min(104.4vw,606px);--gar:.883;--gpos:50% 28%}
-#giftStage[data-gift="bra"]{--gt:28%;--gwid:min(99.3vw,576px);--gar:.84;--gpos:50% 50%}
+/* مفرغة gifts (cutout:1, Haitham's order 2027-01-01 — «بعض
+   الهدايا تحتاج تكون بدون خلفية وبعضها لازم الخلفية السودا
+   تنشال… اغلب الهدايا مكبرة ومايبين منها شي», then «نفس
+   نظام الهدايا في وي بلاي ويلا لودو وتيك توك»): the stacked
+   clip's own matte keys the subject out on #giftKeyCanvas, so
+   the gift itself floats over the room with no background at
+   all — no black oval, no scene rectangle, the seats and the
+   chat stay readable around it. Each gift carries its own
+   size (--gwid, by its price and how much of its frame the
+   subject fills) centred at --gcy of the height, popping in
+   the way WePlay/Yalla/TikTok gifts do; a drop-shadow that
+   follows the cut-out shape grounds it. The still that rides
+   while the clip arrives is the gift's transparent icon in
+   the same box, and the raw clip (top half, feathered) is
+   only the last-resort fallback if compositing fails. */
+#giftStage.gift-cut #giftKeyCanvas{
+  top:calc(var(--full-h) * var(--gcy,.38));width:var(--gwid,min(76vw,430px));
+  aspect-ratio:var(--gar,1);transform:translate(-50%,-50%);
+  filter:drop-shadow(0 16px 20px rgba(2,8,20,.45))}
+#giftStage.gift-cut #giftKeyCanvas.on{animation:giftPop .55s cubic-bezier(.2,1.35,.36,1) both}
+@keyframes giftPop{0%{transform:translate(-50%,-44%) scale(.78)}
+  55%{transform:translate(-50%,-50.5%) scale(1.04)}
+  100%{transform:translate(-50%,-50%) scale(1)}}
+#giftStage.gift-cut .inner{
+  top:calc(var(--full-h) * var(--gcy,.38) - var(--gwid,min(76vw,430px)) / var(--gar,1) / 2);
+  width:var(--gwid,min(76vw,430px));aspect-ratio:var(--gar,1);
+  margin-left:calc(var(--gwid,min(76vw,430px)) * -.5);margin-top:0;
+  animation:giftStillPop .5s cubic-bezier(.2,1.35,.36,1) both}
+@keyframes giftStillPop{0%{transform:scale(.82)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+#giftStage.gift-cut img.hero{object-fit:contain;
+  filter:drop-shadow(0 16px 20px rgba(2,8,20,.45))}
+html.kb-open #giftStage.gift-cut .inner{margin-top:-9lvh}
+@media (prefers-reduced-motion:reduce){
+  #giftStage.gift-cut #giftKeyCanvas.on,#giftStage.gift-cut .inner,
+  #giftStage.gift-band .gift-vid.on{animation:none}}
+/* every gift at its own size (2027-01-01, per gift from his
+   video of all of them): --gwid is the clip frame's width,
+   chosen so the SUBJECT — which fills most of its frame —
+   stands whole on screen at a size that fits its price the
+   WePlay/Yalla/TikTok way (small gifts float small, the
+   dearest fill the width, only ألعاب نارية الكبيرة take the
+   whole screen), --gar the colour half's own aspect, --gcy
+   the centre it floats at, below the seats and clear of the
+   composer. فيراري alone goes bigger than the screen: the
+   car passes close, then drives away small. */
+#giftStage[data-gift="heart"]{--gcy:.37;--gwid:min(84vw,470px);--gar:1.125;--gpos:50% 50%}
+#giftStage[data-gift="kiss"]{--gcy:.37;--gwid:min(76vw,430px);--gar:.758;--gpos:50% 50%}
+#giftStage[data-gift="rose"]{--gcy:.36;--gwid:min(94vw,540px);--gar:1.651;--gpos:50% 50%}
+#giftStage[data-gift="cat"]{--gcy:.38;--gwid:min(92vw,530px);--gar:.947;--gpos:50% 50%}
+#giftStage[data-gift="batman"]{--gcy:.37;--gwid:min(56vw,320px);--gar:.643;--gpos:50% 38%}
+#giftStage[data-gift="poop"]{--gcy:.37;--gwid:min(58vw,330px);--gar:.563;--gpos:50% 50%}
+#giftStage[data-gift="matcha"]{--gcy:.38;--gwid:min(54vw,310px);--gar:.761;--gpos:50% 64%}
+#giftStage[data-gift="v60"]{--gcy:.38;--gwid:min(60vw,340px);--gar:.80;--gpos:50% 50%}
+#giftStage[data-gift="candy"]{--gcy:.37;--gwid:min(76vw,430px);--gar:.950;--gpos:50% 50%}
+#giftStage[data-gift="kabsa"]{--gcy:.38;--gwid:min(80vw,460px);--gar:.981;--gpos:50% 82%}
+#giftStage[data-gift="halwa"]{--gcy:.38;--gwid:min(76vw,430px);--gar:.950;--gpos:50% 24%}
+#giftStage[data-gift="cake"]{--gcy:.38;--gwid:min(68vw,390px);--gar:.80;--gpos:50% 68%}
+#giftStage[data-gift="blueroses"]{--gcy:.38;--gwid:min(74vw,420px);--gar:.80;--gpos:50% 38%}
+#giftStage[data-gift="pearl"]{--gcy:.38;--gwid:min(88vw,500px);--gar:.881;--gpos:50% 50%}
+#giftStage[data-gift="ferrari"]{--gcy:.37;--gwid:min(104vw,590px);--gar:1.022;--gpos:50% 62%}
+#giftStage[data-gift="yacht"]{--gcy:.38;--gwid:min(94vw,540px);--gar:1.022;--gpos:50% 34%}
+#giftStage[data-gift="boxer"]{--gcy:.38;--gwid:min(66vw,380px);--gar:.921;--gpos:50% 38%}
+#giftStage[data-gift="sport"]{--gcy:.38;--gwid:min(74vw,420px);--gar:.981;--gpos:50% 62%}
+#giftStage[data-gift="loverskiss"]{--gcy:.38;--gwid:min(82vw,470px);--gar:.861;--gpos:50% 46%}
+#giftStage[data-gift="palace"]{--gcy:.38;--gwid:min(90vw,510px);--gar:.883;--gpos:50% 28%}
+#giftStage[data-gift="bra"]{--gcy:.37;--gwid:min(76vw,430px);--gar:.84;--gpos:50% 50%}
 /* ألعاب نارية alone is مفرغة over the whole screen: its clip is
    luma-keyed onto the key canvas (dark sky becomes transparent,
    only the explosions and their light ride over the room), and
@@ -4224,9 +4275,9 @@ html.kb-open #giftStage.gift-band .inner{margin-top:-9lvh}
 #giftStage.gift-luma img.hero{object-fit:cover;filter:none;mix-blend-mode:screen}
 html.kb-open #giftStage.gift-luma #giftKeyCanvas,
 html.kb-open #giftStage.gift-luma .inner{margin-top:0}
-/* Only ألعاب نارية (grandfireworks) still keys onto
-   #giftKeyCanvas, مفرغة over the whole screen. Every other
-   gift plays its original scene whole, like the cat. */
+/* ألعاب نارية (grandfireworks) keys onto #giftKeyCanvas
+   مفرغة over the whole screen; every cut:1 gift keys onto
+   the same canvas at its own size (above). */
 .gift-key-src{position:absolute;z-index:2;left:50%;top:4%;width:min(112vw,640px);aspect-ratio:9/16;
   object-fit:cover;transform:translateX(-50%);opacity:0;visibility:hidden;pointer-events:none}
 .gift-key-src.on{opacity:1;visibility:visible;
@@ -4234,7 +4285,7 @@ html.kb-open #giftStage.gift-luma .inner{margin-top:0}
   mask-image:radial-gradient(ellipse 52% 52% at 50% 50%,#000 58%,rgba(0,0,0,.55) 80%,transparent 97%)}
 #giftKeyCanvas{position:absolute;z-index:2;left:50%;top:4%;width:min(112vw,640px);aspect-ratio:9/16;
   transform:translateX(-50%);opacity:0;visibility:hidden;pointer-events:none;
-  transition:opacity .18s ease,visibility 0s linear .18s}
+  transition:opacity .4s ease,visibility 0s linear .4s}
 #giftKeyCanvas.on{opacity:1;visibility:visible;transition:opacity .05s ease,visibility 0s}
 /* gift notice over the playing gift: one small glass pill below
    the seats (fixed to the screen, like the title lockup, so it
@@ -8353,7 +8404,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612628000";
+var MAJLIS_BUILD = "202612629000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -8611,36 +8662,55 @@ var ICONS = {
   "game-trophy":"assets/game-daily-trophy.webp?v=a2"
 };
 var GIFTS = {
-  heart:{price:10, band:1, name:"قلب", phrase:"قلب ينبض لك", img:"assets/gift-heart.webp?v=a1", hero:"assets/gift-heart-icon.webp?v=a1", cut:"assets/gift-heart-icon.webp?v=a1", video:"assets/gift-heart-alpha.mp4?v=a1", dur:4300, fade:3650},
-  kiss:{price:15, band:1, name:"قبلة", phrase:"قبلة تليق بحلاوتك", img:"assets/gift-kiss.webp?v=a1", hero:"assets/gift-kiss-icon.webp?v=a1", cut:"assets/gift-kiss-icon.webp?v=a1", video:"assets/gift-kiss-alpha.mp4?v=a1", dur:4300, fade:3650},
+  heart:{price:10, cutout:1, name:"قلب", phrase:"قلب ينبض لك", img:"assets/gift-heart.webp?v=a1", hero:"assets/gift-heart-icon.webp?v=a1", cut:"assets/gift-heart-icon.webp?v=a1", video:"assets/gift-heart-alpha.mp4?v=a1", dur:4300, fade:3650},
+  kiss:{price:15, cutout:1, name:"قبلة", phrase:"قبلة تليق بحلاوتك", img:"assets/gift-kiss.webp?v=a1", hero:"assets/gift-kiss-icon.webp?v=a1", cut:"assets/gift-kiss-icon.webp?v=a1", video:"assets/gift-kiss-alpha.mp4?v=a1", dur:4300, fade:3650},
   rose:{price:50, band:1, name:"وردة", phrase:"وردة لأجمل وردة", img:"assets/gift-rose.webp?v=a1", hero:"assets/gift-rose-icon.webp?v=a1", cut:"assets/gift-rose-icon.webp?v=a1", video:"assets/gift-rose.mp4?v=a1"},
   cat:{price:100, band:1, name:"قطوة", phrase:"قطوة لطيفة مثلك", img:"assets/gift-cat.webp?v=a1", hero:"assets/gift-cat-icon.webp?v=a1", cut:"assets/gift-cat-icon.webp?v=a1", video:"assets/gift-cat.mp4?v=a1"},
   batman:{price:100, band:1, name:"باتمان", phrase:"بطلك دايمًا جنبك", img:"assets/gift-batman.webp?v=a1", cut:"assets/gift-batman-icon.webp?v=a1", video:"assets/gift-batman.mp4?v=a1"},
   fireworks:{price:200, name:"ألعاب نارية", phrase:"سماء تلمع لعيونك", img:"assets/gift-fireworks.webp?v=a1", cut:"assets/gift-fireworks-icon.webp?v=a1"},
-  /* جديد: Haitham's names and prices, in his order. Every gift
-     plays like the cat (band:1 — the original video scene
-     whole, in the cat's box, feathered edges and a soft
-     shadow, never cut out and never full-screen); only the
-     fireworks are مفرغة over the whole screen (luma:1).
+  /* جديد: Haitham's names and prices, in his order.
+     How each gift shows (2027-01-01, his order after filming
+     every gift: some مفرغة, some bigger, the black background
+     off some, each in the way that suits it, like WePlay /
+     Yalla Ludo / TikTok):
+       cutout:1 مفرغة — the clip's matte keys the subject out,
+               floating over the room at its own size (CSS
+               --gwid per gift, by price). tight:1 squeezes a
+               grey, haloed matte clean (كيكة، ورد
+               أزرق، فيراري، يخت، بوكسر، قصر، الرياضية،
+               قبلة حب); feather:1 dissolves the frame edge
+               where the subject itself is cropped by it
+               (حلوى، كيكة، ورد أزرق، بوكسر، الرياضية،
+               قبلة حب).
+       band:1  the original scene whole, smaller than before
+               with feathered edges — only where there is no
+               clean matte: وردة، قطوة، باتمان (the bat is a
+               black silhouette a matte would erase) and
+               كبسة (its matte keeps the rice, not the
+               chicken, so the dish would fall apart) and
+               حلاوة (its matte shatters on the translucent
+               sweets).
+       luma:1  ألعاب نارية الكبيرة alone, مفرغة full-screen.
+       ألعاب نارية الصغيرة are canvas rockets over the room.
      lazy = loads only when tapped. */
-  poop:{price:20, name:"زق", phrase:"مزحة تضحّكك غصب", cat:1, band:1, img:"assets/gift-poop.webp?v=a1", cut:"assets/gift-poop-icon.webp?v=a1", video:"assets/gift-poop-alpha.mp4?v=a1", dur:5300, fade:4550},
-  matcha:{price:50, name:"ماتشا", phrase:"ماتشا على ذوقك 🍵", cat:1, band:1, lazy:1, img:"assets/gift-matcha.webp?v=a1", hero:"assets/gift-matcha-icon.webp?v=a1", cut:"assets/gift-matcha-icon.webp?v=a1", video:"assets/gift-matcha-alpha.mp4?v=a1", dur:6000, fade:5450},
-  v60:{price:50, name:"قهوة V60", phrase:"قهوتك مضبوطة ☕", cat:1, band:1, lazy:1, img:"assets/gift-v60.webp?v=a1", hero:"assets/gift-v60-icon.webp?v=a1", cut:"assets/gift-v60-icon.webp?v=a1", video:"assets/gift-v60-alpha.mp4?v=a1", dur:6000, fade:5450},
+  poop:{price:20, name:"زق", phrase:"مزحة تضحّكك غصب", cat:1, cutout:1, img:"assets/gift-poop.webp?v=a1", cut:"assets/gift-poop-icon.webp?v=a1", video:"assets/gift-poop-alpha.mp4?v=a1", dur:5300, fade:4550},
+  matcha:{price:50, name:"ماتشا", phrase:"ماتشا على ذوقك 🍵", cat:1, cutout:1, lazy:1, img:"assets/gift-matcha.webp?v=a1", hero:"assets/gift-matcha-icon.webp?v=a1", cut:"assets/gift-matcha-icon.webp?v=a1", video:"assets/gift-matcha-alpha.mp4?v=a1", dur:6000, fade:5450},
+  v60:{price:50, name:"قهوة V60", phrase:"قهوتك مضبوطة ☕", cat:1, cutout:1, lazy:1, img:"assets/gift-v60.webp?v=a1", hero:"assets/gift-v60-icon.webp?v=a1", cut:"assets/gift-v60-icon.webp?v=a1", video:"assets/gift-v60-alpha.mp4?v=a1", dur:6000, fade:5450},
   candy:{price:200, name:"حلاوة", phrase:"حلاوة لعيونك 🍬", cat:1, band:1, lazy:1, img:"assets/gift-candy.webp?v=a1", hero:"assets/gift-candy-icon.webp?v=a1", cut:"assets/gift-candy-icon.webp?v=a1", video:"assets/gift-candy-alpha.mp4?v=a1", dur:5000, fade:4500},
   kabsa:{price:300, name:"كبسة سعودية", phrase:"كبسة تدفي القلب 🍗", cat:1, band:1, lazy:1, img:"assets/gift-kabsa.webp?v=a1", hero:"assets/gift-kabsa-icon.webp?v=a1", cut:"assets/gift-kabsa-icon.webp?v=a1", video:"assets/gift-kabsa-alpha.mp4?v=a1", dur:6000, fade:5450},
-  halwa:{price:300, name:"حلوى عمانية", phrase:"حلوى عمانية أصيلة ✨", cat:1, band:1, lazy:1, img:"assets/gift-halwa.webp?v=a1", hero:"assets/gift-halwa-icon.webp?v=a1", cut:"assets/gift-halwa-icon.webp?v=a1", video:"assets/gift-halwa-alpha.mp4?v=a1", dur:6000, fade:5450},
-  cake:{price:500, name:"كيكة", phrase:"كيكة لفرحتك 🎂", cat:1, band:1, lazy:1, img:"assets/gift-cake.webp?v=a1", hero:"assets/gift-cake-icon.webp?v=a1", cut:"assets/gift-cake-icon.webp?v=a1", video:"assets/gift-cake-alpha.mp4?v=a1", dur:6000, fade:5450},
-  blueroses:{price:2000, name:"ورد أزرق", phrase:"ورد أزرق وفراشات 💙", cat:1, band:1, lazy:1, img:"assets/gift-blueroses.webp?v=a1", hero:"assets/gift-blueroses-icon.webp?v=a1", cut:"assets/gift-blueroses-icon.webp?v=a1", video:"assets/gift-blueroses-alpha.mp4?v=a1", dur:6000, fade:5450},
+  halwa:{price:300, name:"حلوى عمانية", phrase:"حلوى عمانية أصيلة ✨", cat:1, cutout:1, feather:1, lazy:1, img:"assets/gift-halwa.webp?v=a1", hero:"assets/gift-halwa-icon.webp?v=a1", cut:"assets/gift-halwa-icon.webp?v=a1", video:"assets/gift-halwa-alpha.mp4?v=a1", dur:6000, fade:5450},
+  cake:{price:500, name:"كيكة", phrase:"كيكة لفرحتك 🎂", cat:1, cutout:1, tight:1, feather:1, lazy:1, img:"assets/gift-cake.webp?v=a1", hero:"assets/gift-cake-icon.webp?v=a1", cut:"assets/gift-cake-icon.webp?v=a1", video:"assets/gift-cake-alpha.mp4?v=a1", dur:6000, fade:5450},
+  blueroses:{price:2000, name:"ورد أزرق", phrase:"ورد أزرق وفراشات 💙", cat:1, cutout:1, tight:1, feather:1, lazy:1, img:"assets/gift-blueroses.webp?v=a1", hero:"assets/gift-blueroses-icon.webp?v=a1", cut:"assets/gift-blueroses-icon.webp?v=a1", video:"assets/gift-blueroses-alpha.mp4?v=a1", dur:6000, fade:5450},
   grandfireworks:{price:3000, name:"ألعاب نارية", phrase:"سماء تلمع لك 🎆", cat:1, luma:1, lazy:1, img:"assets/gift-grandfireworks.webp?v=a1", hero:"assets/gift-grandfireworks-hero.webp?v=a1", cut:"assets/gift-grandfireworks-icon.webp?v=a1", video:"assets/gift-grandfireworks.mp4?v=a1", dur:6000, fade:5450},
-  pearl:{price:50000, name:"صدفة اللؤلؤ", phrase:"لؤلؤة من البحر 🤍", cat:1, band:1, lazy:1, img:"assets/gift-pearl.webp?v=a1", hero:"assets/gift-pearl-icon.webp?v=a1", cut:"assets/gift-pearl-icon.webp?v=a1", video:"assets/gift-pearl-alpha.mp4?v=a1", dur:6000, fade:5450},
-  ferrari:{price:70000, name:"فيراري حمراء", phrase:"فيراري حمراء لك 🏎️", cat:1, band:1, lazy:1, img:"assets/gift-ferrari.webp?v=a1", hero:"assets/gift-ferrari-icon.webp?v=a1", cut:"assets/gift-ferrari-icon.webp?v=a1", video:"assets/gift-ferrari-alpha.mp4?v=a1", dur:6000, fade:5450},
-  yacht:{price:90000, name:"يخت", phrase:"يخت على البحر ⛵", cat:1, band:1, lazy:1, img:"assets/gift-yacht.webp?v=a1", hero:"assets/gift-yacht-icon.webp?v=a1", cut:"assets/gift-yacht-icon.webp?v=a1", video:"assets/gift-yacht-alpha.mp4?v=a1", dur:6000, fade:5450},
+  pearl:{price:50000, name:"صدفة اللؤلؤ", phrase:"لؤلؤة من البحر 🤍", cat:1, cutout:1, lazy:1, img:"assets/gift-pearl.webp?v=a1", hero:"assets/gift-pearl-icon.webp?v=a1", cut:"assets/gift-pearl-icon.webp?v=a1", video:"assets/gift-pearl-alpha.mp4?v=a1", dur:6000, fade:5450},
+  ferrari:{price:70000, name:"فيراري حمراء", phrase:"فيراري حمراء لك 🏎️", cat:1, cutout:1, tight:1, lazy:1, img:"assets/gift-ferrari.webp?v=a1", hero:"assets/gift-ferrari-icon.webp?v=a1", cut:"assets/gift-ferrari-icon.webp?v=a1", video:"assets/gift-ferrari-alpha.mp4?v=a1", dur:6000, fade:5450},
+  yacht:{price:90000, name:"يخت", phrase:"يخت على البحر ⛵", cat:1, cutout:1, tight:1, lazy:1, img:"assets/gift-yacht.webp?v=a1", hero:"assets/gift-yacht-icon.webp?v=a1", cut:"assets/gift-yacht-icon.webp?v=a1", video:"assets/gift-yacht-alpha.mp4?v=a1", dur:6000, fade:5450},
   /* مميز */
-  bra:{price:500, name:"ستيان", phrase:"هدية خاصة لك", cat:2, band:1, img:"assets/gift-bra.webp?v=a1", hero:"assets/gift-bra-icon.webp?v=a1", cut:"assets/gift-bra-icon.webp?v=a1", video:"assets/gift-bra-alpha.mp4?v=a1", dur:4700, fade:3980},
-  boxer:{price:500, name:"بوكسر", phrase:"بوكسر باتمان الوردي 🩷🦇", cat:2, band:1, lazy:1, img:"assets/gift-boxer.webp?v=a1", hero:"assets/gift-boxer-icon.webp?v=a1", cut:"assets/gift-boxer-icon.webp?v=a1", video:"assets/gift-boxer-alpha.mp4?v=a1", dur:6000, fade:5450},
-  palace:{price:1000, name:"قصر", phrase:"قصر يليق بملكتي", cat:2, band:1, img:"assets/gift-palace.webp?v=a1", hero:"assets/gift-palace-icon.webp?v=a1", cut:"assets/gift-palace-icon.webp?v=a1", video:"assets/gift-palace-alpha.mp4?v=a1", dur:5400, fade:5000},
-  sport:{price:5000, name:"الرياضية", phrase:"رياضية بكل رشاقة 🤍", cat:2, band:1, lazy:1, img:"assets/gift-sport.webp?v=a1", hero:"assets/gift-sport-icon.webp?v=a1", cut:"assets/gift-sport-icon.webp?v=a1", video:"assets/gift-sport-alpha.mp4?v=a1", dur:8000, fade:7450},
-  loverskiss:{price:100000, name:"قبلة حب", phrase:"قبلة حب لك 💋", cat:2, band:1, lazy:1, img:"assets/gift-loverskiss.webp?v=a1", hero:"assets/gift-loverskiss-icon.webp?v=a1", cut:"assets/gift-loverskiss-icon.webp?v=a1", video:"assets/gift-loverskiss-alpha.mp4?v=a1", dur:6000, fade:5450}
+  bra:{price:500, name:"ستيان", phrase:"هدية خاصة لك", cat:2, cutout:1, img:"assets/gift-bra.webp?v=a1", hero:"assets/gift-bra-icon.webp?v=a1", cut:"assets/gift-bra-icon.webp?v=a1", video:"assets/gift-bra-alpha.mp4?v=a1", dur:4700, fade:3980},
+  boxer:{price:500, name:"بوكسر", phrase:"بوكسر باتمان الوردي 🩷🦇", cat:2, cutout:1, tight:1, feather:1, lazy:1, img:"assets/gift-boxer.webp?v=a1", hero:"assets/gift-boxer-icon.webp?v=a1", cut:"assets/gift-boxer-icon.webp?v=a1", video:"assets/gift-boxer-alpha.mp4?v=a1", dur:6000, fade:5450},
+  palace:{price:1000, name:"قصر", phrase:"قصر يليق بملكتي", cat:2, cutout:1, tight:1, img:"assets/gift-palace.webp?v=a1", hero:"assets/gift-palace-icon.webp?v=a1", cut:"assets/gift-palace-icon.webp?v=a1", video:"assets/gift-palace-alpha.mp4?v=a1", dur:5400, fade:5000},
+  sport:{price:5000, name:"الرياضية", phrase:"رياضية بكل رشاقة 🤍", cat:2, cutout:1, tight:1, feather:1, lazy:1, img:"assets/gift-sport.webp?v=a1", hero:"assets/gift-sport-icon.webp?v=a1", cut:"assets/gift-sport-icon.webp?v=a1", video:"assets/gift-sport-alpha.mp4?v=a1", dur:8000, fade:7450},
+  loverskiss:{price:100000, name:"قبلة حب", phrase:"قبلة حب لك 💋", cat:2, cutout:1, tight:1, feather:1, lazy:1, img:"assets/gift-loverskiss.webp?v=a1", hero:"assets/gift-loverskiss-icon.webp?v=a1", cut:"assets/gift-loverskiss-icon.webp?v=a1", video:"assets/gift-loverskiss-alpha.mp4?v=a1", dur:6000, fade:5450}
 };
 /* deleted gifts (رقصة، مطرقة): gone from the box and never played
    again; the names stay only so old chat cards still read right */
@@ -23352,6 +23422,7 @@ function clearGiftStage(){
   inner.innerHTML = "";
   stage.classList.remove("dm-gift");
   stage.classList.remove("gift-band");
+  stage.classList.remove("gift-cut");
   stage.classList.remove("gift-fade");
   stage.classList.remove("gift-luma");
   var notice = $("giftStageNotice");
@@ -23384,7 +23455,7 @@ function initGiftGL(canvas){
     gl.attachShader(prog, shader(gl.VERTEX_SHADER,
       "attribute vec2 p;varying vec2 v;void main(){v=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}"));
     gl.attachShader(prog, shader(gl.FRAGMENT_SHADER,
-      "precision mediump float;varying vec2 v;uniform sampler2D t;uniform float uSoft;uniform float uLuma;" +
+      "precision mediump float;varying vec2 v;uniform sampler2D t;uniform float uSoft;uniform float uLuma;uniform float uFeather;" +
       "void main(){vec3 c;float a;" +
       "if(uLuma>0.5){c=texture2D(t,vec2(v.x,1.0-v.y)).rgb;" +
       "float m=max(c.r,max(c.g,c.b));" +
@@ -23392,7 +23463,16 @@ function initGiftGL(canvas){
       "else{float y=(1.0-v.y)*0.5;" +
       "c=texture2D(t,vec2(v.x,y)).rgb;" +
       "float aRaw=texture2D(t,vec2(v.x,y+0.5)).r;" +
-      "a=mix(smoothstep(0.08,0.55,aRaw),clamp(aRaw,0.0,1.0),uSoft);}" +
+      /* uSoft 0 = clean matte, 1 = raw matte, 2 = tight: a
+         grey haloed matte squeezed until only the subject
+         stands (حلاوة's grey blobs, الرياضية's ghost arms) */
+      "a=uSoft>1.5?smoothstep(0.42,0.72,aRaw)" +
+      ":uSoft>0.5?clamp(aRaw,0.0,1.0):smoothstep(0.08,0.55,aRaw);}" +
+      /* feather:1 — the subject is cropped by its own frame
+         edge, so the edge itself dissolves instead of ending
+         in a straight cut floating over the room */
+      "if(uFeather>0.5){a*=smoothstep(0.0,0.055,v.x)*smoothstep(1.0,0.945,v.x)" +
+      "*smoothstep(0.0,0.06,v.y)*smoothstep(1.0,0.94,v.y);}" +
       "gl_FragColor=vec4(c*a,a);}"));
     gl.linkProgram(prog);
     if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("link");
@@ -23412,11 +23492,12 @@ function initGiftGL(canvas){
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     giftGL = {gl:gl, tex:tex, softLoc:gl.getUniformLocation(prog, "uSoft"),
-      lumaLoc:gl.getUniformLocation(prog, "uLuma")};
+      lumaLoc:gl.getUniformLocation(prog, "uLuma"),
+      featherLoc:gl.getUniformLocation(prog, "uFeather")};
   }catch(e){ giftGLFailed = true; giftGL = null; }
   return giftGL;
 }
-function drawKeyedGiftFrame(video, keyCanvas, softAlpha, luma){
+function drawKeyedGiftFrame(video, keyCanvas, alphaMode, luma, feather){
   var s = initGiftGL(keyCanvas);
   if(!s) return false;
   if(video.readyState < 2 || !video.videoWidth) return true; /* frame coming; keep waiting */
@@ -23430,8 +23511,9 @@ function drawKeyedGiftFrame(video, keyCanvas, softAlpha, luma){
   }
   var gl = s.gl;
   gl.viewport(0, 0, keyCanvas.width, keyCanvas.height);
-  if(s.softLoc) gl.uniform1f(s.softLoc, softAlpha ? 1 : 0);
+  if(s.softLoc) gl.uniform1f(s.softLoc, alphaMode || 0);
   if(s.lumaLoc) gl.uniform1f(s.lumaLoc, luma ? 1 : 0);
+  if(s.featherLoc) gl.uniform1f(s.featherLoc, feather ? 1 : 0);
   gl.bindTexture(gl.TEXTURE_2D, s.tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
   gl.clear(gl.COLOR_BUFFER_BIT);
@@ -23442,7 +23524,7 @@ function drawKeyedGiftFrame(video, keyCanvas, softAlpha, luma){
    canvas instead — colour half kept, matte half turned into
    alpha — so the gift still moves; never a still poster. */
 var giftKeyTmp = null;
-function drawKeyedGiftFrame2D(video, keyCanvas, luma){
+function drawKeyedGiftFrame2D(video, keyCanvas, luma, alphaMode){
   if(video.readyState < 2 || !video.videoWidth) return true;
   var ctx = keyCanvas.getContext("2d");
   if(!ctx) return false;
@@ -23472,7 +23554,13 @@ function drawKeyedGiftFrame2D(video, keyCanvas, luma){
   }else{
     mctx.drawImage(video, 0, vh / 2, vw, vh / 2, 0, 0, w, h);
     var matte = mctx.getImageData(0, 0, w, h), mp = matte.data;
-    for(var j = 0; j < px.length; j += 4) px[j + 3] = mp[j];
+    for(var j = 0; j < px.length; j += 4){
+      var mr = mp[j] / 255, ma;
+      if(alphaMode > 1.5) ma = Math.max(0, Math.min(1, (mr - 0.42) / 0.30));
+      else if(alphaMode > 0.5) ma = mr;
+      else ma = Math.max(0, Math.min(1, (mr - 0.08) / 0.47));
+      px[j + 3] = Math.round(255 * ma * ma * (3 - 2 * ma));
+    }
   }
   cctx.putImageData(frame, 0, 0);
   ctx.clearRect(0, 0, keyCanvas.width, keyCanvas.height);
@@ -23506,8 +23594,9 @@ function startGift(key, fromId, targetId, ident, context, instant){
      opens at once even while the clip is still arriving, and
      nothing jumps or changes shape when motion starts */
   var stillSrc = g.luma ? (g.hero || g.cut || g.img)
+    : g.cutout ? giftCut(g)
     : g.band ? g.img
-    : (!useVideo && g.hero ? g.hero : "");
+    : (!useVideo ? (g.cut || g.img) : "");
   try{ video.pause(); }catch(e){}
   video.classList.remove("on");
   if(giftKeyRaf) cancelAnimationFrame(giftKeyRaf);
@@ -23516,6 +23605,7 @@ function startGift(key, fromId, targetId, ident, context, instant){
   if(keyCanvas) keyCanvas.classList.remove("on");
   stage.setAttribute("data-gift", key);
   stage.classList.toggle("gift-band", !!g.band);
+  stage.classList.toggle("gift-cut", !!g.cutout);
   stage.classList.remove("gift-fade");
   stage.classList.toggle("gift-luma", !!g.luma);
   stage.classList.toggle("still", reduced);
@@ -23582,19 +23672,18 @@ function startGift(key, fromId, targetId, ident, context, instant){
   if(useVideo){
     /* the approved real video for this gift: muted + inline so it
        plays on both phones (sender tap and receiver arrival
-       alike), feathered into the page over its soft shadow, fading
-       out at the end. Stacked colour+alpha files show their
-       top half only (the original scene; see the gift-band
-       CSS) — the background is never cut out, so the gift is
-       never distorted and no square or matte noise can show.
-       Only the grand fireworks key onto the canvas.
+       alike), fading out at the end. Each gift shows its own
+       way (2027-01-01, like WePlay/Yalla/TikTok — see GIFTS):
+       مفرغة gifts key their matte onto the canvas at their
+       own size, scene gifts play whole and feathered over a
+       soft shadow, ألعاب نارية الكبيرة key full-screen.
        Playback waits for the clip's blob (armGiftVideo) before
        play() is called, and the fade/finish clocks only start
        once frames are actually moving — a slow blob load can no
        longer eat the gift's whole show. If play() is refused the
        blob is re-resolved and play retried; a still poster is
        never swapped in over the video. */
-    var keyed = !!g.luma;
+    var keyed = !!(g.luma || g.cutout);
     var player = giftVideoEl(key) || video;
     giftPlayerEl = player;
     /* قصر gets the phone's video decoder to itself (see
@@ -23729,9 +23818,10 @@ function startGift(key, fromId, targetId, ident, context, instant){
       var keyLoop = function(){
         if(token !== giftAnimId) return;
         var ok = false;
-        try{ ok = drawKeyedGiftFrame(player, keyCanvas, !!g.softAlpha, !!g.luma); }catch(e){ ok = false; }
+        var alphaMode = g.tight ? 2 : (g.softAlpha ? 1 : 0);
+        try{ ok = drawKeyedGiftFrame(player, keyCanvas, alphaMode, !!g.luma, !!g.feather); }catch(e){ ok = false; }
         if(!ok){
-          try{ ok = drawKeyedGiftFrame2D(player, keyCanvas, !!g.luma); }catch(e){ ok = false; }
+          try{ ok = drawKeyedGiftFrame2D(player, keyCanvas, !!g.luma, alphaMode); }catch(e){ ok = false; }
         }
         if(!ok){
           /* last resort is still the moving clip itself, feathered */
@@ -23762,7 +23852,7 @@ function startGift(key, fromId, targetId, ident, context, instant){
        where it froze when the watchdog hands over a position —
        قصر's keyframe-a-second clip makes that seek land at once */
     function freshGiftPlayer(resumeAt){
-      if(keyed || freshPlayerCount >= 2 || token !== giftAnimId) return false;
+      if(freshPlayerCount >= 2 || token !== giftAnimId) return false;
       freshPlayerCount++;
       stallReloads = 0; stallSince = 0; lastAdvanceAt = Date.now();
       var old = player;
