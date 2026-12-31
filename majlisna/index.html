@@ -8756,7 +8756,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612638000";
+var MAJLIS_BUILD = "202612639000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -11585,6 +11585,18 @@ function avatarInner(id, lazy){ return avatarBase(id) + frameHtml(id, null, lazy
 /* ---------- guest identity helpers ---------- */
 function guestGender(v){ return v === "woman" ? "woman" : "man"; }
 function guestAge(v){ return v === "teen" ? "teen" : (v === "child" || v === "infant") ? "child" : "adult"; }
+/* age barrier (2027-01-01): a guest who chose مراهق or صغير
+   never reaches اعترافات or its questions — not by starting
+   it, not by inviting, and not by accepting an invite */
+function isMinorAccount(){
+  return !!(typeof guest !== "undefined" && guest &&
+    guestAge(guest.age) !== "adult");
+}
+function minorGameBlocked(type){
+  if(type !== "secret" || !isMinorAccount()) return false;
+  toast("هذه اللعبة مخصصة للبالغين فقط.");
+  return true;
+}
 function guestIdentityLabel(g){
   if(!g) return "";
   return (guestGender(g.gender) === "woman" ? "امرأة" : "رجل") + " · " +
@@ -25677,6 +25689,7 @@ function gameInvitePeople(){
 var gamePickType = "";
 function openGamePicker(type, anchor){
   if(!GAMES[type]) return;
+  if(minorGameBlocked(type)) return;
   loadGameState();
   if(activeGame && !activeGame.done){
     toast("توجد لعبة جارية حاليًا."); return;
@@ -25734,6 +25747,7 @@ function openGamePicker(type, anchor){
   openSheet("gamePickSheet", anchor || $("plusBtn"));
 }
 function inviteGame(type, target){
+  if(minorGameBlocked(type)) return;
   loadGameState();
   if(activeGame && !activeGame.done){ toast("توجد لعبة جارية حاليًا."); return; }
   var prompts = GAMES[type].prompts;
@@ -25835,6 +25849,11 @@ function onGameEvent(obj){
     if(activeGame && activeGame.id === obj.gameId) return;
     if(pendingGameInviteId === obj.gameId) return;
     if(!gameInviteForMe(obj)) return;
+    if(obj.type === "secret" && isMinorAccount()){
+      publish(Object.assign({t:"game", ev:"decline",
+        gameId:obj.gameId}, gameSenderFields()));
+      return;
+    }
     if(activeGame && !activeGame.done){
       /* already in a game: decline at once so the inviter
          never waits on a banner that cannot be answered */
