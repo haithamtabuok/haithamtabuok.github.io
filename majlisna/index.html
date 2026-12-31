@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612521000">
+<meta name="majlis-build" content="202612522000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -990,8 +990,15 @@ img.img-bad{opacity:0!important;visibility:hidden!important}
 #gameCard.show{display:block}
 #gameCard .gt{font-size:12px;color:var(--gold2);font-weight:700}
 #gameCard .ghead{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#gameCard .game-cancel{flex:none;min-height:34px;padding:5px 13px;border-radius:999px;border:1px solid var(--border-soft);background:var(--glass2);color:var(--ink);font-size:13px;font-weight:700;line-height:1.4;cursor:pointer}
-#gameCard .game-cancel:active{transform:scale(.94)}
+#gameCard .invite-box.game-box{position:relative}
+#gameCard .game-x{position:absolute;top:10px;inset-inline-end:10px;z-index:3;
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font-size:15px;font-weight:700;line-height:1;color:var(--ink);cursor:pointer;
+  background:rgba(8,22,46,.30);border:1px solid rgba(236,211,160,.52);
+  text-shadow:0 1px 3px rgba(2,10,24,.88);
+  backdrop-filter:blur(6px) saturate(1.25);-webkit-backdrop-filter:blur(6px) saturate(1.25)}
+#gameCard .game-x:active{transform:scale(.94)}
+.game-foot:has(>.game-x:only-child){padding-top:0}
 #gameCard .gq{font-size:16.5px;font-weight:600;line-height:1.7;margin:4px 0 10px}
 #gameCard .grow{display:flex;gap:8px;flex-wrap:wrap}
 .choice{flex:1;min-width:120px;padding:11px;border-radius:13px;background:var(--choice-bg);border:1px solid var(--line);font-size:15px;font-weight:600}
@@ -6888,7 +6895,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612521000";
+var MAJLIS_BUILD = "202612522000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -21632,6 +21639,25 @@ var gameRevealRound = -1;
 function renderGame(){
   loadGameState();
   var card = $("gameCard");
+  /* the ✕ at the top of every game (Haitham, 2026-12-31:
+     «احذفه وحط بداله اكس فوق» — no «إلغاء اللعبة» under the
+     action any more): one delegated tap on the card, so it
+     survives the middle/foot repainting in parts */
+  if(!card._xBound){
+    card._xBound = 1;
+    var xActedAt = 0;
+    var xTap = function(e){
+      if(!e.target.closest || !e.target.closest(".game-x")) return;
+      e.preventDefault();
+      xActedAt = Date.now();
+      cancelGame(!(activeGame && activeGame.state === "waiting"));
+    };
+    card.addEventListener("pointerdown", xTap);
+    card.addEventListener("click", function(e){
+      if(Date.now() - xActedAt < 700) return;
+      xTap(e);
+    });
+  }
   var wasGameTyping = kbOpen && kbKind === "game";
   var gameCaret = (wasGameTyping && kbTarget && kbTarget._inp)
     ? kbTarget._inp.selectionStart : null;
@@ -21662,6 +21688,8 @@ function renderGame(){
   var headHtml = '<div class="invite-name">' + GAMES[type].title + '</div>';
   var orbHtml = '<span class="game-orb invite-orb"><img src="' +
     ICONS["game-" + type] + '" alt=""></span>';
+  var xHtml = '<div role="button" class="game-x" ' +
+    'aria-label="إلغاء اللعبة">✕</div>';
   if(activeGame.state === "waiting"){
     /* waiting stands on the same full page as play (تحدي
        سريع alone floats over the chat it is played in), so
@@ -21674,8 +21702,7 @@ function renderGame(){
         : 'بانتظار الموافقة…') +
       '</div>' +
       '<div class="invite-how">' + gameBriefHtml(type) + '</div>';
-    var waitFoot =
-      '<div role="button" class="btn ghost invite-cancel" id="gameCancel">إلغاء الدعوة</div>';
+    var waitFoot = xHtml;
     var waitRes = setGameParts(card,
       waitPage ? "show play page" : "show invite",
       headHtml, waitMid, waitFoot, waitPage);
@@ -21683,8 +21710,6 @@ function renderGame(){
     gameAnswerEl = null;
     clearGameTyping();
     positionGameCard();
-    if(waitRes.footChanged)
-      bindGameTap($("gameCancel"), function(){ cancelGame(false); });
     return;
   }
   /* playing: a FULL PAGE (Haitham, 2026-12-31: «الحل نخلي
@@ -21871,11 +21896,9 @@ function renderGame(){
   }else{
     actionHtml = '<div class="grow"><div role="button" class="gmain" id="gameDone">انتهيت ✓</div></div>';
   }
-  var cancelHtml =
-    '<div role="button" class="game-cancel" id="gameCancel" aria-label="إلغاء اللعبة">✕ إلغاء اللعبة</div>';
   var res = setGameParts(card,
     "show play" + (isPage ? " page" : ""),
-    headHtml, midHtml, actionHtml + cancelHtml, isPage);
+    headHtml, midHtml, actionHtml + xHtml, isPage);
   if(!res.changed) return;
   if(!res.footChanged){
     /* only the middle moved — the other player's circles or
@@ -21900,9 +21923,6 @@ function renderGame(){
   });
   bindGameTap($("secretDone"), function(){
     approveConfessionWriting();
-  });
-  bindGameTap($("gameCancel"), function(){
-    cancelGame(true);
   });
   var send = $("gameSend"), slot = $("gameAnswerSlot");
   stripFocusable(card);
