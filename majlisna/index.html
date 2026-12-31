@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612607000">
+<meta name="majlis-build" content="202612610000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -349,7 +349,6 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 @keyframes pulse{50%{opacity:.35}}
 .icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--top-glass);border:1px solid var(--top-border);box-shadow:var(--glass-hi);backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
 .icon-btn svg{width:19px;height:19px;stroke:#ffffff;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-#settingsBtn svg{width:22px;height:22px;stroke-width:1.7}
 
 /* online counter: مفرغة — no rectangle, no glass, no border
    and no green dot; just the people mark and the live count
@@ -3367,7 +3366,12 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
    and الخلفيات were closing their parent page and popping
    over the room; every page keeps only its own content, and
    a card closes back onto the page it was opened from) */
-#frameSheet,#moodSheet,#themeSheet,#profileSheet,#onlineSheet,#storeSheet,#arenaNotifSheet,#gamePickSheet{z-index:74}
+#profileSheet,#onlineSheet,#storeSheet,#arenaNotifSheet,#gamePickSheet{z-index:74}
+/* الإعدادات pushed over حسابي stands above the profile page;
+   its own cards (frame, حالتي, الخلفيات, خلفية الساحة)
+   stand above it in turn, closing back onto it */
+#accountSheet.over-profile{z-index:75}
+#frameSheet,#moodSheet,#themeSheet,#bannerSheet{z-index:76}
 /* خلفية الملف picker opens from the profile page itself and
    stands over it, closing back onto it */
 #pfbgSheet{z-index:76}
@@ -4656,7 +4660,7 @@ body.room-morphing #roomLiveMini{
 #dmSheet .dm-inbox-page .dm-title,
 #arenaPage .arena-head h2,
 #gamesPage .arena-head h2,
-#settingsSheet #settingsTitle{
+#settingsSheet #settingsTitle,#accountSheet .acc-title{
   font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,
     "Segoe UI",sans-serif;
   font-size:27px;font-weight:800;line-height:1.3}
@@ -6368,6 +6372,7 @@ body[data-tab="room"] #tabBar [data-tab="room"].on svg path:last-child{
 #settingsSheet.full-page .set-top{margin-bottom:12px;
   padding-bottom:10px}
 #accountSheet .acc-top{margin-bottom:2px}
+#accountSheet .acc-title{margin:0;color:#111;text-shadow:none}
 /* صفحة المنشور / منشور جديد: same bleed over the inner
    column padding, title and back mark unmoved */
 .post-page-head{
@@ -7367,14 +7372,17 @@ body.room-morphing[data-morph-to="settings"]
 </div></div></div>
 
 <!-- the thin fixed bar: الغرفة / الرسائل / الساحة / الألعاب /
-     الإعدادات (الألعاب between الساحة and الإعدادات — his
-     order 2026-12-30; الإعدادات at the far left) -->
+     حسابي (الألعاب between الساحة and حسابي; حسابي at the far
+     left — his order 2026-12-31: «اغير الايقونه الي بالشريط
+     السفلي حقت الاعدادات واحط ايقونه حسابي واذا دخلته يوديني
+     لهذي الصفحة», the full profile page; الإعدادات itself now
+     opens from the gear standing on that page) -->
 <nav id="tabBar" aria-label="صفحات نجد ظفار">
   <div role="button" data-tab="room" class="on" aria-label="صفحة الغرفة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2"/><path d="M6.2 9.6V20h11.6V9.6"/><path d="M9.8 20v-5.2h4.4V20"/></svg><b>الغرفة</b></div>
   <div role="button" data-tab="dm" aria-label="صفحة الرسائل"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M4 7.5l8 6 8-6"/></svg><b>الرسائل</b><span class="tab-badge" id="tabDmBadge" style="display:none"></span></div>
   <div role="button" data-tab="arena" aria-label="صفحة الساحة"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M7.5 9h9M7.5 13h9M7.5 17h5.5"/></svg><b>الساحة</b><span class="tab-badge" id="tabArenaBadge" style="display:none"></span></div>
   <div role="button" data-tab="games" aria-label="صفحة الألعاب"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11h.01M18 14h.01"/></svg><b>الألعاب</b></div>
-  <div role="button" data-tab="settings" id="settingsBtn" aria-label="إعدادات الحساب والتطبيق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><b>الإعدادات</b><span class="red-dot" id="settingsBadge" style="display:none" aria-hidden="true"></span></div>
+  <div role="button" data-tab="settings" id="settingsBtn" aria-label="حسابي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.4 3.6-5 7-5s6.2 1.6 7 5"/></svg><b>حسابي</b><span class="red-dot" id="settingsBadge" style="display:none" aria-hidden="true"></span></div>
 </nav>
 
 <!-- الغرفة المصغّرة: one long room capsule while he is inside
@@ -7567,12 +7575,6 @@ body.room-morphing[data-morph-to="settings"]
     <div role="button" class="acc-back" id="settingsBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>
     <h2 id="settingsTitle">الإعدادات</h2>
   </div>
-  <div role="button" class="set-profile set-scope-out" id="setProfile" aria-label="إعدادات حسابي">
-    <span class="set-avatar" id="setAvatar"></span>
-    <span class="who"><span class="set-name" id="setName"></span><span id="setStatus"></span></span>
-    <span class="red-dot" id="setProfileBadge" style="display:none" aria-hidden="true"></span>
-    <span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span>
-  </div>
   <div class="set-group-label set-scope-room">المظهر</div>
   <div class="set-group set-scope-room">
     <div role="button" class="set-row" id="setTheme"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/></svg></span><span class="t"><b>الخلفيات</b><span>بحر صلالة، القلعة، ليل القلعة، بحر الورد، نخيل الخرج، مدينة باتمان، الليل الصحراوي، الشفق الوردي</span></span><span class="val" id="setThemeVal">القلعة</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
@@ -7617,13 +7619,6 @@ body.room-morphing[data-morph-to="settings"]
       <div class="member-note">يصله إشعار داخل الغرفة ورسالة بالخاص، ولو كان غير متصل توصله النقاط أول ما يدخل.</div>
     </div>
   </div>
-  <div class="set-group-label set-scope-out">التطبيق</div>
-  <div class="set-group set-scope-out">
-    <div role="button" class="set-row is-checking" id="setUpdate"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg></span><span class="t"><b>تحديث التطبيق</b><span id="updateHint">جارٍ التحقق من توفر إصدار أحدث…</span><span class="update-bar" id="updateBar"><i></i></span></span><span class="val" id="updateVal">التحقق</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
-    <div role="button" class="set-row danger" id="setClear"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg></span><span class="t"><b>مسح المحادثة من جوالي</b><span>يمسح النسخة المحفوظة هنا بس</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
-    <div role="button" class="set-row danger" id="setLeave"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11"/></svg></span><span class="t"><b>الخروج من الغرفة</b><span>يرجعك لشاشة الدخول</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
-  </div>
-  <div class="build-stamp set-scope-out" id="buildStamp"></div>
 </div></div>
 
 <!-- account settings: a full page opened by tapping your name
@@ -7633,16 +7628,8 @@ body.room-morphing[data-morph-to="settings"]
      settings closed -->
 <div class="sheet-wrap" id="accountSheet"><div class="backdrop"></div><div class="sheet">
   <div class="acc-top">
-    <div role="button" class="acc-back" id="accBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div></div>
-  <div class="acc-head">
-    <div role="button" class="acc-ava-wrap" id="accAvatarWrap" aria-label="غيّر صورتي">
-      <span class="set-avatar" id="accAvatar"></span>
-      <span class="acc-cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></span>
-    </div>
-    <div id="accHeadName"></div>
-    <div class="acc-badges" id="accHeadBadges" aria-label="شاراتي"></div>
-    <div class="acc-bio" id="accHeadBio" style="display:none"></div>
-  </div>
+    <div role="button" class="acc-back" id="accBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>
+    <h2 class="acc-title">الإعدادات</h2></div>
   <div class="set-group-label">الصورة والاسم</div>
   <div class="set-group">
     <div role="button" class="set-row" id="accPhoto"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></span><span class="t"><b>تغيير الصورة</b><span>صورتك في المقعد والمحادثة والملف</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
@@ -7681,8 +7668,14 @@ body.room-morphing[data-morph-to="settings"]
   </div>
   <div class="set-group-label">الحساب</div>
   <div class="set-group">
-    <div role="button" class="set-row danger" id="accSession"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11"/></svg></span><span class="t"><b>الخروج من الغرفة</b><span>يمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي جهاز</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
+    <div role="button" class="set-row danger" id="accSession"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11"/></svg></span><span class="t"><b>تسجيل الخروج</b><span>يمكنك تسجيل الدخول باسم المستخدم وكلمة المرور من أي جهاز</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
   </div>
+  <div class="set-group-label">التطبيق</div>
+  <div class="set-group">
+    <div role="button" class="set-row is-checking" id="setUpdate"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg></span><span class="t"><b>تحديث التطبيق</b><span id="updateHint">جارٍ التحقق من توفر إصدار أحدث…</span><span class="update-bar" id="updateBar"><i></i></span></span><span class="val" id="updateVal">التحقق</span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
+    <div role="button" class="set-row danger" id="setClear"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6"/></svg></span><span class="t"><b>مسح المحادثة من جوالي</b><span>يمسح النسخة المحفوظة هنا بس</span></span><span class="set-chev"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></div>
+  </div>
+  <div class="build-stamp" id="buildStamp"></div>
 </div></div>
 
 <div class="modal" id="modal"><div class="backdrop"></div><div class="card">
@@ -7841,7 +7834,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612607000";
+var MAJLIS_BUILD = "202612610000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -12901,15 +12894,14 @@ function paintGuestBadge(){
   var upd = (typeof updateKnownBuild === "string" && !!updateKnownBuild);
   var gb = $("settingsBadge");
   if(gb) gb.style.display = (need || upd) ? "" : "none";
-  var pb = $("setProfileBadge"); if(pb) pb.style.display = need ? "" : "none";
   var btn = $("settingsBtn");
   if(btn) btn.setAttribute("aria-label",
-    (need || upd) ? "إعدادات الحساب والتطبيق — تنبيه: " + [
+    (need || upd) ? "حسابي — تنبيه: " + [
       upd ? "يتوفر تحديث جديد للتطبيق" : "",
       needUser ? "غيّر اسم المستخدم" : "",
       needName ? "غيّر اسمك الظاهر" : "",
       needPass ? "أنشئ كلمة مرور لحسابك" : ""
-    ].filter(Boolean).join(" و") : "إعدادات الحساب والتطبيق");
+    ].filter(Boolean).join(" و") : "حسابي");
 }
 function paintSettings(){
   paintGuestBadge();
@@ -12930,17 +12922,6 @@ function paintSettings(){
   if(owner && typeof paintOwnerPanel === "function") paintOwnerPanel();
   if(typeof announceMember === "function") announceMember();
   if(!me) return;
-  var av = $("setAvatar"); if(av) av.innerHTML = dispAvatar(me);
-  var nm = $("setName");
-  /* no badges here (2026-12-31: «شارات هذي تكون بالشات الي
-     بالغرفة فقط») — the name stands by itself over حالتي,
-     as it does on every surface outside the room chat */
-  if(nm) nm.innerHTML = nameLevelHtml(
-    '<span class="set-name-text' + nameStyleClass(myNameStyle()) +
-    '">' + esc(dispName(me)) + '</span>', null, "", "plain",
-    null);
-  var st = $("setStatus");
-  if(st) st.textContent = cleanBio(dispMood(me)) || "بدون حالة";
   if(typeof paintDmBadge === "function") paintDmBadge();
   if($("accountSheet") && $("accountSheet").classList.contains("show"))
     paintAccount();
@@ -17222,7 +17203,7 @@ function fillProfile(id){
       else if(act === "name-save") saveMyName();
       else if(act === "name-cancel") cancelNameEdit();
       else if(act === "pfbg") openPfbgPicker();
-      else if(act === "settings"){ paintSettings(); if(typeof paintTabPage === "function") paintTabPage("settings"); openSheet("settingsSheet", $("settingsBtn"), "tab"); }
+      else if(act === "settings") openAccount(true);
       else if(act === "gifts-all") openPfGifts();
       else if(act === "seat-leave"){ leaveSeat(); closeSheets(); }
       else if(act === "seat-pick"){
@@ -25182,13 +25163,15 @@ function openSheet(id, anchor, mode){
     exitTypingNow();
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
-  /* the account page is pushed OVER settings: settings stays
-     shown underneath it while the page slides in (positioned
-     first if it was not open); going back closes settings first,
-     so the slide-out reveals the main chat, settings closed */
-  if(id === "accountSheet" && !$("settingsSheet").classList.contains("show")){
-    paintSettings(); openSheet("settingsSheet", $("settingsBtn"));
-  }
+  /* الإعدادات is ONE page now (his orders 2026-12-31:
+     «احذف هذي وخليها صفحة اعدادات فقط اذا ضغطت تعديل
+     الملف من حسابي يفتح لي اياها» + «احذفه وباقي
+     الاعدادات ضيفهم لصفحة الاعدادات الي بدخلها من
+     حسابي»): pushed over حسابي itself, which stays shown
+     underneath exactly as he left it, so back — chevron or
+     swipe — returns him to حسابي («اعتمد حركة الرجوع
+     لنفس الصفحة لو رجعت الاعدادات ورجعت يرجعني
+     لحسابي») */
   sweepFormControls();
   /* pages pushed over another page keep the one beneath shown,
      so sliding back reveals it instead of the room: account over
@@ -25197,8 +25180,9 @@ function openSheet(id, anchor, mode){
      beneath that) */
   var keepSheets = null;
   if(id === "frameSheet" || id === "moodSheet" ||
-     id === "themeSheet")
-    keepSheets = ["accountSheet", "settingsSheet"].filter(
+     id === "themeSheet" || id === "bannerSheet")
+    keepSheets = ["accountSheet", "settingsSheet",
+      "profileSheet"].filter(
       function(p){ return $(p).classList.contains("show"); });
   else if(id === "pfbgSheet")
     /* خلفية الملف stands over the profile page it was opened
@@ -25213,7 +25197,9 @@ function openSheet(id, anchor, mode){
     keepSheets = ["dmSheet", "settingsSheet", "accountSheet",
       "onlineSheet", "arenaNotifSheet", "gamePickSheet"].filter(
       function(p){ return $(p).classList.contains("show"); });
-  else if(id === "accountSheet") keepSheets = ["settingsSheet"];
+  else if(id === "accountSheet")
+    keepSheets = ["profileSheet", "settingsSheet"].filter(
+      function(p){ return $(p).classList.contains("show"); });
   else if(id === "giftSheet" && typeof dmGiftMode !== "undefined" &&
           dmGiftMode)
     keepSheets = $("settingsSheet").classList.contains("show")
@@ -25286,6 +25272,8 @@ function openSheet(id, anchor, mode){
     sheet.style.left = "0px"; sheet.style.top = "0px";
     sheet.style.transform = ""; sheet.style.opacity = ""; sheet.style.transition = "";
     sheet.style.boxShadow = "";
+    wrap.classList.toggle("over-profile",
+      $("profileSheet").classList.contains("show"));
     var under = $("settingsSheet").querySelector(".sheet");
     if(under) under.style.animation = "none"; /* settled under the page */
     sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
@@ -25350,7 +25338,7 @@ function openSheet(id, anchor, mode){
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
   startKbTracking(900);
 }
-function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover","full-page","room-scope","tab-page","leaving"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); var pb=$("plusBtn"); if(pb && keep.indexOf("plusSheet") < 0) pb.classList.remove("open"); }
+function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover","full-page","room-scope","tab-page","leaving","over-profile"); }); var n=$("giftNotice"); if(n) n.classList.remove("show"); var pb=$("plusBtn"); if(pb && keep.indexOf("plusSheet") < 0) pb.classList.remove("open"); }
 /* closing the gift/games box by tapping outside it (including
    tapping its own button again, which the backdrop covers) must
    not blur the writing field: the box disappears and the device
@@ -26213,23 +26201,13 @@ function switchTabPage(tab){
      its tab gold, the bar standing under it. Tapping it again
      while standing on it scrolls back to the top, like الساحة */
   if(tab === "settings"){
-    var sw = $("settingsSheet");
-    if(tab === currentTab && sw.classList.contains("show") &&
-       sw.classList.contains("tab-page")){
-      sw.querySelector(".sheet").scrollTop = 0;
-      return;
-    }
+    /* حسابي: the far-left place is my profile page, and
+       الإعدادات opens from inside it (تعديل الملف / الترس) */
     if($("dmSheet").classList.contains("show")){
       $("dmSheet").classList.remove("in-conv");
       dmOpenConv = null;
     }
-    closeRoomNameEdit();
-    if(typeof closeModsEdit === "function") closeModsEdit();
-    if(typeof closeMembersEdit === "function") closeMembersEdit();
-    if(typeof closeGrantEdit === "function") closeGrantEdit();
-    paintSettings();
-    paintTabPage("settings");
-    openSheet("settingsSheet", $("settingsBtn"), "tab");
+    if(me) openProfile(me, $("settingsBtn"));
     return;
   }
   if(tab !== "room" && tab !== "dm" && tab !== "arena" &&
@@ -26302,6 +26280,18 @@ document.querySelectorAll("#tabBar [data-tab]").forEach(function(b){
       if(roomEntered && currentTab !== "room")
         returnToRoomFromCapsule();
       else leaveRoomToLobby();
+      return;
+    }
+    if(b.getAttribute("data-tab") === "settings"){
+      /* حسابي (his order 2026-12-31): the far-left tab is my
+         account now, not الإعدادات — tapping it opens my full
+         profile page (background, picture, level, gifts)
+         standing over the page he is on, so its back mark
+         returns him exactly there; الإعدادات opens from the
+         gear on that page, as it already did */
+      if(typeof closePostPage === "function") closePostPage();
+      if(typeof closeComposePage === "function") closeComposePage();
+      if(me) openProfile(me, b);
       return;
     }
     switchTabPage(b.getAttribute("data-tab"));
@@ -30485,7 +30475,7 @@ $("settingsBack").addEventListener("click", settingsBackAction);
       closeRoomNameEdit();
       $("profileSheet").classList.remove("editing");
       sheet.classList.remove("show", "page-cover", "full-page",
-        "room-scope", "tab-page", "leaving");
+        "room-scope", "tab-page", "leaving", "over-profile");
       var n = $("giftNotice");
       if(n) n.classList.remove("show");
       return true;
@@ -30574,11 +30564,6 @@ $("settingsBack").addEventListener("click", settingsBackAction);
   }, true);
 })();
 
-/* tapping your name header in settings opens إعدادات حسابي:
-   photo, name, password and decorating, all organized there */
-$("setProfile").addEventListener("click", function(){
-  if(me) openAccount(true);
-});
 document.querySelectorAll("[data-icon]").forEach(function(img){
   img.src = ICONS[img.getAttribute("data-icon")] || "";
 });
@@ -31084,15 +31069,6 @@ applyTheme(theme);
 function paintAccount(){
   if(!me) return;
   var hasAcct = !!accountUser;
-  var av = $("accAvatar"); if(av) av.innerHTML = dispAvatar(me);
-  /* the name stands bare here: every badge the account
-     holds stands in the row under it, at one size, where
-     the @username · balance line stood */
-  $("accHeadName").innerHTML = nameLevelHtml(
-    '<span class="acc-head-name-text' +
-    nameStyleClass(myNameStyle()) + '">' + esc(dispName(me)) +
-    '</span>', null, "big", "plain", null);
-  $("accHeadBadges").innerHTML = accountBadgesHtml();
   $("accNameVal").textContent = dispName(me);
   applyNameStyle($("accNameVal"), myNameStyle());
   var needName = guestNeedsName();
@@ -31109,9 +31085,6 @@ function paintAccount(){
   $("accFrameVal").textContent = FRAMES[dispFrame(me)] ? FRAMES[dispFrame(me)].name : "بدون إطار";
   $("accBannerVal").textContent = BANNERS[dispBanner(me)] ? BANNERS[dispBanner(me)].name : "بدون خلفية";
   $("accMoodVal").textContent = dispMood(me) || "بدون حالة";
-  var headBio = $("accHeadBio");
-  headBio.textContent = dispMood(me);
-  headBio.style.display = dispMood(me) ? "" : "none";
   $("accGuestRow").style.display = guest ? "" : "none";
   if(guest){
     $("accGuestVal").textContent = guestIdentityLabel(guest);
@@ -31145,7 +31118,7 @@ function paintAccount(){
     passSave.textContent = needPass ? "إنشاء كلمة المرور" : "تغيير كلمة المرور";
   paintGuestBadge();
   var sess = $("accSession");
-  sess.querySelector(".t b").textContent = hasAcct ? "الخروج من الغرفة" : "إنشاء حسابي";
+  sess.querySelector(".t b").textContent = hasAcct ? "تسجيل الخروج" : "إنشاء حسابي";
   sess.querySelector(".t span").textContent = guestNeedsPassword()
     ? "حساب زائر لم تُنشأ له كلمة مرور بعد"
     : guestIsOfficial()
@@ -31162,6 +31135,9 @@ function paintAccount(){
 }
 function openAccount(fresh){
   if(!me) return;
+  /* التطبيق group (تحديث التطبيق / مسح المحادثة / build
+     stamp) lives on this page now: paint it with the rest */
+  paintSettings();
   paintAccount();
   openSheet("accountSheet", $("settingsBtn"));
   if(fresh){
@@ -31659,13 +31635,19 @@ function accBackAction(){
   closeAccEdits(); paintSettings();
   var wrap = $("accountSheet"), sheet = wrap.querySelector(".sheet");
   if(!wrap.classList.contains("show")){ closeSheets(); return; }
-  /* back from إعدادات حسابي lands on الإعدادات itself — the
-     full page it was pushed from, still standing underneath —
-     never dumped on the room; the page slides out to the left
-     over it, and the bar names الإعدادات again */
+  /* back from الإعدادات lands on حسابي itself — the page it
+     was pushed from, still standing underneath exactly as he
+     left it (scroll and all), repainted with whatever he just
+     changed; never dumped on the room or another page */
   accLeaving = true;
   wrap.classList.remove("page-cover");
-  if(typeof paintTabPage === "function") paintTabPage("settings");
+  if($("profileSheet").classList.contains("show")){
+    var pSheet = $("profileSheet").querySelector(".sheet");
+    var pScroll = pSheet ? pSheet.scrollTop : 0;
+    if(typeof refreshProfileIfOpen === "function")
+      refreshProfileIfOpen(me);
+    if(pSheet) pSheet.scrollTop = pScroll;
+  }
   sheet.style.animation = "none"; sheet.style.opacity = "";
   sheet.style.boxShadow = "18px 0 48px rgba(2,10,24,.45)";
   var reduce = window.matchMedia &&
@@ -31675,7 +31657,7 @@ function accBackAction(){
   void sheet.offsetWidth;
   sheet.style.transform = "translateX(-100%)";
   setTimeout(function(){
-    wrap.classList.remove("show", "page-cover"); /* الإعدادات stays */
+    wrap.classList.remove("show", "page-cover", "over-profile");
     sheet.style.transition = ""; sheet.style.transform = "";
     sheet.style.boxShadow = ""; sheet.style.animation = "none";
     accLeaving = false;
@@ -31739,7 +31721,6 @@ $("accBack").addEventListener("click", accBackAction);
     if(Date.now() - swipedAt < 450){ e.preventDefault(); e.stopPropagation(); }
   }, true);
 })();
-$("accAvatarWrap").addEventListener("click", pickProfilePhoto);
 $("accPhoto").addEventListener("click", pickProfilePhoto);
 $("accPhotoRemove").addEventListener("click", removeProfilePhoto);
 $("accNameRow").addEventListener("click", function(){
@@ -31862,7 +31843,7 @@ async function deleteGuestAccount(){
 }
 function confirmLeave(onCancel){
   if(guestNeedsPassword()){
-    showModal("الخروج من الغرفة؟",
+    showModal("تسجيل الخروج؟",
       "لم تنشئ كلمة مرور بعد. إذا خرجت الآن سيُحذف حساب الزائر @" + accountUser + " نهائيًا مع نقاطك. أنشئ كلمة مرور من إعدادات حسابك ← الأمان لحفظه.",
       "خروج وحذف", "إلغاء",
       async function(){
@@ -31876,10 +31857,10 @@ function confirmLeave(onCancel){
       onCancel || function(){}, "exit");
     return;
   }
-  showModal("الخروج من الغرفة؟",
+  showModal("تسجيل الخروج؟",
     accountUser
       ? "تسجيل الخروج من @" + accountUser + "؟ حسابك ورصيدك محفوظان، وستجد صورتك محفوظة على هذا الجهاز للدخول بضغطة واحدة، ويمكنك الدخول من أي جهاز. ستُحذف محادثة الغرفة الحالية."
-      : "الخروج من الغرفة؟ ستُحذف محادثة الغرفة الحالية.",
+      : "تسجيل الخروج؟ ستُحذف محادثة الغرفة الحالية.",
     "خروج", "إلغاء", function(){
       if(accountUser){ logoutAccount(); return; }
       clearRoomChat();
@@ -32269,7 +32250,6 @@ $("setMembers").addEventListener("click", function(){
   discoverMembers(true);
   ed.classList.add("open");
 });
-$("setLeave").addEventListener("click", function(){ confirmLeave(); });
 $("setClear").addEventListener("click", function(){
   showModal("حذف محادثة الغرفة",
     "هل تريد حذف محادثة الغرفة الحالية من هذا الجهاز؟ محادثة الغرفة لا تُحفظ بعد الخروج، ولن يؤثر الحذف في الطرف الآخر.",
