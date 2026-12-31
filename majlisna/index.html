@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612523000">
+<meta name="majlis-build" content="202612524000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -6850,7 +6850,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612523000";
+var MAJLIS_BUILD = "202612524000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -20674,8 +20674,8 @@ function gameBriefHtml(type){
    اسالة»): لو خيّروك, أسئلة عن بعض, تحدي سريع, تحدي
    المعلومات and اعترافات all run the same five-round
    machinery — answers are arrays, one slot per question,
-   the finished round's answers stand until «السؤال التالي»,
-   and the result card folds the same centred details.
+   no answer or detail shows until both have finished
+   all five, and the result card folds the centred details.
    A game saved by an older build carries no idxs and stays
    the one question it started as. */
 var GAME_ROUNDS = 5;
@@ -20851,22 +20851,6 @@ function gameCountDotsHtml(arr, total, current){
       '" aria-hidden="true">' + (done ? "✓" : "") + '</span>';
   }
   return h;
-}
-/* a round's answers are revealed on the spot only to the player
-   who answered it SECOND — the other already stands there, so
-   the reveal is the natural next screen and «السؤال التالي»
-   walks on. When the other player catches up later, the reveal
-   never interrupts the question (or the writing) in hand: those
-   answers stand on the finished-waiting screen and in the final
-   result details instead. */
-function gameRevealRoundOf(info){
-  if(!activeGame || !info) return -1;
-  var r = info.myDone - 1;
-  if(r < 0 || info.myRound >= info.total) return -1;
-  if(info.theirs[r] === undefined) return -1;
-  if(gameRevealSeen[activeGame.id + ":" + r]) return -1;
-  if((info.myTs[r] || 0) < (info.theirTs[r] || 0)) return -1;
-  return r;
 }
 function gameAnswerPair(){
   if(activeGame && isRoundGame(activeGame.type)){
@@ -21531,14 +21515,6 @@ function bindGameTap(el, fn){
     fn();
   });
 }
-function markRevealSeen(round){
-  if(!activeGame) return;
-  gameRevealSeen[activeGame.id + ":" + round] = 1;
-  try{
-    localStorage.setItem("majlis-game-reveal-" + gameOwnerKey,
-      JSON.stringify(gameRevealSeen));
-  }catch(e){}
-}
 /* the card updates in parts, never whole while it can help it
    (Haitham, 2026-12-31: «الكيبورد مرات يخربط بالالعاب صلحيه
    في كل الالعاب بدون تكرار ولا تداخل»): the middle — question,
@@ -21603,7 +21579,6 @@ function gameFloatHtml(headHtml, midHtml, footHtml){
     '<div class="game-mid">' + midHtml +
     '</div><div class="game-foot">' + footHtml + '</div>';
 }
-var gameRevealRound = -1;
 function renderGame(){
   loadGameState();
   var card = $("gameCard");
