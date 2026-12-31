@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612530000">
+<meta name="majlis-build" content="202612532000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1202,7 +1202,16 @@ body:has(#gameCard.show.play.page) #roomLiveMini{opacity:0;visibility:hidden;poi
    overflow their card, then gives the taller cards more
    of the height and tightens the head; a card still too
    full opens whole on a tap, so no answer is ever clipped
-   away and nothing ever scrolls. */
+   away and nothing ever scrolls. The report's detail block
+   on this page is a plain div, NEVER a <details>: build
+   202612530000 put the five cards inside an open <details>
+   made display:flex, and on the iPhone the cards collapsed
+   to thin clipped strips at the top with the rest of the
+   page empty (Haitham's screenshot, 2026-12-31: «شوفي كيف
+   طلع التقرير بعد ماخلصنا لعب») — the flex height never
+   reached the cards through the details element. The chat
+   copy keeps its folded <details>, where the cards stand
+   at natural height and nothing is squeezed. */
 #gameCard.show.play.page.result{width:100%}
 #gameCard.show.play.page.result .game-inner{
   padding:calc(clamp(30px,5.5vh,48px) +
@@ -1215,9 +1224,9 @@ body:has(#gameCard.show.play.page) #roomLiveMini{opacity:0;visibility:hidden;poi
 #gameCard.show.play.page.result .invite-orb{
   width:clamp(44px,6vh,54px);height:clamp(44px,6vh,54px);flex:none}
 #gameCard.show.play.page.result .gresult{flex:1;min-height:0;
-  width:100%;display:flex}
+  width:100%;min-width:0;display:flex}
 #gameCard.show.play.page.result .gres{flex:1;min-height:0;
-  display:flex;flex-direction:column}
+  width:100%;min-width:0;display:flex;flex-direction:column}
 #gameCard.show.play.page.result .gres-title{display:flex;
   align-items:center;gap:10px;flex:none;
   font-size:12.5px;line-height:1.4;
@@ -1248,8 +1257,10 @@ body:has(#gameCard.show.play.page) #roomLiveMini{opacity:0;visibility:hidden;poi
   position:absolute;left:50%;bottom:-4px;
   transform:translateX(-50%);font-size:11px;line-height:1}
 #gameCard.show.play.page.result .gres-rows{flex:1;min-height:0;
+  width:100%;display:flex;flex-direction:column;
   margin-top:5px;gap:6px}
 #gameCard.show.play.page.result .gres-row{flex:1 1 0;min-height:0;
+  width:100%;
   justify-content:center;overflow:hidden;
   padding:4px 10px;border-radius:15px;gap:1px;
   background:rgba(8,22,46,.44);
@@ -6959,7 +6970,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612530000";
+var MAJLIS_BUILD = "202612532000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -21797,9 +21808,13 @@ function maybeFinishGame(){
      answer open — and stands until «إغلاق» (Haitham,
      2026-12-31: «الاجابات تختفي قبل ما الحق اشوف»); the
      compact folded copy still goes to the chat */
-  activeGame.resultHtml = chatHtml.replace(
-    '<details class="gres-more">',
-    '<details class="gres-more" open>');
+  activeGame.resultHtml = chatHtml
+    .replace('<details class="gres-more">',
+             '<div class="gres-more">')
+    .replace('<summary class="gres-sum">',
+             '<div class="gres-sum">')
+    .replace('</summary>', '</div>')
+    .replace('</details>', '</div>');
   if(!awarded[activeGame.id]){
     awarded[activeGame.id] = true;
     try{
@@ -21915,8 +21930,11 @@ function fitGameResult(){
   if(!card || !card.classList.contains("result")) return;
   if(card.querySelector(".gres-row.gres-expanded")) return;
   var g = card.querySelector(".gres");
-  if(!g) return;
-  var rows = card.querySelectorAll(".gres-row");
+  var rowsEl = card.querySelector(".gres-rows");
+  if(!g || !rowsEl) return;
+  var rows = Array.prototype.slice.call(
+    card.querySelectorAll(".gres-row"));
+  if(!rows.length) return;
   card.removeAttribute("data-result-tight");
   rows.forEach(function(row){
     row.style.flex = "";
@@ -21926,25 +21944,63 @@ function fitGameResult(){
   var scale = 1;
   g.style.setProperty("--gres-fit", "1");
   function over(){
-    var bad = false;
-    rows.forEach(function(row){
-      if(row.scrollHeight > row.clientHeight + 1) bad = true;
+    return rows.some(function(row){
+      return row.scrollHeight > row.clientHeight + 1;
     });
-    return bad;
+  }
+  /* each card's natural height at the current type size,
+     measured with the card standing free — then the height
+     the page actually left the five cards is shared out in
+     proportion to those heights, so a card with a long
+     answer stands taller than a short one and no card is
+     squeezed below its own text while space remains */
+  function natural(){
+    rows.forEach(function(row){
+      row.style.flex = "none";
+      row.style.height = "auto";
+      row.style.overflow = "visible";
+    });
+    var hs = rows.map(function(row){ return row.offsetHeight; });
+    rows.forEach(function(row){
+      row.style.height = "";
+      row.style.overflow = "";
+    });
+    return hs;
+  }
+  function share(hs){
+    rows.forEach(function(row, i){
+      row.style.flex = Math.max(1, hs[i]) + " 1 0";
+    });
+  }
+  function totalOf(hs){
+    return hs.reduce(function(a, b){ return a + b; }, 0) +
+      6 * (rows.length - 1);
   }
   function stepDown(floor){
     while(scale > floor && over()){
       scale = Math.max(floor,
-        Math.round((scale - 0.04) * 100) / 100);
+        Math.round((scale - 0.03) * 100) / 100);
       g.style.setProperty("--gres-fit", String(scale));
+      share(natural());
     }
   }
-  stepDown(0.72);
+  var avail = rowsEl.clientHeight;
+  if(avail > 0){
+    var hs = natural();
+    if(totalOf(hs) > avail){
+      scale = Math.max(0.66,
+        Math.round((avail / totalOf(hs)) * 100) / 100);
+      g.style.setProperty("--gres-fit", String(scale));
+      hs = natural();
+    }
+    share(hs);
+  }
+  stepDown(0.62);
   if(over()){
+    /* still too full: the head tightens, freeing its height
+       to the cards, and the shares are measured again */
     card.setAttribute("data-result-tight", "1");
-    rows.forEach(function(row){
-      row.style.flex = Math.max(1, row.scrollHeight) + " 1 0";
-    });
+    share(natural());
     stepDown(0.58);
   }
   if(over()){
@@ -22073,11 +22129,20 @@ function renderGame(){
   if(activeGame.done){
     /* the result stands on the page with every answer open
        until «إغلاق» — it never disappears on a timer */
+    var savedResult = (activeGame.resultHtml &&
+       activeGame.resultHtml.indexOf('class="gres"') >= 0)
+      ? activeGame.resultHtml
+          .replace('<details class="gres-more" open>',
+                   '<div class="gres-more">')
+          .replace('<details class="gres-more">',
+                   '<div class="gres-more">')
+          .replace('<summary class="gres-sum">',
+                   '<div class="gres-sum">')
+          .replace('</summary>', '</div>')
+          .replace('</details>', '</div>')
+      : "";
     var resHtml = '<div class="gresult">' +
-      (activeGame.resultHtml &&
-       activeGame.resultHtml.indexOf('class="gres"') >= 0
-        ? activeGame.resultHtml
-        : "انتهت اللعبة ✦<br>النتيجة في المحادثة تحت") +
+      (savedResult || "انتهت اللعبة ✦<br>النتيجة في المحادثة تحت") +
       '</div>';
     var closeHtml =
       '<div role="button" class="gmain" id="gameClose">إغلاق</div>';
