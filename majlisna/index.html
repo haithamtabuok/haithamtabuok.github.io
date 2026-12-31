@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1e4a">
-<meta name="majlis-build" content="202612554000">
+<meta name="majlis-build" content="202612556000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -473,34 +473,48 @@ header .title-wrap{flex:1;min-width:0;text-align:right}
 .post-name .lvl-seg img,.banner-who-text .lvl-seg img{height:26px;margin:-3px 0}
 .set-profile .who .lvl-seg img{height:29px;margin:-4px 0}
 .dm-title .lvl-seg img{height:31px;margin:-4px 0}
-/* chat / DM sender: name and level inside ONE frosted pill —
-   the name segment plain, the level segment coloured and
-   flush inside the same outline, never a second capsule */
-.name-lvl.pill{gap:2px;padding:2px;border-radius:999px;
+/* chat / DM sender: the frosted frame belongs to the NAME
+   alone and the level badge stands free beside it, outside
+   the frame with nothing behind it («الليفل طلعه من اطار
+   الاسم وخليه مفرغ بجنبه بالضبط», 2026-12-31) — inside the
+   frame it read crowded («حسبته زحمه مو مناسب»). Same side,
+   same size-2 proportion, one small gap so the two still
+   read as one unit. */
+.name-lvl.pill{gap:4px;padding:0;border:0;background:none;
+  box-shadow:none;backdrop-filter:none;
+  -webkit-backdrop-filter:none}
+.name-lvl.pill .msg-name{flex:0 1 auto;min-width:0;
+  padding:2px 11px;border-radius:999px;
   background:linear-gradient(150deg,rgba(255,255,255,.66),rgba(255,255,255,.38));
   border:1px solid rgba(255,255,255,.66);
   box-shadow:0 4px 14px rgba(3,12,28,.20),inset 0 1px 0 rgba(255,255,255,.75);
   backdrop-filter:blur(14px) saturate(1.35);
   -webkit-backdrop-filter:blur(14px) saturate(1.35)}
-.name-lvl.pill .msg-name{background:none;border:0;box-shadow:none;
-  backdrop-filter:none;-webkit-backdrop-filter:none;
-  padding:1px 4px;padding-inline-start:9px;padding-inline-end:2px}
-#dmSheet .dm-sender .name-lvl.pill{background:rgba(0,0,0,.045);
-  border-color:rgba(0,0,0,.08);box-shadow:none;
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-#dmSheet .dm-sender .name-lvl.pill .msg-name{background:none;border:0}
-/* seat: the same merged pill under the picture, sized to the
-   seat so the row never moves; long names ellipsis inside it */
-.name-lvl.seat{gap:2px;max-width:92px;padding:2px;border-radius:999px;
+.name-lvl.pill .lvl-seg{background:none;border:0;box-shadow:none}
+#dmSheet .dm-sender .name-lvl.pill{background:none;border:0;
+  box-shadow:none;backdrop-filter:none;
+  -webkit-backdrop-filter:none}
+#dmSheet .dm-sender .name-lvl.pill .msg-name{
+  background:rgba(0,0,0,.045);border:1px solid rgba(0,0,0,.08);
+  box-shadow:none;backdrop-filter:none;
+  -webkit-backdrop-filter:none}
+/* seat: the same rule under the picture — the name keeps its
+   own pill, the badge free beside it; long names ellipsis
+   inside the name pill, the badge never squeezed */
+.name-lvl.seat{gap:3px;max-width:96px;padding:0;border:0;
+  background:none;box-shadow:none;backdrop-filter:none;
+  -webkit-backdrop-filter:none}
+.seat:not(.empty) .nm{height:24px;display:flex;align-items:center;justify-content:center;overflow:visible}
+.seat .seat-name{flex:0 1 auto;min-width:0;
+  font-size:13px;line-height:1.3;color:#111;
+  padding:2px 9px;border-radius:999px;
   background:linear-gradient(150deg,rgba(255,255,255,.64),rgba(255,255,255,.36));
   border:1px solid rgba(255,255,255,.60);
   box-shadow:0 4px 14px rgba(3,12,28,.22),inset 0 1px 0 rgba(255,255,255,.72);
   backdrop-filter:blur(14px) saturate(1.35);
-  -webkit-backdrop-filter:blur(14px) saturate(1.35)}
-.seat:not(.empty) .nm{height:24px;display:flex;align-items:center;justify-content:center}
-.seat .seat-name{font-size:13px;line-height:1.3;color:#111;
-  padding-inline-start:7px;padding-inline-end:1px;
+  -webkit-backdrop-filter:blur(14px) saturate(1.35);
   white-space:pre;overflow:hidden;text-overflow:ellipsis;unicode-bidi:isolate}
+.name-lvl.seat .lvl-seg{background:none;border:0;box-shadow:none}
 /* plain name lines: the coloured segment rides attached to
    the name on its own line, the name ellipsis-ing first */
 .online-who .name-lvl,.member-row .name-lvl,.dm-conv .who .name-lvl,
@@ -7176,7 +7190,7 @@ try{window.__asset("assets/gift-palace-alpha.mp4");window.__asset("assets/gift-b
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612554000";
+var MAJLIS_BUILD = "202612556000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10617,10 +10631,10 @@ function levelSegHtml(xp, size){
     ' aria-label="لفل ' + level + '" title="لفل ' + level + '">' +
     levelIconHtml(level) + "</span>";
 }
-/* name + level as one merged unit; kind "pill" is the frosted
-   chat pill, "seat" the seat pill, anything else the plain
-   name line. With no known experience the name stands alone
-   exactly as before. */
+/* name + level as one merged unit; kind "pill" / "seat" frame
+   the NAME alone with the badge free beside it, outside the
+   frame; anything else is the plain name line. With no known
+   experience the name stands alone exactly as before. */
 function nameLevelHtml(nameHtml, xp, size, kind){
   var seg = levelSegHtml(xp, size);
   return '<span class="name-lvl ' + (kind || "plain") +
