@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612696000">
+<meta name="majlis-build" content="202612697000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -10290,7 +10290,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612696000";
+var MAJLIS_BUILD = "202612697000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -15536,12 +15536,40 @@ function pumpLevelNotice(){
    else still sees the small capsule in the room, unchanged. */
 var level6Timer = null, level6Retry = null, level6Level = 6;
 var level6Kind = "badges", level6Queue = [], level6Busy = false;
-function level6PlaceOk(){
-  var inRoom = document.body.classList.contains("room-inside");
-  var inArena = typeof currentTab !== "undefined" &&
-    currentTab === "arena";
-  if(!inRoom && !inArena) return false;
+var level6SeenVal = "";
+function level6PlaceOk(kind){
+  /* كل إشعار بمكانه المناسب (2027-01-01): the level-6 and
+     level-20 unlock cards stand in the room or الساحة as
+     settled, but the خلفية الملف gate card is an account
+     notice with nothing to do with the room («هذا بس لانه
+     اشعار خاص بالحساب ماله دخل بالغرفة» ثم «المفروض
+     يوصلها برع») — it reaches her outside the room, on
+     whichever page she opens the app to (صفحة الغرفة,
+     الرسائل, الساحة, الألعاب, حسابي), and inside the room
+     too if that is where she already stands. It never waits
+     for دخول الغرفة. Only the entry screen and the splash
+     are not its place: nobody is signed in there yet */
+  if(kind === "pfbgGate"){
+    if(!document.body.classList.contains("in-room"))
+      return false;
+    var entry = $("entry");
+    if(entry && entry.classList.contains("show")) return false;
+    var sp = $("splash");
+    if(sp && !sp.classList.contains("gone")) return false;
+  }else{
+    var inRoom = document.body.classList.contains("room-inside");
+    var inArena = typeof currentTab !== "undefined" &&
+      currentTab === "arena";
+    if(!inRoom && !inArena) return false;
+  }
   if(document.querySelector(".sheet-wrap.show")) return false;
+  /* a full page standing over the tabs (صفحة المنشور / كتابة
+     منشور) is not interrupted either: the card waits quietly
+     and drops in once it closes, still outside the room */
+  var pp = $("postPage");
+  if(pp && pp.classList.contains("show")) return false;
+  var cp = $("composePage");
+  if(cp && cp.classList.contains("show")) return false;
   var m = $("modal");
   if(m && m.classList.contains("show")) return false;
   var g = $("grantCardWrap");
@@ -15560,15 +15588,36 @@ function level6PlaceOk(){
 }
 function armLevel6Timer(){
   clearTimeout(level6Timer);
+  /* the account notice is not temporary («والاشعار مايختفي
+     لين اضغط على الخيار مش موقت»): no timer ever takes the
+     خلفية الملف gate card away — it stands until she herself
+     presses حسنًا, عرض ملفي or the ✕. The unlock cards keep
+     leaving by themselves as settled */
+  if(level6Kind === "pfbgGate") return;
   level6Timer = setTimeout(hideLevel6Notice, 12000);
 }
-function hideLevel6Notice(){
+function hideLevel6Notice(unseen){
   var el = $("level6Notice");
   if(el){
     el.classList.remove("show");
     el.setAttribute("aria-hidden", "true");
   }
   clearTimeout(level6Timer);
+  /* the gate notice counts as seen only once she presses a
+     choice on it (حسنًا / عرض ملفي / ✕ all land here; the
+     click event they pass is not `true`). Closing the app,
+     or logging out under it — showEntry passes true — leaves
+     it unseen, so it stands again outside the room on her
+     next entry until she answers it */
+  if(level6Kind === "pfbgGate" && level6SeenVal){
+    if(unseen !== true){
+      try{
+        localStorage.setItem("majlis-pbg-gate-notice",
+          level6SeenVal);
+      }catch(e){}
+    }
+    level6SeenVal = "";
+  }
   if(level6Busy){
     level6Busy = false;
     setTimeout(pumpLevel6Notice, 480);
@@ -15600,8 +15649,12 @@ function showLevel6Notice(level, kind, bgName, seenVal){
    20» then «يجيها إشعار»): the account itself is told, once,
    on the same card — what was removed, where she stands,
    and that her own chosen artwork returns by itself at 20.
-   Only once her experience is truly settled (seeded), so
-   nobody at 20+ is told wrongly while a merge is landing */
+   It is an account notice, not a room one («اشعار خاص
+   بالحساب ماله دخل بالغرفة»): it reaches her outside the
+   room as soon as the app opens and her account settles,
+   never only after دخول الغرفة. Only once her experience
+   is truly settled (seeded), so nobody at 20+ is told
+   wrongly while a merge is landing */
 function maybePfbgGateNotice(){
   try{
     if(!me || !myXpSeeded()) return;
@@ -15615,6 +15668,11 @@ function maybePfbgGateNotice(){
     var seenKey = "majlis-pbg-gate-notice";
     var seenVal = who + ":" + raw;
     if(localStorage.getItem(seenKey) === seenVal) return;
+    /* already standing unanswered, or already queued: it
+       counts as seen only when she presses a choice, so
+       without this the same card would queue behind itself
+       and stand a second time after she answers it */
+    if(level6Busy && level6Kind === "pfbgGate") return;
     if(level6Queue.some(function(q){
         return q.kind === "pfbgGate"; })) return;
     showLevel6Notice(level, "pfbgGate", PFBGS[raw].name,
@@ -15623,14 +15681,23 @@ function maybePfbgGateNotice(){
 }
 function pumpLevel6Notice(){
   if(level6Busy || !level6Queue.length) return;
-  if(!level6PlaceOk()){
+  /* the first card whose own place this is: an account notice
+     standing behind an unlock card that is still waiting for
+     the room or الساحة is never held back by it — each
+     notice reaches her in its own place, in queue order
+     within that place */
+  var qi = -1;
+  for(var i = 0; i < level6Queue.length; i++){
+    if(level6PlaceOk(level6Queue[i].kind)){ qi = i; break; }
+  }
+  if(qi < 0){
     clearTimeout(level6Retry);
     level6Retry = setTimeout(pumpLevel6Notice, 1500);
     return;
   }
   var el = $("level6Notice");
   if(!el){ level6Queue = []; return; }
-  var n = level6Queue.shift();
+  var n = level6Queue.splice(qi, 1)[0];
   level6Busy = true;
   level6Level = n.level;
   level6Kind = n.kind;
@@ -15638,14 +15705,13 @@ function pumpLevel6Notice(){
     ? "خلفية الملف تُفتح عند المستوى 20"
     : "وصلت إلى المستوى " + level6Level;
   $("l6BadgeIcon").innerHTML = levelIconHtml(level6Level);
+  level6SeenVal = level6Kind === "pfbgGate"
+    ? (n.seenVal || "") : "";
   if(level6Kind === "pfbgGate"){
-    /* shown at last: only now is it marked seen, so closing
-       the app before reaching the room or الساحة never
-       swallows the notice */
-    try{
-      if(n.seenVal) localStorage.setItem(
-        "majlis-pbg-gate-notice", n.seenVal);
-    }catch(e){}
+    /* standing at last, outside the room on her own page —
+       and not marked seen yet: it stays until she presses a
+       choice, and closing the app before that never
+       swallows it (hideLevel6Notice marks it seen) */
     $("l6UnlockText").textContent =
       "أُزيلت خلفيتك مؤقتًا — مستواك الآن " + level6Level;
     $("l6Sub").textContent = "ستعود خلفيتك" +
@@ -33179,6 +33245,12 @@ async function startApp(){
 function showEntry(mode){
   exitTypingNow();
   closeSheets();
+  /* an unanswered account notice never stands over the entry
+     screen, and logging out under it is not an answer: it
+     leaves unseen and stands again on her next entry */
+  if(typeof hideLevel6Notice === "function" &&
+     typeof level6Busy !== "undefined" && level6Busy)
+    hideLevel6Notice(true);
   if(typeof closePostPage === "function") closePostPage();
   if(typeof closeComposePage === "function") closeComposePage();
   resetKeyboardVars();
