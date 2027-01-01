@@ -1,4 +1,4 @@
-/* نجد ظفار — app shell on the device.
+/* مجلسنا — app shell on the device.
    The page itself and the fonts live on the phone so the app
    opens instantly and whole even with no connection. Page
    navigations are network-first: online, the newest build
