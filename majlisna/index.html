@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612645000">
+<meta name="majlis-build" content="202612646000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -8823,7 +8823,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612645000";
+var MAJLIS_BUILD = "202612646000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -25314,6 +25314,29 @@ function setGameOpponent(sender){
   if(sender.key) activeGame.oppKey = sender.key;
   if(sender.seat) activeGame.oppSeat = sender.seat;
 }
+/* the players' pictures follow their ACCOUNTS, never the
+   internal seat: فرح's completed account sits on the haitham
+   seat on her phone, so her game events arrive from="haitham"
+   and oppSeat named MY seat — بينقو then wore my picture
+   under her name on every screen (2027-01-01: «في لعبة
+   بينقو انا وفرح نلعب بس تضهر صورتي انا بس مايضهر حساب
+   وصوره الخصم»). Her account key resolves her live presence
+   picture and frame, or what this phone remembers of her;
+   the seat mirror stands only for a legacy opponent whose
+   seat is not mine, and never for a crossed seat. */
+function gameMyAvatarHtml(){ return dispAvatar(me, true); }
+function gameOppAvatarHtml(){
+  var key = activeGame && activeGame.oppKey;
+  if(key && key.indexOf("a:") === 0){
+    var acct = key.slice(2);
+    if(peerGuestForId("guest:" + acct))
+      return dispAvatar("guest:" + acct, true);
+  }
+  var seat = activeGame && activeGame.oppSeat;
+  if(seat && seat !== me) return avatarInner(seat, true);
+  return esc(graphemeList((activeGame && activeGame.oppName) ||
+    "؟")[0] || "؟");
+}
 function gameOppHtml(){
   return activeGame && activeGame.oppName
     ? styledNameHtml(activeGame.oppName, activeGame.oppStyle || "")
@@ -26451,10 +26474,9 @@ function bingoRewardsHtml(b, side){
     var cl = claims[rank - 1];
     if(!cl) return "";
     var ava = cl.mine
-      ? '<span class="bingo-ava">' + avatarInner(me, true) + '</span>'
+      ? '<span class="bingo-ava">' + gameMyAvatarHtml() + '</span>'
       : '<span class="bingo-ava">' +
-        (activeGame.oppSeat ? avatarInner(activeGame.oppSeat, true)
-          : esc(graphemeList(activeGame.oppName || "؟")[0] || "؟")) +
+        gameOppAvatarHtml() +
         '</span>';
     return '<div class="bingo-rw-who">' + ava + '</div>' +
       (side ? "" : '<div class="bingo-rw-name">' +
@@ -26462,9 +26484,8 @@ function bingoRewardsHtml(b, side){
   }
   var restWho = claims.slice(1).map(function(cl){
     return '<span class="bingo-ava">' + (cl.mine
-      ? avatarInner(me, true)
-      : (activeGame.oppSeat ? avatarInner(activeGame.oppSeat, true)
-        : esc(graphemeList(activeGame.oppName || "؟")[0] || "؟"))) +
+      ? gameMyAvatarHtml()
+      : gameOppAvatarHtml()) +
       '</span>';
   }).join("");
   return '<div class="bingo-reward">' +
@@ -26491,8 +26512,13 @@ function bingoLobbyHtml(b){
       ? '<div class="bingo-wait">في انتظار بدء اللعبة…</div>'
       : "";
   return bingoTopHtml() + bingoBallsHtml() +
-    '<div class="bingo-ava-row"><span class="bingo-ava">' +
-      avatarInner(me, true) + '</span></div>' +
+    '<div class="bingo-players"><span class="bingo-count">2</span>' +
+      '<span class="bingo-ava" role="img" aria-label="' +
+      esc((activeGame && activeGame.selfName) || myGameName()) +
+      '">' + gameMyAvatarHtml() + '</span>' +
+      '<span class="bingo-ava" role="img" aria-label="' +
+      esc((activeGame && activeGame.oppName) || "الطرف الآخر") +
+      '">' + gameOppAvatarHtml() + '</span></div>' +
     '<div class="bingo-note">لعبة Bingo هي للأغراض الترفيهية فقط، ' +
       'ولا يمكن الحصول على أي فوائد نقدية أو اقتصادية منها.</div>' +
     '<div class="bingo-price"><span class="bingo-coin">✦</span> ' +
@@ -26514,10 +26540,9 @@ function bingoGoHtml(b){
   var cards = bingoMyCards(b);
   return bingoTopHtml() + bingoBallsHtml() +
     '<div class="bingo-players"><span class="bingo-count">2</span>' +
-      '<span class="bingo-ava">' + avatarInner(me, true) + '</span>' +
+      '<span class="bingo-ava">' + gameMyAvatarHtml() + '</span>' +
       '<span class="bingo-ava">' +
-      (activeGame.oppSeat ? avatarInner(activeGame.oppSeat, true)
-        : esc(graphemeList(activeGame.oppName || "؟")[0] || "؟")) +
+      gameOppAvatarHtml() +
       '</span></div>' +
     '<div class="bingo-wait">في انتظار بدء اللعبة…</div>' +
     '<div class="bingo-go">GO!</div>' +
@@ -26561,10 +26586,9 @@ function bingoPlayHtml(b, now){
   return bingoTopHtml() +
     '<div class="bingo-players" style="margin:4px 0 0">' +
       '<span class="bingo-count">2</span>' +
-      '<span class="bingo-ava">' + avatarInner(me, true) + '</span>' +
+      '<span class="bingo-ava">' + gameMyAvatarHtml() + '</span>' +
       '<span class="bingo-ava">' +
-      (activeGame.oppSeat ? avatarInner(activeGame.oppSeat, true)
-        : esc(graphemeList(activeGame.oppName || "؟")[0] || "؟")) +
+      gameOppAvatarHtml() +
       '</span></div>' + balls +
     '<span class="bingo-remain">عدد الـ Bingo المتبقي <b>' +
       remain + '</b></span>' +
@@ -26623,11 +26647,8 @@ function bingoResultsHtml(b, now){
         (rank ? ord[rank - 1] + ' BINGO' : 'لا يوجد BINGO') +
         '</span></span>' +
         '<span class="bingo-ava">' + (r.mine
-          ? avatarInner(me, true)
-          : (activeGame.oppSeat
-            ? avatarInner(activeGame.oppSeat, true)
-            : esc(graphemeList(activeGame.oppName || "؟")[0] ||
-              "؟"))) + '</span>' +
+          ? gameMyAvatarHtml()
+          : gameOppAvatarHtml()) + '</span>' +
         '<span class="bingo-res-crown">' +
         (rank === 1 ? "👑" : rank === 2 ? "🥈" : "—") +
         '</span></div>';
