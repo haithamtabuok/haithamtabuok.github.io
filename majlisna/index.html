@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612686000">
+<meta name="majlis-build" content="202612687000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -8706,6 +8706,20 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
 .pf-gift-top img,.pf-gift-top.fill img{max-height:none;
   flex:none}
 
+/* هدية واحدة لا تتمدد (2027-01-01، صورته: «ماعنده الا هديه
+   وحده ليش تضهر كذا ؟»): with three badges beside it the
+   gifts card stands three tiles tall, and a lone gift's
+   single grid row stretched its tile the card's whole
+   height — a tall narrow column with the picture lost in
+   its middle. A gift tile now keeps its natural height
+   (the approved tile's own 96px at most) and centres in
+   its row, however tall شاراتي makes the card; the fill
+   rows beside three badges are shorter than that cap, so
+   six gifts still fill the box exactly as before. And a
+   single gift type takes the card's full width instead of
+   clinging to one column over an empty one. */
+.pf-gift-top .pf-gt{height:min(100%,96px);align-self:center}
+.pf-gift-top.solo .pf-gt{grid-column:1/-1}
 /* الساحة head turns to glass on scroll (his order 2027-01-01:
    «اريد نفس الفكره اطبقها هنا في الساحة» then «وكتابه المنشور
    والاشعارات ؟» — answered «يبقون بنفس مكانهم داخل الشريط
@@ -9941,7 +9955,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612686000";
+var MAJLIS_BUILD = "202612687000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -20853,7 +20867,9 @@ function fillProfile(id){
     (giftTop
       ? '<div class="pf-gift-top' +
         (Math.min(giftKeys.length, giftSlots) > 4
-          ? ' fill' : "") + '">' + giftTop + '</div>'
+          ? ' fill'
+          : Math.min(giftKeys.length, giftSlots) === 1
+            ? ' solo' : "") + '">' + giftTop + '</div>'
       : '<div class="pf-gifts-empty">' +
         (isMe ? "لم تصلك هدايا حتى الآن"
           : "لم تصله هدايا حتى الآن") +
