@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612690000">
+<meta name="majlis-build" content="202612691000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -9718,7 +9718,7 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
     <div class="l6-badge"><span class="l6-rays" aria-hidden="true"></span><span id="l6BadgeIcon" aria-hidden="true"></span><span class="l6-spark s1" aria-hidden="true">✦</span><span class="l6-spark s2" aria-hidden="true">✦</span><span class="l6-spark s3" aria-hidden="true">✦</span></div>
     <div class="l6-text">
       <b id="l6Title">وصلت إلى المستوى 6</b>
-      <span class="l6-unlock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.8-1.3"/></svg><span>فُتحت صفحة «شاراتي» في ملفك الشخصي</span></span>
+      <span class="l6-unlock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.8-1.3"/></svg><span id="l6UnlockText">فُتحت صفحة «شاراتي» في ملفك الشخصي</span></span>
       <span class="l6-sub" id="l6Sub">وهذه شارتك الجديدة، وقد أصبحت فضية</span>
     </div>
   </div>
@@ -10088,7 +10088,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612690000";
+var MAJLIS_BUILD = "202612691000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -15027,6 +15027,7 @@ function pumpLevelNotice(){
    by itself; touching it holds it a little longer. Everyone
    else still sees the small capsule in the room, unchanged. */
 var level6Timer = null, level6Retry = null, level6Level = 6;
+var level6Kind = "badges", level6Queue = [], level6Busy = false;
 function level6PlaceOk(){
   var inRoom = document.body.classList.contains("room-inside");
   var inArena = typeof currentTab !== "undefined" &&
@@ -15037,9 +15038,14 @@ function level6PlaceOk(){
   if(m && m.classList.contains("show")) return false;
   var g = $("grantCardWrap");
   if(g && g.classList.contains("show")) return false;
-  /* a gift still playing (the usual way level 6 is reached):
-     wait for it to finish, so its pill never lands inside
-     this card — «مش متناسقة» */
+  /* a tier celebration standing full-screen: this card waits
+     under it and drops in once it closes, never expiring
+     unseen behind it */
+  var tc = $("tierCeleb");
+  if(tc && tc.classList.contains("show")) return false;
+  /* a gift still playing (the usual way these levels are
+     reached): wait for it to finish, so its pill never lands
+     inside this card — «مش متناسقة» */
   var gs = $("giftStage");
   if(gs && gs.classList.contains("show")) return false;
   return true;
@@ -15055,23 +15061,57 @@ function hideLevel6Notice(){
     el.setAttribute("aria-hidden", "true");
   }
   clearTimeout(level6Timer);
+  if(level6Busy){
+    level6Busy = false;
+    setTimeout(pumpLevel6Notice, 480);
+  }
 }
-function showLevel6Notice(level){
-  level6Level = Math.max(6, Math.floor(level) || 6);
-  clearTimeout(level6Retry);
+/* the same white-and-gold card also announces خلفية الملف
+   opening at level 20 (2027-01-01: «اذا وصل لفل 20 ايش
+   الاشعار الي يجيه» then «ماجاء شي» — the small top capsule
+   was lost over the seats while the gift that earned it was
+   still playing, and a jump over a tier boundary swallowed
+   it entirely). Level 20 is an unlock like level 6, so it
+   gets the same card: centred, waiting for the gift and any
+   tier celebration to finish, with اختيار خلفية carrying
+   him straight to the picker. Queued, so one big gift
+   crossing 6 and 20 (or a tier) shows each arrival in order */
+function showLevel6Notice(level, kind){
+  level6Queue.push({
+    level:Math.max(kind === "pfbg" ? 20 : 6,
+      Math.floor(level) || (kind === "pfbg" ? 20 : 6)),
+    kind:kind === "pfbg" ? "pfbg" : "badges"});
+  pumpLevel6Notice();
+}
+function pumpLevel6Notice(){
+  if(level6Busy || !level6Queue.length) return;
   if(!level6PlaceOk()){
-    level6Retry = setTimeout(function(){
-      showLevel6Notice(level6Level);
-    }, 1500);
+    clearTimeout(level6Retry);
+    level6Retry = setTimeout(pumpLevel6Notice, 1500);
     return;
   }
   var el = $("level6Notice");
-  if(!el) return;
+  if(!el){ level6Queue = []; return; }
+  var n = level6Queue.shift();
+  level6Busy = true;
+  level6Level = n.level;
+  level6Kind = n.kind;
   $("l6Title").textContent = "وصلت إلى المستوى " + level6Level;
   $("l6BadgeIcon").innerHTML = levelIconHtml(level6Level);
-  $("l6Sub").textContent = level6Level <= 10
-    ? "وهذه شارتك الجديدة، وقد أصبحت فضية"
-    : "وهذه شارتك الجديدة";
+  if(level6Kind === "pfbg"){
+    $("l6UnlockText").textContent =
+      "فُتحت لك خلفية الملف في ملفك الشخصي";
+    $("l6Sub").textContent =
+      "اختر خلفيتك الآن، أو لاحقًا من أيقونة الصورة بجانب الترس في ملفك";
+    $("l6View").textContent = "اختيار خلفية";
+  }else{
+    $("l6UnlockText").textContent =
+      "فُتحت صفحة «شاراتي» في ملفك الشخصي";
+    $("l6Sub").textContent = level6Level <= 10
+      ? "وهذه شارتك الجديدة، وقد أصبحت فضية"
+      : "وهذه شارتك الجديدة";
+    $("l6View").textContent = "عرض شاراتي";
+  }
   el.classList.remove("show");
   void el.offsetWidth;
   el.classList.add("show");
@@ -15087,9 +15127,24 @@ function showLevel6Notice(level){
   $("l6Close").addEventListener("click", hideLevel6Notice);
   $("l6Ok").addEventListener("click", hideLevel6Notice);
   $("l6View").addEventListener("click", function(){
+    var kind = level6Kind;
     hideLevel6Notice();
     if(!me) return;
     openProfile(me, $("l6View"));
+    if(kind === "pfbg"){
+      /* اختيار خلفية: land on his profile first, then the
+         خلفية الملف picker opens over it once the page has
+         slid in — back from the picker returns to the
+         profile exactly as it stands */
+      setTimeout(function(){
+        var wrap = $("profileSheet");
+        if(!wrap || !wrap.classList.contains("show") ||
+           profileOf !== me) return;
+        if(typeof openPfbgPicker === "function")
+          openPfbgPicker();
+      }, 480);
+      return;
+    }
     /* land on شاراتي itself: scroll the card into the middle
        of the profile once the page has slid in, and pulse it
        gold so the newly opened page is unmistakable. The
@@ -15280,6 +15335,12 @@ function addXp(n){
         newTi = levelTier(newLevel).i;
     if(oldLevel < 6 && newLevel >= 6)
       showLevel6Notice(newTi > 1 ? 6 : newLevel);
+    /* crossing 20 opens خلفية الملف: the same interactive
+       card as level 6, never the small capsule — and it is
+       queued beside any tier celebration, so a jump over a
+       tier boundary can no longer swallow it */
+    if(oldLevel < 20 && newLevel >= 20)
+      showLevel6Notice(newLevel, "pfbg");
     if(newTi > oldTi){
       /* one celebration per tier boundary crossed, in order —
          a big gift jumping two tiers shows each arrival; the
@@ -15290,12 +15351,10 @@ function addXp(n){
         var entry = LEVEL_TIERS[ti2 - 1][0] + 1;
         showTierCeleb(entry - 1, ti2 === newTi ? newLevel : entry);
       }
-    }else if(!(oldLevel < 6 && newLevel >= 6))
+    }else if(!(oldLevel < 6 && newLevel >= 6) &&
+             !(oldLevel < 20 && newLevel >= 20))
       showLevelNotice(dispName(me), newLevel, true,
-      guest ? guest.gender === "woman" : me === "farah", false,
-      /* crossing 20 opens خلفية الملف, and the capsule says so */
-      oldLevel < 20 && newLevel >= 20
-        ? "فُتحت لك خلفية الملف من أيقونة الصورة في ملفك" : "");
+      guest ? guest.gender === "woman" : me === "farah", false);
     publish({t:"levelup", level:newLevel, xp:myXpValue(),
       name:dispName(me), guest:guest ? 1 : 0,
       guestSnap:guest ? guestSnap(guest) : null,
@@ -15447,7 +15506,8 @@ function trySeedXp(){
   /* seeded straight to level 6 or beyond, شاراتي stands open
      from the first moment — the same card explains it */
   if(level >= 6) showLevel6Notice(level);
-  else if(level > 1)
+  if(level >= 20) showLevel6Notice(level, "pfbg");
+  else if(level > 1 && level < 6)
     showLevelNotice(dispName(me), level, true,
       guest ? guest.gender === "woman" : me === "farah", true);
 }
