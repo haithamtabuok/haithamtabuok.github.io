@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612672000">
+<meta name="majlis-build" content="202612673000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1222,10 +1222,11 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
     transition:opacity .2s ease,visibility 0s linear .2s}
   #typingBelow.show{transform:none;transition:opacity .2s ease,visibility 0s}
 }
-/* entry notice (design 1): one small glass pill on the right,
-   under the seats, in the room's own glass — picture, name and
-   «دخل إلى الغرفة». It slides in from the right edge, rests a
-   few seconds and slides back out; it never takes a tap. */
+/* entry notice: one pill on the right, under the seats —
+   picture, name and «دخل إلى الغرفة». It slides in from the
+   right edge, rests a few seconds and slides back out; it
+   never takes a tap. The banner dressing below is worn by
+   everyone who enters, coloured by their level badge. */
 #entryNotice{position:fixed;z-index:6;right:12px;
   top:calc(env(safe-area-inset-top,0px) + 196px);
   display:flex;align-items:center;gap:7px;max-width:min(64vw,240px);
@@ -1261,25 +1262,24 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
   #entryNotice{transform:none;transition:opacity .3s ease,visibility 0s linear .3s}
   #entryNotice.show{transform:none;transition:opacity .3s ease}
 }
-/* entry banner for the owner and moderators only, exactly as
-   his picture (2026-12-30: «مالك الغرفة ذهبي المشرفين لو بنت
-   وردي نفس الصوره لو ولد ازرق… حددي المشرفين والمالك يكون
-   كذا الباقي نفس الحالي لاتغيريه»): a glowing ribbon across
-   the screen, the picture in a lit ring at its left end with
-   a crown over it, stars around, «دخل الغرفة» + the name in
-   white. Everyone else keeps the small glass pill above. */
-/* near the members' width, a little longer and much slimmer:
-   one line — picture, name, «دخل إلى الغرفة». Approved
-   2026-12-30 («اعتمديه»): end option 3, a soft circular end
-   instead of the broken/slanted rectangle, with the improved
-   motion option 1 — a smooth slide in from the right that
-   settles with a slight spring, a soft sheen travelling
-   across the strip, and the crown and stars popping in as it
-   lands; it leaves with a quicker slide back to the right.
-   The coloured strip lives on ::before so the crown, stars
-   and worn frame above it are never clipped. Gold for the
-   owner, pink for a girl moderator, blue for a boy
-   moderator; members keep the small glass pill above. */
+/* entry banner for EVERYONE who enters, exactly as his
+   video of the owner's entry (2027-01-01: «اريد الدخول الى
+   الغرفة يعتمد على الكل بهذي الطريقة ويكون اللون على حسب
+   لون الشارة»): the same glowing strip for owner,
+   moderators, members and guests alike — one line, picture
+   in a lit ring, name, «دخل إلى الغرفة», stars around —
+   and its colour is the entrant's own level-badge colour,
+   fed in as --entry-* variables from LEVEL_TIERS, so a
+   sapphire badge enters blue, a gold badge gold, a bronze
+   badge bronze. The crown over the picture stays the
+   owner/moderator mark, tinted by the same badge colour.
+   Motion as approved 2026-12-30 («اعتمديه»): a smooth slide
+   in from the right that settles with a slight spring, a
+   soft sheen travelling across the strip, and the crown
+   and stars popping in as it lands; it leaves with a
+   quicker slide back to the right. The coloured strip
+   lives on ::before so the crown, stars and worn frame
+   above it are never clipped. */
 #entryNotice.banner{z-index:64;
   min-width:min(58vw,196px);max-width:min(78vw,286px);
   padding:4px 20px 4px 6px;padding-inline-start:6px;padding-inline-end:20px;
@@ -1306,30 +1306,24 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
   0%{opacity:0;background-position:120% 0}
   25%{opacity:1}
   100%{opacity:0;background-position:-120% 0}}
-#entryNotice.banner.gold::before{
-  background:linear-gradient(270deg,#8a5a08,#d99a1f 34%,#f2c14e 74%,rgba(242,193,78,.92));
-  filter:drop-shadow(0 0 8px rgba(230,170,40,.5))}
-#entryNotice.banner.pink::before{
-  background:linear-gradient(270deg,#a1124f,#e0217a 34%,#f06bab 74%,rgba(240,107,171,.92));
-  filter:drop-shadow(0 0 8px rgba(224,33,122,.5))}
-#entryNotice.banner.blue::before{
-  background:linear-gradient(270deg,#0b3d91,#1668d8 34%,#4da3ff 74%,rgba(77,163,255,.92));
-  filter:drop-shadow(0 0 8px rgba(40,120,230,.5))}
+/* the strip wears the entrant's level-badge colour: deep
+   tone at the picture end, through the badge material, to
+   its bright gem-lit tail — variables set per entry in
+   pumpEntryNotice from LEVEL_TIERS */
+#entryNotice.banner::before{
+  background:linear-gradient(270deg,var(--entry-deep,#8a5a08),
+    var(--entry-mid,#d99a1f) 34%,var(--entry-bright,#f2c14e) 74%,
+    var(--entry-tail,rgba(242,193,78,.92)));
+  filter:drop-shadow(0 0 8px var(--entry-glow,rgba(230,170,40,.5)))}
 #entryNotice.banner .entry-notice-ava{width:26px;height:26px;z-index:1}
 .entry-banner-text{position:relative;z-index:1;flex-direction:row;
   align-items:baseline;gap:6px;white-space:nowrap;
   color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.4)}
 .entry-banner-text b{font-size:12.5px;font-weight:600}
 .entry-banner-text span{flex:none;font-size:11px;color:rgba(255,255,255,.94)}
-#entryNotice.banner.gold .entry-notice-ava{
-  border:1.5px solid #f2c14e;
-  box-shadow:0 0 8px rgba(242,193,78,.9)}
-#entryNotice.banner.pink .entry-notice-ava{
-  border:1.5px solid #f06bab;
-  box-shadow:0 0 8px rgba(240,107,171,.9)}
-#entryNotice.banner.blue .entry-notice-ava{
-  border:1.5px solid #4da3ff;
-  box-shadow:0 0 8px rgba(77,163,255,.9)}
+#entryNotice.banner .entry-notice-ava{
+  border:1.5px solid var(--entry-bright,#f2c14e);
+  box-shadow:0 0 8px var(--entry-glow,rgba(242,193,78,.9))}
 .entry-crown{position:absolute;z-index:3;left:50%;top:-10px;
   width:18px;height:auto;transform:translateX(-50%);
   pointer-events:none;
@@ -1337,12 +1331,8 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
 @keyframes entryCrownSettle{
   0%{opacity:0;transform:translateX(-50%) translateY(5px) scale(.6)}
   100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
-#entryNotice.banner.gold .entry-crown{
-  filter:drop-shadow(0 0 7px rgba(242,193,78,.95))}
-#entryNotice.banner.pink .entry-crown{
-  filter:drop-shadow(0 0 7px rgba(240,107,171,.95))}
-#entryNotice.banner.blue .entry-crown{
-  filter:drop-shadow(0 0 7px rgba(77,163,255,.95))}
+#entryNotice.banner .entry-crown{
+  filter:drop-shadow(0 0 7px var(--entry-glow,rgba(242,193,78,.95)))}
 .entry-star{position:absolute;z-index:3;pointer-events:none;
   filter:drop-shadow(0 0 5px currentColor);
   animation:entryStarPop .7s cubic-bezier(.16,1.3,.3,1) .2s both}
@@ -9674,7 +9664,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612672000";
+var MAJLIS_BUILD = "202612673000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -14117,7 +14107,7 @@ function mergeMyXp(xp, seeded){
    silver shield with its blue gem, laurel and glow, 7–10
    deepen toward platinum until the crowned elite 10, and
    from there the material climbs sky platinum, diamond,
-   gold, royal gold, sapphire, amethyst, ruby, magenta and
+   sapphire, gold, royal gold, amethyst, ruby, magenta and
    cosmic to the
    crowned 200, wings, gem, chevrons and glow growing the
    whole way, crowns on the great milestones). Drawn, not
@@ -14183,7 +14173,7 @@ function levelColors(level){
    own colour and no two tiers read alike. The accent
    overrides mirror levelIconHtml exactly (8–9 a deeper
    blue gem, 10 platinum, 7–10 silver deepening to
-   platinum — gold only arrives at 41, above the sky). */
+   platinum — gold only arrives at 61, after the sapphire). */
 function levelCardVars(level){
   level=Math.max(1,Math.min(200,Math.floor(level)||1));
   var ti=levelTier(level), t=ti.t;
@@ -15660,8 +15650,27 @@ function hideEntryNotice(){
   entryNoticeTimers.forEach(clearTimeout); entryNoticeTimers = [];
   entryNoticeQueue = []; entryNoticeShowing = false;
   var el = $("entryNotice");
-  if(el){ el.classList.remove("show", "banner", "gold", "pink", "blue");
+  if(el){ el.classList.remove("show", "banner");
     el.innerHTML = ""; }
+}
+/* the entry strip's colours from the entrant's level badge
+   (2027-01-01: «ويكون اللون على حسب لون الشارة»): the
+   badge tier's own deep tone, material and gem accent from
+   LEVEL_TIERS, deepened just enough that the white name
+   stays readable on the palest tiers (silver, sky
+   platinum) exactly as it does on gold */
+function entryBadgeColors(level){
+  var t = levelTier(Math.max(1, Math.min(200,
+    Math.floor(level) || 1))).t;
+  var bright = hexLerp(hexLerp(t[2], t[4], 0.32), t[3], 0.34);
+  function rgba(h, a){
+    return "rgba(" + parseInt(h.slice(1, 3), 16) + "," +
+      parseInt(h.slice(3, 5), 16) + "," +
+      parseInt(h.slice(5, 7), 16) + "," + a + ")";
+  }
+  return {deep:t[3], mid:hexLerp(t[2], t[3], 0.40),
+    bright:bright, tail:rgba(bright, 0.92),
+    glow:rgba(bright, 0.55), star:t[4]};
 }
 function pumpEntryNotice(){
   if(entryNoticeShowing || !entryNoticeQueue.length) return;
@@ -15669,41 +15678,39 @@ function pumpEntryNotice(){
   if(!el){ entryNoticeQueue = []; return; }
   var n = entryNoticeQueue.shift();
   entryNoticeShowing = true;
-  var banner = n.role === "owner" ? "gold"
-    : n.role === "moderator" ? (n.female ? "pink" : "blue") : "";
-  el.classList.toggle("banner", !!banner);
-  el.classList.remove("gold", "pink", "blue");
-  if(banner){
-    el.classList.add(banner);
-    var crownFill = banner === "gold" ? "#f2c14e"
-      : banner === "pink" ? "#f06bab" : "#4da3ff";
-    var star = function(x, y, s){
-      return '<svg class="entry-star" style="left:' + x + '%;top:' + y +
-        'px;width:' + s + 'px;color:' + crownFill + '" viewBox="0 0 24 24" aria-hidden="true">' +
-        '<path d="M12 1l2.6 7.4L22 11l-7.4 2.6L12 21l-2.6-7.4L2 11l7.4-2.6z" fill="currentColor"/></svg>';
-    };
-    el.innerHTML =
-      '<span class="entry-notice-ava">' + n.avatar +
+  /* the banner strip for everyone, coloured by the
+     entrant's level badge; the crown stays the
+     owner/moderator mark, in the same badge colour */
+  var badge = entryBadgeColors(n.level);
+  el.classList.add("banner");
+  el.style.setProperty("--entry-deep", badge.deep);
+  el.style.setProperty("--entry-mid", badge.mid);
+  el.style.setProperty("--entry-bright", badge.bright);
+  el.style.setProperty("--entry-tail", badge.tail);
+  el.style.setProperty("--entry-glow", badge.glow);
+  var crowned = n.role === "owner" || n.role === "moderator";
+  var star = function(x, y, s){
+    return '<svg class="entry-star" style="left:' + x + '%;top:' + y +
+      'px;width:' + s + 'px;color:' + badge.star + '" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 1l2.6 7.4L22 11l-7.4 2.6L12 21l-2.6-7.4L2 11l7.4-2.6z" fill="currentColor"/></svg>';
+  };
+  el.innerHTML =
+    '<span class="entry-notice-ava">' + n.avatar +
+      (crowned ?
         '<svg class="entry-crown" viewBox="0 0 64 34" aria-hidden="true">' +
-        '<path d="M6 30L2 8l14 9L32 2l16 15 14-9-4 22z" fill="' + crownFill + '"/>' +
-        '<rect x="7" y="30" width="50" height="3.6" rx="1.8" fill="' + crownFill + '"/>' +
-        '<circle cx="2" cy="6" r="3" fill="' + crownFill + '"/>' +
-        '<circle cx="32" cy="2" r="3.4" fill="' + crownFill + '"/>' +
-        '<circle cx="62" cy="6" r="3" fill="' + crownFill + '"/></svg></span>' +
-      '<span class="entry-notice-text entry-banner-text">' +
-        '<b class="' + nameStyleClass(n.style).trim() + '">' +
-        esc(n.name) + '</b>' +
-        '<span>' + (n.female ? "دخلت إلى الغرفة" : "دخل إلى الغرفة") +
-        '</span></span>' +
-      star(16, -6, 6) + star(40, -8, 5) + star(64, -6, 6) +
-      star(86, -7, 5);
-  }else{
-    el.innerHTML = '<span class="entry-notice-ava">' + n.avatar + '</span>' +
-      '<span class="entry-notice-text"><b class="' +
-      nameStyleClass(n.style).trim() + '">' + esc(n.name) + '</b>' +
+        '<path d="M6 30L2 8l14 9L32 2l16 15 14-9-4 22z" fill="' + badge.bright + '"/>' +
+        '<rect x="7" y="30" width="50" height="3.6" rx="1.8" fill="' + badge.bright + '"/>' +
+        '<circle cx="2" cy="6" r="3" fill="' + badge.bright + '"/>' +
+        '<circle cx="32" cy="2" r="3.4" fill="' + badge.bright + '"/>' +
+        '<circle cx="62" cy="6" r="3" fill="' + badge.bright + '"/></svg>' : "") +
+      '</span>' +
+    '<span class="entry-notice-text entry-banner-text">' +
+      '<b class="' + nameStyleClass(n.style).trim() + '">' +
+      esc(n.name) + '</b>' +
       '<span>' + (n.female ? "دخلت إلى الغرفة" : "دخل إلى الغرفة") +
-      '</span></span>';
-  }
+      '</span></span>' +
+    star(16, -6, 6) + star(40, -8, 5) + star(64, -6, 6) +
+    star(86, -7, 5);
   el.setAttribute("aria-label",
     n.name + (n.female ? " دخلت إلى الغرفة" : " دخل إلى الغرفة"));
   sweepLoadedImgs(el);
@@ -15723,11 +15730,11 @@ function pumpEntryNotice(){
 function showSelfEntryNotice(){
   entryNoticeQueue.push({name:dispName(me), avatar:dispAvatar(me),
     female:guest ? guest.gender === "woman" : me === "farah",
-    style:dispNameStyle(me),
+    style:dispNameStyle(me), level:levelOfXp(myXpValue()),
     role:(typeof myRole === "function" ? myRole() : "")});
   pumpEntryNotice();
 }
-function maybeEntryNotice(key, name, avatar, female, enteredAt, wasPresent, style, role, sameCopyReentry){
+function maybeEntryNotice(key, name, avatar, female, enteredAt, wasPresent, style, role, sameCopyReentry, level){
   var now = Date.now();
   if(enteredAt && enteredAt > (seenEntryByIdentity[key] || 0))
     seenEntryByIdentity[key] = enteredAt;
@@ -15765,7 +15772,9 @@ function maybeEntryNotice(key, name, avatar, female, enteredAt, wasPresent, styl
   if(enteredAt) announcedEntryByIdentity[key] = enteredAt;
   lastEntryNoticeAt[key] = now;
   entryNoticeQueue.push({name:name, avatar:avatar, female:!!female,
-    style:cleanNameStyle(style), role:cleanRole(role)});
+    style:cleanNameStyle(style), role:cleanRole(role),
+    level:(typeof level === "number" && isFinite(level))
+      ? Math.max(1, Math.min(200, Math.floor(level))) : 1});
   pumpEntryNotice();
 }
 /* Re-entry keeps the account's remembered seat when it is free.
@@ -20645,8 +20654,8 @@ function paintLevelInfo(id){
       '4 0 0 1 8 0v3"/></svg></div>';
   /* سلّم الترتيب: every tier in its true order, weakest to
      strongest, each with its own badge and level range, the
-     account's own tier marked — so gold standing above the
-     sky and diamond reads at a glance («صلح الترتيب») */
+     account's own tier marked — blue sapphire before the
+     gold and royal gold, as approved («اعتمد هذا الترتيب») */
   var tiNow = levelTier(pr.level);
   var ladder = LEVEL_TIERS.map(function(t, i){
     var from = i ? LEVEL_TIERS[i - 1][0] + 1 : 1;
@@ -23343,7 +23352,10 @@ async function onWire(raw, wireTopic, brokerI){
          from, which painted فرح gold on هيثم's phone while she
          saw herself pink */
       wireEntryRole(obj.role, gSnap.acct, obj.from, true),
-      guestSameCopyReentry);
+      guestSameCopyReentry,
+      /* their own level, so the strip wears their badge colour */
+      levelOfXp(cleanXp(peerGuest.xp) !== null ? peerGuest.xp
+        : (gSnap.acct ? knownXpForAcct(gSnap.acct) : null)));
     noteIdentityPresent("guest:" + (gSnap.acct || gSnap.name));
     resolveSeatConflict();
     notePresentMembers();
@@ -23514,7 +23526,9 @@ async function onWire(raw, wireTopic, brokerI){
         presenceWasPresent, nameStyleOf(enteredId),
         wireEntryRole(obj.role,
           validDmId(obj.dm) || validDmId(obj.acctId), obj.from,
-          false), sameCopyReentry);
+          false), sameCopyReentry,
+        /* their own level, so the strip wears their badge colour */
+        levelOfXp(cleanXp(obj.xp) !== null ? obj.xp : seatXp[peer]));
       noteIdentityPresent(enteredKey);
     }
     resolveSeatConflict();
