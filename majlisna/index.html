@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612681000">
+<meta name="majlis-build" content="202612682000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3695,23 +3695,24 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
 #imgView{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:85;background:rgba(3,7,16,.96);display:none;place-items:center;padding:18px}
 #imgView.show{display:grid}
 #imgView img{max-width:100%;max-height:92lvh;border-radius:14px}
-#toast{position:fixed;bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:min(78%,330px);z-index:88;
+#toast{position:fixed;top:50%;inset-inline:0;margin:auto;width:fit-content;max-width:min(78%,330px);z-index:88;
   background:linear-gradient(150deg,rgba(24,44,82,.92),rgba(8,20,44,.94));border:1px solid rgba(236,211,160,.55);
   color:#fff;padding:7px 15px;border-radius:999px;font-size:12.5px;font-weight:700;line-height:1.55;
   box-shadow:0 16px 38px rgba(2,10,24,.55),inset 0 1px 0 rgba(255,255,255,.25);
   backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
-  opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .25s ease,transform .25s ease;text-align:center}
-#toast.show{opacity:1;transform:none}
-/* centred notice (2027-01-01: «خلي الاشعار بالمنتصف للصفحة») —
-   this one notice sits in the middle of the page, not near the
-   bottom bar; every other toast keeps its settled place.
-   bottom needs !important: the viewport sync writes an inline
-   style.bottom on #toast (measured clearance above the dock),
-   and an inline bottom beats a plain bottom:auto here — with
-   top:50% also set, the pill stretched into a tall white oval
-   spanning the middle of the page (2027-01-01 bug) */
-#toast.mid{bottom:auto !important;top:50%;transform:translateY(calc(-50% + 6px))}
-#toast.mid.show{transform:translateY(-50%)}
+  opacity:0;transform:translateY(calc(-50% + 6px));pointer-events:none;transition:opacity .25s ease,transform .25s ease;text-align:center}
+#toast.show{opacity:1;transform:translateY(-50%)}
+/* every notice of this kind stands in the middle of the page,
+   never near the bottom (2027-01-01: «دايم اي اشعار لايكون
+   تحت خلي كل الاشعارات الي زي كذا بنص الصفحة») — تم تحديث
+   خلفية الملف, تم تحديث الاسم, تم تحديث صورتك and every other
+   toast alike. bottom needs !important: the viewport sync
+   writes an inline style.bottom on #toast (measured clearance
+   above the dock), and an inline bottom beats a plain
+   bottom:auto here — with top:50% also set, the pill stretched
+   into a tall white oval spanning the middle of the page
+   (2027-01-01 bug) */
+#toast{bottom:auto !important}
 /* update notice (approved 2026-12-30): one small transparent
    glass capsule floating at the top of the page — a red dot,
    «يتوفر تحديث جديد», a gold «حدّث الآن» button and a quiet
@@ -7847,12 +7848,48 @@ body:not(.room-inside) #profileSheet.as-tab .sheet,
 .pf-hero.has-pfbg .pf-username{
   text-shadow:0 1px 0 rgba(255,255,255,.65),
     0 2px 14px rgba(255,255,255,.85)}
-/* the picker is a white card like the profile page it
-   stands on, inside the room and out */
-#pfbgSheet .sheet{width:min(400px,calc(100vw - 20px));
+/* خلفية الملف is a full white page like the profile it opens
+   from, never a floating card whose تثبيت button hides below
+   the fold with nothing showing a scroll is needed
+   (2027-01-01: «صفحة الاختيار ماتبين انه لازم انزل تحت عشان
+   اضغط على اختيار خليها صفحة كاملة وكل شي مرتب ومنسق»):
+   the golden-waves head with its back chevron and title, the
+   hint, the live preview and every background in one ordered
+   column, and the تثبيت button pinned at the page's foot —
+   always in sight, no scrolling needed to reach it */
+#pfbgSheet{background:#fff}
+#pfbgSheet .backdrop{display:none}
+#pfbgSheet .sheet{left:0;top:0;width:100%;height:100%;
+  max-height:none;border:0;border-radius:0;box-shadow:none;
   background:#fff;color:#111;text-shadow:none;
-  backdrop-filter:none;-webkit-backdrop-filter:none}
-#pfbgSheet .hint{color:rgba(0,0,0,.55)}
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  display:flex;flex-direction:column;overflow:hidden;
+  padding:calc(10px + env(safe-area-inset-top,0px))
+    max(18px,calc((100% - 560px)/2))
+    calc(14px + max(env(safe-area-inset-bottom,0px),
+      var(--bottom-padding,0px)));
+  animation:accPageIn .34s cubic-bezier(.22,.9,.28,1) both}
+@media (prefers-reduced-motion:reduce){
+  #pfbgSheet .sheet{animation:none}}
+.pfbg-top{display:flex;align-items:center;gap:2px;flex:none;
+  margin:calc(-10px - env(safe-area-inset-top,0px))
+    calc(-1 * max(18px,calc((100vw - 560px)/2))) 0;
+  padding:calc(10px + env(safe-area-inset-top,0px))
+    max(18px,calc((100vw - 560px)/2)) 10px;
+  background-image:linear-gradient(180deg,
+      rgba(255,255,255,0) 68%,rgba(255,255,255,.78)),
+    var(--wave-top);
+  background-size:100% 100%,100% 100%;
+  background-repeat:no-repeat;background-position:center,center;
+  border-bottom:1px solid rgba(185,138,62,.28)}
+#pfbgSheet h2{font-size:20px;margin:0}
+#pfbgSheet .hint{flex:none;margin:12px 2px 0;
+  font-size:13.5px;line-height:1.7;color:rgba(0,0,0,.55)}
+#pfbgList{flex:1;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:14px 2px 4px;scrollbar-width:none}
+#pfbgList::-webkit-scrollbar{display:none}
+#pfbgFoot{flex:none;padding-top:12px}
 .pfbg-opt{background:#fff;border-color:rgba(0,0,0,.12)}
 .pfbg-art{display:block;width:100%;aspect-ratio:16/9;
   object-fit:cover;object-position:center top;
@@ -7888,7 +7925,7 @@ video.asset-video{display:block;background:#fff}
   overflow:hidden;border:1px solid rgba(185,138,62,.35);
   box-shadow:0 12px 28px rgba(138,109,31,.16);margin-top:4px}
 .pfbg-preview .pfbg-art,.pfbg-preview .pfbg-none{
-  aspect-ratio:16/10}
+  aspect-ratio:auto;height:min(24lvh,200px)}
 .pfbg-live{position:absolute;top:10px;inset-inline-start:10px;
   z-index:2;display:inline-flex;align-items:center;gap:6px;
   padding:4px 11px;border-radius:999px;font-size:11.5px;
@@ -7898,7 +7935,7 @@ video.asset-video{display:block;background:#fff}
 .pfbg-live i{width:7px;height:7px;border-radius:50%;
   background:#c9a35c;flex:none}
 .pfbg-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:10px;margin-top:16px;padding-top:3px}
+  gap:12px 10px;margin-top:14px;padding-top:3px}
 .pfbg-thumb{min-width:0;cursor:pointer;
   text-align:center;-webkit-tap-highlight-color:transparent}
 .pfbg-thumb-art{position:relative;display:block;
@@ -7907,7 +7944,7 @@ video.asset-video{display:block;background:#fff}
   transition:transform .18s ease,border-color .18s ease,
     box-shadow .18s ease}
 .pfbg-thumb .pfbg-art,.pfbg-thumb .pfbg-none{
-  aspect-ratio:10/14;-webkit-mask-image:none;mask-image:none}
+  aspect-ratio:10/12;-webkit-mask-image:none;mask-image:none}
 .pfbg-thumb.sel .pfbg-thumb-art{border-color:var(--gold);
   transform:translateY(-3px);
   box-shadow:0 0 0 1px var(--gold),
@@ -7919,7 +7956,7 @@ video.asset-video{display:block;background:#fff}
   font-weight:700;color:rgba(0,0,0,.58);white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
 .pfbg-thumb.sel .pfbg-thumb-name{color:#8a6d1f;font-weight:800}
-.pfbg-apply{margin-top:18px;padding:14px;border-radius:999px;
+.pfbg-apply{padding:15px;border-radius:999px;
   text-align:center;font-size:16px;font-weight:800;
   color:#2a1f05;cursor:pointer;
   background:linear-gradient(160deg,#f3d488,#d9a94e);
@@ -9335,9 +9372,14 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
      approved artworks (قصر ذهبي، ورود وردية، نجوم كحلية),
      each previewed as the profile head itself with his own
      picture and name standing on it -->
-<div class="sheet-wrap" id="pfbgSheet"><div class="backdrop" data-close></div><div class="sheet">
-  <div class="grab"></div><h2>خلفية الملف</h2><p class="hint">اختر من الشريط وعاينها في الأعلى كما ستظهر في ملفك الشخصي، ثم ثبّتها. وستظهر الخلفية نفسها أعلى منشوراتك في الساحة تلقائيًا.</p>
+<div class="sheet-wrap" id="pfbgSheet"><div class="backdrop" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="اختيار خلفية الملف">
+  <div class="pfbg-top">
+    <div role="button" class="acc-back" id="pfbgBack" aria-label="العودة"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>
+    <h2>خلفية الملف</h2>
+  </div>
+  <p class="hint">اختر خلفية وعاينها في الأعلى كما ستظهر في ملفك الشخصي، ثم ثبّتها بالزر أسفل الصفحة. وستظهر الخلفية نفسها أعلى منشوراتك في الساحة تلقائيًا.</p>
   <div id="pfbgList"></div>
+  <div id="pfbgFoot"></div>
 </div></div>
 
 <!-- settings, split by entry, both full pages: bottom-bar tab
@@ -9878,7 +9920,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612681000";
+var MAJLIS_BUILD = "202612682000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -16309,7 +16351,7 @@ function fmtPoints(n){
   }
   return String(n);
 }
-function toast(t, mid){ var el=$("toast"); el.textContent=t; el.classList.toggle("mid", !!mid); el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
+function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
 /* approved count wording: «10 مرات», «25 مرة», «60 مرة»;
    every other count keeps «مرة» */
 function timesWord(n){ return n === 10 ? "مرات" : "مرة"; }
@@ -31251,6 +31293,23 @@ function openSheet(id, anchor, mode){
     startKbTracking(900);
     return;
   }
+  if(id === "pfbgSheet"){
+    /* خلفية الملف: a full page pinned to the screen edges like
+       تفاصيل المستوى, no anchor morph, back at its top — the
+       chevron or the right-to-left swipe returns to the
+       profile exactly as it was left, and the تثبيت button
+       stands pinned at the foot, always in sight */
+    wrap.classList.add("full-page");
+    sheet.style.left = "0px"; sheet.style.top = "0px";
+    sheet.style.transform = ""; sheet.style.opacity = "";
+    sheet.style.transition = ""; sheet.style.boxShadow = "";
+    var pfbgList = $("pfbgList");
+    if(pfbgList) pfbgList.scrollTop = 0;
+    sheet.style.animation = "none"; void sheet.offsetWidth;
+    sheet.style.animation = "";
+    startKbTracking(900);
+    return;
+  }
   if(id === "storeSheet" || id === "themeSheet" || id === "frameSheet" || id === "gamePickSheet" || id === "seatMiniSheet"){
     /* profile card, points store and the backgrounds wheel:
        centered on screen (the wheel band is full width, so its
@@ -36579,6 +36638,8 @@ $("settingsBack").addEventListener("click", settingsBackAction);
     /* صفحة تفاصيل المستوى over the profile is the top step:
        the swipe closes it alone, the profile stays */
     if(shown("levelInfoSheet")) sheet = $("levelInfoSheet");
+    /* صفحة خلفية الملف over the profile likewise */
+    if(shown("pfbgSheet")) sheet = $("pfbgSheet");
     /* the الاسم الظاهر card over my page closes alone first */
     if(shown("nameSheet")){ sheet = $("nameSheet");
       if(typeof namePageFreezeUntil !== "undefined")
@@ -36843,7 +36904,10 @@ function paintPfbgs(){
       '</span></div>';
   }).join("") + '</div>';
   var isCur = pfbgPick === cur;
-  $("pfbgList").innerHTML = preview + strip +
+  $("pfbgList").innerHTML = preview + strip;
+  /* the تثبيت button stands pinned at the page's foot, outside
+     the scrolling column, so it is always in sight */
+  $("pfbgFoot").innerHTML =
     '<div role="button" class="pfbg-apply' +
     (isCur ? " is-cur" : "") + '" id="pfbgApply">' +
     (isCur ? "هذه خلفيتك الحالية"
@@ -36887,6 +36951,9 @@ function openPfbgPicker(){
   paintPfbgs();
   openSheet("pfbgSheet", document.querySelector(".pf-bg-btn"));
 }
+$("pfbgBack").addEventListener("click", function(){
+  $("pfbgSheet").classList.remove("show");
+});
 
 /* ---------- themes: horizontal drum wheel ----------
    The eight wallpapers ride a cylinder (approved mockup): the
