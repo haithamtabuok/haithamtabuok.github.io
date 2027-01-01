@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612647000">
+<meta name="majlis-build" content="202612650000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -823,7 +823,12 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
 .prof-seat-btn:active{transform:scale(.95);opacity:.75}
 
 /* ---------- seats ---------- */
-#seats{display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,5vw,30px);padding:14px 12px 4px;text-shadow:var(--text-shadow)}
+/* padding-bottom reserves the outer seats' 16px arc drop (below)
+   plus a clear gap, so the typing line starts under the seat
+   names and the lowered outer circles — never through them
+   (2027-01-01, his circled screenshot: «Farah تكتب الآن…»
+   painted over the names) */
+#seats{display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,5vw,30px);padding:14px 12px 22px;text-shadow:var(--text-shadow)}
 .seat{display:flex;flex-direction:column;align-items:center;gap:5px;width:74px;text-align:center}
 .seat:nth-child(1),.seat:nth-child(4){transform:translateY(16px)}
 .avatar{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:700;
@@ -4954,12 +4959,17 @@ body.room-morphing #roomLiveMini{
   border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);
   display:grid;place-items:center;font-size:20px;font-weight:800}
 .bingo-ava img{width:100%;height:100%;object-fit:cover;display:block}
-.bingo-players{display:flex;align-items:center;justify-content:center;gap:6px;
+.bingo-players{display:flex;align-items:flex-start;justify-content:center;gap:10px;
   direction:ltr;margin:14px 0 4px}
-.bingo-players .bingo-ava{width:40px;height:40px;margin:0 -4px}
+.bingo-players .bingo-ava{width:40px;height:40px;margin:0}
 .bingo-players .bingo-count{width:40px;height:40px;border-radius:50%;flex:none;
   display:grid;place-items:center;background:rgba(255,255,255,.14);
-  font-weight:800;font-size:15px}
+  font-weight:800;font-size:15px;margin-top:1px}
+.bingo-player{display:flex;flex-direction:column;align-items:center;gap:3px;
+  min-width:0}
+.bingo-player b{font-size:12.5px;font-weight:800;line-height:1.3;
+  max-width:118px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
 .bingo-note{text-align:center;font-size:13.5px;line-height:1.65;
   color:rgba(255,255,255,.88);margin:8px 6px 2px}
 .bingo-note b{color:#ffd84d}
@@ -4991,6 +5001,7 @@ body.room-morphing #roomLiveMini{
   padding:9px 30px;border-radius:999px;font-size:16px;font-weight:800;
   background:rgba(70,30,160,.55);border:1.6px solid rgba(190,150,255,.65)}
 .bingo-swap-btn:active{transform:scale(.96)}
+.bingo-swap-btn.ready{opacity:.45}
 .bingo-play{display:flex;justify-content:center}
 .bingo-play-btn{width:min(250px,72%);text-align:center;cursor:pointer;
   padding:9px 10px 7px;border-radius:999px;color:#4a2c00;
@@ -5142,7 +5153,8 @@ th.cG{color:#ffb02e}th.cO{color:#4fe07a}
   background:rgba(190,130,255,.5);font-size:11.5px;font-weight:800;
   direction:ltr;vertical-align:2px;margin-inline-end:5px}
 .bingo-res-crown{flex:none;font-size:24px}
-.bingo-close{display:flex;justify-content:center;margin-top:16px}
+.bingo-close{display:flex;justify-content:center;margin-top:16px;
+  position:sticky;bottom:6px;z-index:3;padding:4px 0}
 .bingo-close-btn{padding:10px 58px;border-radius:999px;cursor:pointer;
   font-size:17px;font-weight:900;
   background:linear-gradient(180deg,#8b3fe0,#5b12c8);
@@ -8870,7 +8882,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612647000";
+var MAJLIS_BUILD = "202612650000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -17706,7 +17718,7 @@ function msgHtml(m, cont){
        hairline the time and the gift's own price */
     return '<div class="gift-row group-first'+(reacts?" has-reacts":"")+'">'+
       '<div class="msg-sender">'+
-      '<div role="button" class="msg-ava"'+msgSenderAttrs(m)+' aria-label="ملف '+esc(msgSenderName(m))+'" title="'+esc(msgSenderName(m))+'">'+msgSenderAvatar(m, true)+'</div>'+
+      '<div role="button" class="msg-ava"'+msgSenderAttrs(m)+' aria-label="تفاصيل '+esc(msgSenderName(m))+'" title="'+esc(msgSenderName(m))+'">'+msgSenderAvatar(m, true)+'</div>'+
       nameLevelHtml('<span class="msg-name'+
         nameStyleClass(msgSenderStyle(m))+'"'+msgSenderAttrs(m)+
         ' title="'+esc(msgSenderName(m))+'">'+
@@ -17730,7 +17742,7 @@ function msgHtml(m, cont){
   var h = '<div class="msg-row '+(own?"own":"peer")+(cont?" group-cont":" group-first")+(hasReacts?" has-reacts":"")+'">';
   if(!cont){
     h += '<div class="msg-sender">'+
-      '<div role="button" class="msg-ava"'+msgSenderAttrs(m)+' aria-label="ملف '+esc(msgSenderName(m))+'" title="'+esc(msgSenderName(m))+'">'+msgSenderAvatar(m, true)+'</div>'+
+      '<div role="button" class="msg-ava"'+msgSenderAttrs(m)+' aria-label="تفاصيل '+esc(msgSenderName(m))+'" title="'+esc(msgSenderName(m))+'">'+msgSenderAvatar(m, true)+'</div>'+
       nameLevelHtml('<span class="msg-name'+
         nameStyleClass(msgSenderStyle(m))+'"'+msgSenderAttrs(m)+
         ' title="'+esc(msgSenderName(m))+'">'+
@@ -18142,7 +18154,11 @@ function bindMsgNode(node){
           age:el.getAttribute("data-guest-age"),
           acct:el.getAttribute("data-guest-acct")}) || guestViewSnap;
       }
-      openProfile(acct, el);
+      /* صورة أي حد في شات الغرفة (أو اسمه) تطلع بطاقة
+         التفاصيل الصغيرة نفسها اللي تطلع من المقعد —
+         مش الملف الكامل (2027-01-01)؛ الملف الشخصي يبقى
+         خيارًا داخل البطاقة */
+      openSeatMini(acct, el);
     });
   });
   node.querySelectorAll(".gift-note").forEach(function(el){
@@ -18363,12 +18379,17 @@ function openSeatMini(id, anchor){
         '<circle cx="12" cy="8" r="3.6"/>' +
         '<path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6"/>' +
         '</svg></span>الملف الشخصي</div>' +
-      '<div role="button" class="seat-mini-act danger" ' +
-        'data-mini-act="leave" aria-label="مغادرة المقعد">' +
-        '<span class="orb"><svg viewBox="0 0 24 24">' +
-        '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/>' +
-        '<path d="M10 8l-4 4 4 4M6 12h10"/>' +
-        '</svg></span>مغادرة المقعد</div>'
+      /* مغادرة المقعد only while actually seated: the same
+         card now opens from my chat picture too, where I may
+         be in the room without a seat */
+      (mySeatPos >= 0
+        ? '<div role="button" class="seat-mini-act danger" ' +
+            'data-mini-act="leave" aria-label="مغادرة المقعد">' +
+            '<span class="orb"><svg viewBox="0 0 24 24">' +
+            '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/>' +
+            '<path d="M10 8l-4 4 4 4M6 12h10"/>' +
+            '</svg></span>مغادرة المقعد</div>'
+        : "")
     : '<div role="button" class="seat-mini-act" ' +
         'data-mini-act="dm" aria-label="أرسل رسالة خاصة لـ' +
         esc(name) + '"><span class="orb">' + MSG_ICON +
@@ -25655,6 +25676,9 @@ function cancelGame(announce){
   if(!activeGame) return;
   publish(Object.assign({t:"game", ev:"cancel",
     gameId:activeGame.id}, gameSenderFields()));
+  if(activeGame.type === "bingo"){
+    bingoForceAward(); bingoRefundIfNotStarted();
+  }
   activeGame = null; saveGame(); renderGame();
   if(announce) toast("أُلغيت اللعبة.");
 }
@@ -25913,7 +25937,7 @@ function inviteGame(type, target){
   }
   var gameId = uid();
   activeGame = Object.assign({id:gameId, type:type, idx:idx,
-    state:"waiting", answers:{}, startedBy:me,
+    state:"waiting", answers:{}, startedBy:me, iInvited:true,
     guestName:myGameName(),
     guestGender:myGameFemale() ? "woman" : "man",
     oppName:target ? target.name : "",
@@ -26019,7 +26043,7 @@ function onGameEvent(obj){
           idx:obj.idx,
           idxs:isRoundGame(obj.type)
             ? triviaIdxsOf({type:obj.type, idx:obj.idx, idxs:obj.idxs}) : null,
-          state:"playing", answers:{},
+          state:"playing", answers:{}, iInvited:false,
           startedBy:sender.seat || peerId(), startedAt:Date.now(),
           guestName:sender.name,
           guestGender:sender.female ? "woman" : "man",
@@ -26065,6 +26089,7 @@ function onGameEvent(obj){
       if(activeGame.toKey &&
          !gameKeysMatch(activeGame.toKey, decliner.key)) return;
       var declinedType = activeGame.type;
+      if(activeGame.type === "bingo") bingoRefundIfNotStarted();
       activeGame = null; saveGame(); renderGame();
       showGameDecline(declinedType, decliner);
     }
@@ -26127,6 +26152,9 @@ function onGameEvent(obj){
       toast("أُلغيت دعوة اللعبة.");
     }
     if(activeGame && activeGame.id === obj.gameId){
+      if(activeGame.type === "bingo"){
+        bingoForceAward(); bingoRefundIfNotStarted();
+      }
       activeGame = null; saveGame(); renderGame();
       toast(canceller.name
         ? canceller.name + (canceller.female ? " ألغت اللعبة."
@@ -26186,15 +26214,14 @@ function submitAnswer(answer, extra){
    G 46–60, O 61–75), a called number splats blue on the card
    and a tap turns it into the gold star, the free centre
    stands gold; a full row, column or diagonal is BINGO, the
-   winners take their ranks in the side panel while
-   عدد الـ Bingo المتبقي counts down, and تهانينا closes with
-   the rankings, rewards and EXP, closing itself after
-   3 seconds. Two invited players here, so two BINGOs end it.
-   The first winner (Farah, 2027-01-01) sees the BINGO balls
-   and WINNER over his cards the moment he wins, his cards
-   lock so he plays no more, and his page — play, then
-   تهانينا — stays open until he exits or closes it himself;
-   it never closes on a timer for him.
+   the first completed line pressed — row, column or
+   diagonal — ends the game at once (Haitham, 2027-01-01):
+   BINGO in English, the winner's account and the line drawn
+   across his card, then تهانينا with the rankings, rewards
+   and EXP under it. The first winner's page stays open
+   until he closes it himself; it never closes on a timer
+   for him. The prize itself waits 2.5s so a simultaneous
+   earlier claim arriving late still takes first place.
    The ball order is one seeded shuffle of the game id, so
    both phones call the same balls at the same seconds from
    the shared start stamp — no host has to stay awake. -- */
@@ -26207,6 +26234,8 @@ var BINGO_LETTERS = ["B", "I", "N", "G", "O"];
 var bingoTimer = null, bingoSoundOn = true, bingoHelpOn = false;
 var bingoLastBallCount = -1, bingoAutoCloseAt = 0;
 var bingoWinnerShownFor = "";
+var bingoLastReadySent = 0, bingoLastStartSent = 0,
+  bingoLastClaimSent = 0;
 function bingoLetterOf(n){ return BINGO_LETTERS[Math.floor((n - 1) / 15)]; }
 function bingoSeedRand(seed){
   var h = 2166136261;
@@ -26262,11 +26291,27 @@ function bingoState(){
     activeGame.bingo = {offer:[bingoMakeCard(), bingoMakeCard(),
         bingoMakeCard(), bingoMakeCard()],
       sel:[0], ready:false, oppReady:false, myCost:0, oppCost:0,
-      oppCards:0, startAt:0, starred:{}, myClaim:0, oppClaim:0,
-      myWin:null, oppWin:null,
+      oppCards:0, oppCardList:[], startAt:0, starred:{},
+      myClaim:0, oppClaim:0, myWin:null, oppWin:null,
+      readyAt:0, finishSeenAt:0, paidAmount:0, refunded:false,
       awarded:false, paid:false};
   }
-  return activeGame.bingo;
+  /* a state saved by an older build may lack newer fields —
+     fill them in instead of trusting the shape blindly */
+  var b = activeGame.bingo;
+  if(!Array.isArray(b.offer) || b.offer.length !== 4 ||
+     b.offer.some(function(c){ return !bingoCleanCard(c); }))
+    b.offer = [bingoMakeCard(), bingoMakeCard(),
+      bingoMakeCard(), bingoMakeCard()];
+  else b.offer = b.offer.map(bingoCleanCard);
+  if(!Array.isArray(b.sel)) b.sel = [0];
+  b.sel = b.sel.filter(function(i){ return i >= 0 && i < 4; });
+  if(!b.sel.length) b.sel = [0];
+  if(!b.starred || typeof b.starred !== "object") b.starred = {};
+  if(!Array.isArray(b.oppCardList)) b.oppCardList = [];
+  if(b.myWin === undefined) b.myWin = null;
+  if(b.oppWin === undefined) b.oppWin = null;
+  return b;
 }
 function bingoExpKey(){ return "majlis-bingo-exp-" + myGameKey(); }
 function bingoExp(){
@@ -26422,8 +26467,22 @@ function bingoPublish(ev, extra){
 }
 function bingoSendReady(){
   var b = bingoState(); if(!b || !b.ready) return;
+  bingoLastReadySent = Date.now();
   bingoPublish("bingo-ready", {cards:bingoMyCards(b),
     cost:b.myCost});
+}
+/* who invited is a local fact, never guessed from the seat:
+   فرح's account sits on the haitham seat, so startedBy named
+   the same seat on BOTH phones and both stamped a start —
+   then each adopted the other's stamp and the balls ran
+   seconds apart on the two screens */
+function bingoIAmInviter(){
+  if(!activeGame) return false;
+  if(activeGame.iInvited !== undefined)
+    return !!activeGame.iInvited;
+  return activeGame.startedBy === me ||
+    !!(activeGame.selfSeat &&
+      activeGame.startedBy === activeGame.selfSeat);
 }
 function bingoMaybeStart(){
   var b = bingoState(); if(!b) return;
@@ -26431,42 +26490,76 @@ function bingoMaybeStart(){
      activeGame.state === "playing"){
     /* the inviter stamps the shared start; if their phone
        slept, the accepter stamps it after a grace wait */
-    var iStarted = activeGame.startedBy === me ||
-      (activeGame.selfSeat && activeGame.startedBy ===
-        activeGame.selfSeat);
-    if(iStarted || Date.now() - (b.bothReadyAt || 0) > 6000){
+    if(!bingoIAmInviter() && !b.bothReadyAt){
+      b.bothReadyAt = Date.now(); saveGame(); return;
+    }
+    if(bingoIAmInviter() ||
+       Date.now() - (b.bothReadyAt || 0) > 6000){
       b.startAt = Date.now() + BINGO_GO_MS;
+      bingoLastStartSent = Date.now();
       saveGame();
-      bingoPublish("bingo-start", {startAt:b.startAt});
+      bingoPublish("bingo-start", {startAt:b.startAt,
+        cost:b.myCost});
       renderBingo();
     }
   }
 }
+function bingoMyGain(b){
+  var rw = bingoRewards(b), gain, exp = rw.exp;
+  if(b.myClaim && (!b.oppClaim || b.myClaim <= b.oppClaim)){
+    gain = rw.first; exp += 10;
+  }else if(b.myClaim){ gain = rw.rest; exp += 6; }
+  else gain = rw.none;
+  return {gain:gain, exp:exp};
+}
+function bingoAward(b){
+  if(!b || b.awarded) return;
+  b.awarded = true;
+  var g = bingoMyGain(b);
+  b.myGain = g.gain; b.myExpGain = g.exp;
+  bingoAddExp(g.exp);
+  awardPoints(g.gain, "");
+  addXp(20);
+  saveGame();
+}
+/* closing or cancelling never eats a finished game's prize:
+   the award lands first, grace or no grace */
+function bingoForceAward(){
+  var b = bingoState(); if(!b || b.awarded) return;
+  if(b.myClaim || b.oppClaim) bingoAward(b);
+}
+/* cards paid for a game that never started come back when
+   it is declined or cancelled before the first ball */
+function bingoRefundIfNotStarted(){
+  var b = bingoState();
+  if(!b || (b.startAt && Date.now() >= b.startAt) ||
+     b.myClaim || b.oppClaim || b.refunded || !b.paid) return;
+  var amt = typeof b.paidAmount === "number" ? b.paidAmount
+    : (!ownerUnlimited() ? (b.myCost || 0) : 0);
+  b.refunded = true;
+  if(amt > 0) awardPoints(amt, "استرداد بطاقات البينقو");
+}
 function bingoFinishCheck(){
-  var b = bingoState(); if(!b || !b.startAt) return false;
-  var called = bingoCalled(b, Date.now());
+  var b = bingoState(); if(!b) return false;
+  var now = Date.now();
   /* the first completed line pressed ends the game at
-     once, whoever pressed it (Haitham, 2027-01-01) */
-  var done = b.myClaim || b.oppClaim || called.length >= 75;
+     once, whoever pressed it (Haitham, 2027-01-01); the
+     75th ball gets its full interval to be pressed before
+     exhaustion ends it — ending the instant it appeared
+     stole the last number from both players */
+  var exhausted = !!(b.startAt &&
+    now >= b.startAt + 75 * BINGO_BALL_MS);
+  var done = b.myClaim || b.oppClaim || exhausted;
   if(!done) return false;
-  if(!b.awarded){
-    b.awarded = true;
-    var rw = bingoRewards(b), gain, exp = rw.exp;
-    if(b.myClaim && (!b.oppClaim || b.myClaim <= b.oppClaim)){
-      gain = rw.first; exp += 10;
-    }else if(b.myClaim){ gain = rw.rest; exp += 6; }
-    else gain = rw.none;
-    b.myGain = gain; b.myExpGain = exp;
-    bingoAddExp(exp);
-    awardPoints(gain, "");
-    addXp(20);
-    if(b.myClaim){
-      bingoTone(784, .22, 0, "triangle");
-      bingoTone(988, .22, .16, "triangle");
-      bingoTone(1319, .4, .32, "triangle");
-    }
-    saveGame();
-  }
+  if(!b.finishSeenAt){ b.finishSeenAt = now; saveGame(); }
+  /* results show at once, but the money waits 2.5s: the
+     same ball can complete both lines, both press within
+     the network's blink, and awarding on my own claim
+     alone paid first prize on both phones. An earlier
+     claim arriving inside the grace takes first place —
+     and the prize — before anything is credited. */
+  if(!b.awarded && ((b.myClaim && b.oppClaim) ||
+     now - b.finishSeenAt >= 2500)) bingoAward(b);
   return true;
 }
 function bingoTopHtml(){
@@ -26613,6 +26706,25 @@ function bingoRewardsHtml(b, side){
       (restWho ? '<div class="bingo-rw-who">' + restWho + '</div>' : "") +
     '</div>';
 }
+/* both players' accounts — photo AND name — on every
+   screen, never a bare picture that could be anyone's
+   (Haitham, 2027-01-01: «المفروض اللعبة تطلع حسابات
+   الي يلعبو») */
+function bingoPlayersHtml(style){
+  return '<div class="bingo-players"' +
+    (style ? ' style="' + style + '"' : "") + '>' +
+    '<span class="bingo-count">2</span>' +
+    '<span class="bingo-player"><span class="bingo-ava" ' +
+      'role="img" aria-label="' +
+      esc((activeGame && activeGame.selfName) || myGameName()) +
+      '">' + gameMyAvatarHtml() + '</span><b>' +
+      gameMyHtml() + '</b></span>' +
+    '<span class="bingo-player"><span class="bingo-ava" ' +
+      'role="img" aria-label="' +
+      esc((activeGame && activeGame.oppName) || "الطرف الآخر") +
+      '">' + gameOppAvatarHtml() + '</span><b>' +
+      gameOppHtml() + '</b></span></div>';
+}
 function bingoLobbyHtml(b){
   var cost = b.sel.length * BINGO_CARD_PRICE;
   var waitNote = activeGame.state === "waiting"
@@ -26623,13 +26735,7 @@ function bingoLobbyHtml(b){
       ? '<div class="bingo-wait">في انتظار بدء اللعبة…</div>'
       : "";
   return bingoTopHtml() + bingoBallsHtml() +
-    '<div class="bingo-players"><span class="bingo-count">2</span>' +
-      '<span class="bingo-ava" role="img" aria-label="' +
-      esc((activeGame && activeGame.selfName) || myGameName()) +
-      '">' + gameMyAvatarHtml() + '</span>' +
-      '<span class="bingo-ava" role="img" aria-label="' +
-      esc((activeGame && activeGame.oppName) || "الطرف الآخر") +
-      '">' + gameOppAvatarHtml() + '</span></div>' +
+    bingoPlayersHtml() +
     '<div class="bingo-note">لعبة Bingo هي للأغراض الترفيهية فقط، ' +
       'ولا يمكن الحصول على أي فوائد نقدية أو اقتصادية منها.</div>' +
     '<div class="bingo-price"><span class="bingo-coin">✦</span> ' +
@@ -26637,7 +26743,8 @@ function bingoLobbyHtml(b){
     '<div class="bingo-offer">' + b.offer.map(function(card, i){
       return bingoMiniHtml(card, i, b.sel.indexOf(i) >= 0);
     }).join("") + '</div>' +
-    '<div class="bingo-swap"><span role="button" class="bingo-swap-btn" ' +
+    '<div class="bingo-swap"><span role="button" ' +
+      'class="bingo-swap-btn' + (b.ready ? " ready" : "") + '" ' +
       'id="bingoSwap">استبدال <span class="bingo-coin">✦</span> ' +
       BINGO_SWAP_PRICE + '</span></div>' +
     '<div class="bingo-play"><span role="button" class="bingo-play-btn' +
@@ -26650,11 +26757,7 @@ function bingoLobbyHtml(b){
 function bingoGoHtml(b){
   var cards = bingoMyCards(b);
   return bingoTopHtml() + bingoBallsHtml() +
-    '<div class="bingo-players"><span class="bingo-count">2</span>' +
-      '<span class="bingo-ava">' + gameMyAvatarHtml() + '</span>' +
-      '<span class="bingo-ava">' +
-      gameOppAvatarHtml() +
-      '</span></div>' +
+    bingoPlayersHtml() +
     '<div class="bingo-wait">في انتظار بدء اللعبة…</div>' +
     '<div class="bingo-go">GO!</div>' +
     '<div class="bingo-rewards">' + bingoRewardsHtml(b, false) +
@@ -26695,12 +26798,7 @@ function bingoPlayHtml(b, now){
         '</b><span>' + n + '</span></span>';
     }).join("") + '</div>';
   return bingoTopHtml() +
-    '<div class="bingo-players" style="margin:4px 0 0">' +
-      '<span class="bingo-count">2</span>' +
-      '<span class="bingo-ava">' + gameMyAvatarHtml() + '</span>' +
-      '<span class="bingo-ava">' +
-      gameOppAvatarHtml() +
-      '</span></div>' + balls +
+    bingoPlayersHtml("margin:4px 0 0") + balls +
     '<span class="bingo-remain">عدد الـ Bingo المتبقي <b>' +
       remain + '</b></span>' +
     '<div class="bingo-play-area">' +
@@ -26714,15 +26812,18 @@ function bingoPlayHtml(b, now){
 }
 function bingoResultsHtml(b, now){
   var rw = bingoRewards(b);
+  var prov = bingoMyGain(b);
   var rows = [
     {mine:true, claim:b.myClaim, name:gameMyHtml(),
-     lv:bingoLevel(), gain:b.myGain || 0, exp:b.myExpGain || rw.exp},
+     lv:bingoLevel(),
+     gain:b.awarded ? (b.myGain || 0) : prov.gain,
+     exp:b.awarded ? (b.myExpGain || rw.exp) : prov.exp},
     {mine:false, claim:b.oppClaim, name:gameOppHtml(),
      lv:0, gain:0, exp:rw.exp}
   ];
   rows.forEach(function(r){
     if(r.mine) return;
-    if(r.claim && (!b.myClaim || r.claim < b.myClaim))
+    if(r.claim && (!b.myClaim || r.claim <= b.myClaim))
       r.gain = rw.first;
     else if(r.claim) r.gain = rw.rest;
     else r.gain = rw.none;
@@ -26797,20 +26898,18 @@ function bingoBind(panel, b){
       fn(e);
     });
   };
-  var expand = q("#bingoExpand");
-  if(expand) expand.addEventListener("click", function(){
+  /* every bingo tap rides onTap, not click — a repaint
+     between press and release must never swallow one */
+  onTap(q("#bingoExpand"), function(){
     $("bingoWrap").classList.toggle("full");
   });
-  var help = q("#bingoHelp");
-  if(help) help.addEventListener("click", function(){
+  onTap(q("#bingoHelp"), function(){
     bingoHelpOn = !bingoHelpOn; renderBingo();
   });
-  var music = q("#bingoMusic");
-  if(music) music.addEventListener("click", function(){
+  onTap(q("#bingoMusic"), function(){
     bingoSoundOn = !bingoSoundOn; renderBingo();
   });
-  var lv = q("#bingoLv");
-  if(lv) lv.addEventListener("click", function(){
+  onTap(q("#bingoLv"), function(){
     if(bingoGiftClaimedToday()){
       toast("مستوى البينقو Lv " + bingoLevel() +
         " — مكافأة اليوم أُخذت.");
@@ -26823,7 +26922,7 @@ function bingoBind(panel, b){
     renderBingo();
   });
   panel.querySelectorAll("[data-bingo-offer]").forEach(function(el){
-    el.addEventListener("click", function(){
+    onTap(el, function(){
       if(b.ready) return;
       var i = parseInt(el.getAttribute("data-bingo-offer"), 10);
       var at = b.sel.indexOf(i);
@@ -26839,9 +26938,12 @@ function bingoBind(panel, b){
       saveGame(); renderBingo();
     });
   });
-  var swap = q("#bingoSwap");
-  if(swap) swap.addEventListener("click", function(){
+  onTap(q("#bingoSwap"), function(){
     if(b.ready) return;
+    if(activeGame.state === "waiting"){
+      toast("بانتظار موافقة الطرف الآخر على الدعوة أولًا.");
+      return;
+    }
     if(!bingoSpend(BINGO_SWAP_PRICE)) return;
     b.offer = [bingoMakeCard(), bingoMakeCard(), bingoMakeCard(),
       bingoMakeCard()];
@@ -26849,12 +26951,19 @@ function bingoBind(panel, b){
     bingoTone(780, .14, .09, "triangle");
     saveGame(); renderBingo();
   });
-  var play = q("#bingoPlay");
-  if(play) play.addEventListener("click", function(){
+  onTap(q("#bingoPlay"), function(){
     if(b.ready) return;
+    /* no money down while the invite still waits for an
+       answer — a decline used to keep the card money */
+    if(activeGame.state === "waiting"){
+      toast("بانتظار موافقة الطرف الآخر على الدعوة أولًا.");
+      return;
+    }
     var cost = b.sel.length * BINGO_CARD_PRICE;
     if(!bingoSpend(cost)) return;
     b.ready = true; b.myCost = cost; b.paid = true;
+    b.readyAt = Date.now();
+    b.paidAmount = ownerUnlimited() ? 0 : cost;
     if(b.oppReady && !b.bothReadyAt) b.bothReadyAt = Date.now();
     bingoTone(784, .16, 0, "triangle");
     saveGame(); bingoSendReady(); bingoMaybeStart(); renderBingo();
@@ -26865,6 +26974,7 @@ function bingoBind(panel, b){
     if(wrap) wrap.classList.remove("show");
   });
   onTap(q("#bingoClose"), function(){
+    bingoForceAward();
     if(activeGame) activeGame.done = true;
     activeGame = null; saveGame(); renderGame();
     var wrap = $("bingoWrap");
@@ -26896,7 +27006,10 @@ function bingoBind(panel, b){
       if(win){
         b.myClaim = Date.now();
         b.myWin = win;
+        if(!b.finishSeenAt) b.finishSeenAt = b.myClaim;
+        bingoLastClaimSent = Date.now();
         bingoPublish("bingo-claim", {claimAt:b.myClaim,
+          cost:b.myCost,
           win:{card:win.card, cells:win.cells}});
         bingoTone(784, .22, 0, "triangle");
         bingoTone(988, .22, .15, "triangle");
@@ -26984,6 +27097,31 @@ function renderBingo(){
       if(!activeGame || activeGame.type !== "bingo"){
         clearInterval(bingoTimer); bingoTimer = null; return;
       }
+      /* one lost event must not hang the game: ready, start
+         and claim are re-sent every few seconds for a short
+         window. Receivers answer ready only on the first
+         arrival, so this can never ping-pong. */
+      var bb = bingoState(), tnow = Date.now();
+      if(bb){
+        if(bb.ready && !bb.readyAt) bb.readyAt = tnow;
+        if(bb.ready && !bb.startAt &&
+           tnow - bb.readyAt < 90000 &&
+           tnow - bingoLastReadySent >= 5000) bingoSendReady();
+        if(bb.startAt && tnow < bb.startAt + 30000 &&
+           tnow - bingoLastStartSent >= 5000){
+          bingoLastStartSent = tnow;
+          bingoPublish("bingo-start", {startAt:bb.startAt,
+            cost:bb.myCost});
+        }
+        if(bb.myClaim && tnow - bb.myClaim < 90000 &&
+           tnow - bingoLastClaimSent >= 5000){
+          bingoLastClaimSent = tnow;
+          bingoPublish("bingo-claim", {claimAt:bb.myClaim,
+            cost:bb.myCost,
+            win:bb.myWin ? {card:bb.myWin.card,
+              cells:bb.myWin.cells} : null});
+        }
+      }
       bingoMaybeStart();
       renderBingo();
     }, 250);
@@ -26993,33 +27131,99 @@ function onBingoEvent(obj){
   var b = bingoState(); if(!b) return;
   var sender = gameEventSender(obj);
   setGameOpponent(sender);
+  function oppCostFrom(cost){
+    var c = Math.floor(cost);
+    if(c > 0) b.oppCost = Math.max(0, Math.min(80, c));
+  }
+  function markPlaying(){
+    /* a ready/start/claim proves the invite was accepted,
+       even when the accept event itself was lost */
+    if(activeGame.state === "waiting"){
+      activeGame.state = "playing";
+      if(!activeGame.startedAt) activeGame.startedAt = Date.now();
+    }
+  }
   if(obj.ev === "bingo-ready"){
-    var cards = Array.isArray(obj.cards) ? obj.cards : [];
-    b.oppCards = cards.map(bingoCleanCard).filter(Boolean).length;
+    var cards = (Array.isArray(obj.cards) ? obj.cards : [])
+      .map(bingoCleanCard).filter(Boolean);
+    if(cards.length){
+      b.oppCards = cards.length; b.oppCardList = cards;
+    }
     b.oppCost = Math.max(0, Math.min(80,
       Math.floor(obj.cost) || b.oppCards * BINGO_CARD_PRICE));
-    if(!b.oppReady){
+    var wasReady = b.oppReady;
+    if(!wasReady){
       b.oppReady = true;
+      markPlaying();
       if(b.ready && !b.bothReadyAt) b.bothReadyAt = Date.now();
-      toast((sender.name || "الطرف الآخر") +
-        (sender.female ? " جاهزة للبينقو." : " جاهز للبينقو."));
+      if(!b.startAt && !b.myClaim && !b.oppClaim)
+        toast((sender.name || "الطرف الآخر") +
+          (sender.female ? " جاهزة للبينقو." : " جاهز للبينقو."));
     }
-    saveGame(); bingoSendReady(); bingoMaybeStart(); renderBingo();
+    saveGame();
+    /* answer ready ONLY on its first arrival: answering
+       every copy made the two phones bounce bingo-ready
+       between them forever, flooding the brokers and
+       repainting the panel without pause */
+    if(!wasReady) bingoSendReady();
+    bingoMaybeStart(); renderBingo();
   }else if(obj.ev === "bingo-start"){
     var startAt = Math.floor(obj.startAt) || 0;
-    if(startAt > Date.now() - 60000 && startAt < Date.now() + 30000){
-      if(!b.startAt || Math.abs(b.startAt - startAt) > 900)
+    if(startAt > Date.now() - 600000 &&
+       startAt < Date.now() + 30000){
+      /* the inviter's stamp is the shared start; the
+         accepter adopts it even over a grace stamp of
+         their own, and the inviter never adopts the
+         accepter's — adopting each other's swapped the
+         two starts and desynced the balls */
+      if(!b.startAt ||
+         (!bingoIAmInviter() &&
+          Math.abs(b.startAt - startAt) > 900))
         b.startAt = startAt;
       b.oppReady = true;
+      oppCostFrom(obj.cost);
+      markPlaying();
       saveGame(); renderBingo();
     }
   }else if(obj.ev === "bingo-claim"){
-    if(!b.oppClaim){
-      b.oppClaim = Math.floor(obj.claimAt) || Date.now();
-      b.oppWin = bingoCleanWin(obj.win);
-      bingoTone(587, .25, 0, "triangle");
-      saveGame(); renderBingo();
+    var win = bingoCleanWin(obj.win);
+    if(b.oppClaim){
+      if(!b.oppWin && win){
+        b.oppWin = win; saveGame(); renderBingo();
+      }
+      return;
     }
+    if(win){
+      /* the claimed line must be a line on a card they
+         actually bought, completed by numbers already
+         called (one ball of clock grace) — an early or
+         invented claim is dropped, and the claim's own
+         re-sends let a true one land when its numbers
+         stand called here too */
+      var claimAt0 = Math.floor(obj.claimAt) || Date.now();
+      var calledSet = {};
+      bingoCalled(b, Math.max(Date.now(), claimAt0) +
+        BINGO_BALL_MS).forEach(function(n){ calledSet[n] = 1; });
+      var lineOk = !b.startAt || win.cells.every(function(i){
+        return win.card[i] === 0 || calledSet[win.card[i]];
+      });
+      var cardOk = !b.oppCardList.length ||
+        b.oppCardList.some(function(c){
+          return c.join(",") === win.card.join(",");
+        });
+      if(!lineOk || !cardOk) return;
+    }
+    var claimAt = Math.floor(obj.claimAt) || Date.now();
+    if(claimAt < Date.now() - 600000 ||
+       claimAt > Date.now() + 60000) claimAt = Date.now();
+    b.oppClaim = claimAt;
+    b.oppWin = win;
+    if(!b.finishSeenAt) b.finishSeenAt = Date.now();
+    b.oppReady = true;
+    oppCostFrom(obj.cost);
+    markPlaying();
+    bingoTone(587, .25, 0, "triangle");
+    saveGame(); renderBingo();
   }
 }
 /* one compact result card for every game (Haitham, 2026-12-29:
