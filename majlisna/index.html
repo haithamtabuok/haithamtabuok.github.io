@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612707000">
+<meta name="majlis-build" content="202612708000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -8893,7 +8893,14 @@ body:has(#pfPostsPage.show) #roomLiveMini{
 #postPage.over-profile,#composePage.over-profile{z-index:78}
 body:has(#pfPostsPage.show) #modal,
 body:has(#postPage.over-profile.show) #modal,
-body:has(#composePage.over-profile.show) #modal{z-index:80}
+body:has(#composePage.over-profile.show) #modal,
+body:has(#roomOptSheet.show) #modal,
+body:has(#frameSheet.show) #modal,
+body:has(#moodSheet.show) #modal,
+body:has(#themeSheet.show) #modal,
+body:has(#nameSheet.show) #modal,
+body:has(#pfbgSheet.show) #modal,
+body:has(#levelInfoSheet.show) #modal{z-index:80}
 .pf-gifts-sum{text-align:center;padding:16px 18px 2px;
   font-size:13.5px;font-weight:700;color:rgba(0,0,0,.58)}
 .pf-gifts-sum b{color:#8a6d1f;font-weight:800}
@@ -10717,7 +10724,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612707000";
+var MAJLIS_BUILD = "202612708000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -12847,7 +12854,8 @@ async function publishGrantsNow(){
     if(grantsBrokerFp[t.i] === fp) return;
     try{
       t.c.publish(grantsTopic, payload, {qos:1, retain:true},
-        function(err){ if(!err) grantsBrokerFp[t.i] = fp; });
+        function(err){ if(!err) grantsBrokerFp[t.i] = fp;
+          else queueGrantsPublish(3000); });
     }catch(e){}
   });
   grantsPublishing = false;
@@ -12860,7 +12868,12 @@ function applyGrants(obj, brokerI){
     grantsBrokerFp[brokerI] = grantsFingerprint(incoming);
   var changed = false;
   incoming.forEach(function(g){ if(mergeGrant(g)) changed = true; });
-  if(changed) queueGrantsPublish(1200); /* heal the other broker */
+  var incomingIds = {};
+  incoming.forEach(function(g){ incomingIds[g.id] = 1; });
+  var truncated = grantList().some(function(g){
+    return !incomingIds[g.id]; });
+  if(changed || truncated)
+    queueGrantsPublish(1200); /* heal the other broker */
   checkGrants();
 }
 /* every key a grant to ME can carry: my account id (and its DM
@@ -12878,7 +12891,7 @@ function myGrantKeys(){
   return keys;
 }
 function checkGrants(){
-  if(!me || !myEnteredAt || !profileReady) return;
+  if(!me || !profileReady) return;
   var keys = myGrantKeys();
   if(!keys.length) return;
   var pending = grantList().filter(function(g){
@@ -12890,11 +12903,14 @@ function checkGrants(){
      unified balance, never on a stale local copy it then stamps
      over the record */
   if(typeof accountUser !== "undefined" && accountUser &&
-     typeof accountRecordSeen !== "undefined" && !accountRecordSeen &&
-     Date.now() - myEnteredAt < 10000){
-    clearTimeout(grantCheckTimer);
-    grantCheckTimer = setTimeout(checkGrants, 2500);
-    return;
+     typeof accountRecordSeen !== "undefined" && !accountRecordSeen){
+    if(typeof accountWaitStart !== "undefined" && !accountWaitStart)
+      accountWaitStart = Date.now();
+    if(Date.now() - (accountWaitStart || 0) < 10000){
+      clearTimeout(grantCheckTimer);
+      grantCheckTimer = setTimeout(checkGrants, 2500);
+      return;
+    }
   }
   var total = 0, gotUnl = false;
   pending.forEach(function(g){
@@ -13294,7 +13310,8 @@ async function sendGrant(recip, amt){
      offline exactly like the points do */
   try{
     if(typeof sendDmPayload === "function" && recip.dmId){
-      await sendDmPayload({kind:"grant", amt:amt,
+      await sendDmPayload({kind:"grant",
+        amt:amt === "unl" ? 0 : amt, unl:amt === "unl" ? 1 : 0,
         text:amt === "unl"
           ? "منحك صاحب المجلس رصيدًا لامحدودًا ∞، صار رصيدك غير محدود ولا ينقص أبدًا."
           : "منحك صاحب المجلس " + fmtFull(amt) +
@@ -13325,6 +13342,7 @@ async function giveGrant(){
     "منح", "إلغاء", async function(){
       if(grantBusy) return;
       grantBusy = true;
+      grantMsg("جارٍ إرسال المنح إلى " + recip.name + "…", true);
       try{
         await sendGrant(recip, amt);
         setFieldText($("grantUserField"), "");
@@ -13338,6 +13356,9 @@ async function giveGrant(){
             " رصيدًا لامحدودًا ∞. سيصله إشعار داخل الغرفة ورسالة في الرسائل الخاصة."
           : "تم منح " + recip.name + " ✦" + fmtFull(amt) +
             " نقطة. سيصله إشعار داخل الغرفة ورسالة في الرسائل الخاصة.", true);
+        toast(amt === "unl"
+          ? "تم إرسال رصيد لامحدود ∞ إلى " + recip.name
+          : "تم إرسال ✦" + fmtFull(amt) + " نقطة إلى " + recip.name);
       }finally{ grantBusy = false; }
     });
 }
@@ -26520,7 +26541,9 @@ function dmFmtDur(sec){
 }
 function dmPreviewText(m){
   if(m.kind === "grant")
-    return "منحك صاحب المجلس " + fmtFull(m.amt) + " نقطة";
+    return (m.unl || m.amt === "unl")
+      ? "منحك صاحب المجلس رصيدًا لامحدودًا ∞"
+      : "منحك صاحب المجلس " + fmtFull(m.amt) + " نقطة";
   if(m.kind === "gift")
     return "هدية: " + (GIFTS[m.gift] ? GIFTS[m.gift].name : "هدية");
   if(m.kind === "image") return "صورة";
@@ -27016,6 +27039,7 @@ async function handleDmWire(raw, wireTopic){
       ? Math.min(DM_MAX_PARTS, Math.floor(obj.parts)) : 0,
     amt:(typeof obj.amt === "number" && isFinite(obj.amt))
       ? Math.max(0, Math.min(10000000, Math.floor(obj.amt))) : 0,
+    unl:(obj.unl === 1 || obj.unl === true || obj.amt === "unl") ? 1 : 0,
     media:"", text:""
   };
   m.name = m.peer.name; m.style = m.peer.style;
@@ -27025,7 +27049,7 @@ async function handleDmWire(raw, wireTopic){
     m.text = exactText(obj.text || "", 1000, 4000);
     if(!m.text.trim()) return;
   }else if(kind === "grant"){
-    if(!m.amt) return;
+    if(!m.amt && !m.unl) return;
     m.text = dmPreviewText(m);
   }else if(kind === "gift"){
     if(!m.gift) return;
@@ -27074,6 +27098,7 @@ async function sendDmPayload(partial, convOverride){
   var obj = {t:"dm", id:uid(), ts:Date.now(),
     kind:partial.kind || "text", text:partial.text || "",
     gift:partial.gift || "", amt:partial.amt || 0,
+    unl:partial.unl ? 1 : 0,
     mime:partial.mime || "",
     dur:partial.dur || 0, w:partial.w || 0, h:partial.h || 0,
     parts:parts,
@@ -27089,6 +27114,7 @@ async function sendDmPayload(partial, convOverride){
     frame:toIdent.frame, guest:toIdent.guest,
     sender:fromIdent, peer:toIdent,
     gift:obj.gift, price:partial.price || 0, amt:obj.amt,
+    unl:obj.unl || 0,
     mime:obj.mime,
     dur:obj.dur, w:obj.w, h:obj.h, parts:parts, media:media};
   applyDmMessage(m);
@@ -27594,11 +27620,13 @@ function dmMsgHtml(m, grp){
     var recipName2 = dmLiveIdent(m.peer || dmOpenConv || {}).name || "";
     body = '<div class="dm-grant-card" aria-label="' +
       esc(dmPreviewText(m)) + '">' +
-      '<div class="dm-grant-art">' + grantArtSvg(m.amt) + '</div>' +
+      '<div class="dm-grant-art">' +
+      grantArtSvg((m.unl || m.amt === "unl") ? 0 : m.amt) + '</div>' +
       '<div class="dm-grant-title">' +
       (m.mine ? "منحت رصيدًا" : "منحك صاحب المجلس") + '</div>' +
       '<div class="dm-grant-amount"><span class="num">' +
-      fmtFull(m.amt) + '</span><span>نقطة</span>' +
+      ((m.unl || m.amt === "unl") ? "∞ لامحدود" : fmtFull(m.amt)) +
+      '</span>' + ((m.unl || m.amt === "unl") ? "" : "<span>نقطة</span>") +
       '<svg class="grant-coin" viewBox="0 0 64 64" aria-hidden="true">' +
       '<circle cx="32" cy="32" r="29" fill="#e8bd55" ' +
       'stroke="rgba(138,95,22,.7)" stroke-width="2.5"/>' +
@@ -27609,9 +27637,13 @@ function dmMsgHtml(m, grp){
       'stroke="#a8741a" stroke-width="1.8" stroke-linejoin="round"/></svg></div>' +
       '<div class="dm-grant-sub">' +
       (m.mine
-        ? "أُضيفت " + fmtFull(m.amt) + " نقطة إلى رصيد " +
-          esc(recipName2)
-        : "تم إرسال " + fmtFull(m.amt) + " نقطة إلى رصيدك") +
+        ? ((m.unl || m.amt === "unl")
+            ? "صار رصيد " + esc(recipName2) + " لامحدودًا ∞"
+            : "أُضيفت " + fmtFull(m.amt) + " نقطة إلى رصيد " +
+              esc(recipName2))
+        : ((m.unl || m.amt === "unl")
+            ? "صار رصيدك لامحدودًا ∞ لا ينقص أبدًا"
+            : "تم إرسال " + fmtFull(m.amt) + " نقطة إلى رصيدك")) +
       '</div>' + (grp.last
         ? '<div class="dm-grant-meta">' + esc(fmtTime(m.ts)) + '</div>'
         : '') + '</div>';
