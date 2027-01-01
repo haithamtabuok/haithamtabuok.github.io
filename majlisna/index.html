@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612675000">
+<meta name="majlis-build" content="202612676000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2244,7 +2244,7 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 .pname,#typing span,.gift-recip,.gift-notice-text b[class],
 .prof-name,.prof-name-text,
 .set-profile .who b,.acc-head b,#setSeatVal,#accNameVal,
-#accNameField,.prof-name-field{
+#accNameField,#profNameField,.prof-name-field{
   font-family:var(--name-font);font-weight:400;font-style:normal}
 .name-style-row{display:flex;gap:6px;margin:0 0 10px}
 .name-style-row .ns-opt{flex:1;text-align:center;padding:6px 2px;border-radius:999px;
@@ -2614,13 +2614,14 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
    about themselves, saves it, and it stands under their name on
    their page. Glass card over the blurred room, riding just
    above the device keyboard while writing. */
-#moodSheet .backdrop{background:rgba(4,12,28,.32);
+#moodSheet .backdrop,#nameSheet .backdrop{background:rgba(4,12,28,.32);
   backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
   animation:profBlurIn .32s ease both}
-#moodSheet .sheet{width:min(360px,calc(100vw - 20px));padding:18px 16px 16px;border-radius:26px;
+#moodSheet .sheet,#nameSheet .sheet{width:min(360px,calc(100vw - 20px));padding:18px 16px 16px;border-radius:26px;
   overflow:visible;max-height:none;text-align:start}
-#moodSheet h2{font-size:20px;font-weight:700;margin:0}
-#moodSheet .hint{margin:2px 0 12px}
+#moodSheet h2,#nameSheet h2{font-size:20px;font-weight:700;margin:0}
+#moodSheet .hint,#nameSheet .hint{margin:2px 0 12px}
+#nameSheet .name-style-row{margin-bottom:12px}
 .bio-field{min-height:96px;border-radius:18px;background:var(--composer-bg);
   border:1px solid var(--composer-border);box-shadow:var(--glass-hi);
   padding:13px 15px;font-size:15.5px;font-weight:500;line-height:1.75;
@@ -3913,7 +3914,7 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
    its own cards (frame, حالتي, الخلفيات, خلفية الساحة)
    stand above it in turn, closing back onto it */
 #accountSheet.over-profile{z-index:75}
-#frameSheet,#moodSheet,#themeSheet{z-index:76}
+#frameSheet,#moodSheet,#themeSheet,#nameSheet{z-index:76}
 /* خلفية الملف picker opens from the profile page itself and
    stands over it, closing back onto it */
 #pfbgSheet{z-index:76}
@@ -7240,6 +7241,7 @@ body:not(.room-inside) #gameSheet .sheet,
 body:not(.room-inside) #plusSheet .sheet,
 body:not(.room-inside) #ytSheet .sheet,
 body:not(.room-inside) #moodSheet .sheet,
+body:not(.room-inside) #nameSheet .sheet,
 body:not(.room-inside) #profileSheet .sheet,
 body:not(.room-inside) #onlineSheet .sheet,
 body:not(.room-inside) #gamePickSheet .sheet,
@@ -7951,6 +7953,31 @@ video.asset-video{display:block;background:#fff}
   stroke-linejoin:round}
 .pf-name{font-size:27px;font-weight:800;line-height:1.4;
   color:#111;word-break:break-word;unicode-bidi:isolate}
+/* my own name on my page is the way to change it (2027-01-01:
+   «المفروض اقدر اغير اسمي من هنا»): the name itself is
+   tappable, with one small elegant pencil disc beside it —
+   the same white-and-gold mark as the camera on the picture —
+   so it reads as editable without a word of instruction.
+   Anyone else's name stands plain, exactly as before */
+.pf-name.own-name{display:flex;align-items:center;
+  justify-content:center;gap:9px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.pf-name.own-name .pf-name-txt{min-width:0}
+.pf-name-edit{flex:none;width:25px;height:25px;min-height:0;
+  aspect-ratio:1;padding:0;box-sizing:border-box;border-radius:50%;
+  display:grid;place-items:center;color:#8a6d1f;
+  background:rgba(255,255,255,.97);
+  border:1px solid rgba(185,138,62,.55);
+  box-shadow:0 0 0 2px rgba(255,255,255,.85),
+    0 4px 12px rgba(74,56,8,.22),
+    inset 0 1px 0 rgba(255,255,255,.9);
+  transition:transform .15s ease}
+.pf-name.own-name:active .pf-name-edit{transform:scale(.9)}
+.pf-name-edit svg{width:12.5px;height:12.5px;stroke:currentColor;
+  fill:none;stroke-width:1.9;stroke-linecap:round;
+  stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){
+  .pf-name-edit{transition:none}}
 /* the badges under the name, design 3: the level badge and
    the role icon at one height, standing bare with no capsule
    around them and raised a little toward the name (his order
@@ -9152,6 +9179,17 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
   <div class="acc-row-btns bio-btns"><div role="button" class="btn" id="bioSave">حفظ حالتي</div><div role="button" class="btn ghost" id="bioCancel">إلغاء</div></div>
 </div></div>
 
+<!-- الاسم الظاهر: tapping my own name on my page opens this
+     card over it — the same writing card as حالتي, riding
+     just above the device keyboard; saved, the new name
+     stands on the page at once and everywhere else with it -->
+<div class="sheet-wrap" id="nameSheet"><div class="backdrop" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="تغيير الاسم الظاهر">
+  <h2>الاسم الظاهر</h2><p class="hint">هذا هو الاسم الذي تظهر به في الغرفة والرسائل الخاصة والساحة.</p>
+  <div class="acc-field" id="profNameField"></div>
+  <div class="name-style-row" id="profNameStyleRow" role="group" aria-label="خط الاسم"><div role="button" class="ns-opt" data-ns="">عادي</div><div role="button" class="ns-opt ns-italic" data-ns="italic">مائل</div><div role="button" class="ns-opt ns-bold" data-ns="bold">عريض</div><div role="button" class="ns-opt ns-bolditalic" data-ns="bolditalic">عريض مائل</div></div>
+  <div class="acc-row-btns"><div role="button" class="btn" id="profNameSave">حفظ الاسم</div><div role="button" class="btn ghost" id="profNameCancel">إلغاء</div></div>
+</div></div>
+
 <!-- profile sheet -->
 <div class="sheet-wrap" id="profileSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div id="profileBody"></div>
@@ -9809,7 +9847,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612675000";
+var MAJLIS_BUILD = "202612676000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -20732,8 +20770,16 @@ function fillProfile(id){
             CAM_ICON + '</span>'
           : "") +
       '</span>' +
-      '<div class="pf-name' + nameStyleClass(dispNameStyle(id)) +
-        '">' + esc(name) + '</div>' +
+      (isMe
+        ? '<div role="button" class="pf-name own-name' +
+          nameStyleClass(dispNameStyle(id)) +
+          '" data-prof-act="name" aria-label="تغيير الاسم الظاهر">' +
+          '<span class="pf-name-txt">' + esc(name) + '</span>' +
+          '<span class="pf-name-edit" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24"><path d="M16.5 4.5l3 3L8 19l-4 1 1-4L16.5 4.5z"/></svg>' +
+          '</span></div>'
+        : '<div class="pf-name' + nameStyleClass(dispNameStyle(id)) +
+          '">' + esc(name) + '</div>') +
       '<div class="pf-badges">' + roleIconHtml(role) +
         (xp !== null && xp !== undefined ? levelSegHtml(xp) : "") +
         giftValueBadgeHtml(gs.value) +
@@ -20796,7 +20842,7 @@ function fillProfile(id){
       else if(act === "my-posts") openPfPosts();
       else if(act === "photo") pickProfilePhoto();
       else if(act === "remove-photo") removeProfilePhoto();
-      else if(act === "name") startNameEdit();
+      else if(act === "name") startNameEdit(b);
       else if(act === "name-save") saveMyName();
       else if(act === "name-cancel") cancelNameEdit();
       else if(act === "pfbg") openPfbgPicker();
@@ -21052,45 +21098,87 @@ function startPfWall(count){
     }
   }, 2200);
 }
-/* name editing: own profile only, the card lifted to the top so
-   the field stays clear of the device keyboard */
-var profNameFieldEl = null;
-function startNameEdit(){
-  if(profileOf !== me) return;
-  var wrap = $("profileSheet"), sheet = wrap.querySelector(".sheet");
-  wrap.classList.add("editing");
-  sheet.style.top = "10px";
+/* تغيير الاسم من الصفحة نفسها (2027-01-01: «المفروض اقدر
+   اغير اسمي من هنا», his circle around his own name on حسابي):
+   tapping my own name opens the الاسم الظاهر card over my
+   page — field and خط الاسم together, exactly as in
+   الإعدادات — and saving writes through the very same paths
+   (guest profile / per-account storage, presence, retained
+   profile and the account record), so the new name stands on
+   the page at once and follows the account everywhere. The
+   card rides just above the device keyboard like حالتي's,
+   and closing it — إلغاء, the backdrop, or a swipe — returns
+   to the page exactly as it was. Anyone else's name is never
+   tappable. */
+var profNameFieldEl = null, profNameStyleChoice = "";
+function paintProfNameStyleChoice(){
+  paintStyleRow($("profNameStyleRow"), profNameStyleChoice);
+  applyNameStyle($("profNameField"), profNameStyleChoice);
+}
+function ensureProfNameField(){
   profNameFieldEl = $("profNameField");
+  if(!profNameFieldEl || profNameFieldEl._f) return;
+  makeField(profNameFieldEl, {kind:"name",
+    placeholder:"اسمك في الغرفة", maxGraphemes:NAME_MAX,
+    onEnter:function(){ saveMyName(); }});
+  bindFieldTap(profNameFieldEl, "name");
+  bindStyleRow($("profNameStyleRow"), function(st){
+    profNameStyleChoice = st; paintProfNameStyleChoice();
+  });
+  $("profNameSave").addEventListener("click", saveMyName);
+  $("profNameCancel").addEventListener("click", cancelNameEdit);
+}
+function startNameEdit(anchor){
+  if(profileOf !== me && !idIsMine(profileOf)) return;
+  ensureProfNameField();
   if(!profNameFieldEl) return;
-  if(!profNameFieldEl._f){
-    makeField(profNameFieldEl, {kind:"name", placeholder:"اسمك في الغرفة",
-      maxGraphemes:NAME_MAX,
-      onEnter:function(){ saveMyName(); }});
-    bindFieldTap(profNameFieldEl, "name");
-  }
+  profNameStyleChoice = myNameStyle();
   setFieldText(profNameFieldEl, dispName(me));
-  applyNameStyle(profNameFieldEl, myNameStyle());
+  paintProfNameStyleChoice();
+  openSheet("nameSheet", anchor ||
+    document.querySelector("#profileBody .pf-name.own-name"));
   openKb(profNameFieldEl, "name");
+  positionNameSheet();
+}
+function positionNameSheet(){
+  var wrap = $("nameSheet");
+  if(!wrap || !wrap.classList.contains("show")) return;
+  var sheet = wrap.querySelector(".sheet");
+  if(!sheet) return;
+  var wr = wrap.getBoundingClientRect();
+  var vv = window.visualViewport;
+  var vvBottom = vv ? Math.round(vv.height) : window.innerHeight;
+  sheet.style.left = ((window.innerWidth - sheet.offsetWidth) / 2 - wr.left) + "px";
+  sheet.style.top = (Math.max(10,
+    vvBottom - sheet.offsetHeight - 14) - wr.top) + "px";
 }
 function endNameEdit(){
-  var wrap = $("profileSheet");
-  wrap.classList.remove("editing");
   if(kbOpen && kbKind === "name") closeKb();
-  if(wrap.classList.contains("show") && profileOf) openSheet("profileSheet", document.querySelector(".seat.me .avatar"));
+  $("nameSheet").classList.remove("show");
 }
 function cancelNameEdit(){ endNameEdit(); }
 function saveMyName(){
-  if(profileOf !== me || !profNameFieldEl) return;
+  if((profileOf !== me && !idIsMine(profileOf)) ||
+     !profNameFieldEl) return;
   var name = cleanName(fieldText(profNameFieldEl));
-  if(guest){ if(setGuestName(name, myNameStyle())){ fillProfile(me); endNameEdit(); } return; }
+  if(guest){
+    if(setGuestName(name, profNameStyleChoice)){
+      endNameEdit();
+      if($("profileSheet").classList.contains("show"))
+        fillProfile(me);
+    }
+    return;
+  }
   if(!name.trim()){ toast("أدخل الاسم أولًا."); return; }
   if(/^guest\d{4}$/i.test(name.trim())){
     toast("اختر اسمًا ظاهرًا من اختيارك، لا اسم زائر تلقائي."); return;
   }
+  storeNameStyle(me, profNameStyleChoice);
   storeName(me, name === defaultName(me) ? "" : name, Date.now());
-  refreshIdentityEverywhere();
-  fillProfile(me);
   endNameEdit();
+  refreshIdentityEverywhere();
+  if($("profileSheet").classList.contains("show"))
+    fillProfile(me);
   sendPresence(); queueRetained(me);
   toast("تم تحديث الاسم الظاهر إلى: " + seatName(me) + ".");
 }
@@ -30867,7 +30955,7 @@ function openSheet(id, anchor, mode){
      beneath that) */
   var keepSheets = null;
   if(id === "frameSheet" || id === "moodSheet" ||
-     id === "themeSheet")
+     id === "themeSheet" || id === "nameSheet")
     keepSheets = ["accountSheet", "settingsSheet",
       "profileSheet"].filter(
       function(p){ return $(p).classList.contains("show"); });
@@ -36000,6 +36088,7 @@ function syncKeyboard(){
   if(typeof syncDmNoticeKbLift === "function") syncDmNoticeKbLift();
   /* حالتي's card rides just above the keys, whole and clear */
   if(typeof positionMoodSheet === "function") positionMoodSheet();
+  if(typeof positionNameSheet === "function") positionNameSheet();
   /* the game card rides flush above the keys, whole (see
      positionGameCard) — driven here so it follows the keys
      frame by frame instead of jumping by percentage */
@@ -36341,6 +36430,8 @@ $("settingsBack").addEventListener("click", settingsBackAction);
     /* صفحة تفاصيل المستوى over the profile is the top step:
        the swipe closes it alone, the profile stays */
     if(shown("levelInfoSheet")) sheet = $("levelInfoSheet");
+    /* the الاسم الظاهر card over my page closes alone first */
+    if(shown("nameSheet")) sheet = $("nameSheet");
     if(sheet){
       if(sheet.id === "moodSheet"){ cancelBio(); return true; }
       if(kbOpen && (kbKind === "name" || kbKind === "pass" ||
@@ -36380,7 +36471,7 @@ $("settingsBack").addEventListener("click", settingsBackAction);
     if(shown("profileSheet") && e.target.closest &&
        e.target.closest("#profileSheet")) return;
     if(shown("accountSheet") && !document.querySelector(
-      "#frameSheet.show,#moodSheet.show")) return;
+      "#frameSheet.show,#moodSheet.show,#nameSheet.show")) return;
     /* first pages are fixed: without an inner page standing
        over them the gesture never starts */
     if(!innerOpen()) return;
