@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612660000">
+<meta name="majlis-build" content="202612661000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -960,29 +960,6 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
   pointer-events:none;animation:ripple .65s ease-out both}
 @keyframes ripple{from{transform:scale(1);opacity:.85}to{transform:scale(1.55);opacity:0}}
 .seat .nm,.seat .avatar,.msg-ava{min-height:0}
-/* my own seat menu (option 3, 2027-01-01): tapping my picture
-   while seated opens this small navy glass menu under my seat
-   — مغادرة المقعد first, then الملف الشخصي, icons on the
-   right — instead of going straight to the profile */
-#ownSeatMenu{position:fixed;z-index:69;width:168px;border-radius:16px;
-  overflow:hidden;display:none;
-  background:linear-gradient(180deg,rgba(38,84,150,.82),rgba(16,48,102,.88));
-  border:1px solid rgba(170,210,255,.45);
-  box-shadow:0 16px 36px rgba(1,10,30,.45),inset 0 1px 0 rgba(255,255,255,.35);
-  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);
-  animation:ownSeatMenuIn .22s cubic-bezier(.22,.9,.28,1) both}
-#ownSeatMenu.show{display:block}
-@keyframes ownSeatMenuIn{from{opacity:0;transform:translateY(-6px) scale(.97)}
-  to{opacity:1;transform:translateY(0) scale(1)}}
-.own-seat-act{display:flex;align-items:center;gap:12px;height:46px;
-  padding:0 16px;color:#fff;font-size:15.5px;font-weight:500;cursor:pointer;
-  text-shadow:0 1px 6px rgba(3,16,44,.55);transition:background .15s ease}
-.own-seat-act + .own-seat-act{border-top:1px solid rgba(190,220,255,.28)}
-.own-seat-act:active{background:rgba(255,255,255,.14)}
-.own-seat-act svg{width:22px;height:22px;flex:none;stroke:#fff;fill:none;
-  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.own-seat-act .exit-arrow{stroke:#ffc4b8}
-@media (prefers-reduced-motion:reduce){#ownSeatMenu{animation:none}}
 /* typing dots (design 2, 2027-01-01, then his own idea the
    same day): three bouncing dots — in a small pill inside the
    typist's seat picture while they sit on one (below), and in
@@ -8601,10 +8578,6 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
 </div></div>
 
 <!-- قائمة مقعدي: مغادرة المقعد / الملف الشخصي تحت صورتي -->
-<div id="ownSeatMenu" role="menu" aria-label="خيارات مقعدي">
-  <div role="button" class="own-seat-act" data-own-act="leave" aria-label="مغادرة المقعد"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7"/><path class="exit-arrow" d="M11 12h10M17 8l4 4-4 4"/></svg>مغادرة المقعد</div>
-  <div role="button" class="own-seat-act" data-own-act="profile" aria-label="الملف الشخصي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6"/></svg>الملف الشخصي</div>
-</div>
 
 <!-- أعضاء الغرفة: اونلاين / الأعضاء / مساهمة — one bottom
      sheet from the room's online counter, all of it real:
@@ -9217,7 +9190,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612660000";
+var MAJLIS_BUILD = "202612661000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -19112,47 +19085,9 @@ function setMySeat(pos){
   if(pos >= 0) setTimeout(function(){ justMovedPos = -1; }, 700);
 }
 function leaveSeat(){
-  hideOwnSeatMenu();
   if(mySeatPos < 0) return;
   setMySeat(-1);
 }
-/* my own seat menu: anchored under my seat, clamped on screen;
-   tapping my picture again, tapping anywhere else, or opening
-   any page closes it */
-var ownSeatMenuOpen = false;
-function hideOwnSeatMenu(){
-  var m = $("ownSeatMenu");
-  if(m) m.classList.remove("show");
-  ownSeatMenuOpen = false;
-}
-function toggleOwnSeatMenu(seatEl){
-  var m = $("ownSeatMenu");
-  if(!m) return;
-  if(ownSeatMenuOpen){ hideOwnSeatMenu(); return; }
-  var r = seatEl.getBoundingClientRect(), w = 168;
-  var left = Math.min(Math.max(10, r.right - w + 16),
-    window.innerWidth - w - 10);
-  m.style.left = left + "px";
-  m.style.top = (r.bottom + 8) + "px";
-  m.classList.add("show");
-  ownSeatMenuOpen = true;
-}
-$("ownSeatMenu").addEventListener("click", function(e){
-  var b = e.target.closest ? e.target.closest("[data-own-act]") : null;
-  if(!b) return;
-  var act = b.getAttribute("data-own-act");
-  hideOwnSeatMenu();
-  if(act === "leave") leaveSeat();
-  else if(act === "profile") openProfile(me, b);
-});
-document.addEventListener("pointerdown", function(e){
-  if(!ownSeatMenuOpen || !e.target.closest) return;
-  if(e.target.closest("#ownSeatMenu")) return;
-  var seatEl = e.target.closest(".seat");
-  if(seatEl && (seatEl.getAttribute("data-account") === me ||
-     idIsMine(seatEl.getAttribute("data-account") || ""))) return;
-  hideOwnSeatMenu();
-}, true);
 /* tap an empty circle to sit there; tap a name (or either person's
    circle) for the profile. The other person's seat cannot be taken. */
 function moveToSeat(pos, occupantId){
@@ -19182,17 +19117,13 @@ $("seats").addEventListener("click", function(e){
   if(!seatEl) return;
   var pos = parseInt(seatEl.getAttribute("data-pos"), 10);
   var occ = seatEl.getAttribute("data-account") || "";
-  if(!occ){ hideOwnSeatMenu(); moveToSeat(pos, ""); return; }
-  /* my own picture while seated: the small menu under my seat
-     — مغادرة المقعد / الملف الشخصي (option 3, 2027-01-01) —
-     never straight to the profile */
-  if((occ === me || idIsMine(occ)) && mySeatPos >= 0 &&
-     pos === mySeatPos){ toggleOwnSeatMenu(seatEl); return; }
-  hideOwnSeatMenu();
-  /* anyone else's occupied seat — picture or name — opens the
-     small details card first (2027-01-01), and الملف الشخصي
-     is one option inside it; the picture itself is never
-     opened as a photo */
+  if(!occ){ moveToSeat(pos, ""); return; }
+  /* every occupied seat — mine or anyone else's, on every
+     account new or old, member or moderator — opens the
+     approved details card first (restored 2027-01-01:
+     «الغي هذا ونفذ الي اعتمدناه قبل»); الملف الشخصي and
+     مغادرة المقعد are options inside it, and the picture
+     itself is never opened straight as a profile */
   openSeatMini(occ, seatEl);
 });
 /* بطاقة تفاصيل المقعد: خلفية الملف, the framed picture, the
@@ -19206,9 +19137,14 @@ var seatMiniOf = null;
 function openSeatMini(id, anchor){
   if(!id) return;
   seatMiniOf = id;
-  var isMe = id === me || idIsMine(id),
-    name = dispName(id), role = roleOf(id), xp = dispXp(id),
-    bioText = cleanBio(statusOf(id).mood),
+  var isMe = id === me || idIsMine(id) ||
+      (anchor && anchor.getAttribute && mySeatPos >= 0 &&
+       parseInt(anchor.getAttribute("data-pos"), 10) ===
+         mySeatPos),
+    name = dispName(id),
+    role = ROLE_BADGES[roleOf(id)] ? roleOf(id) : "member",
+    xp = dispXp(id),
+    bioText = cleanBio((statusOf(id) || {}).mood),
     gs = giftStatsFor(id), pb = PFBGS[dispPbg(id)];
   var acts = isMe
     ? '<div role="button" class="seat-mini-act gold" ' +
@@ -20239,6 +20175,10 @@ document.addEventListener("click", function(e){
     ? e.target.closest("[data-ava-profile]") : null;
   if(!el) return;
   if(el.closest && el.closest("#profileSheet")) return;
+  /* inside the seats the approved details card wins for
+     every account — a seated picture never jumps straight
+     to the full profile (2027-01-01) */
+  if(el.closest && el.closest("#seats")) return;
   var pid = el.getAttribute("data-ava-profile");
   if(!pid) return;
   e.preventDefault(); e.stopPropagation();
@@ -29548,7 +29488,6 @@ $("imgView").addEventListener("click", function(){ $("imgView").classList.remove
    pushed page with a back chevron */
 var settingsRoomScope = false;
 function openSheet(id, anchor, mode){
-  if(typeof hideOwnSeatMenu === "function") hideOwnSeatMenu();
   if(id === "settingsSheet") settingsRoomScope = (mode === "room" || mode === true);
   /* The gift and games boxes open exactly above the device
      keyboard when it is up: the composer already rides flush on
