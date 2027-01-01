@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612661000">
+<meta name="majlis-build" content="202612662000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -734,6 +734,134 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
     transition:opacity .25s ease,visibility 0s linear .25s}
   #levelNotice.show{transform:translate(-50%,0);
     transition:opacity .25s ease}}
+/* إشعار فتح الشارات عند المستوى 6 (2027-01-01: «اريد اشعار
+   تفاعلي يوضح له انه وصل مستوى 6 وانفتح عنده صفحة الشارات
+   في الملف الشخصي وشارتة صارت كذا» وهو في الغرفة أو في
+   الساحة، «نفذ بنفس طابع وهوية نجد ظفار»): one white card
+   in the app's own identity — the golden silk waves across
+   its head and foot, black writing, gold rim — dropping in
+   under the top bar in the room and in الساحة alike, never
+   blocking the page under it. The new silver badge stands
+   big in turning gold rays with its number disc, the lock
+   stands open beside the line that says شاراتي opened in
+   the profile, and عرض شاراتي carries him straight to that
+   card in his profile; حسنًا or the ✕ closes it, and left
+   alone it leaves by itself. Every other level keeps the
+   small capsule above exactly as approved. */
+#level6Notice{position:fixed;left:50%;
+  top:calc(env(safe-area-inset-top,0px) + 62px);z-index:95;
+  width:min(356px,calc(100vw - 24px));
+  padding:16px 16px 14px;border-radius:26px;overflow:hidden;
+  background:#fff;color:#111;text-align:start;
+  border:1px solid rgba(185,138,62,.55);
+  box-shadow:0 24px 56px rgba(2,10,30,.42),
+    0 0 30px rgba(217,168,62,.28),
+    inset 0 1px 0 rgba(255,255,255,.9);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translate(-50%,-18px) scale(.96);
+  transition:opacity .34s ease,
+    transform .48s cubic-bezier(.2,1.3,.32,1),
+    visibility 0s linear .48s}
+#level6Notice.show{opacity:1;visibility:visible;
+  pointer-events:auto;transform:translate(-50%,0) scale(1);
+  transition:opacity .34s ease,
+    transform .48s cubic-bezier(.2,1.3,.32,1)}
+#level6Notice::before{content:"";position:absolute;top:0;
+  left:0;right:0;height:104px;pointer-events:none;
+  background-image:linear-gradient(180deg,
+      rgba(255,255,255,0) 34%,rgba(255,255,255,.92) 96%),
+    var(--wave-top);
+  background-size:100% 100%,100% 100%;
+  background-repeat:no-repeat;background-position:center,center}
+#level6Notice::after{content:"";position:absolute;bottom:0;
+  left:0;right:0;height:42px;pointer-events:none;
+  background-image:linear-gradient(0deg,
+      rgba(255,255,255,0) 30%,rgba(255,255,255,.94) 96%),
+    var(--wave-bottom);
+  background-size:100% 100%,100% 100%;
+  background-repeat:no-repeat;background-position:center,center}
+.l6-x{position:absolute;top:10px;left:10px;z-index:2;
+  width:30px;height:30px;min-height:0;border-radius:50%;
+  display:grid;
+  place-items:center;cursor:pointer;color:#8a6d1f;
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(185,138,62,.40);
+  transition:transform .15s ease}
+.l6-x svg{width:12px;height:12px;stroke:currentColor;
+  fill:none;stroke-width:2.2;stroke-linecap:round;
+  pointer-events:none}
+.l6-x:active{transform:scale(.9)}
+.l6-main{position:relative;z-index:1;display:flex;
+  align-items:center;gap:14px}
+.l6-badge{position:relative;flex:none;width:88px;height:88px;
+  display:grid;place-items:center}
+.l6-rays{position:absolute;inset:-6px;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,
+    rgba(217,168,62,.34) 0deg 7deg,transparent 7deg 16deg);
+  -webkit-mask-image:radial-gradient(circle,
+    #000 30%,transparent 70%);
+  mask-image:radial-gradient(circle,#000 30%,transparent 70%);
+  animation:l6Rays 16s linear infinite}
+@keyframes l6Rays{to{transform:rotate(360deg)}}
+.l6-badge img{position:relative;height:78px;width:auto;
+  display:block;
+  filter:drop-shadow(0 8px 16px rgba(70,88,106,.45))}
+#level6Notice.show .l6-badge img{
+  animation:l6BadgePop .7s cubic-bezier(.2,1.45,.32,1) both}
+@keyframes l6BadgePop{0%{opacity:0;
+    transform:scale(.4) rotate(-14deg)}
+  60%{opacity:1;transform:scale(1.12) rotate(3deg)}
+  100%{opacity:1;transform:scale(1) rotate(0)}}
+.l6-badge b{position:absolute;bottom:2px;right:4px;z-index:2;
+  min-width:22px;height:22px;padding:0 4px;border-radius:999px;
+  display:grid;place-items:center;background:#fff;color:#000;
+  font-size:12.5px;font-weight:900;line-height:1;
+  box-shadow:0 2px 7px rgba(0,0,0,.28),
+    inset 0 0 0 1px rgba(0,0,0,.08)}
+.l6-spark{position:absolute;z-index:2;color:#d9a83e;
+  font-size:15px;line-height:1;pointer-events:none;
+  text-shadow:0 1px 6px rgba(217,168,62,.65);
+  animation:l6Spark 1.6s ease-in-out infinite}
+.l6-spark.s1{top:2px;inset-inline-start:6px}
+.l6-spark.s2{top:16px;inset-inline-end:0;font-size:11px;
+  animation-delay:.45s}
+.l6-spark.s3{bottom:8px;inset-inline-start:-2px;font-size:12px;
+  animation-delay:.9s}
+@keyframes l6Spark{0%,100%{opacity:.25;transform:scale(.7)}
+  50%{opacity:1;transform:scale(1.25)}}
+.l6-text{flex:1;min-width:0;padding-left:24px;
+  display:flex;flex-direction:column;gap:3px}
+.l6-text>b{font-size:19px;font-weight:800;line-height:1.4;
+  color:#111}
+.l6-unlock{display:flex;align-items:flex-start;gap:6px;
+  font-size:13.5px;font-weight:800;line-height:1.55;
+  color:#7c5f16}
+.l6-unlock svg{flex:none;width:17px;height:17px;margin-top:2px;
+  stroke:#b98a3e;fill:none;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round}
+.l6-sub{font-size:12.5px;font-weight:600;line-height:1.55;
+  color:rgba(0,0,0,.55)}
+.l6-btns{position:relative;z-index:1;display:flex;gap:10px;
+  margin-top:13px}
+.l6-btn{min-height:44px;padding:10px 8px;border-radius:999px;
+  display:grid;place-items:center;font-size:15px;
+  font-weight:800;cursor:pointer;
+  transition:transform .15s ease}
+.l6-btn:active{transform:scale(.96)}
+.l6-btn.gold{flex:1.4;color:#3a2c07;
+  background:linear-gradient(160deg,#f3d27c,#d9a83e);
+  border:1px solid rgba(185,138,62,.55);
+  box-shadow:0 8px 22px rgba(217,168,62,.35),
+    inset 0 1px 0 rgba(255,255,255,.6)}
+.l6-btn.ghost{flex:1;color:#111;background:rgba(255,255,255,.85);
+  border:1px solid rgba(185,138,62,.45)}
+@media (prefers-reduced-motion:reduce){
+  #level6Notice{transform:translate(-50%,0);
+    transition:opacity .25s ease,visibility 0s linear .25s}
+  #level6Notice.show{transform:translate(-50%,0);
+    transition:opacity .25s ease}
+  .l6-rays,.l6-spark,#level6Notice.show .l6-badge img{
+    animation:none}}
 .prof-role{display:flex;justify-content:center;margin-top:6px}
 /* in the profile the badge stays small and in proportion with
    the name and bio around it — Arabic word and icon only,
@@ -7853,6 +7981,20 @@ video.asset-video{display:block;background:#fff}
 .pf-badges-locked svg{width:26px;height:26px;stroke:#b98a3e;
   fill:none;stroke-width:1.8;stroke-linecap:round;
   stroke-linejoin:round;opacity:.75}
+/* arriving here from عرض شاراتي on the level-6 notice, the
+   شاراتي card itself pulses gold for a moment so the eye
+   lands on the page that just opened */
+.pf-badges-card.pf-badges-flash{
+  animation:pfBadgesFlash 2.4s ease both}
+@keyframes pfBadgesFlash{
+  0%,100%{box-shadow:0 8px 22px rgba(138,109,31,.08)}
+  22%,58%{border-color:rgba(217,168,62,.95);
+    background:#fdf6e0;
+    box-shadow:0 0 0 4px rgba(217,168,62,.45),
+      0 14px 34px rgba(185,138,62,.30)}}
+@media (prefers-reduced-motion:reduce){
+  .pf-badges-card.pf-badges-flash{animation:none;
+    border-color:rgba(217,168,62,.95)}}
 /* شارة المستوى 5 زمردية متوهجة (2027-01-01: «شارة لفل 5
    خليها بلون غير عشان يحس الي دخل وانفتحت الشارات عنده
    انه مميز»): the approved bronze artwork turned emerald
@@ -8839,6 +8981,18 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
 <div id="entryNotice" role="status" aria-live="polite"></div>
 <div id="updateCapsule" role="status" aria-live="polite" aria-hidden="true"><span class="update-capsule-dot" aria-hidden="true"></span><span id="updateCapsuleText">يتوفر تحديث جديد</span><div role="button" id="updateCapsuleBtn" aria-label="حدّث التطبيق الآن">حدّث الآن</div><div role="button" id="updateCapsuleClose" aria-label="إغلاق إشعار التحديث"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></div></div>
 <div id="levelNotice" role="status" aria-live="polite"></div>
+<div id="level6Notice" role="alertdialog" aria-hidden="true" aria-labelledby="l6Title">
+  <div role="button" class="l6-x" id="l6Close" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></div>
+  <div class="l6-main">
+    <div class="l6-badge"><span class="l6-rays" aria-hidden="true"></span><img id="l6BadgeImg" src="assets/level-06.webp?v=a1" alt="" aria-hidden="true" draggable="false"><b id="l6BadgeNum" aria-hidden="true">6</b><span class="l6-spark s1" aria-hidden="true">✦</span><span class="l6-spark s2" aria-hidden="true">✦</span><span class="l6-spark s3" aria-hidden="true">✦</span></div>
+    <div class="l6-text">
+      <b id="l6Title">وصلت المستوى 6</b>
+      <span class="l6-unlock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.8-1.3"/></svg><span>انفتحت صفحة «شاراتي» في ملفك الشخصي</span></span>
+      <span class="l6-sub" id="l6Sub">وهذي شارتك الجديدة، صارت فضية</span>
+    </div>
+  </div>
+  <div class="l6-btns"><div role="button" class="l6-btn gold" id="l6View">عرض شاراتي</div><div role="button" class="l6-btn ghost" id="l6Ok">حسنًا</div></div>
+</div>
 <div id="toast"></div>
 <div id="pkgBlock" aria-hidden="true"></div>
 <div id="pkgNotice" role="status" aria-live="polite"></div>
@@ -9190,7 +9344,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612661000";
+var MAJLIS_BUILD = "202612662000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -13740,6 +13894,99 @@ function pumpLevelNotice(){
     }, 480);
   }, 3600);
 }
+/* إشعار المستوى 6 التفاعلي: reaching level 6 is the moment
+   شاراتي opens in the profile, so his own notice is the big
+   white-and-gold card (#level6Notice) instead of the small
+   capsule — the new badge itself, the line that the badges
+   page opened, and عرض شاراتي carrying him to it. It stands
+   in the room and in الساحة (his words: «وهو في الغرفة او
+   في الساحة»); earned anywhere else — الرسائل, الألعاب, his
+   own profile, a sheet standing over the room — it waits
+   quietly and drops in the moment he is back in the room or
+   الساحة with nothing covering them. Left alone it leaves
+   by itself; touching it holds it a little longer. Everyone
+   else still sees the small capsule in the room, unchanged. */
+var level6Timer = null, level6Retry = null, level6Level = 6;
+function level6PlaceOk(){
+  var inRoom = document.body.classList.contains("room-inside");
+  var inArena = typeof currentTab !== "undefined" &&
+    currentTab === "arena";
+  if(!inRoom && !inArena) return false;
+  if(document.querySelector(".sheet-wrap.show")) return false;
+  var m = $("modal");
+  if(m && m.classList.contains("show")) return false;
+  var g = $("grantCardWrap");
+  if(g && g.classList.contains("show")) return false;
+  return true;
+}
+function armLevel6Timer(){
+  clearTimeout(level6Timer);
+  level6Timer = setTimeout(hideLevel6Notice, 12000);
+}
+function hideLevel6Notice(){
+  var el = $("level6Notice");
+  if(el){
+    el.classList.remove("show");
+    el.setAttribute("aria-hidden", "true");
+  }
+  clearTimeout(level6Timer);
+}
+function showLevel6Notice(level){
+  level6Level = Math.max(6, Math.floor(level) || 6);
+  clearTimeout(level6Retry);
+  if(!level6PlaceOk()){
+    level6Retry = setTimeout(function(){
+      showLevel6Notice(level6Level);
+    }, 1500);
+    return;
+  }
+  var el = $("level6Notice");
+  if(!el) return;
+  var n = Math.min(level6Level, 60);
+  $("l6Title").textContent = "وصلت المستوى " + level6Level;
+  $("l6BadgeNum").textContent = level6Level;
+  $("l6BadgeImg").src = "assets/level-" +
+    (n < 10 ? "0" : "") + n + ".webp?v=a1";
+  $("l6Sub").textContent = level6Level <= 10
+    ? "وهذي شارتك الجديدة، صارت فضية"
+    : "وهذي شارتك الجديدة";
+  el.classList.remove("show");
+  void el.offsetWidth;
+  el.classList.add("show");
+  el.setAttribute("aria-hidden", "false");
+  armLevel6Timer();
+}
+(function(){
+  var el = $("level6Notice");
+  if(!el) return;
+  el.addEventListener("pointerdown", function(){
+    if(el.classList.contains("show")) armLevel6Timer();
+  });
+  $("l6Close").addEventListener("click", hideLevel6Notice);
+  $("l6Ok").addEventListener("click", hideLevel6Notice);
+  $("l6View").addEventListener("click", function(){
+    hideLevel6Notice();
+    if(!me) return;
+    openProfile(me, $("l6View"));
+    /* land on شاراتي itself: scroll the card into the middle
+       of the profile once the page has slid in, and pulse it
+       gold so the newly opened page is unmistakable */
+    setTimeout(function(){
+      var card = document.querySelector(
+        "#profileBody .pf-badges-card");
+      if(!card) return;
+      var calm = window.matchMedia &&
+        window.matchMedia(
+          "(prefers-reduced-motion: reduce)").matches;
+      card.scrollIntoView({block:"center",
+        behavior:calm ? "auto" : "smooth"});
+      card.classList.add("pf-badges-flash");
+      setTimeout(function(){
+        card.classList.remove("pf-badges-flash");
+      }, 2600);
+    }, 480);
+  });
+})();
 /* experience sync is throttled: the value is saved on this
    phone the moment it is earned and rides live presence
    within seconds, while the retained copies (profile,
@@ -13771,7 +14018,10 @@ function addXp(n){
   setMyXp(myXpValue() + n);
   var newLevel = levelOfXp(myXpValue());
   if(newLevel > oldLevel){
-    showLevelNotice(dispName(me), newLevel, true,
+    /* crossing into level 6 opens شاراتي: his own notice is
+       the interactive card, not the small capsule */
+    if(oldLevel < 6 && newLevel >= 6) showLevel6Notice(newLevel);
+    else showLevelNotice(dispName(me), newLevel, true,
       guest ? guest.gender === "woman" : me === "farah", false);
     publish({t:"levelup", level:newLevel, xp:myXpValue(),
       name:dispName(me), guest:guest ? 1 : 0,
@@ -13921,7 +14171,10 @@ function trySeedXp(){
   sendPresence();
   paintXpSurfaces();
   var level = levelOfXp(total);
-  if(level > 1)
+  /* seeded straight to level 6 or beyond, شاراتي stands open
+     from the first moment — the same card explains it */
+  if(level >= 6) showLevel6Notice(level);
+  else if(level > 1)
     showLevelNotice(dispName(me), level, true,
       guest ? guest.gender === "woman" : me === "farah", true);
 }
