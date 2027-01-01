@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612689000">
+<meta name="majlis-build" content="202612690000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -8332,6 +8332,33 @@ video.asset-video{display:block;background:#fff}
 @media (prefers-reduced-motion:reduce){
   .pf-badges-card.pf-badges-flash{animation:none;
     border-color:rgba(217,168,62,.95)}}
+/* and every badge itself glows inside the card
+   (2027-01-01: «صلحها وخليها تفاعليه اذا ضغطت على عرض
+   شارتي تروح لمربع الشارات والشاره تتوهج» ثم «الاولى
+   والثانية من اهل المجلس والمستوى كلهم»): each tile
+   lights gold and its badge breathes a soft halo, so the
+   eye lands on the badges themselves, not only the box */
+.pf-badge-row.pf-badge-glow{
+  animation:pfBadgeGlow 2.6s ease both}
+.pf-badge-row.pf-badge-glow .pf-badge-ic{
+  animation:pfBadgeHalo 2.6s ease both}
+@keyframes pfBadgeGlow{
+  0%,100%{border-color:rgba(185,138,62,.30);
+    background:#fffdf8;box-shadow:none}
+  22%,58%{border-color:rgba(217,168,62,.95);
+    background:#fdf0cd;
+    box-shadow:0 0 0 3px rgba(217,168,62,.40),
+      0 10px 26px rgba(185,138,62,.35)}}
+@keyframes pfBadgeHalo{
+  0%,100%{filter:none;transform:scale(1)}
+  22%,58%{filter:drop-shadow(0 0 10px rgba(245,197,66,.95))
+    drop-shadow(0 0 22px rgba(217,168,62,.65));
+    transform:scale(1.14)}}
+@media (prefers-reduced-motion:reduce){
+  .pf-badge-row.pf-badge-glow,
+  .pf-badge-row.pf-badge-glow .pf-badge-ic{animation:none}
+  .pf-badge-row.pf-badge-glow{
+    border-color:rgba(217,168,62,.95);background:#fdf0cd}}
 .pf-badge-row{flex:1;display:flex;align-items:center;
   gap:12px;padding:10px 14px;border-radius:16px;
   background:transparent;
@@ -10061,7 +10088,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612689000";
+var MAJLIS_BUILD = "202612690000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -15065,20 +15092,48 @@ function showLevel6Notice(level){
     openProfile(me, $("l6View"));
     /* land on شاراتي itself: scroll the card into the middle
        of the profile once the page has slid in, and pulse it
-       gold so the newly opened page is unmistakable */
+       gold so the newly opened page is unmistakable. The
+       profile sheet alone scrolls — scrollIntoView also
+       scrolled the document under it on his phone
+       (2027-01-01: «ضغطت عرض شارتي طلع لي كذا» ثم «التطبيق
+       كله لخبطة من ضغطت على عرض شارتي»), dragging the whole
+       page up off the top, uncovering the room as a dark
+       strip along the bottom, and leaving every page after
+       it shifted. The document itself never scrolls in this
+       app, so pin it back to the top here, after the sheet
+       scroll, and on every profile open and back below */
     setTimeout(function(){
+      var wrap = $("profileSheet");
+      if(!wrap || !wrap.classList.contains("show") ||
+         profileOf !== me) return;
       var card = document.querySelector(
         "#profileBody .pf-badges-card");
-      if(!card) return;
+      var sheet = wrap.querySelector(".sheet");
+      if(!card || !sheet) return;
       var calm = window.matchMedia &&
         window.matchMedia(
           "(prefers-reduced-motion: reduce)").matches;
-      card.scrollIntoView({block:"center",
+      var sr = sheet.getBoundingClientRect(),
+          cr = card.getBoundingClientRect();
+      var top = sheet.scrollTop + (cr.top - sr.top) -
+        Math.max(0, (sheet.clientHeight - cr.height) / 2);
+      sheet.scrollTo({top:Math.max(0, top),
         behavior:calm ? "auto" : "smooth"});
+      window.scrollTo(0, 0);
       card.classList.add("pf-badges-flash");
+      /* every badge tile glows with the card — من أهل المجلس
+         والمستوى وكل ما معهما (2027-01-01: «الاولى والثانية
+         من اهل المجلس والمستوى كلهم») */
+      var badgeRows = card.querySelectorAll(".pf-badge-row");
+      badgeRows.forEach(function(row){
+        row.classList.add("pf-badge-glow");
+      });
       setTimeout(function(){
         card.classList.remove("pf-badges-flash");
-      }, 2600);
+        badgeRows.forEach(function(row){
+          row.classList.remove("pf-badge-glow");
+        });
+      }, 2800);
     }, 480);
   });
 })();
@@ -21738,6 +21793,11 @@ function openProfile(id, anchor, asTab){
   sheet.scrollTop = 0;
   fillProfile(id);
   openSheet("profileSheet", anchor);
+  /* the document never scrolls in this app: if anything
+     dragged it (the old عرض شاراتي scrollIntoView shifted
+     the whole app up and left it there), opening a profile
+     puts the page back exactly where it belongs */
+  window.scrollTo(0, 0);
 }
 /* صفحة الملف: السحب من اليمين إلى اليسار للرجوع (2026-12-31:
    «فعل التمرير من الصفحة بالسحب من اليمين لليسار») — the page
@@ -21997,6 +22057,7 @@ function profileBackAction(){
     sheet.style.transition = ""; sheet.style.transform = "";
     sheet.style.boxShadow = ""; sheet.style.animation = "none";
     profileLeaving = false;
+    window.scrollTo(0, 0);
   }, reduce ? 0 : 315);
 }
 (function(){
