@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612652000">
+<meta name="majlis-build" content="202612653000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -851,12 +851,12 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
   pointer-events:none;animation:ripple .65s ease-out both}
 @keyframes ripple{from{transform:scale(1);opacity:.85}to{transform:scale(1.55);opacity:0}}
 .seat .nm,.seat .avatar,.msg-ava{min-height:0}
-/* typing bubble (his pick, design 2, 2027-01-01: «هذي بس تكون
-   تحت المقعد الي يكتب لو ما كان في المقعد تضهر تحت مع صورته»):
-   a small glass speech bubble with three bouncing dots — under
-   the typist's own seat while they sit on one, and down below
-   above the composer with their picture beside it while they
-   are in the room without a seat. No name and no «يكتب الآن»
+/* typing dots (design 2, 2027-01-01, then his own idea the
+   same day): three bouncing dots — in a small pill inside the
+   typist's seat picture while they sit on one (below), and in
+   a small glass speech bubble down below above the composer,
+   their picture beside it, while they are in the room without
+   a seat. No name and no «يكتب الآن»
    line: the seat, or the picture, says who it is. The old
    #typing row stays as the same 20px spacer it always was, so
    the chat never moves; it now carries only the words for a
@@ -898,16 +898,37 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
   border-right:1px solid rgba(255,255,255,.40);
   border-bottom-right-radius:3px;
   transform:rotate(45deg)}
-/* lowered a little (2027-01-01, his screenshot: «اذا في المقعد
-   يكون متداخل مع الاسم نزليها شوي»): at +6px the bubble's top
-   edge and its tail cut across the seat name; +20px stands it
-   clear under the name, tail tip just below it. The unseated
-   bubble down below was fine as it was and does not move. */
-.seat .typing-bubble{position:absolute;top:calc(100% + 20px);
-  left:50%;z-index:5;transform:translateX(-50%);
+/* his idea, approved from the mockup (2027-01-01: «ليش مانخلي
+   الشكل داخل الدايرة للمقعد يضهر في صوره الي يكتب» — «حلو»):
+   while the typist sits on a seat, the three dots no longer
+   hang in a bubble under the seat; they stand in one small
+   dark glass pill inside the seat picture itself, centred on
+   the bottom band of its frame exactly as the mockup showed
+   (over Farah's red ring, clear of the name below). With no
+   frame worn the pill rests on the picture circle's own
+   bottom edge instead. The unseated bubble down below was
+   fine as it was and does not move. */
+.seat-typing-dots{position:absolute;left:50%;bottom:-4px;z-index:4;
+  transform:translateX(-50%);pointer-events:none;
+  width:40px;height:17px;border-radius:999px;
+  display:flex;align-items:center;justify-content:center;gap:4.5px;
+  background:rgba(24,17,30,.58);
+  border:1px solid rgba(255,255,255,.38);
+  box-shadow:0 6px 16px rgba(2,10,24,.38),inset 0 1px 0 rgba(255,255,255,.28);
+  backdrop-filter:blur(10px) saturate(1.3);
+  -webkit-backdrop-filter:blur(10px) saturate(1.3);
   animation:typingSeatIn .34s cubic-bezier(.2,1.3,.32,1) both}
+/* a worn frame's ring stands ~19px past the picture circle:
+   the pill drops onto the ring's bottom band, still clear of
+   the seat name under it */
+.avatar:has(>.ava-frame) .seat-typing-dots{bottom:-13px}
+.seat-typing-dots i{width:4.5px;height:4.5px;border-radius:50%;
+  background:#ffffff;box-shadow:0 1px 3px rgba(2,10,24,.4);
+  animation:typingDot 1.15s ease-in-out infinite}
+.seat-typing-dots i:nth-child(2){animation-delay:.16s}
+.seat-typing-dots i:nth-child(3){animation-delay:.32s}
 @keyframes typingSeatIn{from{opacity:0;
-  transform:translateX(-50%) translateY(-5px) scale(.8)}
+  transform:translateX(-50%) translateY(4px) scale(.75)}
   to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
 /* unseated: the bubble stands down below, above the composer
    on the mockup's side, the typist's picture beside it — in
@@ -938,8 +959,8 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
    the ring never covers the bubble beside it */
 .typing-below-ava:has(>.ava-frame){margin-inline-end:9px}
 @media (prefers-reduced-motion:reduce){
-  .typing-bubble i{animation:none;opacity:.9}
-  .seat .typing-bubble{animation:none}
+  .typing-bubble i,.seat-typing-dots i{animation:none;opacity:.9}
+  .seat-typing-dots{animation:none}
   #typingBelow{transform:none;
     transition:opacity .2s ease,visibility 0s linear .2s}
   #typingBelow.show{transform:none;transition:opacity .2s ease,visibility 0s}
@@ -8973,7 +8994,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612652000";
+var MAJLIS_BUILD = "202612653000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -18360,19 +18381,23 @@ function renderSeats(){
     return '<div class="seat'+(isMe?" me":"")+(pos===justMovedPos?" just-moved":"")+
       (typing?" typing-glow":"")+
       '" data-pos="'+pos+'" data-account="'+id+'">'+
-      '<div role="button" class="avatar" aria-label="تفاصيل '+esc(dispName(id))+'">'+dispAvatar(id)+'</div>'+
+      '<div role="button" class="avatar" aria-label="تفاصيل '+esc(dispName(id))+'">'+dispAvatar(id)+
+      /* the typing dots stand inside the typist's own seat
+         picture, on its frame's bottom band (his approved
+         mockup) — while YouTube holds the seats' place the
+         mini strip has no room for them, so the bubble goes
+         down below with their picture instead
+         (paintTypingBelow) */
+      (peerTyping && !document.body.classList.contains("yt-on")
+        ? '<span class="seat-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+        : "") +
+      '</div>'+
       '<div role="button" class="nm" aria-label="تفاصيل '+
       esc(dispName(id))+'">' +
       nameLevelHtml('<span class="seat-name'+
         nameStyleClass(dispNameStyle(id))+'">'+esc(dispName(id))+
         '</span>', null, "", "seat", null) +
       '</div>' +
-      /* the typing bubble stands under the typist's own seat —
-         while YouTube holds the seats' place the mini strip has
-         no room under it, so the bubble goes down below with
-         their picture instead (paintTypingBelow) */
-      (peerTyping && !document.body.classList.contains("yt-on")
-        ? typingBubbleHtml("tail-up") : "") +
       '</div>';
   }).join("");
   /* only repaint when something actually changed: rebuilding the
