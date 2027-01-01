@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612694000">
+<meta name="majlis-build" content="202612695000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -9045,6 +9045,54 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
     radial-gradient(92% 64% at 50% 16%,
       rgba(255,236,190,.90),rgba(255,236,190,0) 72%),
     linear-gradient(180deg,#fdf0cd,#f7e3ae)}}
+/* إعادة ترتيب المستطيلات — الخيار الثاني (2027-01-01:
+   «احس انه المستطيلات والاماكن تحتاج اعاده ترتيب ايش
+   اقتراحك؟ لانه بالطول كذا مش انيق» ثم «وين الانسب
+   والافخم» — «الثاني» — «نفذ»): the two tall side-by-side
+   columns are gone. شاراتي stands full width as one badge
+   strip — every badge tile in a single row on its glass
+   shelf, name capsule under it, icons untouched — and
+   الهدايا under it full width as a gift shelf, four gifts
+   to the row, two rows showing and عرض الجميع opening the
+   rest, so the profile reads in short wide bands instead
+   of two long towers and nothing stands empty. The white
+   and gold identity, the shelf, the cushion and the capsule
+   are the app's own as settled; only the arrangement is
+   the second option's. */
+.pf-duo{grid-template-columns:1fr;gap:14px}
+.pf-badge-rows{display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(98px,1fr));
+  gap:10px}
+.pf-badge-row{min-height:124px;padding:14px 6px 12px}
+.pf-badge-row::before{left:6px;right:6px;top:26%;
+  bottom:20%}
+.pf-badge-row::after{left:6px;right:6px;bottom:18.5%}
+.pf-badge-row .role-ic svg{height:52px}
+.pf-badge-row .lvl-seg img,
+.pf-badge-row .lvl-seg .lvl-badge-svg,
+.pf-badge-row .gift-badge-seg img{height:52px}
+.pf-badge-stand{width:74px;height:13px}
+.pf-badge-name{font-size:11.5px;padding:4px 10px 5px;
+  white-space:normal;line-height:1.4}
+.pf-badge-gift .pf-badge-name{font-size:10.5px;
+  padding-inline:8px}
+.pf-badges-locked{min-height:96px}
+.pf-gift-top{grid-template-columns:repeat(4,1fr);
+  gap:10px;grid-auto-rows:auto}
+.pf-gift-top.fill{row-gap:10px;grid-auto-rows:auto}
+.pf-gift-top .pf-gt{height:94px;padding:10px 2px 30px}
+.pf-gift-top img,.pf-gift-top.fill img{width:46px;
+  height:46px}
+.pf-gift-top.solo{grid-template-columns:repeat(2,1fr)}
+.pf-gift-top.solo .pf-gt{height:112px}
+.pf-gifts-empty{padding:18px 0}
+@media (max-width:360px){
+  .pf-badge-rows{
+    grid-template-columns:repeat(auto-fit,minmax(86px,1fr));
+    gap:8px}
+  .pf-gift-top{gap:8px}
+  .pf-gift-top img,.pf-gift-top.fill img{width:40px;
+    height:40px}}
 </style>
 </head>
 <body>
@@ -10225,7 +10273,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612694000";
+var MAJLIS_BUILD = "202612695000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -21278,17 +21326,13 @@ function fillProfile(id){
      in every profile alike */
   var badgesOpen = xp !== null && xp !== undefined &&
     levelOfXp(xp) >= 6;
-  var badgeRows = badgesOpen ? 1 +
-    (xp !== null && xp !== undefined ? 1 : 0) +
-    (giftValueBadge(gs.value) ? 1 : 0) : 1;
-  /* one gift row more than the badge tiles beside it
-     (2027-01-01: «عدل صفحة الهدايا من 3 سطور زيد الى 4»
-     ثم «وكل صفحة على حسب مقاسها تضهر الهدايا»): four rows
-     of gifts beside three badges, three rows beside two,
-     the locked box keeping its four — each box shows its
-     gifts according to its own size, the rows sharing the
-     card's height as before */
-  var giftSlots = Math.max(4, (badgeRows + 1) * 2);
+  /* the gift shelf under the badge strip (the second
+     option, 2027-01-01): four gifts to the row across the
+     full width, two rows of them showing in the profile
+     and عرض الجميع opening the full page, where the gifts
+     still stand four to the row at phone width and follow
+     the page's own size wider or narrower */
+  var giftSlots = 8;
   var giftTop = giftKeys.slice(0, giftSlots).map(function(k){
     var g = GIFTS[k];
     return '<div class="pf-gt">' +
