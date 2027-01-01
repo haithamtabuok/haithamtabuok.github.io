@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612706000">
+<meta name="majlis-build" content="202612707000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4308,7 +4308,7 @@ body:has(#settingsSheet.show) #toast{
    its own cards (frame, حالتي, الخلفيات, خلفية الساحة)
    stand above it in turn, closing back onto it */
 #accountSheet.over-profile{z-index:75}
-#frameSheet,#moodSheet,#themeSheet,#nameSheet{z-index:76}
+#frameSheet,#moodSheet,#themeSheet,#nameSheet,#roomOptSheet{z-index:76}
 /* خلفية الملف picker opens from the profile page itself and
    stands over it, closing back onto it */
 #pfbgSheet{z-index:76}
@@ -5477,6 +5477,47 @@ html.kb-open #giftStage.gift-luma .inner{margin-top:0}
   -webkit-tap-highlight-color:transparent;
   transition:transform .15s ease}
 #themeDone:active{transform:scale(.97)}
+/* every إعدادات الغرفة option on its own full page (his order
+   2027-01-02: «كل خيار خليه يفتح في صفحة كاملة ومرتبة
+   وسلسة»): اسم الغرفة / رعاة المجلس / الأعضاء / منح رصيد
+   stand on the same white page as الخلفيات — golden-waves
+   head, back chevron, one ordered scrolling column — and
+   the chevron or the right-to-left swipe returns to
+   إعدادات الغرفة exactly as he left it. The editor itself
+   is the very same node, carried into the page and back,
+   so every field, list and button keeps working as before. */
+#roomOptSheet{background:#fff}
+#roomOptSheet .backdrop{display:none}
+#roomOptSheet .sheet{left:0;top:0;width:100%;height:100%;
+  max-height:none;border:0;border-radius:0;box-shadow:none;
+  background:#fff;color:#111;text-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  display:flex;flex-direction:column;overflow:hidden;
+  padding:calc(10px + env(safe-area-inset-top,0px))
+    max(18px,calc((100% - 720px)/2))
+    calc(14px + max(env(safe-area-inset-bottom,0px),
+      var(--bottom-padding,0px)));
+  animation:accPageIn .34s cubic-bezier(.22,.9,.28,1) both}
+@media (prefers-reduced-motion:reduce){
+  #roomOptSheet .sheet{animation:none}}
+#roomOptSheet h2{font-size:20px;margin:0}
+#roomOptBody{flex:1;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;padding:4px 2px 20px}
+#roomOptBody::-webkit-scrollbar{display:none}
+#roomOptBody .acc-edit{padding:10px 0 4px}
+#roomOptBody .mod-sub{font-size:13px;font-weight:800;
+  color:rgba(0,0,0,.48);margin:20px 2px 9px}
+#roomOptBody .mod-sub:first-child{margin-top:10px}
+#roomOptBody .mod-list{gap:8px;margin-bottom:4px}
+#roomOptBody .mod-person{padding:9px 11px;border-radius:16px}
+#roomOptBody .member-note{font-size:12.5px;line-height:1.75;
+  color:rgba(0,0,0,.5);padding-top:12px}
+#roomOptBody #grantGive{margin-top:4px}
+.grant-chip.unl{flex:1.35;font-weight:800;color:#8a6d1f;
+  border-color:rgba(185,138,62,.55);
+  background:linear-gradient(160deg,rgba(243,212,136,.35),rgba(217,169,78,.18))}
+.grant-chip.unl.sel{color:#2a1f05}
 @media (prefers-reduced-motion:reduce){
   #themeList .sw,#themeList .check,.theme-chip,#themeDone{
     transition:none}}
@@ -7273,7 +7314,7 @@ html[data-theme="castle"] #installGate{
    conversation with the inbox, and the bottom bar stands
    white under all three. The room, its lobby and the gift
    show keep their themed background exactly. */
-#settingsSheet,#accountSheet,#gamesPage,#dmSheet{
+#settingsSheet,#accountSheet,#gamesPage,#dmSheet,#roomOptSheet{
   --ink:#111;--muted:rgba(0,0,0,.55);
   --gold:#b98a3e;--gold2:#8a6d1f;
   --danger:#c62828;--ok:#1e7d46;
@@ -10159,13 +10200,24 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
       <div class="mod-sub">أو باسم المستخدم</div>
       <div class="acc-field" id="grantUserField"></div>
       <div class="mod-sub">المبلغ</div>
-      <div class="grant-chips" id="grantChips"><span role="button" class="grant-chip" data-amt="100">100</span><span role="button" class="grant-chip" data-amt="500">500</span><span role="button" class="grant-chip sel" data-amt="1000">1,000</span><span role="button" class="grant-chip" data-amt="10000">10,000</span><span role="button" class="grant-chip" data-amt="100000">100,000</span></div>
+      <div class="grant-chips" id="grantChips"><span role="button" class="grant-chip" data-amt="100">100</span><span role="button" class="grant-chip" data-amt="500">500</span><span role="button" class="grant-chip sel" data-amt="1000">1,000</span><span role="button" class="grant-chip" data-amt="10000">10,000</span><span role="button" class="grant-chip" data-amt="100000">100,000</span><span role="button" class="grant-chip unl" data-amt="unl" aria-label="مبلغ لامحدود">لامحدود ∞</span></div>
       <div class="acc-field" id="grantAmtField"></div>
       <div class="acc-msg" id="grantMsg" role="status" aria-live="polite"></div>
       <div role="button" class="btn" id="grantGive">منح الرصيد</div>
       <div class="member-note">سيصله إشعار داخل الغرفة ورسالة في الرسائل الخاصة، وإن كان غير متصل فستصله النقاط عند دخوله.</div>
     </div>
   </div>
+</div></div>
+
+<!-- room option page: each إعدادات الغرفة choice (اسم الغرفة /
+     رعاة المجلس / الأعضاء / منح رصيد) opens here as a full
+     page; its editor node is carried in and back out -->
+<div class="sheet-wrap" id="roomOptSheet"><div class="backdrop" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="إعدادات الغرفة">
+  <div class="theme-top">
+    <div role="button" class="acc-back" id="roomOptBack" aria-label="العودة إلى إعدادات الغرفة"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></div>
+    <h2 id="roomOptTitle">إعدادات الغرفة</h2>
+  </div>
+  <div id="roomOptBody"></div>
 </div></div>
 
 <!-- account settings: a full page opened by tapping your name
@@ -10665,7 +10717,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612706000";
+var MAJLIS_BUILD = "202612707000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -12702,10 +12754,20 @@ function cleanGrant(raw){
   var to = cleanGrantKey(raw.to);
   var amt = (typeof raw.amt === "number" && isFinite(raw.amt))
     ? Math.floor(raw.amt) : 0;
-  if(id.length < 6 || !to || amt < 1 || amt > GRANT_MAX_AMT) return null;
+  /* لامحدود: the owner may grant anyone an unlimited balance
+     (his order 2027-01-02: «ضيف لي المبلغ خيار لامحدود» +
+     «اقدر ارسل لاي احد يكون معه لامحدود») — carried as
+     unl:1 with no amount, and the recipient's balance then
+     stands ∞ and never deducts, exactly like the owner's */
+  var unl = raw.unl === 1 || raw.unl === true;
+  if(id.length < 6 || !to ||
+     (!unl && (amt < 1 || amt > GRANT_MAX_AMT))) return null;
   var ts = (typeof raw.ts === "number" && isFinite(raw.ts) && raw.ts > 0)
     ? Math.min(raw.ts, Date.now() + 86400000) : 0;
-  return {id:id, to:to, amt:amt, ts:ts, n:cleanName(raw.n || "")};
+  var g = {id:id, to:to, amt:unl ? 0 : amt, ts:ts,
+    n:cleanName(raw.n || "")};
+  if(unl) g.unl = 1;
+  return g;
 }
 function grantList(){
   return Object.keys(grantsReg).map(function(k){ return grantsReg[k]; })
@@ -12754,7 +12816,7 @@ try{
 }catch(e){}
 function grantsFingerprint(list){
   return list.map(function(g){
-    return g.id + ":" + g.to + ":" + g.amt;
+    return g.id + ":" + g.to + ":" + g.amt + (g.unl ? ":unl" : "");
   }).sort().join(",");
 }
 function queueGrantsPublish(delay){
@@ -12834,10 +12896,12 @@ function checkGrants(){
     grantCheckTimer = setTimeout(checkGrants, 2500);
     return;
   }
-  var total = 0;
+  var total = 0, gotUnl = false;
   pending.forEach(function(g){
-    grantsApplied[g.id] = 1; total += g.amt; });
+    grantsApplied[g.id] = 1; total += g.amt;
+    if(g.unl) gotUnl = true; });
   storeGrantsApplied();
+  if(gotUnl) setMyUnlimited();
   setMyBalance(myBalance() + total, Date.now());
   savePoints();
   if(!guest) queueRetained(me);
@@ -12845,7 +12909,7 @@ function checkGrants(){
      typeof queueAccountSync === "function") queueAccountSync();
   if($("giftSheet").classList.contains("show")) buildGiftGrid();
   sendPresence();
-  showGrantCard(total, myBalance());
+  showGrantCard(gotUnl ? "unl" : total, myBalance());
 }
 /* the golden gift box in its ring, laurel and coins — drawn, so
    the card is crisp at any size and the coin carries the amount
@@ -12863,7 +12927,7 @@ function grantArtSvg(amt){
         x.toFixed(1) + " " + y.toFixed(1) + ')" fill="url(#grantLeaf)"/>';
     }
   });
-  var amtText = fmtFull(amt);
+  var amtText = amt ? fmtFull(amt) : "∞";
   var fs = amtText.length <= 5 ? 17 : amtText.length <= 7 ? 14 : 11.5;
   return '<svg viewBox="0 0 220 190" aria-hidden="true"><defs>' +
     '<linearGradient id="grantGold" x1="0" y1="0" x2="1" y2="1">' +
@@ -12906,8 +12970,12 @@ var grantCardAmt = 0, grantCardFrom = null, grantFlyBusy = false;
 function showGrantCard(amt, balance){
   var wrap = $("grantCardWrap");
   if(!wrap) return;
-  if(wrap.classList.contains("show") &&
-     !wrap.classList.contains("leaving")){
+  if(amt === "unl"){
+    grantCardAmt = "unl";
+    grantCardFrom = null;
+  }else if(wrap.classList.contains("show") &&
+     !wrap.classList.contains("leaving") &&
+     grantCardAmt !== "unl"){
     grantCardAmt += amt;
   }else{
     grantCardAmt = amt;
@@ -12917,9 +12985,13 @@ function showGrantCard(amt, balance){
        from there, exactly like the first-entry gift */
     grantCardFrom = Math.max(0, balance - amt);
   }
-  $("grantArt").innerHTML = grantArtSvg(grantCardAmt);
-  $("grantAmtNum").textContent = fmtFull(grantCardAmt);
-  $("grantBalNum").textContent = fmtFull(balance);
+  $("grantArt").innerHTML = grantArtSvg(
+    grantCardAmt === "unl" ? 0 : grantCardAmt);
+  $("grantAmtNum").textContent =
+    grantCardAmt === "unl" ? "∞ لامحدود" : fmtFull(grantCardAmt);
+  $("grantBalNum").textContent =
+    (typeof ownerUnlimited === "function" && ownerUnlimited())
+      ? "∞ غير محدود" : fmtFull(balance);
   wrap.classList.remove("leaving");
   wrap.classList.add("show");
   stripFocusable(wrap);
@@ -12945,8 +13017,9 @@ function grantFlyToBalance(done){
      !wrap.classList.contains("show")) return;
   grantFlyBusy = true;
   var to = myBalance();
-  var from = grantCardFrom === null
-    ? Math.max(0, to - grantCardAmt) : grantCardFrom;
+  var from = grantCardAmt === "unl" ? to
+    : grantCardFrom === null
+      ? Math.max(0, to - grantCardAmt) : grantCardFrom;
   if(from > to) from = to;
   var pill = $("balancePill");
   var card = wrap.querySelector(".grant-card");
@@ -13136,15 +13209,20 @@ function updateGrantGive(){
   var user = grantFieldsMade
     ? normUsername(fieldText($("grantUserField"))) : "";
   var who = user || (grantSel ? grantSel.name : "");
-  btn.textContent = "منح ✦" + fmtFull(amt) + " نقطة" +
-    (who ? " إلى " + who : "");
-  btn.classList.toggle("off", !who || amt < 1 || amt > GRANT_MAX_AMT);
+  btn.textContent = amt === "unl"
+    ? "منح رصيد لامحدود ∞" + (who ? " إلى " + who : "")
+    : "منح ✦" + fmtFull(amt) + " نقطة" +
+      (who ? " إلى " + who : "");
+  btn.classList.toggle("off",
+    !who || (amt !== "unl" && (amt < 1 || amt > GRANT_MAX_AMT)));
 }
 function paintGrantChips(){
   var custom = grantCustomAmt() > 0;
   $("grantChips").querySelectorAll(".grant-chip").forEach(function(chip){
-    chip.classList.toggle("sel",
-      !custom && Number(chip.getAttribute("data-amt")) === grantAmt);
+    chip.classList.toggle("sel", !custom &&
+      (chip.getAttribute("data-amt") === "unl"
+        ? grantAmt === "unl"
+        : Number(chip.getAttribute("data-amt")) === grantAmt));
   });
 }
 function ensureGrantFields(){
@@ -13204,8 +13282,11 @@ async function resolveGrantRecipient(){
     guest:c.guest || null, profile:c.profile || ""};
 }
 async function sendGrant(recip, amt){
-  var g = {id:uid(), to:recip.key, amt:amt, ts:Date.now(),
-    n:recip.name};
+  var g = amt === "unl"
+    ? {id:uid(), to:recip.key, amt:0, unl:1, ts:Date.now(),
+       n:recip.name}
+    : {id:uid(), to:recip.key, amt:amt, ts:Date.now(),
+       n:recip.name};
   mergeGrant(g);
   publish({t:"grant", grant:g});
   queueGrantsPublish(80);
@@ -13214,8 +13295,10 @@ async function sendGrant(recip, amt){
   try{
     if(typeof sendDmPayload === "function" && recip.dmId){
       await sendDmPayload({kind:"grant", amt:amt,
-        text:"منحك صاحب المجلس " + fmtFull(amt) +
-          " نقطة، وأُضيفت " + fmtFull(amt) + " نقطة إلى رصيدك."},
+        text:amt === "unl"
+          ? "منحك صاحب المجلس رصيدًا لامحدودًا ∞، صار رصيدك غير محدود ولا ينقص أبدًا."
+          : "منحك صاحب المجلس " + fmtFull(amt) +
+            " نقطة، وأُضيفت " + fmtFull(amt) + " نقطة إلى رصيدك."},
         {other:recip.dmId, name:recip.name, style:recip.style || "",
          profile:recip.profile || "", frame:"", photo:"",
          guest:recip.guest || null});
@@ -13228,15 +13311,17 @@ async function giveGrant(){
   ensureGrantFields();
   var amt = grantChosenAmt();
   if(amt < 1){ grantMsg("اختر المبلغ أو اكتبه أولًا."); return; }
-  if(amt > GRANT_MAX_AMT){
+  if(amt !== "unl" && amt > GRANT_MAX_AMT){
     grantMsg("المبلغ كبير جدًا. الحد الأقصى ✦" +
       fmtFull(GRANT_MAX_AMT) + " نقطة."); return;
   }
   var recip = await resolveGrantRecipient();
   if(recip.error){ grantMsg(recip.error); return; }
   showModal("منح رصيد",
-    "ستُضاف ✦" + fmtFull(amt) + " نقطة إلى رصيد «" + recip.name +
-    "»، وسيصله إشعار داخل الغرفة ورسالة في الرسائل الخاصة.",
+    amt === "unl"
+      ? "سيصير رصيد «" + recip.name + "» لامحدودًا ∞ لا ينقص أبدًا، وسيصله إشعار داخل الغرفة ورسالة في الرسائل الخاصة."
+      : "ستُضاف ✦" + fmtFull(amt) + " نقطة إلى رصيد «" + recip.name +
+        "»، وسيصله إشعار داخل الغرفة ورسالة في الرسائل الخاصة.",
     "منح", "إلغاء", async function(){
       if(grantBusy) return;
       grantBusy = true;
@@ -13248,8 +13333,11 @@ async function giveGrant(){
         grantPeopleSig = "";
         paintGrantPeople();
         updateGrantGive();
-        grantMsg("تم منح " + recip.name + " ✦" + fmtFull(amt) +
-          " نقطة. سيصله إشعار داخل الغرفة ورسالة في الرسائل الخاصة.", true);
+        grantMsg(amt === "unl"
+          ? "تم منح " + recip.name +
+            " رصيدًا لامحدودًا ∞. سيصله إشعار داخل الغرفة ورسالة في الرسائل الخاصة."
+          : "تم منح " + recip.name + " ✦" + fmtFull(amt) +
+            " نقطة. سيصله إشعار داخل الغرفة ورسالة في الرسائل الخاصة.", true);
       }finally{ grantBusy = false; }
     });
 }
@@ -13267,11 +13355,13 @@ $("setGrant").addEventListener("click", function(){
   paintGrantChips();
   updateGrantGive();
   ed.classList.add("open");
+  openRoomOptPage("منح رصيد", "grantEdit", $("setGrant"));
 });
 $("grantGive").addEventListener("click", giveGrant);
 $("grantChips").querySelectorAll(".grant-chip").forEach(function(chip){
   chip.addEventListener("click", function(){
-    grantAmt = Number(chip.getAttribute("data-amt")) || 1000;
+    grantAmt = chip.getAttribute("data-amt") === "unl"
+      ? "unl" : (Number(chip.getAttribute("data-amt")) || 1000);
     if(grantFieldsMade) setFieldText($("grantAmtField"), "");
     grantMsg("");
     paintGrantChips();
@@ -17076,6 +17166,7 @@ function normalizeGuest(raw, username){
   g.xpTs = (typeof raw.xpTs === "number" && isFinite(raw.xpTs))
     ? raw.xpTs : 0;
   g.xpSeeded = raw.xpSeeded === true || raw.xpSeeded === 1;
+  g.unl = raw.unl === 1 || raw.unl === true ? 1 : 0;
   g.gifts = cleanGiftLedger(raw.gifts);
   var storeNeed = {p10:5, p25:10, p60:20};
   g.store = (raw.store && storeNeed[raw.store.pkg] &&
@@ -17610,8 +17701,24 @@ function myBalance(){ return guest ? guest.points : (balances[me] || 0); }
 /* حساب haitham مالك الغرفة: رصيده غير محدود (his order
    2026-12-30) — shown as ∞ غير محدود wherever his balance
    stands, and no gift or game ever deducts from it */
+function setMyUnlimited(){
+  if(guest){
+    guest.unl = 1;
+    saveGuestProfile();
+    if(typeof queueAccountSync === "function") queueAccountSync();
+  }else{
+    try{ localStorage.setItem("majlis-unl-" + me, "1"); }catch(e){}
+  }
+  if(typeof paintBalance === "function") paintBalance();
+}
+function myUnlimited(){
+  if(guest) return !!guest.unl;
+  try{ return localStorage.getItem("majlis-unl-" + me) === "1"; }
+  catch(e){ return false; }
+}
 function ownerUnlimited(){
-  try{ return myRole() === "owner"; }catch(e){ return false; }
+  try{ return myRole() === "owner" || myUnlimited(); }
+  catch(e){ return false; }
 }
 function balanceLabel(){
   return ownerUnlimited() ? "∞ غير محدود" : fmtPoints(myBalance());
@@ -18126,7 +18233,7 @@ function scheduleFieldReveal(el){
       scroller = entry;
       target = $("enterBtn") || el;
     }else if(el.closest){
-      scroller = el.closest("#postFeed,.sheet,#arenaScroll,#composeScroll");
+      scroller = el.closest("#postFeed,.sheet,#arenaScroll,#composeScroll,#roomOptBody");
     }
     if(!scroller || !target) return;
     var oy = getComputedStyle(scroller).overflowY;
@@ -18981,6 +19088,7 @@ async function buildAccountRecord(){
       photoTs:guest.official ? guest.photoTs : 0,
       mood:guest.mood, moodTs:guest.moodTs,
       points:guest.points, pointsTs:guest.pointsTs, millionGrant:0,
+      unl:guest.unl ? 1 : 0,
       grantsApplied:(typeof appliedGrantList === "function" ? appliedGrantList() : []),
       claimed100:!!guest.claimed100,
       store:guest.store || null, storeTs:guest.storeTs || 0,
@@ -19127,6 +19235,10 @@ function applyAccountRecord(rec, force, strict){
       if(mv === guest.mood) return false;
       guest.mood = mv; guest.moodTs = ts; mood = mv; return true;
     });
+    if((rec.unl === 1 || rec.unl === true) && !guest.unl){
+      guest.unl = 1; gChanged = true;
+      if(typeof paintBalance === "function") paintBalance();
+    }
     if(typeof rec.points === "number" && isFinite(rec.points) &&
        (force || (typeof rec.pointsTs === "number" && rec.pointsTs > guest.pointsTs))){
       var gv = Math.max(0, Math.floor(rec.points));
@@ -32753,7 +32865,8 @@ function openSheet(id, anchor, mode){
      beneath that) */
   var keepSheets = null;
   if(id === "frameSheet" || id === "moodSheet" ||
-     id === "themeSheet" || id === "nameSheet")
+     id === "themeSheet" || id === "nameSheet" ||
+     id === "roomOptSheet")
     keepSheets = ["accountSheet", "settingsSheet",
       "profileSheet"].filter(
       function(p){ return $(p).classList.contains("show"); });
@@ -32782,7 +32895,7 @@ function openSheet(id, anchor, mode){
        bar hid under it */
     keepSheets = ["profileSheet", "dmSheet", "settingsSheet",
       "accountSheet", "onlineSheet", "arenaNotifSheet",
-      "gamePickSheet"].filter(
+      "roomOptSheet", "gamePickSheet"].filter(
       function(p){ return p === "profileSheet" ||
         $(p).classList.contains("show"); });
   else if(id === "accountSheet")
@@ -32923,7 +33036,8 @@ function openSheet(id, anchor, mode){
     startKbTracking(900);
     return;
   }
-  if(id === "pfbgSheet" || id === "themeSheet"){
+  if(id === "pfbgSheet" || id === "themeSheet" ||
+     id === "roomOptSheet"){
     /* خلفية الملف and الخلفيات: full pages pinned to the screen edges like
        تفاصيل المستوى, no anchor morph, back at its top — the
        chevron or the right-to-left swipe returns to the
@@ -38313,6 +38427,9 @@ $("settingsBack").addEventListener("click", settingsBackAction);
         namePageFreezeUntil = Date.now() + 1400; }
     if(sheet){
       if(sheet.id === "moodSheet"){ cancelBio(); return true; }
+      if(sheet.id === "roomOptSheet" &&
+         typeof closeRoomOptPage === "function"){
+        closeRoomOptPage(); return true; }
       if(kbOpen && (kbKind === "name" || kbKind === "pass" ||
          kbKind === "bio")) closeKb();
       closeRoomNameEdit();
@@ -38356,7 +38473,7 @@ $("settingsBack").addEventListener("click", settingsBackAction);
     if(!innerOpen()) return;
     if(shown("settingsSheet") &&
        $("settingsSheet").classList.contains("room-scope") &&
-       !shown("themeSheet")) return;
+       !shown("themeSheet") && !shown("roomOptSheet")) return;
     if(shown("dmSheet") &&
        $("dmSheet").classList.contains("in-conv")) return;
     var t = e.target;
@@ -39609,6 +39726,46 @@ $("accSession").addEventListener("click", function(){
 });
 
 /* ---------- settings ---------- */
+/* one full page for every إعدادات الغرفة option: the editor
+   node itself is carried in (a comment marks its home in the
+   group) and carried back on close, so fields, lists and
+   handlers are the very same ones — nothing is rebuilt */
+var roomOptEdit = null;
+function openRoomOptPage(title, editId, anchor){
+  var ed = $(editId);
+  if(!ed) return;
+  if(roomOptEdit && roomOptEdit !== ed) restoreRoomOptEdit();
+  if(!ed._home){
+    ed._home = document.createComment("room-opt-home");
+    ed.parentNode.insertBefore(ed._home, ed);
+  }
+  roomOptEdit = ed;
+  $("roomOptTitle").textContent = title;
+  $("roomOptSheet").setAttribute("aria-label", title);
+  $("roomOptBody").appendChild(ed);
+  $("roomOptBody").scrollTop = 0;
+  $("roomOptBody").style.paddingBottom = "";
+  openSheet("roomOptSheet", anchor);
+}
+function restoreRoomOptEdit(){
+  var ed = roomOptEdit;
+  roomOptEdit = null;
+  if(ed && ed._home && ed._home.parentNode)
+    ed._home.parentNode.insertBefore(ed, ed._home.nextSibling);
+}
+function closeRoomOptPage(){
+  var ed = roomOptEdit;
+  $("roomOptSheet").classList.remove("show", "full-page");
+  restoreRoomOptEdit();
+  if(ed){
+    if(ed.id === "roomNameEdit") closeRoomNameEdit();
+    else if(ed.id === "modsEdit") closeModsEdit();
+    else if(ed.id === "membersEdit") closeMembersEdit();
+    else if(ed.id === "grantEdit") closeGrantEdit();
+  }
+  if(typeof paintSettings === "function") paintSettings();
+}
+$("roomOptBack").addEventListener("click", closeRoomOptPage);
 /* اسم الغرفة editor: opens inline in the الغرفة group like the
    account name editor, on the device keyboard; saving paints
    the new name at once, broadcasts it live to everyone in the
@@ -39665,7 +39822,9 @@ function closeRoomNameEdit(){
 }
 function roomScrollToEditor(){
   setTimeout(function(){
-    var sheet = $("settingsSheet").querySelector(".sheet");
+    var sheet = $("roomOptSheet").classList.contains("show")
+      ? $("roomOptBody")
+      : $("settingsSheet").querySelector(".sheet");
     var ed = $("roomNameEdit");
     if(!sheet || !ed) return;
     sheet.style.paddingBottom = ((kbPanelH || 340) + 44) + "px";
@@ -39685,7 +39844,10 @@ function saveRoomName(){
     return;
   }
   if(name === roomName && roomStyleChoice === roomStyle){
-    closeRoomNameEdit(); return;
+    if($("roomOptSheet").classList.contains("show"))
+      closeRoomOptPage();
+    else closeRoomNameEdit();
+    return;
   }
   storeRoomName(name, Math.max(Date.now(), roomNameTs + 1), roomStyleChoice);
   paintRoomName();
@@ -39703,6 +39865,14 @@ function saveRoomName(){
     "<span>تم تغيير اسم الغرفة إلى «<span class=\"pname" +
     nameStyleClass(roomStyle) + "\">" + esc(roomName) + "</span>»." +
     '<span class="sub">يظهر الاسم الجديد أعلى الغرفة للجميع.</span></span>');
+  /* the success line stands a moment on its page, then the
+     page glides back to إعدادات الغرفة by itself */
+  if($("roomOptSheet").classList.contains("show"))
+    setTimeout(function(){
+      if($("roomOptSheet").classList.contains("show") &&
+         roomOptEdit && roomOptEdit.id === "roomNameEdit")
+        closeRoomOptPage();
+    }, 1300);
 }
 $("setRoomName").addEventListener("click", function(){
   if(!isRoomOwner()) return;
@@ -39716,12 +39886,17 @@ $("setRoomName").addEventListener("click", function(){
   ed.classList.add("open");
   roomStyleChoice = roomStyle; paintRoomStyleChoice();
   setFieldText($("roomNameField"), roomName);
+  openRoomOptPage("اسم الغرفة", "roomNameEdit", $("setRoomName"));
   fitRoomNameField();
   openKb($("roomNameField"), "name");
   roomScrollToEditor();
 });
 $("roomNameSave").addEventListener("click", saveRoomName);
-$("roomNameCancel").addEventListener("click", closeRoomNameEdit);
+$("roomNameCancel").addEventListener("click", function(){
+  if($("roomOptSheet").classList.contains("show"))
+    closeRoomOptPage();
+  else closeRoomNameEdit();
+});
 /* ---------- تحكم مالك الغرفة: المشرفون ----------
    Only هيثم's account ever sees this panel (paintSettings) and
    every action re-checks isRoomOwner before touching the
@@ -39990,6 +40165,7 @@ $("setMods").addEventListener("click", function(){
   modsMsg("");
   paintOwnerPanel();
   ed.classList.add("open");
+  openRoomOptPage("رعاة المجلس", "modsEdit", $("setMods"));
 });
 $("modUserAdd").addEventListener("click", addModByUsername);
 $("setMembers").addEventListener("click", function(){
@@ -40004,6 +40180,7 @@ $("setMembers").addEventListener("click", function(){
   paintMembers();
   discoverMembers(true);
   ed.classList.add("open");
+  openRoomOptPage("الأعضاء", "membersEdit", $("setMembers"));
 });
 /* ---------- app update ----------
    One tap does everything: check for a newer build, download its
