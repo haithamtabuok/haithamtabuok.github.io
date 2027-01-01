@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612717000">
+<meta name="majlis-build" content="202612718000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2942,22 +2942,6 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
   .gift-qty-step{gap:5px}.gift-qty-num{min-width:28px}}
 @media (prefers-reduced-motion:reduce){
   .gift-qty-presets [role="button"],.gift-qty-step [role="button"]{transition:none}}
-/* the sending counter: a big gold ×N that counts up over the
-   gift while it plays — one show, the number climbing to the
-   chosen count, popping on every step */
-#giftCount{position:absolute;z-index:6;left:50%;bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  transform:translateX(-50%);display:none;align-items:center;gap:2px;
-  direction:ltr;pointer-events:none;
-  font-size:44px;font-weight:800;line-height:1;color:#f6d488;
-  text-shadow:0 2px 0 rgba(138,95,22,.85),0 6px 22px rgba(2,10,24,.65),
-    0 0 34px rgba(232,163,61,.55)}
-#giftCount.show{display:flex}
-html.kb-open #giftCount{bottom:calc(64px + 36lvh)}
-#giftCount .gx{font-size:26px;font-weight:700}
-#giftCount.pop{animation:giftCountPop .34s cubic-bezier(.2,1.6,.36,1) both}
-@keyframes giftCountPop{0%{transform:translateX(-50%) scale(1.45)}
-  100%{transform:translateX(-50%) scale(1)}}
-@media (prefers-reduced-motion:reduce){#giftCount.pop{animation:none}}
 /* حالتي: a writing box, not faces — the person writes something
    about themselves, saves it, and it stands under their name on
    their page. Glass card over the blurred room, riding just
@@ -5375,66 +5359,124 @@ html.kb-open #giftStage.gift-luma .inner{margin-top:0}
   transform:translateX(-50%);opacity:0;visibility:hidden;pointer-events:none;
   transition:opacity .4s ease,visibility 0s linear .4s}
 #giftKeyCanvas.on{opacity:1;visibility:visible;transition:opacity .05s ease,visibility 0s}
-/* gift notice over the playing gift: his pick (2027-01-01,
-   tiny option 1) — one small centred pill below the seats
-   (fixed to the screen, like the title lockup, so it never
-   drifts when the app shifts for the keyboard), capped at a
-   little over half the screen's width so long names ellipsis
-   inside it instead of stretching it edge to edge («اشعار
-   ارسال الهدية كبير ومزعج»): sender picture at the right,
-   «أرسل قصر إلى فرح» across it in one small line, and the
-   gift's own transparent cutout icon (مفرغة, no black
-   backing) inside the pill at its left end. It shows only
-   briefly — 2.5s, then fades — so it never sits over
-   the gift and spoils its look. The pill itself is
-   transparent glass (2027-01-01: «اشعار ارسل هدية هذا
-   خليه شفاف»): no purple fill, only a faint rim and blur
-   over the room, the writing carried by its shadow */
-#giftStageNotice{position:fixed;z-index:5;left:50%;
-  top:calc(env(safe-area-inset-top,0px) + 174px);
-  transform:translateX(-50%);display:none;align-items:center;
-  width:max-content;max-width:min(58vw,228px);pointer-events:none}
-#giftStageNotice.show{display:flex;animation:giftNoticeIn 2.5s ease both}
-@keyframes giftNoticeIn{0%{opacity:0;transform:translateX(-50%) translateY(-14px) scale(.94)}
-  7%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
-  86%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
-  100%{opacity:0;transform:translateX(-50%) translateY(-8px) scale(.97);visibility:hidden}}
-/* the pill still reserves room for the sender's frame ring
-   (it is larger than the 19px picture): the framed pill's
-   block padding and start padding/gap clear the ring's spill,
-   so the transparent frame never overlaps the sender's name,
-   while the whole capsule stays tiny */
-.gift-notice-pill{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;
-  min-height:32px;padding:4px 7px;border-radius:999px;
-  background:rgba(8,16,34,.16);
-  border:1px solid rgba(255,255,255,.30);
-  box-shadow:0 8px 22px rgba(2,10,24,.28),inset 0 1px 0 rgba(255,255,255,.22);
-  backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4)}
-.gift-notice-ava{position:relative;width:19px;height:19px;flex:none;border-radius:50%;
-  display:grid;place-items:center;overflow:visible;font-size:9px;font-weight:700;color:var(--gold2);
+/* gift side notice (2027-01-02, «الاشعار الجانبي خلي متحرك
+   بالارقام» / «اذا رسلت»): when a gift is sent, a compact
+   navy-and-gold glass strip slides in from the right edge —
+   sender picture and name, «أرسل الهدية إلى …» beneath it,
+   and the gift's transparent cutout at the strip's left end.
+   The gold count stands just outside that end, as in his
+   reference, and climbs 1×, 2×, 3× … to the sent quantity
+   with a pop on every step and a stronger pulse on the
+   final number. In the room it rests below the entry strip;
+   in a private conversation it rests at the reference's
+   mid-screen height. It stays until the count has landed,
+   then slides back out to the right. */
+#giftStageNotice{position:fixed;z-index:5;right:0;
+  top:calc(env(safe-area-inset-top,0px) + 238px);
+  display:none;align-items:center;gap:7px;
+  width:max-content;max-width:100vw;pointer-events:none}
+#giftStage.dm-gift #giftStageNotice{top:37%}
+#giftStageNotice.show{display:flex;
+  animation:giftSideNoticeIn .58s cubic-bezier(.16,1.16,.3,1) both,
+    giftSideNoticeOut .38s cubic-bezier(.55,0,.85,.36)
+      var(--gift-notice-out-delay,2.42s) forwards}
+@keyframes giftSideNoticeIn{
+  0%{opacity:0;transform:translateX(calc(100% + 14px))}
+  100%{opacity:1;transform:translateX(0)}}
+@keyframes giftSideNoticeOut{
+  0%{opacity:1;transform:translateX(0)}
+  100%{opacity:0;transform:translateX(calc(100% + 14px));
+    visibility:hidden}}
+/* the strip still reserves room for the sender's frame ring
+   (it is larger than the picture): the framed strip's block
+   padding and start padding/gap clear the ring's spill, so
+   the transparent frame never overlaps the sender's name */
+.gift-notice-pill{position:relative;display:flex;align-items:center;gap:7px;
+  min-width:0;width:min(58vw,238px);min-height:46px;
+  padding:5px 10px 5px 8px;padding-inline-start:10px;padding-inline-end:8px;
+  border-radius:999px 0 0 999px;
+  background:linear-gradient(270deg,rgba(13,32,68,.76),
+    rgba(91,63,18,.66) 58%,rgba(201,163,92,.42));
+  border:1px solid rgba(246,212,136,.58);border-inline-start:0;
+  box-shadow:0 12px 30px rgba(2,10,24,.34),
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 0 -10px 18px rgba(2,10,24,.16);
+  backdrop-filter:blur(18px) saturate(1.45);
+  -webkit-backdrop-filter:blur(18px) saturate(1.45)}
+.gift-notice-pill::after{content:"";position:absolute;inset:0;z-index:0;
+  border-radius:inherit;pointer-events:none;opacity:0;
+  background-image:linear-gradient(105deg,transparent 42%,
+    rgba(255,255,255,.34) 50%,transparent 58%);
+  background-size:240% 100%;background-position:120% 0}
+#giftStageNotice.show .gift-notice-pill::after{
+  animation:giftSideNoticeSheen .9s ease-out .2s both}
+@keyframes giftSideNoticeSheen{
+  0%{opacity:0;background-position:120% 0}
+  25%{opacity:1}
+  100%{opacity:0;background-position:-120% 0}}
+.gift-notice-ava{position:relative;z-index:1;width:22px;height:22px;flex:none;
+  border-radius:50%;display:grid;place-items:center;overflow:visible;
+  font-size:10px;font-weight:700;color:var(--gold2);
   background:var(--glass2)}
-.gift-notice-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;
-  background:transparent}
+.gift-notice-ava img{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;border-radius:50%;background:transparent}
 /* frame outside the picture, fully transparent (PNG poster, see
-   FRAMES), never capped or shrunk — the pill grows around it
+   FRAMES), never capped or shrunk — the strip grows around it
    instead, so there is no black square and no overlap onto the
    name */
-.gift-notice-ava img.ava-frame{inset:auto;left:50%;top:50%;width:calc(100% * var(--fs,1.32));
-  height:auto;border-radius:0;object-fit:contain;
-  background:transparent;transform:translate(calc(-50% - var(--fx,0%)),calc(-50% - var(--fy,0%)))}
-.gift-notice-pill:has(.ava-frame){padding-block:6px;
-  padding-inline-start:10px;gap:11px}
-.gift-notice-text{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  font-size:10.5px;font-weight:600;line-height:1.4;color:#fff;
+.gift-notice-ava img.ava-frame{inset:auto;left:50%;top:50%;
+  width:calc(100% * var(--fs,1.32));height:auto;border-radius:0;
+  object-fit:contain;background:transparent;
+  transform:translate(calc(-50% - var(--fx,0%)),calc(-50% - var(--fy,0%)))}
+.gift-notice-pill:has(.ava-frame){padding-block:8px;
+  padding-inline-start:13px;gap:13px}
+.gift-notice-text{position:relative;z-index:1;flex:1;min-width:0;
+  display:flex;flex-direction:column;line-height:1.3;color:#fff;
   text-shadow:0 1px 3px rgba(2,10,24,.85),0 0 14px rgba(2,10,24,.55)}
-.gift-notice-text b{color:var(--gold2);font-weight:700}
-/* the gift itself inside the pill's left end: small transparent
+.gift-notice-sender,.gift-notice-sub{min-width:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.gift-notice-sender{font-size:12.5px;font-weight:700}
+.gift-notice-sub{font-size:10.5px;font-weight:600;color:rgba(255,255,255,.88)}
+.gift-notice-sub b{color:var(--gold2);font-weight:700}
+/* the gift itself inside the strip's left end: small transparent
    cutout, aspect kept inside its box, never a black square */
-.gift-notice-icon{width:19px;height:19px;object-fit:contain;display:block;flex:none;
-  filter:drop-shadow(0 2px 5px rgba(0,0,0,.45)) drop-shadow(0 0 3px rgba(255,255,255,.35))}
-@media (max-width:400px){.gift-notice-text{font-size:10px}
-  .gift-notice-ava{width:18px;height:18px}
-  .gift-notice-icon{width:18px;height:18px}}
+.gift-notice-icon{position:relative;z-index:1;width:24px;height:24px;
+  object-fit:contain;display:block;flex:none;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))
+    drop-shadow(0 0 3px rgba(255,255,255,.35))}
+/* the animated quantity just outside the strip's left end */
+.gift-side-count{flex:none;min-width:44px;text-align:center;
+  direction:ltr;pointer-events:none;
+  font-size:25px;font-weight:800;font-style:italic;line-height:1;
+  color:#f6d488;-webkit-text-stroke:.4px rgba(90,55,0,.55);
+  text-shadow:0 2px 0 rgba(138,95,22,.85),
+    0 5px 16px rgba(2,10,24,.55),0 0 24px rgba(232,163,61,.5)}
+.gift-side-count .gx{font-size:17px;font-weight:800;margin-inline-start:1px}
+.gift-side-count.pop{
+  animation:giftSideCountPop var(--gift-count-pop-dur,.34s)
+    cubic-bezier(.2,1.6,.36,1) both}
+@keyframes giftSideCountPop{
+  0%{transform:translateY(7px) scale(1.38) rotate(-3deg)}
+  55%{transform:translateY(-2px) scale(1.12) rotate(1deg)}
+  100%{transform:translateY(0) scale(1) rotate(0)}}
+.gift-side-count.final{animation:giftSideCountFinal .52s
+  cubic-bezier(.2,1.6,.36,1) both}
+@keyframes giftSideCountFinal{
+  0%{transform:translateY(8px) scale(1.55) rotate(-4deg)}
+  55%{transform:translateY(-3px) scale(1.18) rotate(2deg)}
+  100%{transform:translateY(0) scale(1) rotate(0)}}
+@media (max-width:400px){
+  .gift-notice-pill{width:min(57vw,228px);min-height:44px}
+  .gift-notice-ava{width:21px;height:21px}
+  .gift-notice-icon{width:22px;height:22px}
+  .gift-notice-sender{font-size:12px}
+  .gift-notice-sub{font-size:10px}
+  .gift-side-count{min-width:40px;font-size:23px}
+  .gift-side-count .gx{font-size:16px}}
+@media (prefers-reduced-motion:reduce){
+  #giftStageNotice.show{animation:none}
+  #giftStageNotice.show .gift-notice-pill::after,
+  .gift-side-count.pop,.gift-side-count.final{animation:none}}
 /* theme picker, proposal 1 as a FULL PAGE (2027-01-02:
    «طريقة التبديل صعبة اقترحي لي طريقة تغير خلفية» then
    «1» then «تكون صفحة كاملة»): the drum wheel is gone.
@@ -8056,16 +8098,9 @@ body:not(.room-inside) .game-list [role="button"],
 .dm-prev-title,
 body:not(.room-inside) .banner-who-text b{
   color:#111;text-shadow:none}
-/* the gift pill stays transparent outside the room too
-   («خليه شفاف»), black writing on the white page */
-body:not(.room-inside) .gift-notice-pill{
-  background:rgba(255,255,255,.35);color:#111;
-  border-color:rgba(0,0,0,.12);
-  box-shadow:0 8px 22px rgba(0,0,0,.10);
-  text-shadow:none}
-body:not(.room-inside) .gift-notice-text{
-  color:#111;text-shadow:none}
-body:not(.room-inside) .gift-notice-text b{color:#8a6d1f}
+/* the gift side strip keeps its translucent navy-and-gold
+   glass outside the room too, so it reads the same over the
+   white private-conversation page */
 body:not(.room-inside) .online-status,
 body:not(.room-inside) .grant-sub,
 .dm-grant-sub,.dm-grant-meta,
@@ -10611,7 +10646,7 @@ body:has(#levelInfoSheet.show) #modal{z-index:80}
 
 <div id="reactPop"></div>
 <div id="imgView"><img id="imgViewImg" alt="صورة مكبرة"></div>
-<div id="giftStage"><div id="giftShadow" aria-hidden="true"></div><canvas id="giftCanvas"></canvas><video id="giftVideo" muted playsinline preload="none" aria-label="هدية"></video><video id="giftVideoPoop" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoHeart" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoKiss" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><canvas id="giftKeyCanvas" width="1080" height="1920" aria-hidden="true"></canvas><div class="inner" id="giftInner"></div><div id="giftStageNotice" role="status" aria-live="polite"></div><div id="giftCount" aria-hidden="true"><span class="gx">×</span><span id="giftCountNum">1</span></div></div>
+<div id="giftStage"><div id="giftShadow" aria-hidden="true"></div><canvas id="giftCanvas"></canvas><video id="giftVideo" muted playsinline preload="none" aria-label="هدية"></video><video id="giftVideoPoop" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoHeart" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoKiss" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><canvas id="giftKeyCanvas" width="1080" height="1920" aria-hidden="true"></canvas><div class="inner" id="giftInner"></div><div id="giftStageNotice" role="status" aria-live="polite"></div></div>
 
 <div id="storeDone"><div class="backdrop" id="storeDoneBackdrop"></div><div class="store-done-card">
   <div class="store-check"><svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg></div>
@@ -11040,7 +11075,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612717000";
+var MAJLIS_BUILD = "202612718000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -21707,7 +21742,7 @@ function msgHtml(m, cont){
   }
   if(m.kind === "gift"){
     var g = GIFTS[m.gift];
-    var icon = g ? '<img class="gift-cut" src="'+giftCut(g)+'" alt="">' : "";
+    var icon = g ? '<img class="gift-cut" src="'+giftImageSrc(giftCut(g))+'" alt="">' : "";
     var reacts = (m.reactions && Object.keys(m.reactions).length)
       ? '<span class="reacts">' + Object.keys(m.reactions).map(function(k){return "<span>"+esc(m.reactions[k])+"</span>";}).join("") + '</span>' : "";
     /* the notice card: sender row above, then «أرسل إلى فرح 1 قصر»
@@ -22629,7 +22664,7 @@ function fillProfile(id){
   function wallSlide(k, dup){
     return '<div class="pf-wall-slide"' +
       (dup ? ' aria-hidden="true"' : "") +
-      '><img src="' + giftCut(GIFTS[k]) + '" alt="' +
+      '><img src="' + giftImageSrc(giftCut(GIFTS[k])) + '" alt="' +
       (dup ? "" : esc(GIFTS[k].name)) + '"></div>';
   }
   var wallHtml = '<div class="pf-wall" dir="ltr" ' +
@@ -22665,7 +22700,7 @@ function fillProfile(id){
   var giftTop = giftKeys.slice(0, giftSlots).map(function(k){
     var g = GIFTS[k];
     return '<div class="pf-gt">' +
-      (g ? '<img src="' + giftCut(g) + '" alt="">' : "") +
+      (g ? '<img src="' + giftImageSrc(giftCut(g)) + '" alt="">' : "") +
       (giftKeys.length === 1 && g
         ? '<b class="pf-gt-name">' + esc(g.name) + '</b>' : "") +
       '<span>×' + fmtPoints(gs.byKey[k].count) + '</span></div>';
@@ -22674,7 +22709,7 @@ function fillProfile(id){
     var g = GIFTS[k], row = gs.byKey[k];
     var nm = g ? g.name : (RETIRED_GIFTS[k] || "هدية");
     return '<div class="pf-gift-cell">' +
-      (g ? '<img src="' + giftCut(g) + '" alt="' + esc(nm) +
+      (g ? '<img src="' + giftImageSrc(giftCut(g)) + '" alt="' + esc(nm) +
         '">' : "") +
       '<span class="nm">' + esc(nm) + '</span>' +
       '<span class="ct">×' + fmtPoints(row.count) + '</span>' +
@@ -24050,17 +24085,82 @@ function primeGiftVideo(k, v){
   done();
   return Promise.resolve();
 }
+/* Gift pictures must resolve through the publish loader like
+   the top clips do. In the installed copy the files do not sit
+   beside the page, so preloading a raw "assets/…" path fetched
+   nothing: whichever pictures happened to be in the device
+   asset store showed, and the rest arrived after their still
+   animation had already spent itself — some gifts worked and
+   some did not. Every gift picture is now resolved once,
+   decoded ahead of time, and the resolved URL is what the
+   grid, the stage and the side notice actually paint. */
+var giftImagePreloads = {}, giftResolvedImageUrls = {};
+function preloadGiftImage(src){
+  if(!src) return Promise.resolve("");
+  var clean = src.split("?")[0];
+  if(giftImagePreloads[clean]) return giftImagePreloads[clean];
+  var p = resolveAssetUrl(src).then(function(url){
+    if(!url) return "";
+    giftResolvedImageUrls[clean] = url;
+    return new Promise(function(done){
+      var pre = new Image();
+      pre.decoding = "async";
+      pre.onload = function(){
+        if(pre.decode)
+          pre.decode().then(function(){ done(url); },
+            function(){ done(url); });
+        else done(url);
+      };
+      pre.onerror = function(){
+        /* a plain path that 404s before the loader arrives is
+           not cached forever — the next open/send retries */
+        if(giftImagePreloads[clean] === p)
+          delete giftImagePreloads[clean];
+        done(url);
+      };
+      pre.src = url;
+    });
+  });
+  giftImagePreloads[clean] = p;
+  p.catch(function(){
+    if(giftImagePreloads[clean] === p) delete giftImagePreloads[clean];
+  });
+  return p;
+}
+function preloadGiftImages(keys){
+  (keys || Object.keys(GIFTS)).forEach(function(k){
+    var g = GIFTS[k]; if(!g) return;
+    [giftCut(g), g.img, g.hero].forEach(function(src){
+      if(src) preloadGiftImage(src).catch(function(){});
+    });
+  });
+}
+function giftImageSrc(src){
+  return src ? (giftResolvedImageUrls[src.split("?")[0]] || src) : "";
+}
+function hydrateGiftImage(im, src){
+  if(!im || !src) return;
+  im.dataset.giftSrc = src;
+  preloadGiftImage(src).then(function(url){
+    if(!url || !im.isConnected || im.dataset.giftSrc !== src) return;
+    /* the loader or the error retry already landed a working
+       picture — never swap it out from under the show */
+    if(im.complete && im.naturalWidth > 0 &&
+       im.getAttribute("src") !== src) return;
+    if(im.getAttribute("src") !== url) im.src = url;
+    sweepLoadedImgs(im.parentNode || document);
+  }).catch(function(){});
+}
 /* everything else loads only after قصر+ستيان are in hand, or when
    the gift box opens — boot contention starved the largest clips */
 var giftDeferredPreloadStarted = false;
 function startDeferredGiftPreload(){
   if(giftDeferredPreloadStarted) return;
   giftDeferredPreloadStarted = true;
-  Object.keys(GIFTS).filter(function(k){ return !GIFTS[k].lazy; }).forEach(function(k){
-    [giftCut(GIFTS[k]), GIFTS[k].img, GIFTS[k].hero].forEach(function(src){
-      if(src){ var pre = new Image(); pre.src = src; }
-    });
-  });
+  /* every gift picture, lazy ones included, resolved and
+     decoded in the background — a recipient who never opened
+     the gift box still sees the gift land whole */
+  preloadGiftImages(Object.keys(GIFTS));
   Object.keys(FRAMES).forEach(function(k){
     [FRAMES[k].anim, FRAMES[k].poster].forEach(function(src){
       var pre = new Image(); pre.src = src;
@@ -24084,11 +24184,9 @@ var lazyGiftImagesStarted = false;
 function preloadLazyGiftImages(){
   if(lazyGiftImagesStarted) return;
   lazyGiftImagesStarted = true;
-  Object.keys(GIFTS).filter(function(k){ return GIFTS[k].lazy; }).forEach(function(k){
-    [giftCut(GIFTS[k]), GIFTS[k].img, GIFTS[k].hero].forEach(function(src){
-      if(src){ var pre = new Image(); pre.src = src; }
-    });
-  });
+  preloadGiftImages(Object.keys(GIFTS).filter(function(k){
+    return GIFTS[k].lazy;
+  }));
 }
 function preloadGiftVideos(){
   /* still gifts load no clip at all (2027-01-01, «كل الهدايا
@@ -27974,7 +28072,7 @@ function dmMsgHtml(m, grp){
       (female ? "أرسلت" : "أرسل") + ' إلى <span class="gift-recip' +
       nameStyleClass(recipStyle) + '">' + esc(recipName) +
       '</span></span><span class="gift-card-line"><b>' + esc(g.name) + '</b> ×' + cleanGiftQty(m.qty) + '</span></span>' +
-      '<img class="gift-cut" src="' + giftCut(g) + '" alt=""></div>' +
+      '<img class="gift-cut" src="' + giftImageSrc(giftCut(g)) + '" alt=""></div>' +
       (g.phrase ? '<div class="gift-card-phrase">' + esc(g.phrase) +
         '</div>' : '') +
       '<div class="gift-card-meta">' +
@@ -28995,29 +29093,66 @@ function pumpGiftQueue(){
   startGift(next.key, next.fromId, next.targetId, next.ident,
     next.context, next.instant, next.qty);
 }
-var giftCountTimer = 0;
+var giftCountTimer = 0, giftNoticeTimer = 0;
 function stopGiftCounter(){
   clearInterval(giftCountTimer); giftCountTimer = 0;
-  var el = $("giftCount");
-  if(el) el.classList.remove("show", "pop");
+  clearTimeout(giftNoticeTimer); giftNoticeTimer = 0;
+  var notice = $("giftStageNotice");
+  var el = notice && notice.querySelector(".gift-side-count");
+  if(el) el.classList.remove("pop", "final");
 }
-function startGiftCounter(qty, dur){
+/* the side strip's animated quantity: 1× climbs to the sent
+   count beside the strip, popping on every readable step and
+   pulsing harder on the final number. The strip stays until
+   the count lands, then slides back out. A single gift shows
+   1× with one pop; reduced motion lands on the final number
+   at once. */
+function startGiftCounter(qty, dur, reduced){
   stopGiftCounter();
-  if(qty <= 1) return;
-  var el = $("giftCount"), num = $("giftCountNum");
-  if(!el || !num) return;
+  qty = cleanGiftQty(qty);
+  var notice = $("giftStageNotice");
+  var el = notice && notice.querySelector(".gift-side-count");
+  var num = notice && notice.querySelector("#giftSideCountNum");
+  if(!notice || !el || !num) return;
+  var step = qty > 1
+    ? Math.max(24, Math.min(520,
+        Math.floor((Math.min(dur || 3400, 4600) * .76) / (qty - 1))))
+    : 0;
+  var countMs = step * (qty - 1);
+  var noticeMs = reduced ? 2200
+    : Math.max(2800, Math.min(4600, countMs + 1150));
+  notice.style.setProperty("--gift-notice-out-delay",
+    Math.max(0, noticeMs - 380) + "ms");
+  giftNoticeTimer = setTimeout(function(){
+    giftNoticeTimer = 0;
+    notice.classList.remove("show");
+  }, noticeMs);
+  function pop(){
+    el.classList.remove("pop", "final"); void el.offsetWidth;
+    el.classList.add("pop");
+  }
+  if(reduced || qty <= 1){
+    num.textContent = String(qty);
+    if(!reduced) pop();
+    return;
+  }
   var n = 1;
   num.textContent = "1";
-  el.classList.add("show");
-  el.classList.remove("pop"); void el.offsetWidth;
-  el.classList.add("pop");
-  var step = Math.max(90, Math.min(650, (dur * .82) / qty));
+  el.style.setProperty("--gift-count-pop-dur",
+    Math.min(340, Math.max(90, step * .9)) + "ms");
+  pop();
   giftCountTimer = setInterval(function(){
     n++;
-    if(n >= qty){ n = qty; clearInterval(giftCountTimer); giftCountTimer = 0; }
+    if(n >= qty){
+      n = qty;
+      clearInterval(giftCountTimer); giftCountTimer = 0;
+      num.textContent = String(n);
+      el.classList.remove("pop", "final"); void el.offsetWidth;
+      el.classList.add("final");
+      return;
+    }
     num.textContent = String(n);
-    el.classList.remove("pop"); void el.offsetWidth;
-    el.classList.add("pop");
+    if(step >= 90) pop();
   }, step);
 }
 function clearGiftStage(){
@@ -29057,7 +29192,11 @@ function clearGiftStage(){
   stage.classList.remove("gift-luma");
   stage.classList.remove("still-show");
   var notice = $("giftStageNotice");
-  if(notice){ notice.classList.remove("show"); notice.innerHTML = ""; }
+  if(notice){
+    notice.classList.remove("show");
+    notice.innerHTML = "";
+    notice.removeAttribute("aria-label");
+  }
   stage.classList.remove("show");
   stage.classList.remove("video-on");
   var ctx = canvas.getContext("2d");
@@ -29242,7 +29381,8 @@ function startGift(key, fromId, targetId, ident, context, instant, qty){
   stage.classList.toggle("still", reduced);
   stage.classList.toggle("still-show", !reduced && !useVideo);
   inner.innerHTML = stillSrc
-    ? '<img class="hero" src="' + stillSrc + '" alt="' + esc(g.name) + '">' : "";
+    ? '<img class="hero" src="' + giftImageSrc(stillSrc) +
+      '" alt="' + esc(g.name) + '">' : "";
   stage.classList.remove("video-on");
   sweepLoadedImgs(inner);
   stage.classList.remove("show"); void stage.offsetWidth; stage.classList.add("show");
@@ -29255,15 +29395,33 @@ function startGift(key, fromId, targetId, ident, context, instant, qty){
   if(!useVideo && key !== "fireworks" && key !== "grandfireworks")
     dur = Math.min(dur, 5000);
   inner.style.setProperty("--gdur", dur + "ms");
-  /* the sending counter: one show, the gold ×N climbing from
-     ١ to the chosen count across the show and popping on
-     every step; a single gift shows no counter */
-  startGiftCounter(cleanGiftQty(qty), dur);
-  /* the notice over the gift: sender picture + name at the right,
-     gift name and recipient across the small pill, and the gift's
-     transparent cutout icon inside at the left end (last in RTL) —
-     for every gift, on both phones, gone after 2.5s so it
-     never covers the gift itself */
+  /* resolve the still through the asset store at once; if it
+     still lands late, restart its float and hold the stage
+     for a full show instead of letting the animation finish
+     over an invisible picture */
+  var heroImg = inner.querySelector("img.hero");
+  var giftShowStartedAt = Date.now();
+  hydrateGiftImage(heroImg, stillSrc);
+  if(heroImg && !useVideo){
+    heroImg.addEventListener("load", function(){
+      if(token !== giftAnimId) return;
+      if(Date.now() - giftShowStartedAt < 450) return;
+      if(!reduced){
+        stage.classList.remove("still-show");
+        void inner.offsetWidth;
+        stage.classList.add("still-show");
+      }
+      clearTimeout(giftTimer);
+      giftTimer = setTimeout(function(){
+        if(token === giftAnimId) finishGift(token);
+      }, dur + 160);
+    }, {once:true});
+  }
+  /* the side notice: a strip sliding in from the right with
+     the sender picture and name, the gift and recipient
+     beneath it, the gift's transparent cutout at its left
+     end, and the animated quantity just outside that end —
+     for every gift, on both phones */
   var noticeEl = $("giftStageNotice");
   if(noticeEl){
     var recipient = (targetId === "haitham" || targetId === "farah")
@@ -29287,16 +29445,23 @@ function startGift(key, fromId, targetId, ident, context, instant, qty){
       ? cleanNameStyle(ident.targetGuest.style)
       : ident && ident.targetStyle ? cleanNameStyle(ident.targetStyle)
       : nameStyleOf(recipient);
+    noticeEl.setAttribute("aria-label", senderName + " " +
+      (female ? "أرسلت" : "أرسل") + " " + g.name +
+      (cleanGiftQty(qty) > 1 ? " ×" + cleanGiftQty(qty) : "") +
+      " إلى " + recipientName);
     noticeEl.innerHTML =
       '<div class="gift-notice-pill"><span class="gift-notice-ava">' +
       (senderGuest ? guestAvatarForSnap(senderGuest, true) : avatarInner(fromId, true)) + '</span>' +
-      '<span class="gift-notice-text"><b class="' +
-      nameStyleClass(senderStyle).trim() + '">' + esc(senderName) + '</b> ' +
-      (female ? "أرسلت" : "أرسل") + ' <b>' + esc(g.name) + '</b>' +
-      (cleanGiftQty(qty) > 1 ? ' <b>×' + cleanGiftQty(qty) + '</b>' : '') + ' إلى ' +
+      '<span class="gift-notice-text"><b class="gift-notice-sender' +
+      nameStyleClass(senderStyle) + '">' + esc(senderName) + '</b>' +
+      '<span class="gift-notice-sub">' +
+      (female ? "أرسلت" : "أرسل") + ' <b>' + esc(g.name) + '</b> إلى ' +
       '<span class="gift-recip' + nameStyleClass(recipientStyle) + '">' +
-      esc(recipientName) + '</span></span>' +
-      '<img class="gift-notice-icon" src="' + giftCut(g) + '" alt=""></div>';
+      esc(recipientName) + '</span></span></span>' +
+      '<img class="gift-notice-icon" src="' +
+      giftImageSrc(giftCut(g)) + '" alt=""></div>' +
+      '<span class="gift-side-count" aria-hidden="true">' +
+      '<span id="giftSideCountNum">1</span><span class="gx">×</span></span>';
     /* clone the seat's already-decoded picture/frame into the
        pill — a fresh <img> of the same photo can flash «؟» */
     var seatImgs = senderGuest ? [] : document.querySelectorAll(
@@ -29308,6 +29473,9 @@ function startGift(key, fromId, targetId, ident, context, instant, qty){
         im.parentNode.replaceChild(src.cloneNode(false), im);
     });
     sweepLoadedImgs(noticeEl);
+    hydrateGiftImage(noticeEl.querySelector(".gift-notice-icon"),
+      giftCut(g));
+    startGiftCounter(cleanGiftQty(qty), dur, reduced);
     noticeEl.classList.remove("show"); void noticeEl.offsetWidth;
     noticeEl.classList.add("show");
   }
@@ -29328,11 +29496,13 @@ function startGift(key, fromId, targetId, ident, context, instant, qty){
     var keyed = !!(g.luma || g.cutout);
     var player = giftVideoEl(key) || video;
     giftPlayerEl = player;
-    /* قصر gets the phone's video decoder to itself (see
-       unloadOtherGiftVideos): unload every other gift clip
+    /* a top gift gets the phone's video decoder to itself
+       (see unloadOtherGiftVideos): unload the other top clip
        before it starts, and hold the flag until the stage
-       clears so nothing re-arms mid-show */
-    giftPalaceExclusive = (key === "palace" || !!g.luma);
+       clears so nothing re-arms mid-show. The old palace/luma
+       test never fired once only the top gifts kept videos,
+       leaving both large clips loaded to fight for a decoder */
+    giftPalaceExclusive = isTopGift(key);
     giftExclusiveKey = giftPalaceExclusive ? key : "";
     if(giftPalaceExclusive) unloadOtherGiftVideos(key);
     if(!keyed) player.setAttribute("aria-label", g.name);
@@ -29987,10 +30157,15 @@ function buildGiftGrid(){
         locked = !ownerUnlimited() && bal < total;
       return '<div role="button" data-gift="'+k+'" class="'+(locked ? "locked" : "")+'" aria-disabled="'+locked+'" '+
         'aria-label="'+g.name+(giftQty > 1 ? " ×"+giftQty : "")+' — ✦ '+fmtPoints(total)+(locked ? "، رصيدك لا يكفي" : "")+'">'+
-        '<span class="gorb"><img src="'+giftCut(g)+'" alt="'+g.name+'" loading="lazy" decoding="async">'+(locked ? LOCK_ICON : "")+'</span>'+
+        '<span class="gorb"><img src="'+giftImageSrc(giftCut(g))+'" alt="'+g.name+'" loading="lazy" decoding="async">'+(locked ? LOCK_ICON : "")+'</span>'+
         '<span>'+g.name+'</span><span class="gprice">✦ '+fmtPoints(total)+'</span></div>';
     }).join("");
     stripFocusable(grid);
+    grid.querySelectorAll("[data-gift] .gorb img").forEach(function(im){
+      var holder = im.closest("[data-gift]");
+      var gg = holder && GIFTS[holder.getAttribute("data-gift")];
+      if(gg) hydrateGiftImage(im, giftCut(gg));
+    });
     grid.querySelectorAll('[role="button"]').forEach(function(b){
     var downX = 0, downY = 0, firedAt = 0, swipedAt = 0;
     function fireGift(){
