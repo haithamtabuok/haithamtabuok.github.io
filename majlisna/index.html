@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612662000">
+<meta name="majlis-build" content="202612663000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1027,6 +1027,20 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
   color:#3a2c07;box-shadow:0 8px 22px rgba(217,168,62,.32)}
 .btn.grant-ok{background:transparent;color:#fff;
   border:1px solid rgba(255,255,255,.34)}
+/* حسنًا / عرض النقاط: the card bows out while its coins fly
+   to the balance pill and the number counts up there — the
+   same claiming motion as the first-entry gift (2027-01-01:
+   «اذا ضغط على حسنا او عرض النقاط يكون تفاعلي يطيرو
+   الفلوس ويزيدو في مكان الرصيد نفس حركة هدية تسجيل
+   الدخول») */
+#grantCardWrap.leaving{pointer-events:none}
+#grantCardWrap.leaving .backdrop{opacity:0;transition:opacity .3s ease}
+#grantCardWrap.leaving .grant-card{animation:none;opacity:0;
+  transform:translateY(10px) scale(.94);
+  transition:opacity .3s ease,transform .3s ease}
+@media (prefers-reduced-motion:reduce){
+  #grantCardWrap.leaving .backdrop,
+  #grantCardWrap.leaving .grant-card{transition:none}}
 
 /* the same grant inside the private conversation: a navy-and-gold
    card in the thread, gift-and-coins mark, amount, and the line
@@ -9344,7 +9358,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612662000";
+var MAJLIS_BUILD = "202612663000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -11531,29 +11545,87 @@ function grantArtSvg(amt){
     'font-size="' + fs + '" font-weight="900" fill="#5a3d05" ' +
     'font-family="inherit">' + amtText + '</text></svg>';
 }
-var grantCardAmt = 0;
+var grantCardAmt = 0, grantCardFrom = null, grantFlyBusy = false;
 function showGrantCard(amt, balance){
   var wrap = $("grantCardWrap");
   if(!wrap) return;
-  grantCardAmt = wrap.classList.contains("show")
-    ? grantCardAmt + amt : amt;
+  if(wrap.classList.contains("show") &&
+     !wrap.classList.contains("leaving")){
+    grantCardAmt += amt;
+  }else{
+    grantCardAmt = amt;
+    /* the points already landed before the card showed; keep
+       where the balance stood before them, so حسنًا / عرض
+       النقاط can fly the coins home and count the pill up
+       from there, exactly like the first-entry gift */
+    grantCardFrom = Math.max(0, balance - amt);
+  }
   $("grantArt").innerHTML = grantArtSvg(grantCardAmt);
   $("grantAmtNum").textContent = fmtFull(grantCardAmt);
   $("grantBalNum").textContent = fmtFull(balance);
+  wrap.classList.remove("leaving");
   wrap.classList.add("show");
   stripFocusable(wrap);
 }
 function hideGrantCard(){
   var wrap = $("grantCardWrap");
-  if(wrap) wrap.classList.remove("show");
+  if(wrap) wrap.classList.remove("show", "leaving");
   grantCardAmt = 0;
+  grantCardFrom = null;
+}
+/* حسنًا / عرض النقاط (2027-01-01: «يكون تفاعلي يطيرو الفلوس
+   ويزيدو في مكان الرصيد نفس حركة هدية تسجيل الدخول»): the
+   coins leave the card's gift and land in the balance pill
+   while its number counts from before the grant to now; عرض
+   النقاط opens the points page only once they have landed,
+   so the increase is seen where the balance lives */
+function grantFlyToBalance(done){
+  var wrap = $("grantCardWrap");
+  if(!wrap || grantFlyBusy ||
+     !wrap.classList.contains("show")) return;
+  grantFlyBusy = true;
+  var to = myBalance();
+  var from = grantCardFrom === null
+    ? Math.max(0, to - grantCardAmt) : grantCardFrom;
+  if(from > to) from = to;
+  var pill = $("balancePill");
+  var art = $("grantArt");
+  var fromRect = art ? art.getBoundingClientRect() : null;
+  var pillRect = pill ? pill.getBoundingClientRect() : null;
+  var reduce = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  wrap.classList.add("leaving");
+  setTimeout(function(){
+    /* a fresh grant may have re-shown the card meanwhile */
+    if(wrap.classList.contains("leaving")) hideGrantCard();
+    grantFlyBusy = false;
+  }, 330);
+  if(reduce || !fromRect || !fromRect.width ||
+     !pillRect || !pillRect.width || ownerUnlimited()){
+    paintBalance();
+    if(pill && pillRect && pillRect.width){
+      pill.classList.remove("bump"); void pill.offsetWidth;
+      pill.classList.add("bump");
+    }
+    if(done) setTimeout(done, 340);
+    return;
+  }
+  /* the balance is already saved; only its showing counts up */
+  var bn = pill.querySelector(".bal-num");
+  if(bn) bn.textContent = fmtPoints(from);
+  flyCoinsToBalance(fromRect, pillRect);
+  countBalanceTo(from, to, pill);
+  if(done) setTimeout(done, 1450);
 }
 $("grantClose").addEventListener("click", hideGrantCard);
-$("grantOk").addEventListener("click", hideGrantCard);
+$("grantOk").addEventListener("click", function(){
+  grantFlyToBalance(null);
+});
 $("grantBackdrop").addEventListener("click", hideGrantCard);
 $("grantView").addEventListener("click", function(){
-  hideGrantCard();
-  if(typeof openStore === "function") openStore();
+  grantFlyToBalance(function(){
+    if(typeof openStore === "function") openStore();
+  });
 });
 /* ---------- the owner's إعطاء رصيد editor ---------- */
 var grantSel = null, grantAmt = 1000, grantCandidates = [],
