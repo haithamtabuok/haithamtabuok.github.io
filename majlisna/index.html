@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612658000">
+<meta name="majlis-build" content="202612659000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2982,8 +2982,10 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
 /* ملفات التطبيق: every picture, background, frame, game image,
    gift clip and sound is saved on the phone itself after its
    first download (publish loader store), so the app opens whole
-   even on a weak connection; this row reports that saving and
-   one tap completes it now */
+   even on a weak connection. The row itself stays hidden
+   (2027-01-01: «خيار ملفات التطبيق خليه مخفي») — the saving
+   continues silently in the background, no option shown */
+#setAssets{display:none!important}
 #setAssets .val{padding:3px 10px;border-radius:999px;
   border:1px solid transparent}
 #setAssets.is-current #assetsHint{color:var(--ok);font-weight:700}
@@ -3407,6 +3409,11 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
   backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
   opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .25s ease,transform .25s ease;text-align:center}
 #toast.show{opacity:1;transform:none}
+/* centred notice (2027-01-01: «خلي الاشعار بالمنتصف للصفحة») —
+   this one notice sits in the middle of the page, not near the
+   bottom bar; every other toast keeps its settled place */
+#toast.mid{bottom:auto;top:50%;transform:translateY(calc(-50% + 6px))}
+#toast.mid.show{transform:translateY(-50%)}
 /* update notice (approved 2026-12-30): one small transparent
    glass capsule floating at the top of the page — a red dot,
    «يتوفر تحديث جديد», a gold «حدّث الآن» button and a quiet
@@ -6689,6 +6696,15 @@ html[data-theme="castle"] #installGate{
   border-color:rgba(0,0,0,.10);
   box-shadow:0 6px 22px rgba(0,0,0,.07);color:rgba(0,0,0,.55)}
 #dmSheet .dm-empty b{color:#111}
+/* الرسائل الفارغة بلا مربع (2027-01-01: «المربع أحذفه خليه
+   مفرغ كتابة فقط وحطها بنص الصفحة»): the inbox empty state
+   is the words alone, centred in the middle of the page —
+   no card, no border, no shadow; the thread's own empty
+   note keeps its card */
+#dmList.is-empty{display:flex;flex-direction:column;
+  align-items:center;justify-content:center}
+#dmSheet #dmList .dm-empty{margin:0;padding:24px;
+  background:none;border:none;box-shadow:none}
 #dmSheet .dm-day{background:rgba(0,0,0,.05);
   border-color:rgba(0,0,0,.08);color:rgba(0,0,0,.55);
   backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -7810,6 +7826,28 @@ video.asset-video{display:block;background:#fff}
 .pf-badges-card{display:flex;flex-direction:column}
 .pf-badge-rows{flex:1;display:flex;flex-direction:column;
   gap:10px}
+/* الشارات مقفلة قبل المستوى 6 (2027-01-01: «دام يتغير اللون
+   من ال6 خلي صندوق الشارات في الحسابات الجديده يفتح من
+   ليفل 6»): one hollow locked tile in the badge rows' place,
+   holding the card's approved height beside الهدايا until
+   level 6 — where the badge colour itself changes — opens it */
+.pf-badges-locked{flex:1;min-height:132px;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;
+  gap:9px;padding:14px;border-radius:16px;text-align:center;
+  border:1px solid rgba(185,138,62,.35);
+  font-size:13px;font-weight:700;color:rgba(0,0,0,.5)}
+.pf-badges-locked svg{width:26px;height:26px;stroke:#b98a3e;
+  fill:none;stroke-width:1.8;stroke-linecap:round;
+  stroke-linejoin:round;opacity:.75}
+/* شارة المستوى 5 زمردية متوهجة (2027-01-01: «شارة لفل 5
+   خليها بلون غير عشان يحس الي دخل وانفتحت الشارات عنده
+   انه مميز»): the approved bronze artwork turned emerald
+   with a soft halo, wherever the badge stands — chat,
+   seats, profile — so reaching the level that opens
+   الشارات reads special at a glance, between bronze
+   1–4 and silver 6–10 */
+img.lvl5-badge{filter:hue-rotate(135deg) saturate(1.45)
+  brightness(1.06) drop-shadow(0 0 6px rgba(13,157,108,.55))}
 .pf-badge-row{flex:1;display:flex;align-items:center;
   gap:12px;padding:10px 14px;border-radius:16px;
   background:transparent;
@@ -9135,7 +9173,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612658000";
+var MAJLIS_BUILD = "202612659000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -13493,9 +13531,15 @@ function mergeMyXp(xp, seeded){
    is written beside the badge instead (levelSegHtml).
    Above 60 the last badge stands. The palette below only
    colours the progress bar and the written number, in the
-   badge's own colour family. */
+   badge's own colour family. Level 5 alone stands emerald
+   (2027-01-01: «شارة لفل 5 خليها بلون غير عشان يحس الي
+   دخل وانفتحت الشارات عنده انه مميز») — the level that
+   opens الشارات wears a colour no other level wears, the
+   badge artwork itself turned emerald by .lvl5-badge
+   below, the approved sheet untouched. */
 var LEVEL_PALETTE = [
-  [5,  "#b06a35", "#e0a266", "#7c421c"],
+  [4,  "#b06a35", "#e0a266", "#7c421c"],
+  [5,  "#0d9d6c", "#5fd6ae", "#065f46"],
   [10, "#8fa3b5", "#d7e3ee", "#46586a"],
   [15, "#d9a51f", "#f6d878", "#7d5a06"],
   [16, "#7fb2dd", "#cfe8fb", "#35608c"],
@@ -13517,7 +13561,8 @@ function levelColors(level){
 function levelIconHtml(level){
   level = Math.max(1, Math.floor(level) || 1);
   var n = Math.min(level, 60);
-  return '<img src="assets/level-' + (n < 10 ? "0" : "") + n +
+  return '<img' + (n === 5 ? ' class="lvl5-badge"' : "") +
+    ' src="assets/level-' + (n < 10 ? "0" : "") + n +
     '.webp?v=a1" alt="" aria-hidden="true" draggable="false">';
 }
 /* the level segment that rides merged with the name: the
@@ -14961,7 +15006,7 @@ function fmtPoints(n){
   }
   return String(n);
 }
-function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
+function toast(t, mid){ var el=$("toast"); el.textContent=t; el.classList.toggle("mid", !!mid); el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600); }
 /* approved count wording: «10 مرات», «25 مرة», «60 مرة»;
    every other count keeps «مرة» */
 function timesWord(n){ return n === 10 ? "مرات" : "مرة"; }
@@ -19276,7 +19321,7 @@ function levelProfileHtml(id){
     c.soft + ')"></div></div>' +
     '<div class="prof-level-note">' +
     (pr.level >= 60 ? "وصلت أعلى مستوى"
-      : "باقي " + fmtPoints(pr.remain) + " خبرة للمستوى " +
+      : "متبقي " + fmtPoints(pr.remain) + " خبرة للمستوى " +
         (pr.level + 1)) + "</div></div>";
 }
 function fillProfile(id){
@@ -19327,9 +19372,18 @@ function fillProfile(id){
      empty under its fixed four): two badges keep the approved
      four gifts, three badges show the next two received gifts
      too, filling the taller box automatically */
-  var badgeRows = 1 +
+  /* الشارات تفتح عند المستوى 6 (2027-01-01: «دام يتغير اللون
+     من ال6 خلي صندوق الشارات في الحسابات الجديده يفتح من
+     ليفل 6 اذا تغير عنده لون الشارة»): below level 6 شاراتي
+     stands locked — one hollow tile with a lock and the
+     level that opens it — and the badge tiles themselves
+     appear from level 6 up, where the badge colour changes,
+     in every profile alike */
+  var badgesOpen = xp !== null && xp !== undefined &&
+    levelOfXp(xp) >= 6;
+  var badgeRows = badgesOpen ? 1 +
     (xp !== null && xp !== undefined ? 1 : 0) +
-    (giftValueBadge(gs.value) ? 1 : 0);
+    (giftValueBadge(gs.value) ? 1 : 0) : 1;
   var giftSlots = Math.max(4, badgeRows * 2);
   var giftTop = giftKeys.slice(0, giftSlots).map(function(k){
     var g = GIFTS[k];
@@ -19362,29 +19416,36 @@ function fillProfile(id){
         pr.pct + '%"></div></div>' +
         '<div class="pf-level-note">' +
         (pr.level >= 60 ? "وصلت أعلى مستوى"
-          : "باقي " + fmtPoints(pr.remain) + " خبرة للمستوى " +
+          : "متبقي " + fmtPoints(pr.remain) + " خبرة للمستوى " +
             (pr.level + 1)) + '</div></div>' +
       '<div class="pf-level-big">' + levelIconHtml(pr.level) +
         '<b>' + pr.level + '</b></div></div>';
   }
   var badgesCard = '<div class="pf-card pf-badges-card">' +
     '<div class="pf-card-head"><b>شاراتي</b></div>' +
-    '<div class="pf-badge-rows">' +
-      '<div class="pf-badge-row"><span class="pf-badge-ic">' +
-        roleIconHtml(role) + '</span>' +
-        '<span>' + esc(ROLE_BADGES[role].ar) + '</span></div>' +
-      (xp !== null && xp !== undefined
-        ? '<div class="pf-badge-row"><span class="pf-badge-ic">' +
-          levelSegHtml(xp) + '</span>' +
-          '<span>مستوى ' + levelOfXp(xp) + '</span></div>'
-        : "") +
-      (giftValueBadge(gs.value)
-        ? '<div class="pf-badge-row"><span class="pf-badge-ic">' +
-          giftValueBadgeHtml(gs.value) + '</span>' +
-          '<span>' + giftValueBadge(gs.value).ar +
-          '</span></div>'
-        : "") +
-    '</div></div>';
+    (badgesOpen
+      ? '<div class="pf-badge-rows">' +
+        '<div class="pf-badge-row"><span class="pf-badge-ic">' +
+          roleIconHtml(role) + '</span>' +
+          '<span>' + esc(ROLE_BADGES[role].ar) + '</span></div>' +
+        (xp !== null && xp !== undefined
+          ? '<div class="pf-badge-row"><span class="pf-badge-ic">' +
+            levelSegHtml(xp) + '</span>' +
+            '<span>مستوى ' + levelOfXp(xp) + '</span></div>'
+          : "") +
+        (giftValueBadge(gs.value)
+          ? '<div class="pf-badge-row"><span class="pf-badge-ic">' +
+            giftValueBadgeHtml(gs.value) + '</span>' +
+            '<span>' + giftValueBadge(gs.value).ar +
+            '</span></div>'
+          : "") +
+        '</div>'
+      : '<div class="pf-badges-locked">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+        '<rect x="5" y="11" width="14" height="9" rx="2"/>' +
+        '<path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' +
+        '<span>تُفتح الشارات عند المستوى 6</span></div>') +
+    '</div>';
   var giftsCard = '<div class="pf-card pf-gifts-duo' +
     (giftKeys.length ? ' pf-gifts-card" role="button" ' +
       'data-prof-act="gifts-all" ' +
@@ -19400,7 +19461,8 @@ function fillProfile(id){
         (Math.min(giftKeys.length, giftSlots) > 4
           ? ' fill' : "") + '">' + giftTop + '</div>'
       : '<div class="pf-gifts-empty">' +
-        (isMe ? "ما وصلك هدايا بعد" : "ما وصلته هدايا بعد") +
+        (isMe ? "لم يصلك هدايا إلى الآن"
+          : "لم تصله هدايا إلى الآن") +
         '</div>') +
     '</div>';
   var actions = "";
@@ -21221,7 +21283,7 @@ function pickProfilePhoto(){
       warmMyThumb();
       refreshIdentityEverywhere();
       sendPhoto(); queueRetained(me); sendPresence();
-      toast("تم تحديث صورتك في الغرفة.");
+      toast("تم تحديث صورتك", true);
     };
     img.onerror = function(){ toast("تعذر قراءة الصورة. اختر صورة أخرى."); };
     img.src = url;
@@ -24366,6 +24428,7 @@ function preRenderDmHead(conv){
    conversation's header behind the inbox */
 function paintDmList(){
   var convs = dmConversations();
+  $("dmList").classList.toggle("is-empty", !convs.length);
   $("dmList").innerHTML = convs.length ? convs.map(function(c){
     return '<div role="button" class="dm-conv' + (c.unread ? " unread" : "") +
       '" data-dm-conv="' + esc(c.other) +
@@ -24388,8 +24451,8 @@ function paintDmList(){
       (c.unread ? '<span class="dm-unread">' + (c.unread > 99 ? "99+" : c.unread) + '</span>' : '') +
       '</span></div>';
   }).join("")
-    : '<div class="dm-empty"><b>ما وصلك رسايل خاصة بعد</b>' +
-      'اضغط على صورة أي شخص في المقعد، ثم أيقونة الرسالة في ملفه، وابدأ محادثة بالخاص.</div>';
+    : '<div class="dm-empty"><b>لم يصلك رسائل خاصة بعد</b>' +
+      'اضغط على صورة أي شخص في المقعد، ثم أيقونة الرسالة في ملفه، لبدء محادثة خاصة.</div>';
   $("dmList").querySelectorAll("[data-dm-conv]").forEach(function(el){
     var key = el.getAttribute("data-dm-conv");
     var conv = convs.find(function(c){ return c.other === key; });
