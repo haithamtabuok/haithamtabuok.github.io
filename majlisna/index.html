@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612716000">
+<meta name="majlis-build" content="202612717000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2901,6 +2901,63 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
   opacity:0;pointer-events:none;transform:translate(-50%,8px);
   transition:opacity .28s ease,transform .28s ease}
 #giftNotice.show{opacity:1;transform:translate(-50%,0)}
+/* gift quantity (2027-01-02, option 1 he chose): preset cards
+   ١-٤ with a check on the chosen one, a −/+ stepper beside
+   them for any count up to 99, in the gift box's own gold
+   glass. The prices in the grid above follow the count, so
+   every gift shows its total before the tap that sends it. */
+.gift-qty{display:flex;align-items:center;gap:7px;margin-top:7px;
+  padding:7px 8px;border-radius:20px;
+  background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(16,40,80,.16));
+  border:1px solid rgba(255,255,255,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.gift-qty-label{flex:none;font-size:13px;font-weight:700;color:#fff;
+  text-shadow:0 1px 6px rgba(2,10,24,.55);padding-inline-start:2px}
+.gift-qty-presets{display:flex;gap:6px;flex:none}
+.gift-qty-presets [role="button"]{position:relative;width:40px;height:40px;
+  border-radius:13px;display:grid;place-items:center;cursor:pointer;
+  font-size:15px;font-weight:700;color:#fff;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.30);
+  text-shadow:0 1px 5px rgba(2,10,24,.5);
+  transition:transform .15s ease,background .2s ease,color .2s ease}
+.gift-qty-presets [role="button"]:active{transform:scale(.92)}
+.gift-qty-presets [role="button"].on{color:#231a05;text-shadow:none;
+  background:linear-gradient(160deg,#f0dcab,#c9a35c);
+  border-color:rgba(255,244,201,.9);
+  box-shadow:0 5px 16px rgba(2,10,24,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+.gift-qty-presets [role="button"].on::after{content:"✓";position:absolute;
+  top:1px;inset-inline-end:5px;font-size:9px;font-weight:800;line-height:1}
+.gift-qty-step{margin-inline-start:auto;display:flex;align-items:center;gap:7px;flex:none}
+.gift-qty-step [role="button"]{width:32px;height:32px;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;font-size:17px;font-weight:700;
+  color:#fff;background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.32);
+  text-shadow:0 1px 5px rgba(2,10,24,.5);transition:transform .15s ease,opacity .2s ease}
+.gift-qty-step [role="button"]:active{transform:scale(.9)}
+.gift-qty-step [role="button"].off{opacity:.35;pointer-events:none}
+.gift-qty-num{min-width:34px;text-align:center;font-size:16px;font-weight:800;
+  color:var(--gold2);text-shadow:0 1px 6px rgba(2,10,24,.6);direction:ltr}
+@media (max-width:360px){.gift-qty{gap:5px;padding:6px}
+  .gift-qty-presets{gap:4px}.gift-qty-presets [role="button"]{width:35px;height:37px}
+  .gift-qty-step{gap:5px}.gift-qty-num{min-width:28px}}
+@media (prefers-reduced-motion:reduce){
+  .gift-qty-presets [role="button"],.gift-qty-step [role="button"]{transition:none}}
+/* the sending counter: a big gold ×N that counts up over the
+   gift while it plays — one show, the number climbing to the
+   chosen count, popping on every step */
+#giftCount{position:absolute;z-index:6;left:50%;bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%);display:none;align-items:center;gap:2px;
+  direction:ltr;pointer-events:none;
+  font-size:44px;font-weight:800;line-height:1;color:#f6d488;
+  text-shadow:0 2px 0 rgba(138,95,22,.85),0 6px 22px rgba(2,10,24,.65),
+    0 0 34px rgba(232,163,61,.55)}
+#giftCount.show{display:flex}
+html.kb-open #giftCount{bottom:calc(64px + 36lvh)}
+#giftCount .gx{font-size:26px;font-weight:700}
+#giftCount.pop{animation:giftCountPop .34s cubic-bezier(.2,1.6,.36,1) both}
+@keyframes giftCountPop{0%{transform:translateX(-50%) scale(1.45)}
+  100%{transform:translateX(-50%) scale(1)}}
+@media (prefers-reduced-motion:reduce){#giftCount.pop{animation:none}}
 /* حالتي: a writing box, not faces — the person writes something
    about themselves, saves it, and it stands under their name on
    their page. Glass card over the blurred room, riding just
@@ -10188,6 +10245,20 @@ body:has(#levelInfoSheet.show) #modal{z-index:80}
     <div class="gift-page" aria-label="جديد"><div class="gift-grid" id="giftGridNew"></div></div>
     <div class="gift-page" aria-label="مميز"><div class="gift-grid" id="giftGridPremium"></div></div>
   </div></div>
+  <div class="gift-qty" aria-label="عدد الهدايا">
+    <span class="gift-qty-label">العدد</span>
+    <div class="gift-qty-presets" role="listbox" aria-label="اختر عدد الهدايا">
+      <div role="button" data-gift-qty="1" class="on" aria-selected="true" aria-label="هدية واحدة">1</div>
+      <div role="button" data-gift-qty="2" aria-selected="false" aria-label="هديتان">2</div>
+      <div role="button" data-gift-qty="3" aria-selected="false" aria-label="ثلاث هدايا">3</div>
+      <div role="button" data-gift-qty="4" aria-selected="false" aria-label="أربع هدايا">4</div>
+    </div>
+    <div class="gift-qty-step">
+      <div role="button" id="giftQtyMinus" aria-label="إنقاص العدد">−</div>
+      <span class="gift-qty-num" id="giftQtyNum" aria-live="polite">×1</span>
+      <div role="button" id="giftQtyPlus" aria-label="زيادة العدد">+</div>
+    </div>
+  </div>
 </div></div>
 
 
@@ -10540,7 +10611,7 @@ body:has(#levelInfoSheet.show) #modal{z-index:80}
 
 <div id="reactPop"></div>
 <div id="imgView"><img id="imgViewImg" alt="صورة مكبرة"></div>
-<div id="giftStage"><div id="giftShadow" aria-hidden="true"></div><canvas id="giftCanvas"></canvas><video id="giftVideo" muted playsinline preload="none" aria-label="هدية"></video><video id="giftVideoPoop" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoHeart" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoKiss" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><canvas id="giftKeyCanvas" width="1080" height="1920" aria-hidden="true"></canvas><div class="inner" id="giftInner"></div><div id="giftStageNotice" role="status" aria-live="polite"></div></div>
+<div id="giftStage"><div id="giftShadow" aria-hidden="true"></div><canvas id="giftCanvas"></canvas><video id="giftVideo" muted playsinline preload="none" aria-label="هدية"></video><video id="giftVideoPoop" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoHeart" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoKiss" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><canvas id="giftKeyCanvas" width="1080" height="1920" aria-hidden="true"></canvas><div class="inner" id="giftInner"></div><div id="giftStageNotice" role="status" aria-live="polite"></div><div id="giftCount" aria-hidden="true"><span class="gx">×</span><span id="giftCountNum">1</span></div></div>
 
 <div id="storeDone"><div class="backdrop" id="storeDoneBackdrop"></div><div class="store-done-card">
   <div class="store-check"><svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg></div>
@@ -10969,7 +11040,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612716000";
+var MAJLIS_BUILD = "202612717000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -16920,6 +16991,11 @@ function freeGuestSeatPos(){
    highest-total-wins with the counted ids unioned, so the same
    gift seen on two copies of one account is counted once, and a
    stale copy can never rewind the totals. */
+/* a gift count: 1..99, anything else is one gift */
+function cleanGiftQty(v){
+  v = (typeof v === "number" && isFinite(v)) ? Math.floor(v) : 1;
+  return Math.max(1, Math.min(99, v));
+}
 function emptyGiftLedger(){ return {sent:0, recv:0, value:0, svalue:0, by:{}, ids:[], ts:0, pruned:0}; }
 function cleanGiftLedger(raw){
   var l = emptyGiftLedger();
@@ -16930,20 +17006,20 @@ function cleanGiftLedger(raw){
   }
   l.sent = num(raw.sent, 10000000);
   l.recv = num(raw.recv, 10000000);
-  l.value = num(raw.value, 1000000000);
+  l.value = num(raw.value, 1000000000000);
   /* svalue: قيمة ما أهداه — the مساهمة total. Older copies
      never stored it (sent ids carried no price), so the
      priced sent ids still in hand are its floor: a real
      recorded sum, never an invented one */
-  l.svalue = num(raw.svalue, 1000000000);
+  l.svalue = num(raw.svalue, 1000000000000);
   l.ts = (typeof raw.ts === "number" && isFinite(raw.ts)) ? raw.ts : 0;
   if(raw.by && typeof raw.by === "object"){
     Object.keys(raw.by).slice(0, 24).forEach(function(k){
       if(!GIFTS[k] && !RETIRED_GIFTS[k]) return;
       var v = raw.by[k], c = 0, val = 0;
-      if(Array.isArray(v)){ c = num(v[0], 10000000); val = num(v[1], 1000000000); }
+      if(Array.isArray(v)){ c = num(v[0], 10000000); val = num(v[1], 1000000000000); }
       else if(v && typeof v === "object"){
-        c = num(v.count, 10000000); val = num(v.value, 1000000000);
+        c = num(v.count, 10000000); val = num(v.value, 1000000000000);
       }
       if(c) l.by[k] = [c, val];
     });
@@ -16957,11 +17033,11 @@ function cleanGiftLedger(raw){
        non-overlapping increments instead of discarding one side */
     var seen = {};
     raw.ids.slice(-240).forEach(function(e){
-      var tag = "", gift = "", price = 0, ts = 0;
+      var tag = "", gift = "", price = 0, ts = 0, qty = 1;
       if(Array.isArray(e)){
         tag = String(e[0] || "").slice(0, 48);
         gift = (GIFTS[e[1]] || RETIRED_GIFTS[e[1]]) ? e[1] : "";
-        price = num(e[2], 1000000);
+        price = num(e[2], 10000000000);
         /* a counted gift whose old copy stored no price
            still knows its kind, and the kind knows its
            real price: restore it, so مساهمة counts every
@@ -16970,10 +17046,11 @@ function cleanGiftLedger(raw){
            القديمة لم تكن محفوظة (2027-01-01) */
         if(!price && GIFTS[gift]) price = GIFTS[gift].price;
         ts = (typeof e[3] === "number" && isFinite(e[3])) ? e[3] : 0;
+        qty = cleanGiftQty(e[4]);
       }else tag = String(e || "").slice(0, 48);
       if(tag && !seen[tag]){
         seen[tag] = true;
-        l.ids.push([tag, gift, price, ts]);
+        l.ids.push([tag, gift, price, ts, qty]);
       }
     });
   }
@@ -17110,12 +17187,12 @@ function mergeGiftLedger(local, incoming){
     var evTs = e[3] || 0;
     if(evTs > (winner.pruned || 0) ||
        (evTs === 0 && !(winner.pruned || 0))){
-      if(e[0].charAt(0) === "s"){ out.sent++; out.svalue += e[2] || 0; }
+      if(e[0].charAt(0) === "s"){ out.sent += cleanGiftQty(e[4]); out.svalue += e[2] || 0; }
       else{
-        out.recv++; out.value += e[2] || 0;
+        out.recv += cleanGiftQty(e[4]); out.value += e[2] || 0;
         if(e[1]){
           if(!out.by[e[1]]) out.by[e[1]] = [0, 0];
-          out.by[e[1]][0]++; out.by[e[1]][1] += e[2] || 0;
+          out.by[e[1]][0] += cleanGiftQty(e[4]); out.by[e[1]][1] += e[2] || 0;
         }
       }
     }
@@ -17214,7 +17291,7 @@ function storeStoreMirror(id, store, ts){
    Before this, only their live presence taught this phone,
    and an account away since before that stood at zero
    (2026-12-31: «وين المعلومات؟») */
-function rememberGiftTrace(acct, dir, gift, price, ts, msgId, name){
+function rememberGiftTrace(acct, dir, gift, price, ts, msgId, name, qty){
   acct = validDmId(acct);
   if(!acct || !msgId) return false;
   if(typeof dmPrimary !== "undefined" && acct === dmPrimary)
@@ -17228,12 +17305,13 @@ function rememberGiftTrace(acct, dir, gift, price, ts, msgId, name){
       seenAt:0, xp:null, points:null, gifts:null};
     knownAvatars[acct] = entry;
   }
+  qty = cleanGiftQty(qty);
   var inc = emptyGiftLedger();
-  inc.ids.push([dir + ":" + msgId, gift || "", price, ts || 0]);
-  if(dir === "s"){ inc.sent = 1; inc.svalue = price; }
+  inc.ids.push([dir + ":" + msgId, gift || "", price, ts || 0, qty]);
+  if(dir === "s"){ inc.sent = qty; inc.svalue = price; }
   else{
-    inc.recv = 1; inc.value = price;
-    if(gift) inc.by[gift] = [1, price];
+    inc.recv = qty; inc.value = price;
+    if(gift) inc.by[gift] = [qty, price];
   }
   inc.ts = ts || 0;
   var merged = mergeGiftLedger(entry.gifts, inc);
@@ -17265,10 +17343,10 @@ function backfillKnownGifts(acct){
     var rAcct = validDmId(m.targetGuest && m.targetGuest.acct);
     if(sAcct === acct)
       rememberGiftTrace(acct, "s", m.gift, priceOf(m), m.ts,
-        m.id, m.guest && m.guest.name);
+        m.id, m.guest && m.guest.name, m.qty);
     if(rAcct === acct)
       rememberGiftTrace(acct, "r", m.gift, priceOf(m), m.ts,
-        m.id, m.targetGuest && m.targetGuest.name);
+        m.id, m.targetGuest && m.targetGuest.name, m.qty);
   }
   (messages || []).forEach(scanRoom);
   Object.keys(histStore || {}).forEach(function(id){
@@ -17289,15 +17367,16 @@ function backfillKnownGifts(acct){
            validDmId(other)) : null;
       if(sAcct === acct)
         rememberGiftTrace(acct, "s", m.gift, priceOf(m), m.ts,
-          m.id, sIdent.name);
+          m.id, sIdent.name, m.qty);
       if(rAcct === acct)
         rememberGiftTrace(acct, "r", m.gift, priceOf(m), m.ts,
-          m.id, rIdent.name);
+          m.id, rIdent.name, m.qty);
     });
   }
 }
 function noteGiftMessage(m){
   if(!m || m.kind !== "gift" || !m.id || !me) return;
+  var qty = cleanGiftQty(m.qty);
   var price = (typeof m.price === "number" && isFinite(m.price))
     ? Math.max(0, Math.floor(m.price))
     : (GIFTS[m.gift] ? GIFTS[m.gift].price : 0);
@@ -17322,20 +17401,20 @@ function noteGiftMessage(m){
         }
         return false;
       }
-    l.ids.push([tag, m.gift || "", price, m.ts || Date.now()]);
+    l.ids.push([tag, m.gift || "", price, m.ts || Date.now(), qty]);
     if(l.ids.length > 240){
       l.ids.slice(0, l.ids.length - 240).forEach(function(e){
         l.pruned = Math.max(l.pruned || 0, e[3] || 0);
       });
       l.ids = l.ids.slice(-240);
     }
-    if(dir === "s"){ l.sent++; l.svalue = (l.svalue || 0) + price; }
+    if(dir === "s"){ l.sent += qty; l.svalue = (l.svalue || 0) + price; }
     else{
-      l.recv++; l.value += price;
+      l.recv += qty; l.value += price;
       var k = m.gift || "";
       if(k){
         if(!l.by[k]) l.by[k] = [0, 0];
-        l.by[k][0]++; l.by[k][1] += price;
+        l.by[k][0] += qty; l.by[k][1] += price;
       }
     }
     l.ts = Math.max(l.ts || 0, m.ts || Date.now());
@@ -17370,10 +17449,10 @@ function noteGiftMessage(m){
   /* the other account's totals, remembered on this phone */
   if(m.guest && !isMyGuest(m.guest) &&
      rememberGiftTrace(m.guest.acct, "s", m.gift, price,
-       m.ts, m.id, m.guest.name)) changed = true;
+       m.ts, m.id, m.guest.name, qty)) changed = true;
   if(m.targetGuest && !isMyGuest(m.targetGuest) &&
      rememberGiftTrace(m.targetGuest.acct, "r", m.gift, price,
-       m.ts, m.id, m.targetGuest.name)) changed = true;
+       m.ts, m.id, m.targetGuest.name, qty)) changed = true;
   /* the peer guest's card counts live too; their own device is
      the one that persists it */
   freshPeerGuests().forEach(function(peer){
@@ -21580,8 +21659,10 @@ document.addEventListener("error", function(e){
 function giftLabel(m){
   var g = GIFTS[m.gift];
   var female = m.guest ? m.guest.gender === "woman" : m.from === "farah";
+  var qty = cleanGiftQty(m.qty);
   return msgSenderName(m) + (female ? " أرسلت " : " أرسل ") +
-    (g ? g.name : (RETIRED_GIFTS[m.gift] || "هدية")) + " إلى " + msgRecipientName(m);
+    (g ? g.name : (RETIRED_GIFTS[m.gift] || "هدية")) +
+    (qty > 1 ? " ×" + qty : "") + " إلى " + msgRecipientName(m);
 }
 function msgSenderAccount(m){
   if(m.guest){
@@ -21648,10 +21729,10 @@ function msgHtml(m, cont){
       '<div class="gift-card-main"><span class="gift-card-title">'+
       '<span class="gift-card-line">' +
       ((m.guest ? m.guest.gender === "woman" : m.from === "farah") ? "أرسلت" : "أرسل") + ' إلى <span class="gift-recip'+nameStyleClass(msgRecipientStyle(m))+'">' + esc(msgRecipientName(m)) + '</span>' +
-      '</span><span class="gift-card-line"><b>' + esc(g ? g.name : (RETIRED_GIFTS[m.gift] || "هدية")) + '</b> ×1</span></span>' + icon + '</div>'+
+      '</span><span class="gift-card-line"><b>' + esc(g ? g.name : (RETIRED_GIFTS[m.gift] || "هدية")) + '</b> ×' + cleanGiftQty(m.qty) + '</span></span>' + icon + '</div>'+
       ((g && g.phrase) ? '<div class="gift-card-phrase">'+esc(g.phrase)+'</div>' : '')+
       '<div class="gift-card-meta"><span class="t">'+fmtTime(m.ts)+'</span>'+
-      (g ? '<span class="price">✦ '+fmtPoints(g.price)+' نقطة</span>' : '')+
+      (g ? '<span class="price">✦ '+fmtPoints((typeof m.price === "number" && m.price > 0) ? m.price : g.price * cleanGiftQty(m.qty))+' نقطة</span>' : '')+
       '</div></div>'+reacts+'</div>';
   }
   var own = msgOwn(m);
@@ -21826,7 +21907,7 @@ function patchMsgNode(node, m){
         ' إلى <span class="gift-recip' + nameStyleClass(msgRecipientStyle(m)) + '">' +
         esc(msgRecipientName(m)) + '</span></span>' +
         '<span class="gift-card-line"><b>' +
-        esc(gg ? gg.name : (RETIRED_GIFTS[m.gift] || "هدية")) + '</b> ×1</span>';
+        esc(gg ? gg.name : (RETIRED_GIFTS[m.gift] || "هدية")) + '</b> ×' + cleanGiftQty(m.qty) + '</span>';
       if(gt.innerHTML !== wantTitle) gt.innerHTML = wantTitle;
     }
   }
@@ -25182,7 +25263,8 @@ function cleanWireMsg(raw, publisherId){
     h: (typeof raw.h === "number" && raw.h > 0 && raw.h <= 10000) ? Math.round(raw.h) : 0,
     gift: (GIFTS[raw.gift] || RETIRED_GIFTS[raw.gift]) ? raw.gift : "",
     price: (typeof raw.price === "number" && isFinite(raw.price) && raw.price >= 0)
-      ? Math.min(Math.floor(raw.price), 100000) : null,
+      ? Math.min(Math.floor(raw.price), 10000000000) : null,
+    qty: cleanGiftQty(raw.qty),
     target: SEATS.some(function(x){ return x.id === raw.target; }) ? raw.target : me,
     quote: raw.quote ? {from: ["haitham","farah"].indexOf(raw.quote.from)>=0 ? raw.quote.from : senderId,
                         name: cleanName(raw.quote.name),
@@ -26254,7 +26336,8 @@ async function onWire(raw, wireTopic, brokerI){
       if(m.kind === "gift" && Date.now() - m.ts < 90000){
         playGift(m.gift, m.from, false, m.target,
           {guest:m.guest, targetGuest:m.targetGuest,
-           targetName:m.targetName, targetStyle:m.targetStyle});
+           targetName:m.targetName, targetStyle:m.targetStyle},
+          "room", m.qty);
         /* an open profile card recounts its received gifts live */
         if(profileOf) refreshProfileIfOpen(profileOf);
       }
@@ -26817,8 +26900,11 @@ function dmPreviewText(m){
     return (m.unl || m.amt === "unl")
       ? "منحك صاحب المجلس رصيدًا لامحدودًا ∞"
       : "منحك صاحب المجلس " + fmtFull(m.amt) + " نقطة";
-  if(m.kind === "gift")
-    return "هدية: " + (GIFTS[m.gift] ? GIFTS[m.gift].name : "هدية");
+  if(m.kind === "gift"){
+    var q = cleanGiftQty(m.qty);
+    return "هدية: " + (GIFTS[m.gift] ? GIFTS[m.gift].name : "هدية") +
+      (q > 1 ? " ×" + q : "");
+  }
   if(m.kind === "image") return "صورة";
   if(m.kind === "video") return "فيديو";
   if(m.kind === "voice")
@@ -27110,7 +27196,8 @@ function dmNoteGift(m){
       ? ident.profile : me;
   }
   noteGiftMessage({id:m.id, kind:"gift", gift:m.gift,
-    price:GIFTS[m.gift].price, ts:m.ts,
+    price:GIFTS[m.gift].price * cleanGiftQty(m.qty),
+    qty:cleanGiftQty(m.qty), ts:m.ts,
     from:seatOf(sender),
     guest:sender.profile === "guest"
       ? (sender.guest || {name:sender.name, gender:"man", age:"adult"})
@@ -27301,6 +27388,7 @@ async function handleDmWire(raw, wireTopic){
     other:mine ? toDm : fromDm,
     sender:fromIdent, peer:mine ? toIdent : fromIdent,
     gift:(kind === "gift" && GIFTS[obj.gift]) ? obj.gift : "",
+    qty:cleanGiftQty(obj.qty),
     mime:DM_MIMES.indexOf(obj.mime) >= 0 ? obj.mime : "",
     dur:(typeof obj.dur === "number" && isFinite(obj.dur))
       ? Math.max(0, Math.min(3600, obj.dur)) : 0,
@@ -27326,7 +27414,7 @@ async function handleDmWire(raw, wireTopic){
     m.text = dmPreviewText(m);
   }else if(kind === "gift"){
     if(!m.gift) return;
-    m.price = GIFTS[m.gift].price;
+    m.price = GIFTS[m.gift].price * m.qty;
     m.text = dmPreviewText(m);
   }else{
     if(!m.mime || !m.parts) return;
@@ -27370,7 +27458,8 @@ async function sendDmPayload(partial, convOverride){
   var parts = media ? Math.ceil(media.length / DM_PART) : 0;
   var obj = {t:"dm", id:uid(), ts:Date.now(),
     kind:partial.kind || "text", text:partial.text || "",
-    gift:partial.gift || "", amt:partial.amt || 0,
+    gift:partial.gift || "", qty:cleanGiftQty(partial.qty),
+    amt:partial.amt || 0,
     unl:partial.unl ? 1 : 0,
     mime:partial.mime || "",
     dur:partial.dur || 0, w:partial.w || 0, h:partial.h || 0,
@@ -27386,7 +27475,7 @@ async function sendDmPayload(partial, convOverride){
     name:toIdent.name, style:toIdent.style, profile:toIdent.profile,
     frame:toIdent.frame, guest:toIdent.guest,
     sender:fromIdent, peer:toIdent,
-    gift:obj.gift, price:partial.price || 0, amt:obj.amt,
+    gift:obj.gift, qty:obj.qty, price:partial.price || 0, amt:obj.amt,
     unl:obj.unl || 0,
     mime:obj.mime,
     dur:obj.dur, w:obj.w, h:obj.h, parts:parts, media:media};
@@ -27423,7 +27512,7 @@ function sendDm(text){
   return sendDmPayload({kind:"text", text:text});
 }
 /* ---------- private gifts ---------- */
-function playDmGift(key, mine, m){
+function playDmGift(key, mine, m, qty){
   if(!GIFTS[key]) return;
   var stage = $("giftStage");
   if(stage) stage.classList.add("dm-gift");
@@ -27449,7 +27538,8 @@ function playDmGift(key, mine, m){
       ? sender.profile : me;
     targetId = me;
   }
-  playGift(key, fromId, !!mine, targetId, ident, "dm");
+  playGift(key, fromId, !!mine, targetId, ident, "dm",
+    qty || (m && m.qty));
 }
 async function sendDmGift(key){
   var g = GIFTS[key];
@@ -27460,24 +27550,26 @@ async function sendDmGift(key){
     giftNotice("تعذر تجهيز الرسائل على هذا المتصفح.");
     return;
   }
-  if(!ownerUnlimited() && myBalance() < g.price){
-    giftNotice("رصيدك غير كافٍ لإرسال " + g.name + ". تحتاج إلى ✦" +
-      fmtPoints(g.price) + "، ورصيدك الحالي ✦" +
+  var qty = giftQty, total = g.price * qty;
+  if(!ownerUnlimited() && myBalance() < total){
+    giftNotice("رصيدك غير كافٍ لإرسال " + g.name +
+      (qty > 1 ? " ×" + qty : "") + ". تحتاج إلى ✦" +
+      fmtPoints(total) + "، ورصيدك الحالي ✦" +
       fmtPoints(myBalance()) + ".");
     return;
   }
-  setMyBalance(myBalance() - g.price, Date.now());
+  setMyBalance(myBalance() - total, Date.now());
   closeDmGiftSheet();
   paintBalance();
   buildGiftGrid();
   /* the show starts in this same tap, over the private page */
-  try{ playDmGift(key, true, null); }catch(e){}
-  var price = g.price;
+  try{ playDmGift(key, true, null, qty); }catch(e){}
+  var price = total;
   setTimeout(function(){
     savePoints(); queueRetained(me); sendPresence();
   }, 0);
-  await sendDmPayload({kind:"gift", gift:key, price:price,
-    text:"هدية: " + g.name});
+  await sendDmPayload({kind:"gift", gift:key, price:price, qty:qty,
+    text:"هدية: " + g.name + (qty > 1 ? " ×" + qty : "")});
 }
 function closeDmGiftSheet(){
   dmGiftMode = false;
@@ -27881,14 +27973,14 @@ function dmMsgHtml(m, grp){
       '<span class="gift-card-line">' +
       (female ? "أرسلت" : "أرسل") + ' إلى <span class="gift-recip' +
       nameStyleClass(recipStyle) + '">' + esc(recipName) +
-      '</span></span><span class="gift-card-line"><b>' + esc(g.name) + '</b> ×1</span></span>' +
+      '</span></span><span class="gift-card-line"><b>' + esc(g.name) + '</b> ×' + cleanGiftQty(m.qty) + '</span></span>' +
       '<img class="gift-cut" src="' + giftCut(g) + '" alt=""></div>' +
       (g.phrase ? '<div class="gift-card-phrase">' + esc(g.phrase) +
         '</div>' : '') +
       '<div class="gift-card-meta">' +
       (grp.last ? '<span class="t">' + esc(fmtTime(m.ts)) + '</span>' : '') +
       '<span class="price">✦ ' +
-      fmtPoints(g.price) + ' نقطة</span></div></div>';
+      fmtPoints(g.price * cleanGiftQty(m.qty)) + ' نقطة</span></div></div>';
   }else if(m.kind === "grant"){
     var recipName2 = dmLiveIdent(m.peer || dmOpenConv || {}).name || "";
     body = '<div class="dm-grant-card" aria-label="' +
@@ -28856,7 +28948,7 @@ function stopGiftShow(){
   }
   refreshAssetVideos();
 }
-function playGift(key, fromId, instant, targetId, ident, context){
+function playGift(key, fromId, instant, targetId, ident, context, qty){
   if(!GIFTS[key]) return;
   context = context === "dm" ? "dm" : "room";
   /* the stage wears its context class exactly: a dm-gift
@@ -28883,7 +28975,7 @@ function playGift(key, fromId, instant, targetId, ident, context){
   if(giftQueue.length < 12){
     var queued = {key:key, fromId:fromId, targetId:targetId,
       ident:ident || null, context:context,
-      instant:!!instant};
+      instant:!!instant, qty:cleanGiftQty(qty)};
     if(isTopGift(key) && !giftPlaying) giftQueue.unshift(queued);
     else giftQueue.push(queued);
   }
@@ -28901,9 +28993,35 @@ function pumpGiftQueue(){
      animated background rests on its still until it ends */
   refreshAssetVideos();
   startGift(next.key, next.fromId, next.targetId, next.ident,
-    next.context, next.instant);
+    next.context, next.instant, next.qty);
+}
+var giftCountTimer = 0;
+function stopGiftCounter(){
+  clearInterval(giftCountTimer); giftCountTimer = 0;
+  var el = $("giftCount");
+  if(el) el.classList.remove("show", "pop");
+}
+function startGiftCounter(qty, dur){
+  stopGiftCounter();
+  if(qty <= 1) return;
+  var el = $("giftCount"), num = $("giftCountNum");
+  if(!el || !num) return;
+  var n = 1;
+  num.textContent = "1";
+  el.classList.add("show");
+  el.classList.remove("pop"); void el.offsetWidth;
+  el.classList.add("pop");
+  var step = Math.max(90, Math.min(650, (dur * .82) / qty));
+  giftCountTimer = setInterval(function(){
+    n++;
+    if(n >= qty){ n = qty; clearInterval(giftCountTimer); giftCountTimer = 0; }
+    num.textContent = String(n);
+    el.classList.remove("pop"); void el.offsetWidth;
+    el.classList.add("pop");
+  }, step);
 }
 function clearGiftStage(){
+  stopGiftCounter();
   unlockGift();
   giftPalaceExclusive = false; giftExclusiveKey = "";
   var stage = $("giftStage"), inner = $("giftInner"), canvas = $("giftCanvas");
@@ -29090,7 +29208,7 @@ function finishGift(token){
      queue is empty, quietly bring them all back for the next tap */
   if(!giftPlaying) setTimeout(rearmGiftVideos, 500);
 }
-function startGift(key, fromId, targetId, ident, context, instant){
+function startGift(key, fromId, targetId, ident, context, instant, qty){
   var g = GIFTS[key];
   if(!g || !giftContextVisible(context)){
     giftPlaying = false; pumpGiftQueue(); return;
@@ -29137,6 +29255,10 @@ function startGift(key, fromId, targetId, ident, context, instant){
   if(!useVideo && key !== "fireworks" && key !== "grandfireworks")
     dur = Math.min(dur, 5000);
   inner.style.setProperty("--gdur", dur + "ms");
+  /* the sending counter: one show, the gold ×N climbing from
+     ١ to the chosen count across the show and popping on
+     every step; a single gift shows no counter */
+  startGiftCounter(cleanGiftQty(qty), dur);
   /* the notice over the gift: sender picture + name at the right,
      gift name and recipient across the small pill, and the gift's
      transparent cutout icon inside at the left end (last in RTL) —
@@ -29170,7 +29292,8 @@ function startGift(key, fromId, targetId, ident, context, instant){
       (senderGuest ? guestAvatarForSnap(senderGuest, true) : avatarInner(fromId, true)) + '</span>' +
       '<span class="gift-notice-text"><b class="' +
       nameStyleClass(senderStyle).trim() + '">' + esc(senderName) + '</b> ' +
-      (female ? "أرسلت" : "أرسل") + ' <b>' + esc(g.name) + '</b> إلى ' +
+      (female ? "أرسلت" : "أرسل") + ' <b>' + esc(g.name) + '</b>' +
+      (cleanGiftQty(qty) > 1 ? ' <b>×' + cleanGiftQty(qty) + '</b>' : '') + ' إلى ' +
       '<span class="gift-recip' + nameStyleClass(recipientStyle) + '">' +
       esc(recipientName) + '</span></span>' +
       '<img class="gift-notice-icon" src="' + giftCut(g) + '" alt=""></div>';
@@ -29815,9 +29938,44 @@ function runGiftCanvas(key, canvas, token, dur){
   }, 50);
 }
 var LOCK_ICON = '<span class="glock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
+/* the chosen gift count (option 1: preset cards ١-٤ and a
+   −/+ stepper to 99); it stands for every gift in the box,
+   room and private alike, until he changes it */
+var giftQty = 1;
+function paintGiftQty(){
+  document.querySelectorAll("[data-gift-qty]").forEach(function(b){
+    var on = +b.getAttribute("data-gift-qty") === giftQty;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  var num = $("giftQtyNum");
+  if(num) num.textContent = "×" + giftQty;
+  var minus = $("giftQtyMinus"), plus = $("giftQtyPlus");
+  if(minus) minus.classList.toggle("off", giftQty <= 1);
+  if(plus) plus.classList.toggle("off", giftQty >= 99);
+}
+function setGiftQty(n){
+  n = cleanGiftQty(n);
+  if(n === giftQty){ paintGiftQty(); return; }
+  giftQty = n;
+  paintGiftQty();
+  buildGiftGrid(); /* every price becomes its total */
+}
+document.querySelectorAll("[data-gift-qty]").forEach(function(b){
+  b.addEventListener("click", function(){
+    setGiftQty(+b.getAttribute("data-gift-qty"));
+  });
+});
+(function(){
+  var minus = $("giftQtyMinus"), plus = $("giftQtyPlus");
+  if(minus) minus.addEventListener("click", function(){ setGiftQty(giftQty - 1); });
+  if(plus) plus.addEventListener("click", function(){ setGiftQty(giftQty + 1); });
+  stripFocusable($("giftSheet"));
+})();
 function buildGiftGrid(){
   var bal = myBalance();
   paintBalance();
+  paintGiftQty();
   /* هدية = cat 0, جديد = cat 1, مميز = cat 2 — order and prices are Haitham list */
   [["giftGrid", 0], ["giftGridNew", 1], ["giftGridPremium", 2]].forEach(function(page){
     var grid = $(page[0]);
@@ -29825,11 +29983,12 @@ function buildGiftGrid(){
     grid.innerHTML = Object.keys(GIFTS).filter(function(k){
       return (GIFTS[k].cat || 0) === page[1];
     }).map(function(k){
-      var g = GIFTS[k], locked = !ownerUnlimited() && bal < g.price;
+      var g = GIFTS[k], total = g.price * giftQty,
+        locked = !ownerUnlimited() && bal < total;
       return '<div role="button" data-gift="'+k+'" class="'+(locked ? "locked" : "")+'" aria-disabled="'+locked+'" '+
-        'aria-label="'+g.name+' — ✦ '+fmtPoints(g.price)+(locked ? "، رصيدك لا يكفي" : "")+'">'+
+        'aria-label="'+g.name+(giftQty > 1 ? " ×"+giftQty : "")+' — ✦ '+fmtPoints(total)+(locked ? "، رصيدك لا يكفي" : "")+'">'+
         '<span class="gorb"><img src="'+giftCut(g)+'" alt="'+g.name+'" loading="lazy" decoding="async">'+(locked ? LOCK_ICON : "")+'</span>'+
-        '<span>'+g.name+'</span><span class="gprice">✦ '+fmtPoints(g.price)+'</span></div>';
+        '<span>'+g.name+'</span><span class="gprice">✦ '+fmtPoints(total)+'</span></div>';
     }).join("");
     stripFocusable(grid);
     grid.querySelectorAll('[role="button"]').forEach(function(b){
@@ -29844,8 +30003,12 @@ function buildGiftGrid(){
         return;
       }
       if(!profileReady && connected) return; /* restore is silent: no notice */
-      if(!ownerUnlimited() && myBalance() < g.price){
-        giftNotice("رصيدك غير كافٍ لإرسال " + g.name + ". تحتاج إلى ✦" + fmtPoints(g.price) + "، ورصيدك الحالي ✦" + fmtPoints(myBalance()) + ".");
+      var qty = giftQty, total = g.price * qty;
+      if(!ownerUnlimited() && myBalance() < total){
+        giftNotice("رصيدك غير كافٍ لإرسال " + g.name +
+          (qty > 1 ? " ×" + qty : "") + ". تحتاج إلى ✦" +
+          fmtPoints(total) + "، ورصيدك الحالي ✦" +
+          fmtPoints(myBalance()) + ".");
         return;
       }
       /* the recipient must still be in the room at the tap: if
@@ -29860,7 +30023,7 @@ function buildGiftGrid(){
         giftNotice("غادر الشخص المحدد الغرفة. اختر شخصًا موجودًا في الغرفة لإرسال الهدية إليه.");
         return;
       }
-      setMyBalance(myBalance() - g.price, now);
+      setMyBalance(myBalance() - total, now);
       closeSheets();
       var target = chosenNow.target;
       var targetGuest = chosenNow.targetGuest;
@@ -29870,14 +30033,14 @@ function buildGiftGrid(){
         targetStyle:cleanNameStyle(chosenNow.style)};
       /* the show starts in this same tap; chat + points sync
          follow right after, never before it */
-      try{ playGift(k, me, true, target, ident); }catch(e){}
-      var price = g.price, after = myBalance();
+      try{ playGift(k, me, true, target, ident, "room", qty); }catch(e){}
+      var price = total, after = myBalance();
       setTimeout(function(){
         savePoints(); queueRetained(me);
         sendChat({kind:"gift", gift:k, target:target, targetGuest:targetGuest,
           targetName:ident.targetName, targetStyle:ident.targetStyle,
-          price:price, pointsAfter:after,
-          text: giftLabel({from:me, gift:k, target:target,
+          price:price, qty:qty, pointsAfter:after,
+          text: giftLabel({from:me, gift:k, target:target, qty:qty,
             guest:ident.guest, targetGuest:targetGuest,
             targetName:ident.targetName})});
         sendPresence();
