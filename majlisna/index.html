@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612650000">
+<meta name="majlis-build" content="202612651000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -824,10 +824,9 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
 
 /* ---------- seats ---------- */
 /* padding-bottom reserves the outer seats' 16px arc drop (below)
-   plus a clear gap, so the typing line starts under the seat
-   names and the lowered outer circles — never through them
-   (2027-01-01, his circled screenshot: «Farah تكتب الآن…»
-   painted over the names) */
+   plus a clear gap under the seat names and the lowered outer
+   circles, so nothing ever paints through them (2027-01-01,
+   his circled screenshot: «Farah تكتب الآن…» over the names) */
 #seats{display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,5vw,30px);padding:14px 12px 22px;text-shadow:var(--text-shadow)}
 .seat{display:flex;flex-direction:column;align-items:center;gap:5px;width:74px;text-align:center}
 .seat:nth-child(1),.seat:nth-child(4){transform:translateY(16px)}
@@ -852,8 +851,94 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
   pointer-events:none;animation:ripple .65s ease-out both}
 @keyframes ripple{from{transform:scale(1);opacity:.85}to{transform:scale(1.55);opacity:0}}
 .seat .nm,.seat .avatar,.msg-ava{min-height:0}
-#typing{min-height:20px;text-align:center;font-size:12.5px;color:var(--gold2);padding:2px 0 0;opacity:0;transition:opacity .3s;text-shadow:var(--text-shadow)}
-#typing.show{opacity:1}
+/* typing bubble (his pick, design 2, 2027-01-01: «هذي بس تكون
+   تحت المقعد الي يكتب لو ما كان في المقعد تضهر تحت مع صورته»):
+   a small glass speech bubble with three bouncing dots — under
+   the typist's own seat while they sit on one, and down below
+   above the composer with their picture beside it while they
+   are in the room without a seat. No name and no «يكتب الآن»
+   line: the seat, or the picture, says who it is. The old
+   #typing row stays as the same 20px spacer it always was, so
+   the chat never moves; it now carries only the words for a
+   screen reader. */
+#typing{min-height:20px}
+#typing .typing-sr{position:absolute;width:1px;height:1px;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.seat{position:relative}
+.typing-bubble{position:relative;isolation:isolate;flex:none;
+  width:60px;height:32px;border-radius:16px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.07));
+  border:1px solid rgba(255,255,255,.40);
+  box-shadow:0 10px 24px rgba(2,10,24,.34),inset 0 1px 0 rgba(255,255,255,.38);
+  backdrop-filter:blur(16px) saturate(1.35);
+  -webkit-backdrop-filter:blur(16px) saturate(1.35);
+  pointer-events:none}
+.typing-bubble i{width:6.5px;height:6.5px;border-radius:50%;
+  background:#ffffff;box-shadow:0 1px 4px rgba(2,10,24,.35);
+  animation:typingDot 1.15s ease-in-out infinite}
+.typing-bubble i:nth-child(2){animation-delay:.16s}
+.typing-bubble i:nth-child(3){animation-delay:.32s}
+@keyframes typingDot{0%,60%,100%{transform:translateY(0);opacity:.45}
+  30%{transform:translateY(-3.5px);opacity:1}}
+.typing-bubble::before{content:"";position:absolute;z-index:-1;
+  width:11px;height:11px;
+  background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.08));
+  backdrop-filter:blur(16px) saturate(1.35);
+  -webkit-backdrop-filter:blur(16px) saturate(1.35)}
+/* under a seat the tail points up at the person typing */
+.typing-bubble.tail-up::before{top:-6px;left:50%;
+  border-top:1px solid rgba(255,255,255,.40);
+  border-left:1px solid rgba(255,255,255,.40);
+  border-top-left-radius:3px;
+  transform:translateX(-50%) rotate(45deg)}
+/* down below it keeps the mockup's own tail, bottom-left */
+.typing-bubble.tail-down::before{bottom:-6px;left:15px;
+  border-bottom:1px solid rgba(255,255,255,.40);
+  border-right:1px solid rgba(255,255,255,.40);
+  border-bottom-right-radius:3px;
+  transform:rotate(45deg)}
+.seat .typing-bubble{position:absolute;top:calc(100% + 6px);
+  left:50%;z-index:5;transform:translateX(-50%);
+  animation:typingSeatIn .34s cubic-bezier(.2,1.3,.32,1) both}
+@keyframes typingSeatIn{from{opacity:0;
+  transform:translateX(-50%) translateY(-5px) scale(.8)}
+  to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+/* unseated: the bubble stands down below, above the composer
+   on the mockup's side, the typist's picture beside it — in
+   RTL the picture stands first (right of the bubble), exactly
+   like a sender row. It never takes a tap, and it steps aside
+   for the private-message notice when that stands in its spot. */
+#typingBelow{position:absolute;left:14px;bottom:calc(100% + 10px);
+  z-index:4;display:flex;align-items:center;gap:9px;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateY(7px) scale(.88);transform-origin:bottom left;
+  transition:opacity .26s ease,transform .34s cubic-bezier(.2,1.3,.32,1),visibility 0s linear .34s}
+#typingBelow.show{opacity:1;visibility:visible;transform:none;
+  transition:opacity .22s ease,transform .34s cubic-bezier(.2,1.3,.32,1),visibility 0s}
+#dmNotice.show:not(.placed) ~ #typingBelow{left:70px}
+.typing-below-ava{position:relative;width:34px;height:34px;flex:none;
+  border-radius:50%;display:grid;place-items:center;overflow:visible;
+  font-size:14px;font-weight:700;color:var(--gold2);
+  background:var(--avatar-bg);
+  box-shadow:0 8px 20px rgba(2,10,24,.36),inset 0 0 0 1px rgba(255,255,255,.22)}
+.typing-below-ava img{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;border-radius:50%}
+.typing-below-ava img.ava-frame{inset:auto;left:50%;top:50%;
+  width:calc(100% * var(--fs,1.32));height:auto;border-radius:0;
+  object-fit:contain;
+  transform:translate(calc(-50% - var(--fx,0%)),calc(-50% - var(--fy,0%)))}
+.typing-below-ava .guest-ava-ic{width:100%;height:100%}
+/* a worn frame spills past the picture: reserve its room so
+   the ring never covers the bubble beside it */
+.typing-below-ava:has(>.ava-frame){margin-inline-end:9px}
+@media (prefers-reduced-motion:reduce){
+  .typing-bubble i{animation:none;opacity:.9}
+  .seat .typing-bubble{animation:none}
+  #typingBelow{transform:none;
+    transition:opacity .2s ease,visibility 0s linear .2s}
+  #typingBelow.show{transform:none;transition:opacity .2s ease,visibility 0s}
+}
 /* entry notice (design 1): one small glass pill on the right,
    under the seats, in the room's own glass — picture, name and
    «دخل إلى الغرفة». It slides in from the right edge, rests a
@@ -1026,8 +1111,8 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
 .msg-row.msg-new,.gift-row.msg-new,.sys.msg-new{animation:msgIn .25s ease both}
 /* avatar/frame/gift pictures stay invisible until decoded (img-ok) and a
    failed one is hidden (img-bad): the iOS broken-image «؟» can never show */
-.avatar img,.msg-ava img,.gift-notice-ava img,.prof-ava img,.set-avatar img,.gorb img,.game-orb img,.gift-cut,.gift-notice-icon,#giftStage img.hero{opacity:0;color:transparent;font-size:0;transition:opacity .18s ease}
-.avatar img.img-ok,.msg-ava img.img-ok,.gift-notice-ava img.img-ok,.prof-ava img.img-ok,.set-avatar img.img-ok,.gorb img.img-ok,.game-orb img.img-ok,.gift-cut.img-ok,.gift-notice-icon.img-ok,#giftStage img.hero.img-ok{opacity:1}
+.avatar img,.msg-ava img,.gift-notice-ava img,.typing-below-ava img,.prof-ava img,.set-avatar img,.gorb img,.game-orb img,.gift-cut,.gift-notice-icon,#giftStage img.hero{opacity:0;color:transparent;font-size:0;transition:opacity .18s ease}
+.avatar img.img-ok,.msg-ava img.img-ok,.gift-notice-ava img.img-ok,.typing-below-ava img.img-ok,.prof-ava img.img-ok,.set-avatar img.img-ok,.gorb img.img-ok,.game-orb img.img-ok,.gift-cut.img-ok,.gift-notice-icon.img-ok,#giftStage img.hero.img-ok{opacity:1}
 img.img-bad{opacity:0!important;visibility:hidden!important}
 #giftStage .inner{transition:opacity .35s ease}
 #giftStage.video-on .inner{opacity:0}
@@ -3006,26 +3091,26 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
    ::before, carrying the border) grows by the same --ps, so a
    guest icon or an initial meets the ring the same way and no
    background gap opens between circle and frame. */
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-pink){--ps:1.086}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-snow){--ps:0.996}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-ice){--ps:1.061}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-fire){--ps:0.91}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-batman){--ps:1.182}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-batwoman){--ps:1.059}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-rose){--ps:0.84}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-royal){--ps:0.858}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-ruby){--ps:0.947}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-turqwave){--ps:1.021}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-crystalhearts){--ps:1.158}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.frame-blueflame){--ps:0.9}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.ava-frame){border-color:transparent}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.ava-frame)::before{
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-pink){--ps:1.086}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-snow){--ps:0.996}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-ice){--ps:1.061}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-fire){--ps:0.91}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-batman){--ps:1.182}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-batwoman){--ps:1.059}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-rose){--ps:0.84}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-royal){--ps:0.858}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-ruby){--ps:0.947}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-turqwave){--ps:1.021}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-crystalhearts){--ps:1.158}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.frame-blueflame){--ps:0.9}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.ava-frame){border-color:transparent}
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.ava-frame)::before{
   content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;box-sizing:border-box;
   background:var(--avatar-bg);
   transform:scale(var(--ps,1));pointer-events:none}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.ava-frame)>img.ava-photo{
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.ava-frame)>img.ava-photo{
   transform:scale(var(--ps,1))}
-:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava):has(>.ava-frame)>.guest-ava-ic{
+:is(.avatar,.msg-ava,.dm-ava,.prof-ava,.set-avatar,.frame-prev,.gift-notice-ava,.entry-notice-ava,.gift-to-chip .ava,.online-ava,.post-ava,.notif-ava,.typing-below-ava):has(>.ava-frame)>.guest-ava-ic{
   position:relative;transform:scale(var(--ps,1))}
 /* a frame standing outside the picture spills past the avatar
    circle, so each place that carries one reserves the room its
@@ -7998,11 +8083,12 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
       <div role="button" id="ytHideBtn" aria-label="رجوع للمقاعد"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></div>
     </div>
   </div>
-  <div id="typing"></div>
+  <div id="typing" role="status" aria-live="polite"></div>
   <div id="chat"></div>
 
   <div id="dock">
   <div role="button" id="dmNotice" aria-hidden="true" aria-label="رسائل غير مقروءة"><span id="dmNoticeAva" aria-hidden="true"></span><span class="dm-notice-count" id="dmNoticeCount" aria-hidden="true"></span><span role="button" id="dmNoticeX" aria-label="إخفاء إشعار الرسائل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+  <div id="typingBelow" aria-hidden="true"></div>
   <div role="button" id="storeProgress" aria-label="تقدم باقة النقاط"></div>
   <div id="quoteBar"><span id="quoteText"></span><div role="button" class="x" id="quoteCancel" aria-label="إلغاء الرد">✕</div></div>
 
@@ -8882,7 +8968,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612650000";
+var MAJLIS_BUILD = "202612651000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -9804,7 +9890,7 @@ var GUEST_START_POINTS = 100;
 var guest = null, peerGuest = null, peerGuests = {},
   guestViewSnap = null, ownerLastSeen = 0;
 var peerTypingName = "", peerTypingFemale = false, peerTypingStyle = "",
-  peerTypingSeatId = "";
+  peerTypingSeatId = "", peerTypingAvatarId = "", typingBelowHtml = "";
 var guestPickGender = "man", guestPickAge = "adult", guestPanelOn = false,
   identityStepFor = ""; /* "" | "guest" | "create" */
 var activeGame = null, awarded = {}, gameOwnerKey = "";
@@ -13982,7 +14068,7 @@ function resetPresenceState(){
   presenceSources = {};
   peerLastSeen = 0; peerOwnerLastSeen = 0; ownerLastSeen = 0;
   peerGuest = null; peerGuests = {}; peerTypingUntil = 0;
-  peerTypingName = ""; peerTypingSeatId = "";
+  peerTypingName = ""; peerTypingSeatId = ""; peerTypingAvatarId = "";
   peerSeatPos = -1; peerSeatKnown = false; ownerSeatPos = -1;
   peerDm = ""; ownerDm = "";
   hideEntryNotice();
@@ -16896,7 +16982,7 @@ function clearAccountSession(){
   giftTarget = ""; giftTargetGuest = null; giftTargetName = "";
   giftToKey = ""; giftToSig = ""; profileOf = "";
   if(typeof clearQuote === "function") clearQuote();
-  peerTypingUntil = 0; peerTypingName = ""; peerTypingSeatId = "";
+  peerTypingUntil = 0; peerTypingName = ""; peerTypingSeatId = ""; peerTypingAvatarId = "";
   try{ localStorage.removeItem("majlis-guest-profile"); }catch(e){}
   /* the per-username guest copy stays on this device under its
      own key: the next account never loads it, and logging back
@@ -18257,8 +18343,9 @@ function renderSeats(){
         '<div class="nm" aria-hidden="true">&nbsp;</div></div>';
     }
     var isMe = id === me;
-    var typing = (peerTypingSeatId && id === peerTypingSeatId &&
-        Date.now() < peerTypingUntil) ||
+    var peerTyping = !!(peerTypingSeatId && id === peerTypingSeatId &&
+        Date.now() < peerTypingUntil);
+    var typing = peerTyping ||
       (isMe && typeof kbOpen !== "undefined" && kbOpen && typeof input !== "undefined" && fieldText(input).length > 0);
     /* no حالتي pill under the seat: the bio lives only in the
        account profile, under the name. No badges on the seat
@@ -18274,7 +18361,14 @@ function renderSeats(){
       nameLevelHtml('<span class="seat-name'+
         nameStyleClass(dispNameStyle(id))+'">'+esc(dispName(id))+
         '</span>', null, "", "seat", null) +
-      '</div></div>';
+      '</div>' +
+      /* the typing bubble stands under the typist's own seat —
+         while YouTube holds the seats' place the mini strip has
+         no room under it, so the bubble goes down below with
+         their picture instead (paintTypingBelow) */
+      (peerTyping && !document.body.classList.contains("yt-on")
+        ? typingBubbleHtml("tail-up") : "") +
+      '</div>';
   }).join("");
   /* only repaint when something actually changed: rebuilding the
      seats every few seconds left faint ghost copies of the old
@@ -18302,6 +18396,9 @@ function renderSeats(){
   savePoints();
   if(typeof paintOnline === "function") paintOnline();
   if(typeof ytPaintMini === "function") ytPaintMini();
+  /* sitting down or leaving a seat mid-typing moves the bubble
+     between the seat and below at once, never both, never none */
+  if(typeof paintTypingBelow === "function") paintTypingBelow();
 }
 /* one deliberate seat choice, everywhere it must land: this
    entry's stamp, the saved account/guest record, live presence
@@ -21361,6 +21458,8 @@ async function onWire(raw, wireTopic, brokerI){
       : obj.guest ? (wireAcct ? "guest:" + wireAcct : "")
       : selfOther ? (guest ? "owner" : "")
       : typingSeat;
+    peerTypingAvatarId = peerTypingSeatId ||
+      (obj.guest ? "guest" : typingSeat);
     peerTypingUntil = Date.now() + 3500; showTyping(); setTimeout(showTyping, 3650);
   }
   else if(obj.t === "seen"){ if(!selfOther) peerLastSeen = Date.now(); markSeen(obj.upTo || Date.now()); }
@@ -21428,19 +21527,48 @@ async function onWire(raw, wireTopic, brokerI){
     if(obj.cid !== clientId) onLevelUpEvent(obj);
   }
 }
-function showTyping(){
-  var el = $("typing");
+function typingBubbleHtml(tail){
+  return '<span class="typing-bubble ' + tail +
+    '" aria-hidden="true"><i></i><i></i><i></i></span>';
+}
+/* seated means the typist's own account stands on one of the
+   four seats right now — the same match that glows their seat.
+   Anyone else typing (in the room without a seat, a seat this
+   phone cannot place yet, or YouTube holding the seats' place)
+   gets the bubble down below with their picture. */
+function peerTypingSeated(){
+  return !!(peerTypingSeatId && Date.now() < peerTypingUntil &&
+    !document.body.classList.contains("yt-on") &&
+    seatOccupants().indexOf(peerTypingSeatId) >= 0);
+}
+function paintTypingBelow(){
+  var box = $("typingBelow"), line = $("typing");
+  if(!box || !line || typeof peerTypingUntil === "undefined") return;
   var typing = Date.now() < peerTypingUntil;
-  if(typing){
-    el.innerHTML = '<span class="' +
-      nameStyleClass(peerTypingStyle).trim() + '">' +
+  var sr = typing
+    ? '<span class="typing-sr">' +
       esc(peerTypingName ||
         (peerTypingSeatId ? dispName(peerTypingSeatId)
-                          : seatDisplayName(peerId()))) + '</span>' +
-      (peerTypingFemale ? " تكتب الآن…" : " يكتب الآن…");
-    el.classList.add("show");
+                          : seatDisplayName(peerId()))) +
+      (peerTypingFemale ? " تكتب الآن…" : " يكتب الآن…") + '</span>'
+    : "";
+  if(line.innerHTML !== sr) line.innerHTML = sr;
+  var below = typing && !peerTypingSeated();
+  var html = below
+    ? '<span class="typing-below-ava" aria-hidden="true">' +
+      dispAvatar(peerTypingAvatarId || peerTypingSeatId || "guest") +
+      '</span>' + typingBubbleHtml("tail-down")
+    : "";
+  if(html !== typingBelowHtml){
+    typingBelowHtml = html;
+    box.innerHTML = html;
+    if(html) sweepLoadedImgs(box);
   }
-  else el.classList.remove("show");
+  box.classList.toggle("show", below);
+}
+function showTyping(){
+  paintTypingBelow();
+  var typing = Date.now() < peerTypingUntil;
   if(typing !== peerTypingShown){ peerTypingShown = typing; renderSeats(); }
 }
 setInterval(function(){
@@ -35934,6 +36062,10 @@ function ytPaintStage(){
     seats.classList.remove("seats-in"); void seats.offsetWidth;
     seats.classList.add("seats-in");
   }
+  /* the seats giving their place to the screen (or taking it
+     back) moves a live typing bubble with them */
+  if(wasOn !== showStage && typeof renderSeats === "function")
+    renderSeats();
   if(yt){
     var thumb = $("ytThumb");
     thumb.style.opacity = "";
