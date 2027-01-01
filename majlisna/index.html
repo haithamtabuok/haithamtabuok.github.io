@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612680000">
+<meta name="majlis-build" content="202612681000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -9210,9 +9210,10 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
 </div></div>
 
 <!-- الاسم الظاهر: tapping my own name on my page opens this
-     card over it — the same writing card as حالتي, riding
-     just above the device keyboard; saved, the new name
-     stands on the page at once and everywhere else with it -->
+     card over it — the same writing card as حالتي, but
+     standing at one fixed place clear above the device
+     keyboard, never following it up or down; saved, the new
+     name stands on the page at once and everywhere else -->
 <div class="sheet-wrap" id="nameSheet"><div class="backdrop" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="تغيير الاسم الظاهر">
   <h2>الاسم الظاهر</h2><p class="hint">هذا هو الاسم الذي تظهر به في الغرفة والرسائل الخاصة والساحة.</p>
   <div class="acc-field" id="profNameField"></div>
@@ -9877,7 +9878,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612680000";
+var MAJLIS_BUILD = "202612681000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -21197,10 +21198,14 @@ function startPfWall(count){
    (guest profile / per-account storage, presence, retained
    profile and the account record), so the new name stands on
    the page at once and follows the account everywhere. The
-   card rides just above the device keyboard like حالتي's,
-   and closing it — إلغاء, the backdrop, or a swipe — returns
-   to the page exactly as it was. Anyone else's name is never
-   tappable. */
+   card stands at one fixed place on the screen, clear above
+   where the device keyboard rises, and never follows the
+   keys up or down (2027-01-01, again after the first fix:
+   «بعده نفس الشي اذا نزل الكيبورد تنزل الصفحة تحت» — the
+   card was still anchored to the visual viewport's bottom,
+   so it slid down the screen as the keys fell). Closing
+   it — حفظ, إلغاء, or a swipe — returns to the page exactly
+   as it was. Anyone else's name is never tappable. */
 var profNameFieldEl = null, profNameStyleChoice = "";
 /* while the name card stands (and through the keyboard's
    fall after حفظ/إلغاء) the page under it keeps its full
@@ -21243,6 +21248,19 @@ function startNameEdit(anchor){
   openKb(profNameFieldEl, "name");
   positionNameSheet();
 }
+/* The card's place is measured from the RESTING screen height
+   alone — never from the visual viewport's current height.
+   Anchoring its bottom to vv.height (the old way, copied from
+   حالتي) made syncKeyboard re-place it every frame of the
+   keyboard's travel: it rode up with the keys and slid back
+   down the screen when they fell, which is exactly the drop
+   he filmed twice. Now its bottom rests at a fixed share of
+   the full height, clear above where the keys and iOS's
+   accessory pill rise, so opening, writing, tapping عادي /
+   مائل / عريض, dismissing the keys, and raising them again
+   all leave the card standing in the very same place; only
+   the wrap's own offset is subtracted, so even a visual-
+   viewport pan cannot carry it. */
 function positionNameSheet(){
   var wrap = $("nameSheet");
   if(!wrap || !wrap.classList.contains("show")) return;
@@ -21250,10 +21268,14 @@ function positionNameSheet(){
   if(!sheet) return;
   var wr = wrap.getBoundingClientRect();
   var vv = window.visualViewport;
-  var vvBottom = vv ? Math.round(vv.height) : window.innerHeight;
+  var restH = (typeof restVvH !== "undefined" && restVvH)
+    ? restVvH
+    : Math.max(window.innerHeight, vv ? Math.round(vv.height) : 0);
+  var topPx = Math.round(restH * 0.54) - sheet.offsetHeight;
+  topPx = Math.max(10,
+    Math.min(topPx, restH - sheet.offsetHeight - 10));
   sheet.style.left = ((window.innerWidth - sheet.offsetWidth) / 2 - wr.left) + "px";
-  sheet.style.top = (Math.max(10,
-    vvBottom - sheet.offsetHeight - 14) - wr.top) + "px";
+  sheet.style.top = (topPx - wr.top) + "px";
 }
 function endNameEdit(){
   namePageFreezeUntil = Date.now() + 1400;
@@ -36210,7 +36232,10 @@ function syncKeyboard(){
   /* the floating private-message circle lifts above the composer
      as the keys rise and settles back as they fall */
   if(typeof syncDmNoticeKbLift === "function") syncDmNoticeKbLift();
-  /* حالتي's card rides just above the keys, whole and clear */
+  /* حالتي's card rides just above the keys, whole and clear;
+     the الاسم الظاهر card is re-placed at its one fixed spot
+     (positionNameSheet measures the resting height only), so
+     this per-frame call can never drag it with the keys */
   if(typeof positionMoodSheet === "function") positionMoodSheet();
   if(typeof positionNameSheet === "function") positionNameSheet();
   /* the game card rides flush above the keys, whole (see
