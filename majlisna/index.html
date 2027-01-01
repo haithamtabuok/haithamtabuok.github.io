@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612663000">
+<meta name="majlis-build" content="202612664000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1027,20 +1027,52 @@ body:not(.room-inside) .banner-who-text .banner-name-text{color:#111;text-shadow
   color:#3a2c07;box-shadow:0 8px 22px rgba(217,168,62,.32)}
 .btn.grant-ok{background:transparent;color:#fff;
   border:1px solid rgba(255,255,255,.34)}
-/* حسنًا / عرض النقاط: the card bows out while its coins fly
-   to the balance pill and the number counts up there — the
-   same claiming motion as the first-entry gift (2027-01-01:
-   «اذا ضغط على حسنا او عرض النقاط يكون تفاعلي يطيرو
-   الفلوس ويزيدو في مكان الرصيد نفس حركة هدية تسجيل
-   الدخول») */
+/* حسنًا / عرض النقاط (and the ✕ / backdrop): the notice
+   itself turns into the money — it glows gold, its words and
+   buttons melt away first, the gift and the amount swell and
+   dissolve last while coins are born across its surface and
+   burst out of it, then stream to the balance pill as the
+   number counts up there (2027-01-01: «الاشعار يختفي والفلوس
+   من الهواء تطلع اريدها تطلع من الاشعار وهو يتحول الى فلوس
+   ويختفي» — no coin may appear from thin air after the card
+   is gone, so every coin starts while the card is still
+   visibly dissolving) */
 #grantCardWrap.leaving{pointer-events:none}
-#grantCardWrap.leaving .backdrop{opacity:0;transition:opacity .3s ease}
+#grantCardWrap.leaving .backdrop{opacity:0;
+  transition:opacity .75s ease .15s}
 #grantCardWrap.leaving .grant-card{animation:none;opacity:0;
-  transform:translateY(10px) scale(.94);
-  transition:opacity .3s ease,transform .3s ease}
+  transform:translateY(-16px) scale(.88);
+  filter:blur(7px) brightness(1.35) saturate(1.35);
+  box-shadow:0 0 74px rgba(240,199,94,.80),
+    0 24px 64px rgba(2,10,30,.45),
+    inset 0 0 44px rgba(240,199,94,.45);
+  transition:opacity .62s ease .20s,
+    transform .82s cubic-bezier(.3,.7,.3,1) .12s,
+    filter .72s ease .16s,box-shadow .30s ease}
+#grantCardWrap.leaving .grant-title,
+#grantCardWrap.leaving .grant-sub,
+#grantCardWrap.leaving .grant-btns,
+#grantCardWrap.leaving .grant-x{opacity:0;
+  transform:translateY(7px) scale(.94);
+  transition:opacity .30s ease,transform .30s ease}
+#grantCardWrap.leaving .grant-bal{opacity:0;transform:scale(.92);
+  transition:opacity .42s ease .08s,transform .42s ease .08s}
+#grantCardWrap.leaving .grant-art{opacity:0;transform:scale(1.14);
+  transition:opacity .58s ease .22s,
+    transform .58s cubic-bezier(.3,.7,.3,1) .10s}
+#grantCardWrap.leaving .grant-amount{opacity:0;transform:scale(1.10);
+  transition:opacity .52s ease .18s,
+    transform .52s cubic-bezier(.3,.7,.3,1) .08s}
 @media (prefers-reduced-motion:reduce){
   #grantCardWrap.leaving .backdrop,
-  #grantCardWrap.leaving .grant-card{transition:none}}
+  #grantCardWrap.leaving .grant-card,
+  #grantCardWrap.leaving .grant-title,
+  #grantCardWrap.leaving .grant-sub,
+  #grantCardWrap.leaving .grant-btns,
+  #grantCardWrap.leaving .grant-x,
+  #grantCardWrap.leaving .grant-bal,
+  #grantCardWrap.leaving .grant-art,
+  #grantCardWrap.leaving .grant-amount{transition:none}}
 
 /* the same grant inside the private conversation: a navy-and-gold
    card in the thread, gift-and-coins mark, amount, and the line
@@ -9358,7 +9390,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612663000";
+var MAJLIS_BUILD = "202612664000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -11573,12 +11605,15 @@ function hideGrantCard(){
   grantCardAmt = 0;
   grantCardFrom = null;
 }
-/* حسنًا / عرض النقاط (2027-01-01: «يكون تفاعلي يطيرو الفلوس
-   ويزيدو في مكان الرصيد نفس حركة هدية تسجيل الدخول»): the
-   coins leave the card's gift and land in the balance pill
-   while its number counts from before the grant to now; عرض
-   النقاط opens the points page only once they have landed,
-   so the increase is seen where the balance lives */
+/* حسنًا / عرض النقاط — and the ✕ / backdrop, so the notice
+   never just vanishes (2027-01-01: «يكون تفاعلي يطيرو الفلوس
+   ويزيدو في مكان الرصيد», then «اريدها تطلع من الاشعار وهو
+   يتحول الى فلوس ويختفي»): the card glows and dissolves
+   while coins are born across its own surface — gift, amount,
+   balance row, card — burst out of it and stream to the
+   balance pill as its number counts from before the grant to
+   now; عرض النقاط opens the points page only once they have
+   landed, so the increase is seen where the balance lives */
 function grantFlyToBalance(done){
   var wrap = $("grantCardWrap");
   if(!wrap || grantFlyBusy ||
@@ -11589,8 +11624,19 @@ function grantFlyToBalance(done){
     ? Math.max(0, to - grantCardAmt) : grantCardFrom;
   if(from > to) from = to;
   var pill = $("balancePill");
+  var card = wrap.querySelector(".grant-card");
   var art = $("grantArt");
-  var fromRect = art ? art.getBoundingClientRect() : null;
+  var amtEl = wrap.querySelector(".grant-amount");
+  var balEl = wrap.querySelector(".grant-bal");
+  /* measured before «leaving» starts dissolving the card, so
+     every coin is born where the notice actually stood */
+  var cardRect = card ? card.getBoundingClientRect() : null;
+  var sources = [];
+  [art, amtEl, card, art, balEl, amtEl, card, balEl].forEach(function(el){
+    if(!el) return;
+    var r = el.getBoundingClientRect();
+    if(r.width && r.height) sources.push(r);
+  });
   var pillRect = pill ? pill.getBoundingClientRect() : null;
   var reduce = window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -11599,29 +11645,38 @@ function grantFlyToBalance(done){
     /* a fresh grant may have re-shown the card meanwhile */
     if(wrap.classList.contains("leaving")) hideGrantCard();
     grantFlyBusy = false;
-  }, 330);
-  if(reduce || !fromRect || !fromRect.width ||
-     !pillRect || !pillRect.width || ownerUnlimited()){
+  }, reduce ? 60 : 960);
+  if(reduce || !cardRect || !cardRect.width || !sources.length ||
+     !pillRect || !pillRect.width){
     paintBalance();
     if(pill && pillRect && pillRect.width){
       pill.classList.remove("bump"); void pill.offsetWidth;
       pill.classList.add("bump");
     }
-    if(done) setTimeout(done, 340);
+    if(done) setTimeout(done, reduce ? 80 : 920);
     return;
   }
-  /* the balance is already saved; only its showing counts up */
-  var bn = pill.querySelector(".bal-num");
-  if(bn) bn.textContent = fmtPoints(from);
-  flyCoinsToBalance(fromRect, pillRect);
-  countBalanceTo(from, to, pill);
-  if(done) setTimeout(done, 1450);
+  /* the balance is already saved; only its showing counts up,
+     timed to the coins landing after the card has dissolved */
+  if(ownerUnlimited()){
+    paintBalance();
+  }else{
+    var bn = pill.querySelector(".bal-num");
+    if(bn) bn.textContent = fmtPoints(from);
+    countBalanceTo(from, to, pill, 620, 880);
+  }
+  flyCoinsToBalance(cardRect, pillRect, { sources: sources });
+  if(done) setTimeout(done, 1620);
 }
-$("grantClose").addEventListener("click", hideGrantCard);
+$("grantClose").addEventListener("click", function(){
+  grantFlyToBalance(null);
+});
 $("grantOk").addEventListener("click", function(){
   grantFlyToBalance(null);
 });
-$("grantBackdrop").addEventListener("click", hideGrantCard);
+$("grantBackdrop").addEventListener("click", function(){
+  grantFlyToBalance(null);
+});
 $("grantView").addEventListener("click", function(){
   grantFlyToBalance(function(){
     if(typeof openStore === "function") openStore();
@@ -30492,22 +30547,68 @@ function showGuestClaimIfNeeded(){
 }
 /* the coins leave the bar and land in the balance pill:
    a short staggered stream arcing up to the header, each
-   coin spinning and shrinking as it arrives */
-function flyCoinsToBalance(fromRect, pillRect){
+   coin spinning and shrinking as it arrives. With
+   opts.sources (the grant notice) each coin is instead born
+   on the surface of one of those rects — the gift, the
+   amount, the balance row, the card itself — bursts outward
+   from the card's centre while the card dissolves, floats a
+   beat, then streams home: the notice visibly becomes the
+   coins, none of them appearing from thin air */
+function flyCoinsToBalance(fromRect, pillRect, opts){
   var star = "0,-8.5 2.12,-2.91 8.08,-2.63 3.42,1.11 4.99,6.88 0,3.6 -4.99,6.88 -3.42,1.11 -8.08,-2.63 -2.12,-2.91";
   var sx = fromRect.left + fromRect.width / 2;
   var sy = fromRect.top + fromRect.height / 2;
   var tx = pillRect.left + pillRect.width / 2;
   var ty = pillRect.top + pillRect.height / 2;
-  var COUNT = 11;
+  var sources = (opts && opts.sources && opts.sources.length)
+    ? opts.sources : null;
+  var COUNT = sources ? 18 : 11;
+  if(sources){
+    /* gold sparkles shake loose from the dissolving card */
+    for(var s = 0; s < 14; s++){
+      (function(s){
+        var r = sources[s % sources.length];
+        var px = r.left + r.width * (.14 + ((s * 41) % 72) / 100);
+        var py = r.top + r.height * (.14 + ((s * 59) % 72) / 100);
+        var sp = document.createElement("div");
+        sp.className = "coin-fly";
+        var ss = 9 + (s % 3) * 4;
+        sp.style.width = ss + "px"; sp.style.height = ss + "px";
+        sp.style.left = (px - ss / 2) + "px";
+        sp.style.top = (py - ss / 2) + "px";
+        sp.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z" fill="#ffe9ab"/></svg>';
+        document.body.appendChild(sp);
+        var bx = px - sx, by = py - sy;
+        var bl = Math.max(24, Math.sqrt(bx * bx + by * by));
+        var reach = 30 + (s % 4) * 13;
+        var sa = sp.animate([
+          { transform: "translate(0,0) scale(.4) rotate(0deg)", opacity: 0 },
+          { transform: "translate(" + (bx / bl * reach * .55) + "px," +
+              (by / bl * reach * .55 - 12) + "px) scale(1.15) rotate(70deg)",
+            opacity: 1, offset: .35 },
+          { transform: "translate(" + (bx / bl * reach) + "px," +
+              (by / bl * reach - 34) + "px) scale(.5) rotate(150deg)",
+            opacity: 0 }
+        ], { duration: 640 + (s % 3) * 90, delay: s * 26,
+             easing: "cubic-bezier(.25,.7,.3,1)", fill: "both" });
+        sa.onfinish = function(){ sp.remove(); };
+      })(s);
+    }
+  }
   for(var i = 0; i < COUNT; i++){
     (function(i){
-      var size = 20 + (i % 4) * 3.5;
+      var size = sources ? 19 + (i % 5) * 3.5 : 20 + (i % 4) * 3.5;
       var coin = document.createElement("div");
       coin.className = "coin-fly";
       coin.style.width = size + "px"; coin.style.height = size + "px";
-      coin.style.left = (sx - size / 2) + "px";
-      coin.style.top = (sy - size / 2) + "px";
+      var ox = sx, oy = sy;
+      if(sources){
+        var r = sources[i % sources.length];
+        ox = r.left + r.width * (.18 + ((i * 37) % 64) / 100);
+        oy = r.top + r.height * (.18 + ((i * 53) % 64) / 100);
+      }
+      coin.style.left = (ox - size / 2) + "px";
+      coin.style.top = (oy - size / 2) + "px";
       var gid = "coinFlyGold" + i;
       coin.innerHTML = '<svg viewBox="0 0 24 24"><defs>' +
         '<linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1">' +
@@ -30518,34 +30619,58 @@ function flyCoinsToBalance(fromRect, pillRect){
         '<g transform="translate(12 12) scale(.52)"><polygon points="' + star +
         '" fill="#fff6d8" stroke="#a8741a" stroke-width="1.6" stroke-linejoin="round"/></g></svg>';
       document.body.appendChild(coin);
-      /* a little spread at take-off, then one arc home */
-      var jx = ((i * 37) % 41) - 20, jy = ((i * 23) % 31) - 15;
-      var dx = tx - sx, dy = ty - sy;
+      var dx = tx - ox, dy = ty - oy;
       var arc = Math.max(46, Math.abs(dy) * .22);
-      var anim = coin.animate([
-        { transform: "translate(0,0) scale(.6) rotateY(0deg)", opacity: 0 },
-        { transform: "translate(" + jx + "px," + (jy - 14) + "px) scale(1.08) rotateY(140deg)",
-          opacity: 1, offset: .18 },
-        { transform: "translate(" + (dx * .55 + jx * .4) + "px," +
-            (dy * .55 - arc) + "px) scale(.92) rotateY(430deg)",
-          opacity: 1, offset: .58 },
-        { transform: "translate(" + dx + "px," + dy + "px) scale(.34) rotateY(720deg)",
-          opacity: 0 }
-      ], { duration: 780 + (i % 4) * 70, delay: i * 52,
-           easing: "cubic-bezier(.3,.6,.3,1)", fill: "both" });
+      var anim;
+      if(sources){
+        /* born on the card, burst out of it as it dissolves,
+           float a beat above where it stood, then arc home */
+        var vx = ox - sx, vy = oy - sy;
+        var vl = Math.max(30, Math.sqrt(vx * vx + vy * vy));
+        var burst = 16 + (i % 4) * 8;
+        var bx = vx / vl * burst, by = vy / vl * burst - 10;
+        anim = coin.animate([
+          { transform: "translate(0,0) scale(.35) rotateY(0deg)", opacity: 0 },
+          { transform: "translate(" + bx + "px," + by + "px) scale(1.18) rotateY(170deg)",
+            opacity: 1, offset: .14 },
+          { transform: "translate(" + (bx * 1.25 + dx * .10) + "px," +
+              (by - 26 + dy * .10) + "px) scale(1) rotateY(360deg)",
+            opacity: 1, offset: .40 },
+          { transform: "translate(" + (dx * .58 + bx * .35) + "px," +
+              (dy * .58 - arc) + "px) scale(.9) rotateY(560deg)",
+            opacity: 1, offset: .72 },
+          { transform: "translate(" + dx + "px," + dy + "px) scale(.34) rotateY(760deg)",
+            opacity: 0 }
+        ], { duration: 900 + (i % 3) * 60, delay: i * 28,
+             easing: "cubic-bezier(.3,.6,.3,1)", fill: "both" });
+      }else{
+        /* a little spread at take-off, then one arc home */
+        var jx = ((i * 37) % 41) - 20, jy = ((i * 23) % 31) - 15;
+        anim = coin.animate([
+          { transform: "translate(0,0) scale(.6) rotateY(0deg)", opacity: 0 },
+          { transform: "translate(" + jx + "px," + (jy - 14) + "px) scale(1.08) rotateY(140deg)",
+            opacity: 1, offset: .18 },
+          { transform: "translate(" + (dx * .55 + jx * .4) + "px," +
+              (dy * .55 - arc) + "px) scale(.92) rotateY(430deg)",
+            opacity: 1, offset: .58 },
+          { transform: "translate(" + dx + "px," + dy + "px) scale(.34) rotateY(720deg)",
+            opacity: 0 }
+        ], { duration: 780 + (i % 4) * 70, delay: i * 52,
+             easing: "cubic-bezier(.3,.6,.3,1)", fill: "both" });
+      }
       anim.onfinish = function(){ coin.remove(); };
     })(i);
   }
 }
 /* the balance number counts from where it was to where the
    claim put it, timed to the coins landing */
-function countBalanceTo(from, to, pill){
+function countBalanceTo(from, to, pill, delay, dur){
   var bn = pill ? pill.querySelector(".bal-num") : null;
   if(!bn){ paintBalance(); return; }
   balanceCountAnim = true;
   pill.classList.add("counting");
   bn.textContent = fmtPoints(from);
-  var start = null, DUR = 950;
+  var start = null, DUR = dur || 950;
   function step(ts){
     if(start === null) start = ts;
     var t = Math.min(1, (ts - start) / DUR);
@@ -30558,7 +30683,8 @@ function countBalanceTo(from, to, pill){
     pill.classList.remove("bump"); void pill.offsetWidth;
     pill.classList.add("bump");
   }
-  setTimeout(function(){ requestAnimationFrame(step); }, 420);
+  setTimeout(function(){ requestAnimationFrame(step); },
+    delay === undefined ? 420 : delay);
 }
 function claimGuest100(){
   if(!guest || guest.claimed100 !== false) return;
