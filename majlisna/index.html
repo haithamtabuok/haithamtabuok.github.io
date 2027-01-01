@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612709000">
+<meta name="majlis-build" content="202612711000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -5230,12 +5230,12 @@ html.kb-open #giftStage.gift-cut .inner{margin-top:-9lvh}
    every edge, so no line, corner or rim can show at all,
    and the lion dissolves into the room. Raised clear of
    the composer, centred between the middle and the bottom. */
-#giftStage[data-gift="warrior"]{--gcy:.47;--gwid:min(120vw,calc(var(--full-h) * .68));--gar:1.235;--gpos:50% 50%}
+#giftStage[data-gift="warrior"]{--gcy:.47;--gwid:min(120vw,calc(var(--full-h) * .68));--gar:1.235;--gpos:50% 50%;z-index:97}
 #giftStage[data-gift="warrior"].gift-band .gift-vid{
   top:auto;bottom:calc(var(--full-h) * .10);width:var(--gwid);
-  aspect-ratio:var(--gar);transform:translateX(-50%);--my:52%;
-  -webkit-mask-image:radial-gradient(ellipse 54% 52% at 50% 50%,#000 38%,rgba(0,0,0,.35) 72%,transparent 98%);
-  mask-image:radial-gradient(ellipse 54% 52% at 50% 50%,#000 38%,rgba(0,0,0,.35) 72%,transparent 98%)}
+  aspect-ratio:var(--gar);transform:translateX(-50%);--my:50%;
+  -webkit-mask-image:radial-gradient(ellipse 78% 50% at 50% 50%,#000 64%,rgba(0,0,0,.85) 82%,rgba(0,0,0,.28) 92%,transparent 98%);
+  mask-image:radial-gradient(ellipse 78% 50% at 50% 50%,#000 64%,rgba(0,0,0,.85) 82%,rgba(0,0,0,.28) 92%,transparent 98%)}
 #giftStage[data-gift="warrior"].gift-band .gift-vid.on{
   animation:giftWarriorRise .6s cubic-bezier(.2,1.1,.36,1) both}
 @keyframes giftWarriorRise{
@@ -5244,8 +5244,8 @@ html.kb-open #giftStage.gift-cut .inner{margin-top:-9lvh}
 #giftStage[data-gift="warrior"].gift-band .inner{
   top:auto;bottom:calc(var(--full-h) * .10);width:var(--gwid);
   aspect-ratio:var(--gar);margin-left:calc(var(--gwid) * -.5);margin-top:0;
-  -webkit-mask-image:radial-gradient(ellipse 54% 52% at 50% 50%,#000 38%,rgba(0,0,0,.35) 72%,transparent 98%);
-  mask-image:radial-gradient(ellipse 54% 52% at 50% 50%,#000 38%,rgba(0,0,0,.35) 72%,transparent 98%)}
+  -webkit-mask-image:radial-gradient(ellipse 78% 50% at 50% 50%,#000 64%,rgba(0,0,0,.85) 82%,rgba(0,0,0,.28) 92%,transparent 98%);
+  mask-image:radial-gradient(ellipse 78% 50% at 50% 50%,#000 64%,rgba(0,0,0,.85) 82%,rgba(0,0,0,.28) 92%,transparent 98%)}
 #giftStage[data-gift="warrior"] #giftShadow{display:none}
 /* the keyboard is dismissed as the gift lands, and while it
    falls the gift never lifts off the bottom for it */
@@ -5551,6 +5551,11 @@ html.kb-open #giftStage.gift-luma .inner{margin-top:0}
 #roomOptBody .mod-person:nth-child(6){animation-delay:.15s}
 @keyframes optRowIn{from{opacity:0;transform:translateY(5px)}
   to{opacity:1;transform:none}}
+/* the row entrance plays once when the page opens; after that
+   the lists repaint on every presence heartbeat (~3s), and
+   replaying the fade each time read as flicker (his video
+   2027-01-02, رعاة المجلس rows blinking every 3 seconds) */
+#roomOptBody.settled .mod-person{animation:none}
 @media (prefers-reduced-motion:reduce){
   #roomOptBody .mod-person{animation:none}}
 #roomOptBody .mod-person .online-ava,
@@ -10859,7 +10864,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612709000";
+var MAJLIS_BUILD = "202612711000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -39914,6 +39919,14 @@ function openRoomOptPage(title, editId, anchor, sub){
   $("roomOptBody").appendChild(ed);
   $("roomOptBody").scrollTop = 0;
   $("roomOptBody").style.paddingBottom = "";
+  /* rows animate in once on open, then settle: later repaints
+     (presence heartbeat) must not replay the entrance fade */
+  var optBody = $("roomOptBody");
+  optBody.classList.remove("settled");
+  clearTimeout(optBody._settleT);
+  optBody._settleT = setTimeout(function(){
+    optBody.classList.add("settled");
+  }, 750);
   openSheet("roomOptSheet", anchor);
 }
 function restoreRoomOptEdit(){
@@ -40121,6 +40134,17 @@ function ensureMembersSearch(){
       });
     });
 }
+/* repaint a list only when its HTML truly changed: these lists
+   repaint on every presence heartbeat (~3s), and rebuilding
+   identical rows replayed their entrance fade — the flicker he
+   filmed on رعاة المجلس (2027-01-02). Returns true when the
+   DOM was replaced and listeners need rebinding. */
+function setListHtml(el, html){
+  if(el._lastHtml === html) return false;
+  el._lastHtml = html;
+  el.innerHTML = html;
+  return true;
+}
 function paintMembers(){
   if(typeof dedupeMembers === "function" && dedupeMembers() &&
      typeof queueMembersPublish === "function")
@@ -40192,7 +40216,7 @@ function paintMembers(){
     }
     return true;
   });
-  listEl.innerHTML = shown.length ? shown.map(function(r){
+  var membersHtml = shown.length ? shown.map(function(r){
     var m = r.m;
     var name = r.here ? r.here.name : m.n;
     var style = r.here ? r.here.style : m.s;
@@ -40251,6 +40275,7 @@ function paintMembers(){
           : memberFilter === "here" ? "لا أعضاء في الغرفة الآن."
           : "لا أعضاء غير متصلين الآن.")
         : "لا أعضاء مسجلون بعد.") + '</div>';
+  if(!setListHtml(listEl, membersHtml)) return;
   sweepLoadedImgs(listEl);
   stripFocusable(listEl);
   listEl.querySelectorAll("[data-member-del]").forEach(function(btn){
@@ -40290,7 +40315,7 @@ function paintOwnerPanel(){
   }
   var modsCountEl = $("modsCount");
   if(modsCountEl) modsCountEl.textContent = mods.length;
-  listEl.innerHTML = mods.length ? mods.map(function(m){
+  var modsHtml = mods.length ? mods.map(function(m){
     var here = presentFor(m);
     var avatar = here ? here.avatar : "";
     var pid = here ? here.id : "";
@@ -40318,7 +40343,7 @@ function paintOwnerPanel(){
   var others = people.filter(function(x){ return !x.self && x.modKey; });
   var presCountEl = $("modsPresentCount");
   if(presCountEl) presCountEl.textContent = others.length;
-  presEl.innerHTML = others.length ? others.map(function(x){
+  var presHtml = others.length ? others.map(function(x){
     var isMod = !!modEntryFor(x.modKey);
     return modPersonHtml(x.name,
       isMod ? "راعي المجلس الآن" : (x.role === "guest" ? "ضيف المجلس" : "من أهل المجلس"),
@@ -40326,7 +40351,9 @@ function paintOwnerPanel(){
       isMod ? "إزالة الرعاية" : "تعيين راعي المجلس", x.id);
   }).join("")
     : '<div class="mod-empty">لا أحد غيرك في الغرفة الآن؛ عيّن راعي المجلس باسم المستخدم في الأسفل.</div>';
-  [listEl, presEl].forEach(function(el){
+  [[listEl, modsHtml], [presEl, presHtml]].forEach(function(pair){
+    var el = pair[0];
+    if(!setListHtml(el, pair[1])) return;
     sweepLoadedImgs(el);
     stripFocusable(el);
     el.querySelectorAll("[data-mod-act]").forEach(function(btn){
