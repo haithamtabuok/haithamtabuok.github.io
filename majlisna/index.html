@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612698000">
+<meta name="majlis-build" content="202612699000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -10390,7 +10390,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612698000";
+var MAJLIS_BUILD = "202612699000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -20540,14 +20540,18 @@ async function submitEntry(){
           toast("تعذر حفظ جلستك على هذا الجهاز. سجّل الدخول باسم المستخدم وكلمة المرور عند الحاجة.");
         }, 3400);
       setFieldText(passInputEl, ""); setFieldText(passConfirmEl, "");
-      /* welcome sequence (design 1): «تم إنشاء حسابك بنجاح»
-         first, on its own; the استلم 100 bar follows only
+      /* welcome sequence (design 1): the welcome page comes
+         FIRST, the instant the account exists — it covers the
+         entry screen at once and the app builds underneath it,
+         so صفحة الغرفة never opens before it (his report
+         2027-01-01: «بعد تسجيل الدخل تفتح صفحة الغرفة بعدين
+         تجي صفحة الترحيب»). The استلم 100 bar follows only
          after it leaves — never both together, and no notice
          about any other account. */
       welcomeSuccessPending = true;
       guestPanelOn = false; identityStepFor = "";
-      startApp();
       showAccountCreated();
+      welcomeStartPromise = startApp();
       return;
     }
     /* login: wrong password and missing account are distinct —
@@ -33095,28 +33099,40 @@ document.querySelectorAll("[data-guest-age]").forEach(function(b){
    the same guest can claim it twice or see the popup again */
 function hideGuestClaim(){ $("guestClaim").classList.remove("show"); }
 var welcomeSuccessPending = false, welcomeSuccessTimers = [];
+/* startApp() runs underneath the welcome page; a choice
+   pressed before it finishes waits for it, so the room /
+   الساحة he picked is never undone by the app still opening
+   under him, and nothing shows between the two */
+var welcomeStartPromise = null;
 function showAccountCreated(){
   welcomeSuccessTimers.forEach(function(t){ clearTimeout(t); });
   welcomeSuccessTimers = [];
   var wrap = $("accountCreated");
   var name = (guest && guest.name) || accountUser || "";
   $("welcomeName").textContent = name ? "، " + name : "";
-  /* the welcome page stands until he presses دخول الغرفة /
-     استكشف الساحة / تصفح أولًا — never timed away */
-  welcomeSuccessTimers.push(setTimeout(function(){
-    wrap.classList.add("show");
-    wrap.scrollTop = 0;
-  }, 400));
+  /* shown in this same instant, before startApp reveals the
+     app — no delay, so صفحة الغرفة can never open first.
+     It stands until he presses دخول الغرفة / استكشف الساحة /
+     تصفح أولًا — never timed away */
+  wrap.scrollTop = 0;
+  wrap.classList.add("show");
 }
 function dismissAccountCreated(action){
   if(!welcomeSuccessPending) return;
   welcomeSuccessPending = false;
   welcomeSuccessTimers.forEach(function(t){ clearTimeout(t); });
   welcomeSuccessTimers = [];
-  $("accountCreated").classList.remove("show");
-  if(action === "room") enterRoom();
-  else if(action === "arena") switchTabPage("arena");
-  else showGuestClaimIfNeeded();
+  var go = function(){
+    $("accountCreated").classList.remove("show");
+    if(action === "room") enterRoom();
+    else if(action === "arena") switchTabPage("arena");
+    else showGuestClaimIfNeeded();
+  };
+  if(welcomeStartPromise){
+    var p = welcomeStartPromise;
+    welcomeStartPromise = null;
+    p.then(go, go);
+  }else go();
 }
 function showGuestClaimIfNeeded(){
   if(!roomEntered) return; /* shown on دخول الغرفة, over the room */
@@ -33351,6 +33367,7 @@ function showEntry(mode){
      typeof level6Busy !== "undefined" && level6Busy)
     hideLevel6Notice(true);
   welcomeSuccessPending = false;
+  welcomeStartPromise = null;
   $("accountCreated").classList.remove("show");
   if(typeof closePostPage === "function") closePostPage();
   if(typeof closeComposePage === "function") closeComposePage();
