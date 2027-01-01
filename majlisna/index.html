@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612688000">
+<meta name="majlis-build" content="202612689000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2141,30 +2141,85 @@ body:has(#gameCard.show.play.page) #roomLiveMini{opacity:0;visibility:hidden;poi
   text-shadow:0 1px 3px rgba(2,10,24,.8)}
 .game-invite-btn.no{background:rgba(8,22,46,.35);
   border:1px solid rgba(255,255,255,.28);color:rgba(234,242,255,.92)}
-/* اختيار شخص لدعوة اللعب: the online list's own glass, a
-   little wider for the دعوة pill — photo, name, داخل الغرفة /
-   خارج الغرفة / غير متصل, and دعوة locked while offline */
+/* اختيار شخص لدعوة اللعب, مرتّبة (2027-01-01: «رتبي طريقة
+   دعوة اللعب الاسامي زحمة»): the names stand in three ordered
+   groups — داخل الغرفة, then خارج الغرفة, then غير متصل folded
+   shut behind its own line until tapped, since دعوة is locked
+   for them anyway — with a search field once the list can
+   crowd. Available rows carry the gold دعوة pill; offline rows
+   carry a quiet lock instead of a repeated grey pill, and the
+   line under each name is his level, never the group repeated.
+   The head and search stand still; only the groups scroll. */
 #gamePickSheet .backdrop{background:transparent}
-#gamePickSheet .sheet{width:min(300px,calc(100vw - 32px));padding:8px;border-radius:24px;
+#gamePickSheet .sheet{width:min(384px,calc(100vw - 24px));padding:14px;border-radius:26px;
   background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(10,28,58,.12));
   border:1px solid rgba(255,255,255,.30);
   box-shadow:0 14px 38px rgba(2,10,24,.28),inset 0 1px 0 rgba(255,255,255,.35);
   backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35)}
-#gamePickList{max-height:min(56lvh,420px);overflow-y:auto;overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch}
-.game-pick-head{display:flex;align-items:center;gap:9px;padding:4px 8px 8px}
-.game-pick-orb{width:36px;height:36px;flex:none}
-.game-pick-title{display:flex;flex-direction:column;line-height:1.35;
-  font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 6px rgba(3,16,44,.55)}
-.game-pick-title span{font-size:11px;font-weight:600;color:var(--gold2)}
-.game-pick-row.off{opacity:.55;cursor:default}
+#gamePickList{display:flex;flex-direction:column;max-height:min(74lvh,580px)}
+.game-pick-head{display:flex;align-items:center;gap:11px;padding:2px 4px 0}
+/* the orb's own size: plain .game-pick-orb lost to the later
+   .game-orb rule and stood at 72px over the names */
+#gamePickSheet .game-pick-orb{width:46px;height:46px;flex:none}
+.game-pick-title{display:flex;flex-direction:column;line-height:1.4;min-width:0;
+  font-size:16.5px;font-weight:800;color:#fff;text-shadow:0 1px 6px rgba(3,16,44,.55)}
+.game-pick-title span{font-size:12px;font-weight:700;color:var(--gold2)}
+.game-pick-close{margin-inline-start:auto;flex:none;width:30px;height:30px;min-height:0;
+  border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
+  transition:transform .14s ease}
+.game-pick-close:active{transform:scale(.92)}
+.game-pick-close svg{width:13px;height:13px;stroke:currentColor;fill:none;
+  stroke-width:2.2;stroke-linecap:round}
+.game-pick-search{display:flex;align-items:center;gap:8px;height:42px;flex:none;
+  padding:0 14px;margin:12px 0 2px;border-radius:999px;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22)}
+.game-pick-search svg{width:17px;height:17px;flex:none;stroke:rgba(255,255,255,.65);
+  fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.game-pick-search input{flex:1;min-width:0;border:0;background:transparent;outline:none;
+  font:inherit;font-size:16px;color:#fff;text-align:start}
+.game-pick-search input::placeholder{color:rgba(255,255,255,.55)}
+.game-pick-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;padding:2px 0 2px;scrollbar-width:none}
+.game-pick-scroll::-webkit-scrollbar{display:none}
+.game-pick-sec-head{display:flex;align-items:center;gap:8px;margin:14px 6px 6px;
+  font-size:12.5px;font-weight:800;color:var(--gold2)}
+.game-pick-sec-head::after{content:"";flex:1;height:1px;
+  background:rgba(236,211,160,.28)}
+.game-pick-count{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;
+  display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--gold2);
+  background:rgba(236,211,160,.16);border:1px solid rgba(236,211,160,.35)}
+.game-pick-sec-head.off-toggle{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.game-pick-sec-head.off-toggle::after{order:2}
+.game-pick-chev{order:3;flex:none;width:15px;height:15px;stroke:currentColor;fill:none;
+  stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
+  transition:transform .25s ease}
+.game-pick-sec-head.off-toggle.open .game-pick-chev{transform:rotate(180deg)}
+#gamePickSheet .online-row{min-height:56px;padding:6px 8px;gap:11px;border-radius:18px}
+#gamePickSheet .online-row + .online-row{margin-top:0;border-top:0}
+#gamePickSheet .online-ava{width:42px;height:42px;font-size:15px}
+#gamePickSheet .online-ava .pres{width:10px;height:10px}
+#gamePickSheet .online-ava .pres.app{background:#e3ac2e;
+  box-shadow:0 0 6px rgba(227,172,46,.8)}
+#gamePickSheet .online-name{font-size:15.5px}
+.game-pick-sub{display:block;margin-top:1px;font-size:11.5px;font-weight:600;line-height:1.35;
+  color:rgba(234,242,255,.74);text-shadow:0 1px 5px rgba(3,16,44,.55)}
+.game-pick-row.off{opacity:.62;cursor:default}
 .game-pick-row.off:active{background:transparent;transform:none}
-.game-pick-btn{flex:none;padding:5px 13px;border-radius:999px;font-size:12px;
-  font-weight:700;color:#fff;
+.game-pick-btn{flex:none;padding:7px 17px;border-radius:999px;font-size:13px;
+  font-weight:800;color:#fff;
   background:linear-gradient(150deg,rgba(236,211,160,.55),rgba(201,163,92,.38));
   border:1px solid rgba(236,211,160,.65);text-shadow:0 1px 3px rgba(2,10,24,.8)}
-.game-pick-btn.locked{background:rgba(255,255,255,.08);
-  border-color:rgba(255,255,255,.18);color:rgba(234,242,255,.55);text-shadow:none}
+.game-pick-lock{flex:none;display:grid;place-items:center;width:34px;color:#fff;opacity:.45}
+.game-pick-lock svg{width:16px;height:16px;stroke:currentColor;fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.game-pick-none{text-align:center;padding:20px 14px 6px;color:#fff;
+  text-shadow:0 1px 6px rgba(3,16,44,.55)}
+.game-pick-none b{display:block;font-size:15.5px;font-weight:800;line-height:1.5}
+.game-pick-none span{display:block;margin-top:3px;font-size:12.5px;font-weight:600;
+  line-height:1.65;color:rgba(234,242,255,.78)}
+@media (prefers-reduced-motion:reduce){
+  .game-pick-chev,.game-pick-close{transition:none}}
 /* «لا يستطيع اللعب حاليًا» in the room's own style, centred on
    the screen — the same gold name and icon, with no box around
    them, never the dark pill at the bottom */
@@ -7389,9 +7444,24 @@ body:not(.room-inside) .grant-x{background:#fff;color:#111;
 body:not(.room-inside) .btn.grant-ok{background:#fff;color:#111;
   border:1px solid rgba(0,0,0,.14)}
 body:not(.room-inside) .game-pick-btn{color:#8a6d1f}
-body:not(.room-inside) .game-pick-btn.locked{
-  background:rgba(0,0,0,.05);
-  border-color:rgba(0,0,0,.12);color:rgba(0,0,0,.45)}
+body:not(.room-inside) .game-pick-close{
+  background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.10);color:#111}
+body:not(.room-inside) .game-pick-search{
+  background:rgba(0,0,0,.045);border-color:rgba(0,0,0,.08)}
+body:not(.room-inside) .game-pick-search svg{stroke:rgba(0,0,0,.45)}
+body:not(.room-inside) .game-pick-search input{color:#111}
+body:not(.room-inside) .game-pick-search input::placeholder{
+  color:rgba(0,0,0,.42)}
+body:not(.room-inside) .game-pick-sec-head{color:#8a6d1f}
+body:not(.room-inside) .game-pick-sec-head::after{
+  background:rgba(185,138,62,.28)}
+body:not(.room-inside) .game-pick-count{color:#8a6d1f;
+  background:rgba(201,163,92,.14);border-color:rgba(185,138,62,.35)}
+body:not(.room-inside) .game-pick-sub{
+  color:rgba(0,0,0,.55);text-shadow:none}
+body:not(.room-inside) .game-pick-lock{color:#111}
+body:not(.room-inside) .game-pick-none{color:#111;text-shadow:none}
+body:not(.room-inside) .game-pick-none span{color:rgba(0,0,0,.55)}
 body:not(.room-inside) .game-invite-btn.no{
   background:#fff;color:#111;
   border-color:rgba(0,0,0,.14)}
@@ -7860,6 +7930,18 @@ body:not(.room-inside) #profileSheet.as-tab .sheet,
   border:1px solid rgba(185,138,62,.40);
   box-shadow:0 4px 12px rgba(138,109,31,.16)}
 .pf-icon-btn.pf-bg-btn svg{width:19px;height:19px}
+/* خلفية الملف مقفلة قبل المستوى 20 (2027-01-01: «خلفية الملف
+   ماتفتح الا على مستوى 20»): the image mark keeps its circle
+   and a small gold lock disc rides its corner until level 20
+   opens it; tapping it says the level that opens it */
+.pf-icon-btn.pf-bg-btn{position:relative}
+.pf-bg-lock{position:absolute;bottom:-3px;inset-inline-end:-3px;
+  width:16px;height:16px;border-radius:50%;display:grid;
+  place-items:center;color:#fff;pointer-events:none;
+  background:linear-gradient(160deg,#d9a94e,#b98a3e);
+  border:1.5px solid #fff;box-shadow:0 3px 8px rgba(138,109,31,.35)}
+.pf-bg-lock svg{width:9px;height:9px;stroke:currentColor;fill:none;
+  stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .pf-hero{position:relative;isolation:isolate;text-align:center;
   margin-top:calc(-1 * var(--topbar-h));
   padding:calc(8px + var(--topbar-h)) 18px 0;
@@ -9979,7 +10061,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612688000";
+var MAJLIS_BUILD = "202612689000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -14857,9 +14939,10 @@ function paintXpSurfaces(){
    in the same moment stand one after the other */
 var levelNoticeQueue = [], levelNoticeShowing = false;
 var levelNoticeSeen = {};
-function showLevelNotice(name, level, self, female, seedNote){
+function showLevelNotice(name, level, self, female, seedNote,
+    subNote){
   levelNoticeQueue.push({name:name, level:level, self:!!self,
-    female:!!female, seedNote:!!seedNote});
+    female:!!female, seedNote:!!seedNote, subNote:subNote || ""});
   pumpLevelNotice();
 }
 function pumpLevelNotice(){
@@ -14874,7 +14957,7 @@ function pumpLevelNotice(){
                   : "وصلت إلى المستوى " + lvlNo + "!")
     : n.name + (n.female ? " وصلت إلى المستوى " : " وصل المستوى ") +
       lvlNo + "!";
-  var sub = n.self
+  var sub = n.subNote ? n.subNote : n.self
     ? (n.seedNote ? "بناءً على لعبك ومشاركتك السابقة"
       : "أيقونة مستواك تغيّرت شكلًا ولونًا")
     : "تهانينا!";
@@ -15154,7 +15237,10 @@ function addXp(n){
       }
     }else if(!(oldLevel < 6 && newLevel >= 6))
       showLevelNotice(dispName(me), newLevel, true,
-      guest ? guest.gender === "woman" : me === "farah", false);
+      guest ? guest.gender === "woman" : me === "farah", false,
+      /* crossing 20 opens خلفية الملف, and the capsule says so */
+      oldLevel < 20 && newLevel >= 20
+        ? "فُتحت لك خلفية الملف من أيقونة الصورة في ملفك" : "");
     publish({t:"levelup", level:newLevel, xp:myXpValue(),
       name:dispName(me), guest:guest ? 1 : 0,
       guestSnap:guest ? guestSnap(guest) : null,
@@ -21069,12 +21155,21 @@ function fillProfile(id){
         '" aria-hidden="true">' + esc(name) + '</div>' +
       (isMe
         ? '<div class="pf-head-actions">' +
-          '<div role="button" class="pf-icon-btn pf-bg-btn" ' +
-          'data-prof-act="pfbg" aria-label="اختيار خلفية الملف">' +
+          '<div role="button" class="pf-icon-btn pf-bg-btn' +
+          (pfbgUnlocked() ? "" : " locked") + '" ' +
+          'data-prof-act="pfbg" aria-label="' +
+          (pfbgUnlocked() ? "اختيار خلفية الملف"
+            : "خلفية الملف تُفتح عند المستوى 20") + '">' +
           '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" ' +
           'height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/>' +
           '<path d="M21 15.5l-4.5-4.5L9 18.5"/><path d="M17.8 3.2l.5 ' +
-          '1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/></svg></div>' +
+          '1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/></svg>' +
+          (pfbgUnlocked() ? ""
+            : '<span class="pf-bg-lock" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" ' +
+              'height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' +
+              '</svg></span>') +
+          '</div>' +
           '<div role="button" class="pf-icon-btn" ' +
           'data-prof-act="settings" aria-label="الإعدادات">' +
           '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" ' +
@@ -21377,6 +21472,24 @@ function paintLevelInfo(id){
             "تظهر في الملف الشخصي من المستوى 6")
         : fact(icLock, "«شاراتي» تُفتح عند المستوى 6",
             "قبلها تبقى مغلقة في الملف الشخصي")) +
+      '</div>' +
+      '<div class="lvl-info-next" style="margin-top:8px">' +
+      '<span class="lvl-info-ic" style="background:#fff">' +
+      '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" ' +
+      'height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/>' +
+      '<path d="M21 15.5l-4.5-4.5L9 18.5"/></svg></span>' +
+      '<span class="lvl-info-txt"><b>' +
+      (pr.level >= 20 ? "خلفية الملف مفتوحة"
+        : "خلفية الملف تُفتح عند المستوى 20") +
+      '</b><span>' +
+      (pr.level >= 20
+        ? "اخترها من أيقونة الصورة أعلى ملفك الشخصي"
+        : "أنت الآن في المستوى " + pr.level) +
+      '</span></span>' +
+      (pr.level >= 20 ? ""
+        : '<svg class="lock" viewBox="0 0 24 24"><rect x="5" ' +
+          'y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 ' +
+          '4 0 0 1 8 0v3"/></svg>') +
       '</div>' +
       '<div class="lvl-info-sec">ترتيب الشارات</div>' +
       '<div class="lvl-info-sub">من الأضعف إلى الأقوى: البرونزي ' +
@@ -29035,6 +29148,14 @@ function gameInvitePeople(){
   return out;
 }
 var gamePickType = "";
+/* دعوة اللعب مرتّبة (2027-01-01: «رتبي طريقة دعوة اللعب
+   الاسامي زحمة»): the names stand in their three groups —
+   داخل الغرفة, خارج الغرفة, غير متصل — each under its own
+   counted line; the offline group stands folded shut (دعوة
+   is locked for them until they are back) and opens on its
+   line, and a search field stands over the groups once the
+   list can crowd. The line under a name is his level, the
+   group already says where he stands. */
 function openGamePicker(type, anchor){
   if(!GAMES[type]) return;
   if(minorGameBlocked(type)) return;
@@ -29045,17 +29166,25 @@ function openGamePicker(type, anchor){
   gamePickType = type;
   sendAppPresence(true);
   var people = gameInvitePeople();
-  var head = '<div class="game-pick-head">' +
-    '<span class="game-orb game-pick-orb"><img src="' +
-    ICONS["game-" + type] + '" alt=""></span>' +
-    '<span class="game-pick-title">من تدعو إلى اللعب؟<span>' +
-    GAMES[type].title + '</span></span></div>';
-  var rows = people.length ? people.map(function(p, i){
+  var groups = [
+    {key:"room", title:"داخل الغرفة", items:[]},
+    {key:"app", title:"خارج الغرفة", items:[]},
+    {key:"off", title:"غير متصل", items:[]}];
+  people.forEach(function(p, i){
+    p._pick = i;
+    groups[p.inRoom ? 0 : p.inApp ? 1 : 2].items.push(p);
+  });
+  var avail = groups[0].items.length + groups[1].items.length;
+  function rowHtml(p){
+    var off = !p.inRoom && !p.inApp;
     var status = p.inRoom ? "داخل الغرفة"
       : p.inApp ? "خارج الغرفة" : "غير متصل";
-    var off = !p.inRoom && !p.inApp;
+    var lvl = cleanXp(p.xp) !== null
+      ? "المستوى " + levelOfXp(p.xp) : "";
+    var sub = lvl || (off ? "" : status);
     return '<div role="button" class="online-row game-pick-row' +
-      (off ? " off" : "") + '" data-pick="' + i +
+      (off ? " off" : "") + '" data-pick="' + p._pick +
+      '" data-search="' + esc(p.name.toLowerCase()) +
       '" aria-disabled="' + off + '" aria-label="دعوة ' +
       esc(p.name) + '، ' + status + '">' +
       '<span class="online-ava"' +
@@ -29069,20 +29198,118 @@ function openGamePicker(type, anchor){
           '" aria-label="ملف ' + esc(p.name) + '"'
         : "") + '>' +
       (p.avatar || esc(graphemeList(p.name)[0] || "؟")) +
-      (off ? "" : '<span class="pres" aria-hidden="true"></span>') +
+      (off ? "" : '<span class="pres' + (p.inRoom ? "" : " app") +
+        '" aria-hidden="true"></span>') +
       '</span><span class="online-who">' +
       nameLevelHtml('<span class="online-name' +
         nameStyleClass(p.style) + '">' + esc(p.name) + '</span>',
         p.xp, "", "plain", (p.role)) +
-      '<span class="online-status">' + status +
-      '</span></span><span class="game-pick-btn' +
-      (off ? " locked" : "") + '">دعوة</span></div>';
-  }).join("")
-    : '<div class="online-empty"><span>لا أحد في القائمة بعد</span></div>';
+      (sub ? '<span class="game-pick-sub">' + sub + '</span>' : "") +
+      '</span>' +
+      (off
+        ? '<span class="game-pick-lock" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" ' +
+          'height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' +
+          '</svg></span>'
+        : '<span class="game-pick-btn">دعوة</span>') +
+      '</div>';
+  }
+  function secHtml(g){
+    if(!g.items.length) return "";
+    var rows = '<div class="game-pick-rows" data-sec-rows="' +
+      g.key + '"' +
+      (g.key === "off" ? ' style="display:none"' : "") + '>' +
+      g.items.map(rowHtml).join("") + '</div>';
+    if(g.key === "off")
+      return '<div data-sec="off">' +
+        '<div role="button" class="game-pick-sec-head off-toggle" ' +
+        'data-off-toggle="1" aria-expanded="false" ' +
+        'aria-label="عرض غير المتصلين"><span>غير متصل</span>' +
+        '<span class="game-pick-count">' + g.items.length +
+        '</span><svg class="game-pick-chev" viewBox="0 0 24 24" ' +
+        'aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></div>' +
+        rows + '</div>';
+    return '<div data-sec="' + g.key + '">' +
+      '<div class="game-pick-sec-head"><span>' + g.title +
+      '</span><span class="game-pick-count">' + g.items.length +
+      '</span></div>' + rows + '</div>';
+  }
+  var head = '<div class="game-pick-head">' +
+    '<span class="game-orb game-pick-orb"><img src="' +
+    ICONS["game-" + type] + '" alt=""></span>' +
+    '<span class="game-pick-title">من تدعو إلى اللعب؟<span>' +
+    GAMES[type].title + '</span></span>' +
+    '<span role="button" class="game-pick-close" data-pick-close="1" ' +
+    'aria-label="إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M6 6l12 12M18 6L6 18"/></svg></span></div>';
+  var search = people.length >= 6
+    ? '<div class="game-pick-search">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" ' +
+      'cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>' +
+      '<input id="gamePickSearch" type="search" autocomplete="off" ' +
+      'placeholder="ابحث بالاسم" aria-label="ابحث بالاسم"></div>'
+    : "";
+  var none = !people.length
+    ? '<div class="game-pick-none" data-pick-none="1">' +
+      '<b>لا أحد في القائمة بعد</b></div>'
+    : !avail
+    ? '<div class="game-pick-none" data-pick-none="1">' +
+      '<b>لا أحد متصل الآن</b>' +
+      '<span>الدعوة تصل لمن هو داخل التطبيق، داخل الغرفة أو ' +
+      'خارجها.</span></div>'
+    : "";
   var list = $("gamePickList");
-  list.innerHTML = head + rows;
+  list.innerHTML = head + search +
+    '<div class="game-pick-scroll">' + none +
+    groups.map(secHtml).join("") +
+    '<div class="game-pick-none" id="gamePickNoRes" ' +
+    'style="display:none"><b>لا اسم مطابق لبحثك</b></div></div>';
   sweepLoadedImgs(list);
   stripFocusable(list);
+  var offOpen = false;
+  var offRows = list.querySelector('[data-sec-rows="off"]');
+  var offToggle = list.querySelector("[data-off-toggle]");
+  function paintOff(){
+    if(offRows) offRows.style.display = offOpen ? "" : "none";
+    if(offToggle){
+      offToggle.classList.toggle("open", offOpen);
+      offToggle.setAttribute("aria-expanded",
+        offOpen ? "true" : "false");
+    }
+  }
+  if(offToggle) offToggle.addEventListener("click", function(){
+    offOpen = !offOpen; paintOff();
+  });
+  var searchEl = $("gamePickSearch");
+  if(searchEl) searchEl.addEventListener("input", function(){
+    var q = searchEl.value.trim().toLowerCase(), any = false;
+    list.querySelectorAll("[data-pick]").forEach(function(row){
+      var hit = !q ||
+        (row.getAttribute("data-search") || "").indexOf(q) >= 0;
+      row.style.display = hit ? "" : "none";
+      if(hit) any = true;
+    });
+    /* a group with no matching name leaves with its line;
+       searching opens the folded offline group so a match
+       there is never hidden, and clearing folds it back */
+    list.querySelectorAll("[data-sec]").forEach(function(sec){
+      var shown = false;
+      sec.querySelectorAll("[data-pick]").forEach(function(row){
+        if(row.style.display !== "none") shown = true;
+      });
+      sec.style.display = shown ? "" : "none";
+    });
+    if(q && offRows) offRows.style.display = "";
+    else paintOff();
+    var noneEl = list.querySelector("[data-pick-none]");
+    if(noneEl) noneEl.style.display = q ? "none" : "";
+    var noRes = $("gamePickNoRes");
+    if(noRes) noRes.style.display = q && !any ? "" : "none";
+  });
+  var closeEl = list.querySelector("[data-pick-close]");
+  if(closeEl) closeEl.addEventListener("click", function(){
+    $("gamePickSheet").classList.remove("show");
+  });
   list.querySelectorAll("[data-pick]").forEach(function(row){
     row.addEventListener("click", function(){
       var p = people[parseInt(row.getAttribute("data-pick"), 10)];
@@ -37124,6 +37351,7 @@ function paintPfbgs(){
     });
   });
   $("pfbgApply").addEventListener("click", function(){
+    if(!pfbgUnlocked()) return;
     var v = pfbgPick;
     if(v === dispPbg(me)){
       $("pfbgSheet").classList.remove("show");
@@ -37148,7 +37376,20 @@ function paintPfbgs(){
             : "تمت إزالة خلفية الملف والساحة.");
   });
 }
+/* خلفية الملف تُفتح عند المستوى 20 (2027-01-01: «خلفية
+   الملف ماتفتح الا على مستوى 20»): below it the picker never
+   opens — the button wears its lock and tapping it says the
+   level that opens it and where he stands now */
+var PFBG_UNLOCK_LEVEL = 20;
+function pfbgUnlocked(){
+  return levelOfXp(myXpValue()) >= PFBG_UNLOCK_LEVEL;
+}
 function openPfbgPicker(){
+  if(!pfbgUnlocked()){
+    toast("خلفية الملف تُفتح عند المستوى 20 — مستواك الآن " +
+      levelOfXp(myXpValue()) + ".");
+    return;
+  }
   pfbgPick = dispPbg(me);
   paintPfbgs();
   openSheet("pfbgSheet", document.querySelector(".pf-bg-btn"));
