@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612721000">
+<meta name="majlis-build" content="202612722000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11149,7 +11149,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612721000";
+var MAJLIS_BUILD = "202612722000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -29274,8 +29274,13 @@ function spawnGiftSideNotice(key, fromId, targetId, ident, context, instant, qty
   var num = row.querySelector(".gift-side-num");
   var dur = reduced ? 1700
     : (g.dur || (key === "fireworks" ? 6400 : isTopGift(key) ? 4200 : 3400));
+  /* a big count climbs at a readable pace, never a blur
+     (2027-01-02: «العداد برقم 15 سريع جدا خليه ابطا من كذا»):
+     every step stands at least 420ms, so ×15 takes its time
+     (~5.9s) instead of racing past in ~3s, while small counts
+     keep their calmer gift-length climb */
   var step = qty > 1
-    ? Math.max(24, Math.min(520,
+    ? Math.max(420, Math.min(520,
         Math.floor((Math.min(dur, 4600) * .76) / (qty - 1))))
     : 0;
   var countMs = step * (qty - 1);
@@ -29285,7 +29290,7 @@ function spawnGiftSideNotice(key, fromId, targetId, ident, context, instant, qty
      يختفي»): the final number pulses, rests a breath, and
      the row slides out while the rows beneath keep counting */
   var noticeMs = reduced ? 2200
-    : Math.max(2100, Math.min(5200, countMs + 950));
+    : Math.max(2100, Math.min(7600, countMs + 950));
   function pop(){
     el.classList.remove("pop", "final"); void el.offsetWidth;
     el.classList.add("pop");
