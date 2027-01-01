@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612676000">
+<meta name="majlis-build" content="202612677000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2246,15 +2246,28 @@ textarea.field-input{height:auto;resize:none;overflow:hidden;touch-action:pan-y}
 .set-profile .who b,.acc-head b,#setSeatVal,#accNameVal,
 #accNameField,#profNameField,.prof-name-field{
   font-family:var(--name-font);font-weight:400;font-style:normal}
-.name-style-row{display:flex;gap:6px;margin:0 0 10px}
-.name-style-row .ns-opt{flex:1;text-align:center;padding:6px 2px;border-radius:999px;
-  font-family:var(--name-font);font-size:12.5px;font-weight:400;line-height:1.5;color:rgba(255,255,255,.78);cursor:pointer;
-  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  transition:background .2s ease,border-color .2s ease,color .2s ease,transform .15s ease}
-.name-style-row .ns-opt.sel{color:var(--gold2);border-color:rgba(236,211,160,.55);
-  background:rgba(201,163,92,.16)}
-.name-style-row .ns-opt:active{transform:scale(.96)}
+/* خط الاسم as one clean segmented track (option 1, his pick
+   2027-01-01): a single soft track holding the four styles,
+   the chosen one standing as a white pill with its check,
+   the rest plain writing inside the track — no separate
+   bordered chips crowding the card */
+.name-style-row{display:flex;gap:2px;margin:0 0 10px;padding:4px;
+  border-radius:16px;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.12)}
+.name-style-row .ns-opt{flex:1 1 0;min-width:0;text-align:center;
+  padding:7px 2px;border-radius:12px;white-space:nowrap;
+  font-family:var(--name-font);font-size:12.5px;font-weight:400;
+  line-height:1.5;color:rgba(255,255,255,.72);cursor:pointer;
+  background:transparent;border:0;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;user-select:none;
+  -webkit-user-select:none;
+  transition:background .2s ease,color .2s ease,box-shadow .2s ease}
+.name-style-row .ns-opt::before{content:"\2713";display:inline-block;
+  width:.95em;margin-inline-end:2px;opacity:0;transform:scale(.6);
+  transition:opacity .18s ease,transform .18s ease}
+.name-style-row .ns-opt.sel{color:#111;background:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.9)}
+.name-style-row .ns-opt.sel::before{opacity:1;transform:scale(1)}
 .acc-edit.done .name-style-row{display:none}
 .gift-recip{white-space:pre;unicode-bidi:isolate}
 .prof-name-text{white-space:pre-wrap;unicode-bidi:isolate;word-break:break-word}
@@ -6869,11 +6882,19 @@ html[data-theme="castle"] #installGate{
   border-color:rgba(185,138,62,.55);box-shadow:none}
 #settingsSheet .btn.ghost,#accountSheet .btn.ghost{
   background:#fff;color:#111;border-color:rgba(0,0,0,.14)}
-.name-style-row .ns-opt{color:rgba(0,0,0,.68);background:#fff;
-  border-color:rgba(0,0,0,.14);
+#settingsSheet .name-style-row,#accountSheet .name-style-row,
+body:not(.room-inside) .name-style-row{
+  background:rgba(0,0,0,.055);border-color:rgba(0,0,0,.06)}
+#settingsSheet .name-style-row .ns-opt,
+#accountSheet .name-style-row .ns-opt,
+body:not(.room-inside) .name-style-row .ns-opt{
+  color:rgba(0,0,0,.55);background:transparent;border:0;
   backdrop-filter:none;-webkit-backdrop-filter:none}
-.name-style-row .ns-opt.sel{color:#8a6d1f;
-  border-color:rgba(185,138,62,.6);background:rgba(201,163,92,.18)}
+#settingsSheet .name-style-row .ns-opt.sel,
+#accountSheet .name-style-row .ns-opt.sel,
+body:not(.room-inside) .name-style-row .ns-opt.sel{
+  color:#111;background:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.14),0 0 0 1px rgba(0,0,0,.04)}
 .mod-person{background:rgba(0,0,0,.04)}
 .mod-person .who b,.member-row .m-name{color:#111}
 .mod-act.assign,#modsEdit .acc-row-btns .btn{
@@ -7959,10 +7980,18 @@ video.asset-video{display:block;background:#fff}
    the same white-and-gold mark as the camera on the picture —
    so it reads as editable without a word of instruction.
    Anyone else's name stands plain, exactly as before */
-.pf-name.own-name{display:flex;align-items:center;
-  justify-content:center;gap:9px;cursor:pointer;
+/* the name itself stands dead centre under the picture
+   (2027-01-01: «الاسم مش تحت الصوره بالضبط»): equal side
+   columns hold the name in the middle column and the pencil
+   disc in the side one, so the disc never pushes the name
+   off centre */
+.pf-name.own-name{display:grid;align-items:center;
+  grid-template-columns:1fr auto 1fr;cursor:pointer;
   -webkit-tap-highlight-color:transparent}
-.pf-name.own-name .pf-name-txt{min-width:0}
+.pf-name.own-name .pf-name-txt{grid-column:2;min-width:0;
+  text-align:center}
+.pf-name.own-name .pf-name-edit{grid-column:3;
+  justify-self:start;margin-inline-start:9px}
 .pf-name-edit{flex:none;width:25px;height:25px;min-height:0;
   aspect-ratio:1;padding:0;box-sizing:border-box;border-radius:50%;
   display:grid;place-items:center;color:#8a6d1f;
@@ -9847,7 +9876,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612676000";
+var MAJLIS_BUILD = "202612677000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -10048,10 +10077,49 @@ function bindStyleRow(row, onPick){
   if(!row || row._nsBound) return;
   row._nsBound = true;
   row.querySelectorAll(".ns-opt").forEach(function(o){
-    o.addEventListener("pointerdown", function(e){ e.preventDefault(); });
-    o.addEventListener("click", function(){
+    /* Choosing a style while writing must never close the
+       device keyboard (2027-01-01, his video: tapping مائل /
+       عادي dropped the whole card down the page as the keys
+       fell). The tap is therefore kept from ever taking focus
+       away from the writing field — pointerdown, mousedown
+       and touchend are all held — the pick lands on pointerup
+       (a scroll starting on the track cancels it instead),
+       and if focus still slipped, it is handed straight back
+       to the same field with its caret where it was, so the
+       card stays riding above the keys exactly as it stood. */
+    var pickedAt = 0;
+    function hold(e){ if(e) e.preventDefault(); }
+    function pick(e){
+      if(e) e.preventDefault();
+      var now = Date.now();
+      if(now - pickedAt < 400) return;
+      pickedAt = now;
+      var ae = document.activeElement;
+      var inp = (ae && ae.classList &&
+        ae.classList.contains("field-input")) ? ae : null;
+      var a = inp ? inp.selectionStart : null;
+      var b = inp ? inp.selectionEnd : null;
       onPick(cleanNameStyle(o.getAttribute("data-ns") || ""));
-    });
+      if(!inp) return;
+      function restore(){
+        if(document.activeElement === inp) return;
+        if(!inp.isConnected || !row.getClientRects().length) return;
+        var other = document.activeElement;
+        if(other && other.classList &&
+           other.classList.contains("field-input")) return;
+        try{ inp.focus({preventScroll:true}); }
+        catch(err){ inp.focus(); }
+        try{ if(a != null) inp.setSelectionRange(a, b); }
+        catch(err){}
+      }
+      restore();
+      setTimeout(restore, 60);
+    }
+    o.addEventListener("pointerdown", hold);
+    o.addEventListener("mousedown", hold);
+    o.addEventListener("touchend", hold, {passive:false});
+    o.addEventListener("pointerup", pick);
+    o.addEventListener("click", pick);
   });
 }
 /* Writing fields are real native inputs inside their glass frames
