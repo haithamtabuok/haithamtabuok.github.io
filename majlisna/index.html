@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612668000">
+<meta name="majlis-build" content="202612669000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -8207,6 +8207,149 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
 .pf-gift-top span{position:absolute;left:0;right:0;bottom:0;
   margin:0;padding:3px 0 4px;background:#f6eedd;color:#6d5518}
 
+/* مستطيل المستوى يفتح بطاقة تفاصيله (2027-01-01: «اريد اذا
+   ضغطت على مستطيل المستوى يطلع لي شي» ثم «اريد اذا ضغطت يطلع
+   لي نفسها بس يكون الاشياء الحقيقة الموجوده» ثم «نفذ»): the
+   approved popup's shape — badge, level, experience, the three
+   totals, the next level, حسنًا — carrying only what the app
+   really has: this account's own experience and what remains,
+   how experience is really earned (message +1, finished game
+   +20, post +10, reply +3, a gift by its price), and what the
+   level badge really does (it changes and strengthens every
+   level 1–200, stands beside the name in chat, private
+   messages and the profile, and شاراتي opens at level 6).
+   No invented perks: no special frame, no extra gifts, no
+   popularity. The card wears its own badge's colour exactly
+   like the rectangle it opened from (--pfc-* from
+   levelCardVars), so every level's card is its badge's own. */
+.pf-level-card{cursor:pointer;transition:transform .15s ease}
+.pf-level-card:active{transform:scale(.985)}
+@media (prefers-reduced-motion:reduce){
+  .pf-level-card{transition:none}}
+#levelInfoSheet{z-index:77}
+#levelInfoSheet .backdrop{background:rgba(20,16,8,.38)}
+#levelInfoSheet .sheet{width:min(400px,calc(100vw - 24px));
+  max-height:min(88lvh,720px);padding:0;overflow-y:auto;
+  border-radius:26px;color:#141414;text-shadow:none;
+  background:#fffdf8;
+  border:1px solid var(--pfc-border,rgba(185,138,62,.45));
+  box-shadow:0 24px 60px rgba(20,16,8,.35),
+    inset 0 1px 0 rgba(255,255,255,.7);
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+.lvl-info-head{position:relative;padding:20px 20px 16px;
+  background:linear-gradient(90deg,var(--pfc-a,#fdf3d7) 0%,
+    var(--pfc-b,#ecc987) 100%)}
+.lvl-info-x{position:absolute;top:12px;inset-inline-end:12px;
+  width:32px;height:32px;min-height:0;aspect-ratio:1;
+  border-radius:50%;display:grid;place-items:center;
+  cursor:pointer;color:rgba(0,0,0,.62);
+  background:rgba(255,255,255,.92);
+  border:1px solid rgba(0,0,0,.06);
+  box-shadow:0 3px 10px rgba(20,16,8,.14);
+  transition:transform .15s ease}
+.lvl-info-x:active{transform:scale(.92)}
+.lvl-info-x svg{width:15px;height:15px;stroke:currentColor;
+  fill:none;stroke-width:2.2;stroke-linecap:round}
+.lvl-info-top{display:flex;align-items:center;gap:16px}
+.lvl-info-main{flex:1;min-width:0;text-align:start}
+.lvl-info-main b{display:block;font-size:24px;font-weight:800;
+  line-height:1.35;color:var(--pfc-ink,#141414)}
+.lvl-info-main span{display:block;margin-top:3px;
+  font-size:14px;font-weight:700;
+  color:var(--pfc-ink,#4a3808);opacity:.82}
+.lvl-info-main span i{font-style:normal;font-weight:800;
+  color:var(--pfc-deep,#8a6d1f);opacity:1}
+.lvl-info-badge{flex:none}
+.lvl-info-badge img,.lvl-info-badge .lvl-badge-svg{
+  height:86px;width:auto;display:block;
+  filter:drop-shadow(0 6px 14px rgba(20,16,8,.30))}
+.lvl-info-bar{margin-top:16px;height:10px;border-radius:99px;
+  background:rgba(255,255,255,.60);overflow:hidden;
+  box-shadow:inset 0 1px 3px rgba(30,25,60,.20)}
+.lvl-info-fill{height:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--pfc-accent,#d9a94e),
+    var(--pfc-deep,#b98a3e));
+  box-shadow:0 0 12px var(--pfc-shadow,rgba(217,169,78,.6))}
+.lvl-info-note{margin-top:9px;font-size:13px;font-weight:700;
+  color:var(--pfc-ink,#4a3808);opacity:.88}
+.lvl-info-note i{font-style:normal;font-weight:800;
+  color:var(--pfc-deep,#8a6d1f);opacity:1}
+.lvl-info-body{padding:16px 18px calc(18px +
+  max(env(safe-area-inset-bottom,0px),
+    var(--bottom-padding,0px)))}
+.lvl-info-tiles{display:grid;grid-template-columns:1fr 1fr 1fr;
+  gap:10px}
+.lvl-info-tile{padding:11px 6px 12px;border-radius:16px;
+  text-align:center;background:var(--pfc-a,#fdf6e0);
+  border:1px solid var(--pfc-border,rgba(185,138,62,.30))}
+.lvl-info-tile span{display:block;font-size:11.5px;
+  font-weight:700;color:rgba(0,0,0,.55);line-height:1.5}
+.lvl-info-tile b{display:block;margin-top:2px;font-size:17px;
+  font-weight:800;color:#141414;line-height:1.35;
+  unicode-bidi:isolate}
+.lvl-info-tile.hot b{color:var(--pfc-deep,#8a6d1f)}
+.lvl-info-sec{margin-top:20px;font-size:16px;font-weight:800;
+  color:#141414}
+.lvl-info-row{display:flex;align-items:center;gap:12px;
+  padding:10px 0;border-bottom:1px solid rgba(185,138,62,.16)}
+.lvl-info-row:last-of-type{border-bottom:0}
+.lvl-info-ic{flex:none;width:40px;height:40px;border-radius:50%;
+  display:grid;place-items:center;
+  color:var(--pfc-deep,#8a6d1f);
+  background:var(--pfc-a,#fdf6e0);
+  border:1px solid var(--pfc-border,rgba(185,138,62,.30))}
+.lvl-info-ic svg{width:19px;height:19px;stroke:currentColor;
+  fill:none;stroke-width:1.8;stroke-linecap:round;
+  stroke-linejoin:round}
+.lvl-info-ic img,.lvl-info-ic .lvl-badge-svg{height:30px;
+  width:auto;display:block}
+.lvl-info-txt{flex:1;min-width:0;text-align:start}
+.lvl-info-txt b{display:block;font-size:14.5px;font-weight:800;
+  line-height:1.5;color:#141414}
+.lvl-info-txt span{display:block;font-size:12.5px;
+  font-weight:600;line-height:1.6;color:rgba(0,0,0,.55)}
+.lvl-info-chip{flex:none;min-width:44px;padding:5px 9px;
+  border-radius:999px;text-align:center;font-size:13px;
+  font-weight:800;color:#fff;unicode-bidi:isolate;
+  background:linear-gradient(90deg,var(--pfc-accent,#d9a94e),
+    var(--pfc-deep,#b98a3e));
+  box-shadow:0 5px 14px var(--pfc-shadow,rgba(185,138,62,.35))}
+.lvl-info-next{display:flex;align-items:center;gap:12px;
+  margin-top:18px;padding:13px 15px;border-radius:18px;
+  background:linear-gradient(90deg,var(--pfc-a,#fdf3d7) 0%,
+    var(--pfc-b,#ecc987) 100%);
+  border:1px solid var(--pfc-border,rgba(185,138,62,.40))}
+.lvl-info-next img,.lvl-info-next .lvl-badge-svg{height:46px;
+  width:auto;display:block;flex:none;
+  filter:drop-shadow(0 4px 9px rgba(20,16,8,.28))}
+.lvl-info-next .lvl-info-txt b{color:var(--pfc-ink,#141414)}
+.lvl-info-next .lvl-info-txt span{
+  color:var(--pfc-ink,#4a3808);opacity:.80}
+.lvl-info-next svg.lock{flex:none;width:18px;height:18px;
+  stroke:var(--pfc-ink,#4a3808);fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;opacity:.65}
+.lvl-info-ok{margin-top:16px;padding:15px 12px;
+  border-radius:999px;text-align:center;font-size:16px;
+  font-weight:800;color:#fff;cursor:pointer;
+  background:linear-gradient(90deg,var(--pfc-accent,#d9a94e),
+    var(--pfc-deep,#b98a3e));
+  box-shadow:0 12px 26px var(--pfc-shadow,rgba(185,138,62,.40));
+  transition:transform .15s ease}
+.lvl-info-ok:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){
+  .lvl-info-x,.lvl-info-ok{transition:none}}
+/* الهدايا ما تظهر في بلاطاتها (2027-01-01، صورته: العدد
+   يظهر والصورة نقطة): with three badges شاراتي stands three
+   tiles tall and الهدايا fills six slots (.fill), whose
+   picture carried max-height:calc(100% - 22px) from the older
+   rule — a percentage of the tile's own height, which the
+   grid row leaves indefinite, so it resolved against nothing
+   and clamped the picture to a dot while its count strip
+   stood. The picture now stands at its fixed size, unclamped
+   and unshrunk, in every fill. */
+.pf-gift-top img,.pf-gift-top.fill img{max-height:none;
+  flex:none}
+
 /* الساحة head turns to glass on scroll (his order 2027-01-01:
    «اريد نفس الفكره اطبقها هنا في الساحة» then «وكتابه المنشور
    والاشعارات ؟» — answered «يبقون بنفس مكانهم داخل الشريط
@@ -8773,6 +8916,13 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
 <div class="sheet-wrap" id="profileSheet"><div class="backdrop" data-close></div><div class="sheet">
   <div id="profileBody"></div>
 </div><div id="pfGiftsPage" aria-label="الهدايا المستلمة"></div><div id="pfPostsPage" aria-label="منشوراتي"></div></div>
+
+<!-- بطاقة تفاصيل المستوى: tapping مستطيل المستوى in any profile
+     opens this card over that profile, filled by paintLevelInfo
+     with that account's real level and experience only -->
+<div class="sheet-wrap" id="levelInfoSheet"><div class="backdrop" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل المستوى">
+  <div id="levelInfoBody"></div>
+</div></div>
 
 <!-- بطاقة تفاصيل المقعد: the small card a seated picture
      opens first, with الملف الشخصي as one of its options -->
@@ -9405,7 +9555,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612668000";
+var MAJLIS_BUILD = "202612669000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -20030,8 +20180,9 @@ function fillProfile(id){
   var levelCard = "";
   if(xp !== null && xp !== undefined){
     var pr = xpProgress(xp);
-    levelCard = '<div class="pf-level-card" style="' +
-      levelCardVars(pr.level) + '">' +
+    levelCard = '<div class="pf-level-card" role="button" ' +
+      'data-prof-act="level-info" aria-label="تفاصيل المستوى ' +
+      pr.level + '" style="' + levelCardVars(pr.level) + '">' +
       '<div class="pf-level-main"><b>المستوى ' + pr.level +
         '</b><span>' + fmtPoints(pr.into) + ' / ' +
         fmtPoints(pr.need) + ' نقطة خبرة</span>' +
@@ -20246,6 +20397,7 @@ function fillProfile(id){
       else if(act === "pfbg") openPfbgPicker();
       else if(act === "settings") openAccount(true);
       else if(act === "gifts-all") openPfGifts();
+      else if(act === "level-info") openLevelInfo(id, b);
       else if(act === "seat-leave"){ leaveSeat(); closeSheets(); }
       else if(act === "seat-pick"){
         closeSheets();
@@ -20273,10 +20425,152 @@ function fillProfile(id){
       }
     });
   });
+  if($("levelInfoSheet") &&
+     $("levelInfoSheet").classList.contains("show"))
+    paintLevelInfo(id);
   startPfWall(wallKeys.length);
   if($("pfPostsPage") &&
      $("pfPostsPage").classList.contains("show"))
     renderPfPosts();
+}
+/* بطاقة تفاصيل المستوى (2027-01-01, above): the rectangle's
+   own account, its real numbers — experience into this level,
+   what the level asks, what remains, the next level and its
+   badge — then how experience is really earned in this app
+   (the addXp rates themselves: a room or private message +1,
+   a finished game +20, a post +10, a reply +3, a gift by its
+   price, dearer gifts earning more) and what the badge really
+   does. Nothing else is promised: the perks the mockup
+   invented do not exist and are not written here («وليش احط كتابة واشياء مش
+   موجوده»). */
+function paintLevelInfo(id){
+  var xp = dispXp(id);
+  var body = $("levelInfoBody");
+  if(!body || xp === null || xp === undefined) return false;
+  var isMe = id === me || idIsMine(id);
+  var pr = xpProgress(xp);
+  var sheet = $("levelInfoSheet").querySelector(".sheet");
+  sheet.setAttribute("style", levelCardVars(pr.level));
+  function exact(n){
+    return Math.max(0, Math.floor(n)).toLocaleString("en-US");
+  }
+  function row(icon, title, note, chip){
+    return '<div class="lvl-info-row">' +
+      '<span class="lvl-info-ic">' + icon + '</span>' +
+      '<span class="lvl-info-txt"><b>' + title + '</b>' +
+      (note ? '<span>' + note + '</span>' : "") + '</span>' +
+      (chip ? '<span class="lvl-info-chip">' + chip +
+        '</span>' : "") + '</div>';
+  }
+  var icMsg = '<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 ' +
+    '2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1' +
+    '-2.5 2.5H9l-5 4.5z"/></svg>';
+  var icGame = '<svg viewBox="0 0 24 24"><rect x="2.5" y="7" ' +
+    'width="19" height="10.5" rx="5.25"/><path d="M7.5 10.2v4' +
+    'M5.5 12.2h4"/><circle cx="15.8" cy="10.8" r=".9" ' +
+    'fill="currentColor" stroke="none"/><circle cx="18.2" ' +
+    'cy="13.4" r=".9" fill="currentColor" stroke="none"/></svg>';
+  var icPost = '<svg viewBox="0 0 24 24"><rect x="3.5" y="4" ' +
+    'width="17" height="16" rx="3"/><path d="M7.5 9h9M7.5 ' +
+    '13h9M7.5 17h5.5"/></svg>';
+  var icReply = '<svg viewBox="0 0 24 24"><path d="M9 6L4.5 ' +
+    '10.5 9 15"/><path d="M4.5 10.5H14a5.5 5.5 0 0 1 5.5 ' +
+    '5.5V19"/></svg>';
+  var icGift = '<svg viewBox="0 0 24 24"><rect x="3.5" ' +
+    'y="8" width="17" height="4"/><path d="M5.5 12v7.5A1.5 1.5 ' +
+    '0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13M12 8' +
+    'H7.8A2.3 2.3 0 1 1 10.1 3.4C11.6 3.4 12 8 12 8zm0 0h4.2' +
+    'A2.3 2.3 0 1 0 13.9 3.4C12.4 3.4 12 8 12 8z"/></svg>';
+  var icEye = '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 ' +
+    '5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 ' +
+    '12z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+  var icLock = '<svg viewBox="0 0 24 24"><rect x="5" y="11" ' +
+    'width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 ' +
+    '8 0v3"/></svg>';
+  var icOpen = '<svg viewBox="0 0 24 24"><rect x="5" y="11" ' +
+    'width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 ' +
+    '7.8-1.2"/></svg>';
+  var nextStrip = pr.level >= 200
+    ? '<div class="lvl-info-next">' + levelIconHtml(200) +
+      '<span class="lvl-info-txt"><b>أعلى مستوى</b>' +
+      '<span>المستوى 200 هو آخر مستوى</span></span></div>'
+    : '<div class="lvl-info-next">' +
+      levelIconHtml(pr.level + 1) +
+      '<span class="lvl-info-txt"><b>المستوى التالي ' +
+      (pr.level + 1) + '</b><span>متبقي ' + exact(pr.remain) +
+      ' خبرة للترقية</span></span>' +
+      '<svg class="lock" viewBox="0 0 24 24"><rect x="5" ' +
+      'y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 ' +
+      '4 0 0 1 8 0v3"/></svg></div>';
+  body.innerHTML =
+    '<div class="lvl-info-head">' +
+      '<div role="button" class="lvl-info-x" data-lvl-close ' +
+        'aria-label="إغلاق"><svg viewBox="0 0 24 24">' +
+        '<path d="M6 6l12 12M18 6L6 18"/></svg></div>' +
+      '<div class="lvl-info-top">' +
+        '<div class="lvl-info-main"><b>المستوى ' + pr.level +
+          '</b><span>نقاط الخبرة <i>' + fmtPoints(pr.into) +
+          ' / ' + fmtPoints(pr.need) + '</i></span></div>' +
+        '<div class="lvl-info-badge">' +
+          levelIconHtml(pr.level) + '</div>' +
+      '</div>' +
+      '<div class="lvl-info-bar" role="progressbar" ' +
+        'aria-label="تقدم المستوى" aria-valuemin="0" ' +
+        'aria-valuemax="' + pr.need + '" aria-valuenow="' +
+        pr.into + '"><div class="lvl-info-fill" style="width:' +
+        pr.pct + '%"></div></div>' +
+      '<div class="lvl-info-note">' +
+        (pr.level >= 200 ? "وصلت أعلى مستوى"
+          : "متبقي <i>" + fmtPoints(pr.remain) +
+            "</i> خبرة للمستوى " + (pr.level + 1)) +
+      '</div>' +
+    '</div>' +
+    '<div class="lvl-info-body">' +
+      '<div class="lvl-info-tiles">' +
+        '<div class="lvl-info-tile"><span>الخبرة الحالية' +
+          '</span><b>' + exact(pr.into) + '</b></div>' +
+        '<div class="lvl-info-tile"><span>الخبرة المطلوبة' +
+          '</span><b>' + exact(pr.need) + '</b></div>' +
+        '<div class="lvl-info-tile hot"><span>المتبقي' +
+          '</span><b>' + exact(pr.remain) + '</b></div>' +
+      '</div>' +
+      '<div class="lvl-info-sec">' +
+        (isMe ? "كيف تزيد خبرتك" : "كيف تزيد الخبرة") +
+        '</div>' +
+      row(icMsg, "رسالة في الغرفة أو الخاص", "", "+1") +
+      row(icGame, "إنهاء لعبة", "", "+20") +
+      row(icPost, "منشور في الساحة", "", "+10") +
+      row(icReply, "رد على منشور", "", "+3") +
+      row(icGift, "إرسال هدية",
+        "حسب قيمة الهدية، وكل ما كبرت قيمتها زادت الخبرة",
+        "✦") +
+      '<div class="lvl-info-sec">شارة المستوى</div>' +
+      row(levelIconHtml(pr.level),
+        "تتغير وتقوى مع كل مستوى",
+        "الشارات من المستوى 1 إلى 200، وكل مستوى أقوى من اللي قبله",
+        "") +
+      row(icEye, "تظهر بجانب الاسم",
+        "في شات الغرفة والرسائل الخاصة والملف الشخصي", "") +
+      (pr.level >= 6
+        ? row(icOpen, "«شاراتي» مفتوحة",
+            "تظهر في الملف الشخصي من المستوى 6", "")
+        : row(icLock, "«شاراتي» تُفتح عند المستوى 6",
+            "قبلها تبقى مقفلة في الملف الشخصي", "")) +
+      nextStrip +
+      '<div role="button" class="lvl-info-ok" data-lvl-close' +
+        '>حسنًا</div>' +
+    '</div>';
+  body.querySelectorAll("[data-lvl-close]").forEach(function(b){
+    b.addEventListener("click", function(){
+      $("levelInfoSheet").classList.remove("show");
+    });
+  });
+  stripFocusable(body);
+  return true;
+}
+function openLevelInfo(id, anchor){
+  if(!paintLevelInfo(id)) return;
+  openSheet("levelInfoSheet", anchor);
 }
 /* حائط الهدايا rotation: the white box slides to the next
    received gift every 2.2s, highest value first, looping
@@ -30126,6 +30420,12 @@ function openSheet(id, anchor, mode){
     keepSheets = ["accountSheet", "settingsSheet",
       "profileSheet"].filter(
       function(p){ return $(p).classList.contains("show"); });
+  else if(id === "levelInfoSheet")
+    /* بطاقة تفاصيل المستوى stands over the profile it was
+       opened from, closing back onto it exactly as it was */
+    keepSheets = ["profileSheet", "dmSheet", "settingsSheet",
+      "accountSheet"].filter(function(p){
+        return $(p).classList.contains("show"); });
   else if(id === "pfbgSheet")
     /* خلفية الملف stands over the profile page it was opened
        from — and over whatever page stands under that */
@@ -30271,7 +30571,7 @@ function openSheet(id, anchor, mode){
     startKbTracking(900);
     return;
   }
-  if(id === "storeSheet" || id === "themeSheet" || id === "frameSheet" || id === "gamePickSheet" || id === "seatMiniSheet"){
+  if(id === "storeSheet" || id === "themeSheet" || id === "frameSheet" || id === "gamePickSheet" || id === "seatMiniSheet" || id === "levelInfoSheet"){
     /* profile card, points store and the backgrounds wheel:
        centered on screen (the wheel band is full width, so its
        centre is the screen centre in both directions). The
@@ -35572,6 +35872,9 @@ $("settingsBack").addEventListener("click", settingsBackAction);
     /* the full profile page stands over the page that opened
        it, so it is always the first step back */
     if(shown("profileSheet")) sheet = $("profileSheet");
+    /* بطاقة تفاصيل المستوى over the profile is the top step:
+       the swipe closes it alone, the profile stays */
+    if(shown("levelInfoSheet")) sheet = $("levelInfoSheet");
     if(sheet){
       if(sheet.id === "moodSheet"){ cancelBio(); return true; }
       if(kbOpen && (kbKind === "name" || kbKind === "pass" ||
