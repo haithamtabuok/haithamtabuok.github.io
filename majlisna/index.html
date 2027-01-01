@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612695000">
+<meta name="majlis-build" content="202612696000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -8044,9 +8044,26 @@ body:not(.room-inside) #profileSheet.as-tab .sheet,
 .pfbg-none{display:block;width:100%;aspect-ratio:16/9;
   background:linear-gradient(160deg,#fdf8ec,#fff)}
 /* animated خلفية الملف / خلفية الساحة loops: the same exact
-   rectangles as the still artworks, playing muted in place and
-   resting on their poster whenever they leave the screen */
-video.asset-video{display:block;background:#fff}
+   rectangles as the still artworks. The still first frame is
+   painted immediately UNDER the video and never leaves: the
+   video itself stays transparent until it is truly playing,
+   and fades back to that still on any stall, seek or pause —
+   so a slow load, a decoder taken by another clip, or the
+   loop seam can never flash white, black or black-and-white
+   over the page (his report 2027-01-01: «الخلفيات المتحركة
+   تسوي وميض ومرات تتاخر تتحمل وبعض الاحيان تطلع ابيض اسود») */
+.asset-bg{display:block;position:relative;overflow:hidden;
+  background:#241a14}
+.asset-bg>.asset-poster,.asset-bg>.asset-video{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:inherit;display:block;
+  pointer-events:none}
+.asset-bg>.asset-poster{z-index:0}
+.asset-bg>.asset-video{z-index:1;opacity:0;background:transparent;
+  transition:opacity .22s ease}
+.asset-bg>.asset-video.is-playing{opacity:1}
+@media (prefers-reduced-motion:reduce){
+  .asset-bg>.asset-video{transition:none}}
 .pfbg-who{position:absolute;inset:0;display:flex;
   flex-direction:column;align-items:center;
   justify-content:center;gap:5px;padding:10px}
@@ -9950,8 +9967,8 @@ body:has(#composePage.over-profile.show) #modal{z-index:80}
 var BUILD="202612300500";
 /* per-asset stamp overrides: only assets whose file itself changed
    so the phone refetches just that file, not all of them */
-var STAMPS={"assets/gift-sound8-warrior.mp3":"202612645000","assets/gift-sound7-warrior.mp3":"202612644000","assets/gift-sound4-warrior.mp3":"202612640000","assets/gift-sound3-warrior.mp3":"202612637000","assets/game-bingo.webp":"202612636000","assets/gift-badge-1m.webp":"202612635000","assets/gift-badge-10m.webp":"202612635000","assets/gift-badge-100m.webp":"202612635000","assets/gift-sound2-warrior.mp3":"202612635000","assets/gift-warrior.mp4":"202612634000","assets/gift-warrior.webp":"202612634000","assets/gift-warrior-icon.webp":"202612634000","assets/gift-sound-warrior.mp3":"202612634000","assets/gift-cat-alpha.mp4":"202612633000","assets/gift-grandfireworks-v2.mp4":"202612631000","assets/gift-heart-icon.webp":"202612602000","assets/gift-kiss-icon.webp":"202612602000","assets/gift-rose-icon.webp":"202612602000","assets/gift-cat-icon.webp":"202612602000","assets/gift-batman-icon.webp":"202612602000","assets/gift-fireworks-icon.webp":"202612602000","assets/gift-poop-icon.webp":"202612602000","assets/gift-matcha-icon.webp":"202612602000","assets/gift-v60-icon.webp":"202612602000","assets/gift-candy-icon.webp":"202612602000","assets/gift-kabsa-icon.webp":"202612602000","assets/gift-halwa-icon.webp":"202612602000","assets/gift-cake-icon.webp":"202612602000","assets/gift-blueroses-icon.webp":"202612602000","assets/gift-grandfireworks-icon.webp":"202612602000","assets/gift-pearl-icon.webp":"202612602000","assets/gift-ferrari-icon.webp":"202612602000","assets/gift-yacht-icon.webp":"202612602000","assets/gift-bra-icon.webp":"202612602000","assets/gift-boxer-icon.webp":"202612602000","assets/gift-palace-icon.webp":"202612602000","assets/gift-sport-icon.webp":"202612602000","assets/gift-loverskiss-icon.webp":"202612602000","assets/game-wyr.webp":"202612465000","assets/game-qa.webp":"202612465000","assets/game-daily-trophy.webp":"202612469000","assets/gift-palace.mp4":"202612336000","assets/gift-palace-hero.webp":"202612336000","assets/frame-pink.webp":"202612324000","assets/frame-pink-anim.webp":"202612324000","assets/frame-fire-real.webp":"202612324000","assets/frame-fire-real-anim.webp":"202612324000","assets/gift-blueroses-alpha.mp4":"202612370000","assets/gift-boxer-alpha.mp4":"202612370000","assets/gift-boxer-icon.webp":"202612370000","assets/gift-boxer.webp":"202612370000","assets/gift-bra-alpha.mp4":"202612370000","assets/gift-cake-alpha.mp4":"202612370000","assets/gift-candy-alpha.mp4":"202612370000","assets/gift-ferrari-alpha.mp4":"202612370000","assets/gift-halwa-alpha.mp4":"202612370000","assets/gift-kabsa-alpha.mp4":"202612370000","assets/gift-loverskiss-alpha.mp4":"202612370000","assets/gift-loverskiss-icon.webp":"202612370000","assets/gift-loverskiss.webp":"202612370000","assets/gift-matcha-alpha.mp4":"202612370000","assets/gift-palace-alpha.mp4":"202612370000","assets/gift-pearl-alpha.mp4":"202612370000","assets/gift-sound-boxer.m4a":"202612370000","assets/gift-sound-loverskiss.m4a":"202612370000","assets/gift-sound-sport.m4a":"202612370000","assets/gift-sound-v60.m4a":"202612370000","assets/gift-sound-yacht.m4a":"202612370000","assets/gift-sport-alpha.mp4":"202612370000","assets/gift-sport-icon.webp":"202612370000","assets/gift-sport.webp":"202612370000","assets/gift-v60-alpha.mp4":"202612370000","assets/gift-v60-icon.webp":"202612370000","assets/gift-v60.webp":"202612370000","assets/gift-yacht-alpha.mp4":"202612370000","assets/gift-yacht-icon.webp":"202612370000","assets/gift-yacht.webp":"202612370000","assets/frame-rose.webp":"202612420000","assets/frame-rose-anim.webp":"202612420000","assets/frame-royal.webp":"202612420000","assets/frame-royal-anim.webp":"202612420000","assets/frame-ruby.webp":"202612420000","assets/frame-ruby-anim.webp":"202612420000","assets/batman-city.webp":"202612487000","assets/desert-night.webp":"202612487000","assets/rose-twilight.webp":"202612487000","assets/banner-lantern.webp":"202612491000","assets/banner-pink.webp":"202612491000","assets/banner-hearts.webp":"202612491000","assets/banner-firewave.webp":"202612491000","assets/banner-roses.webp":"202612493000","assets/banner-batcity.webp":"202612493000","assets/banner-mooncloud.webp":"202612493000","assets/banner-wavebolt.webp":"202612493000","assets/banner-palms.webp":"202612493000","assets/level-01.webp":"202612558000","assets/level-02.webp":"202612558000","assets/level-03.webp":"202612558000","assets/level-04.webp":"202612558000","assets/level-05.webp":"202612558000","assets/level-06.webp":"202612558000","assets/level-07.webp":"202612558000","assets/level-08.webp":"202612558000","assets/level-09.webp":"202612558000","assets/level-10.webp":"202612558000","assets/level-11.webp":"202612558000","assets/level-12.webp":"202612558000","assets/level-13.webp":"202612558000","assets/level-14.webp":"202612558000","assets/level-15.webp":"202612558000","assets/level-16.webp":"202612558000","assets/level-17.webp":"202612558000","assets/level-18.webp":"202612558000","assets/level-19.webp":"202612558000","assets/level-20.webp":"202612558000","assets/level-21.webp":"202612558000","assets/level-22.webp":"202612558000","assets/level-23.webp":"202612558000","assets/level-24.webp":"202612558000","assets/level-25.webp":"202612558000","assets/level-26.webp":"202612558000","assets/level-27.webp":"202612558000","assets/level-28.webp":"202612558000","assets/level-29.webp":"202612558000","assets/level-30.webp":"202612558000","assets/level-31.webp":"202612558000","assets/level-32.webp":"202612558000","assets/level-33.webp":"202612558000","assets/level-34.webp":"202612558000","assets/level-35.webp":"202612558000","assets/level-36.webp":"202612558000","assets/level-37.webp":"202612558000","assets/level-38.webp":"202612558000","assets/level-39.webp":"202612558000","assets/level-40.webp":"202612558000","assets/level-41.webp":"202612558000","assets/level-42.webp":"202612558000","assets/level-43.webp":"202612558000","assets/level-44.webp":"202612558000","assets/level-45.webp":"202612558000","assets/level-46.webp":"202612558000","assets/level-47.webp":"202612558000","assets/level-48.webp":"202612558000","assets/level-49.webp":"202612558000","assets/level-50.webp":"202612558000","assets/level-51.webp":"202612558000","assets/level-52.webp":"202612558000","assets/level-53.webp":"202612558000","assets/level-54.webp":"202612558000","assets/level-55.webp":"202612558000","assets/level-56.webp":"202612558000","assets/level-57.webp":"202612558000","assets/level-58.webp":"202612558000","assets/level-59.webp":"202612558000","assets/level-60.webp":"202612558000"};
-var MANIFEST={"assets/gift-sound8-warrior.mp3":-1,"assets/gift-sound7-warrior.mp3":-1,"assets/gift-sound4-warrior.mp3":-1,"assets/gift-sound3-warrior.mp3":-1,"assets/game-bingo.webp":-1,"assets/gift-badge-1m.webp":-1,"assets/gift-badge-10m.webp":-1,"assets/gift-badge-100m.webp":-1,"assets/gift-sound2-warrior.mp3":-1,"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/gift-cat-alpha.mp4":8,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":26,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":22,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/game-trivia.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":7,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":-1,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":-1,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":-1,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":-1,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":1,"assets/gift-palace-icon.webp":-1,"assets/gift-palace.mp4":26,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":-1,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26,"assets/entry-bg.webp":5,"assets/gift-sound-heart.mp3":-1,"assets/gift-sound-kiss.mp3":-1,"assets/gift-sound-rose.mp3":2,"assets/gift-sound-cat.mp3":-1,"assets/gift-sound-batman.mp3":2,"assets/gift-sound-fireworks.mp3":-1,"assets/gift-sound-poop.mp3":-1,"assets/gift-sound-palace.mp3":-1,"assets/gift-sound-bra.mp3":-1,"assets/gift-sound2-heart.mp3":-1,"assets/gift-sound2-kiss.mp3":2,"assets/gift-sound2-rose.mp3":2,"assets/gift-sound2-cat.mp3":-1,"assets/gift-sound2-batman.mp3":2,"assets/gift-sound2-fireworks.mp3":-1,"assets/gift-sound2-poop.mp3":-1,"assets/gift-sound2-palace.mp3":2,"assets/gift-sound2-bra.mp3":-1,"assets/gift-sound3-heart.mp3":2,"assets/gift-sound3-kiss.mp3":-1,"assets/gift-sound3-rose.mp3":2,"assets/gift-sound3-cat.mp3":2,"assets/gift-sound3-batman.mp3":2,"assets/gift-sound3-fireworks.mp3":2,"assets/gift-sound3-poop.mp3":2,"assets/gift-sound3-palace.mp3":2,"assets/gift-sound3-bra.mp3":2,"assets/gift-sound4-batman.mp3":2,"assets/gift-sound4-bra.mp3":2,"assets/gift-sound4-heart.mp3":2,"assets/gift-sound4-palace.mp3":2,"assets/gift-sound4-poop.mp3":2,"assets/gift-sound5-rose.mp3":2,"assets/gift-sound5-cat.mp3":2,"assets/gift-sound6-cat.mp3":2,"assets/gift-sound7-cat.mp3":2,"assets/app-logo-cut.webp":-1,"assets/gift-sound8-kiss.mp3":-1,"assets/gift-sound9-rose.mp3":2,"assets/gift-blueroses-hero.webp":-1,"assets/gift-blueroses-icon.webp":-1,"assets/gift-blueroses.mp4":23,"assets/gift-blueroses.webp":-1,"assets/gift-cake-hero.webp":-1,"assets/gift-cake-icon.webp":-1,"assets/gift-cake.mp4":38,"assets/gift-cake.webp":-1,"assets/gift-candy-hero.webp":-1,"assets/gift-candy-icon.webp":-1,"assets/gift-candy.mp4":34,"assets/gift-candy.webp":-1,"assets/gift-ferrari-hero.webp":-1,"assets/gift-ferrari-icon.webp":-1,"assets/gift-ferrari.mp4":26,"assets/gift-ferrari.webp":-1,"assets/gift-grandfireworks-hero.webp":-1,"assets/gift-grandfireworks-icon.webp":-1,"assets/gift-grandfireworks.mp4":30,"assets/gift-grandfireworks-v2.mp4":9,"assets/gift-grandfireworks.webp":-1,"assets/gift-halwa-hero.webp":-1,"assets/gift-halwa-icon.webp":-1,"assets/gift-halwa.mp4":26,"assets/gift-halwa.webp":-1,"assets/gift-kabsa-hero.webp":-1,"assets/gift-kabsa-icon.webp":-1,"assets/gift-kabsa.mp4":33,"assets/gift-kabsa.webp":-1,"assets/gift-matcha-hero.webp":-1,"assets/gift-matcha-icon.webp":-1,"assets/gift-matcha.mp4":19,"assets/gift-matcha.webp":-1,"assets/gift-pearl-hero.webp":-1,"assets/gift-pearl-icon.webp":-1,"assets/gift-pearl.mp4":36,"assets/gift-pearl.webp":-1,"assets/gift-sound-blueroses.m4a":-1,"assets/gift-sound-cake.m4a":-1,"assets/gift-sound-candy.m4a":-1,"assets/gift-sound-ferrari.m4a":-1,"assets/gift-sound-grandfireworks.m4a":-1,"assets/gift-sound-halwa.m4a":-1,"assets/gift-sound-kabsa.m4a":-1,"assets/gift-sound-matcha.m4a":-1,"assets/gift-sound-pearl.m4a":-1,"assets/gift-blueroses-alpha.mp4":12,"assets/gift-boxer-alpha.mp4":8,"assets/gift-boxer-icon.webp":-1,"assets/gift-boxer.webp":-1,"assets/gift-cake-alpha.mp4":13,"assets/gift-candy-alpha.mp4":12,"assets/gift-ferrari-alpha.mp4":9,"assets/gift-halwa-alpha.mp4":10,"assets/gift-kabsa-alpha.mp4":11,"assets/gift-loverskiss-alpha.mp4":6,"assets/gift-loverskiss-icon.webp":-1,"assets/gift-loverskiss.webp":-1,"assets/gift-matcha-alpha.mp4":7,"assets/gift-palace-alpha.mp4":2,"assets/gift-pearl-alpha.mp4":12,"assets/gift-sound-boxer.m4a":-1,"assets/gift-sound-loverskiss.m4a":-1,"assets/gift-sound-sport.m4a":1,"assets/gift-sound-v60.m4a":-1,"assets/gift-sound-yacht.m4a":-1,"assets/gift-sport-alpha.mp4":5,"assets/gift-sport-icon.webp":-1,"assets/gift-sport.webp":-1,"assets/gift-v60-alpha.mp4":6,"assets/gift-v60-icon.webp":-1,"assets/gift-v60.webp":-1,"assets/gift-yacht-alpha.mp4":8,"assets/gift-yacht-icon.webp":-1,"assets/gift-yacht.webp":-1,"assets/frame-rose.webp":3,"assets/frame-rose-anim.webp":24,"assets/frame-royal.webp":3,"assets/frame-royal-anim.webp":26,"assets/frame-ruby.webp":3,"assets/frame-ruby-anim.webp":22,"assets/game-secret.webp":4,"assets/game-daily-trophy.webp":9,"assets/batman-city.webp":6,"assets/desert-night.webp":7,"assets/rose-twilight.webp":9,"assets/banner-lantern.webp":-1,"assets/banner-pink.webp":2,"assets/banner-hearts.webp":-1,"assets/banner-firewave.webp":2,"assets/banner-roses.webp":2,"assets/banner-batcity.webp":-1,"assets/banner-mooncloud.webp":-1,"assets/banner-wavebolt.webp":2,"assets/banner-palms.webp":2,"assets/pfbg-palace.webp":4,"assets/banner-pfpalace.webp":4,"assets/banner-pfroses.webp":3,"assets/banner-pfstars.webp":2,"assets/pfbg-roses.webp":3,"assets/pfbg-stars.webp":3,"assets/frame-turquoise-wave.webp":2,"assets/frame-turquoise-wave-anim.webp":70,"assets/frame-crystal-hearts.webp":2,"assets/frame-crystal-hearts-anim.webp":62,"assets/frame-blue-flame.webp":2,"assets/frame-blue-flame-anim.webp":63,"assets/pfbg-winter-sea.webp":3,"assets/pfbg-winter-sea.mp4":71,"assets/pfbg-amalfi.webp":6,"assets/pfbg-amalfi.mp4":71,"assets/pfbg-coffee-roses.webp":5,"assets/pfbg-coffee-roses.mp4":58,"assets/banner-pfwinter.webp":-1,"assets/banner-pfwinter.mp4":26,"assets/banner-pfamalfi.webp":3,"assets/banner-pfamalfi.mp4":36,"assets/banner-pfcoffee.webp":3,"assets/banner-pfcoffee.mp4":31,"assets/gift-warrior.mp4":12,"assets/gift-warrior.webp":-1,"assets/gift-warrior-icon.webp":-1,"assets/gift-sound-warrior.mp3":-1};
+var STAMPS={"assets/pfbg-winter-sea.mp4":"202612696000","assets/pfbg-winter-sea.webp":"202612696000","assets/pfbg-amalfi.mp4":"202612696000","assets/pfbg-amalfi.webp":"202612696000","assets/pfbg-coffee-roses.mp4":"202612696000","assets/pfbg-coffee-roses.webp":"202612696000","assets/banner-pfwinter.mp4":"202612696000","assets/banner-pfwinter.webp":"202612696000","assets/banner-pfamalfi.mp4":"202612696000","assets/banner-pfamalfi.webp":"202612696000","assets/banner-pfcoffee.mp4":"202612696000","assets/banner-pfcoffee.webp":"202612696000","assets/gift-sound8-warrior.mp3":"202612645000","assets/gift-sound7-warrior.mp3":"202612644000","assets/gift-sound4-warrior.mp3":"202612640000","assets/gift-sound3-warrior.mp3":"202612637000","assets/game-bingo.webp":"202612636000","assets/gift-badge-1m.webp":"202612635000","assets/gift-badge-10m.webp":"202612635000","assets/gift-badge-100m.webp":"202612635000","assets/gift-sound2-warrior.mp3":"202612635000","assets/gift-warrior.mp4":"202612634000","assets/gift-warrior.webp":"202612634000","assets/gift-warrior-icon.webp":"202612634000","assets/gift-sound-warrior.mp3":"202612634000","assets/gift-cat-alpha.mp4":"202612633000","assets/gift-grandfireworks-v2.mp4":"202612631000","assets/gift-heart-icon.webp":"202612602000","assets/gift-kiss-icon.webp":"202612602000","assets/gift-rose-icon.webp":"202612602000","assets/gift-cat-icon.webp":"202612602000","assets/gift-batman-icon.webp":"202612602000","assets/gift-fireworks-icon.webp":"202612602000","assets/gift-poop-icon.webp":"202612602000","assets/gift-matcha-icon.webp":"202612602000","assets/gift-v60-icon.webp":"202612602000","assets/gift-candy-icon.webp":"202612602000","assets/gift-kabsa-icon.webp":"202612602000","assets/gift-halwa-icon.webp":"202612602000","assets/gift-cake-icon.webp":"202612602000","assets/gift-blueroses-icon.webp":"202612602000","assets/gift-grandfireworks-icon.webp":"202612602000","assets/gift-pearl-icon.webp":"202612602000","assets/gift-ferrari-icon.webp":"202612602000","assets/gift-yacht-icon.webp":"202612602000","assets/gift-bra-icon.webp":"202612602000","assets/gift-boxer-icon.webp":"202612602000","assets/gift-palace-icon.webp":"202612602000","assets/gift-sport-icon.webp":"202612602000","assets/gift-loverskiss-icon.webp":"202612602000","assets/game-wyr.webp":"202612465000","assets/game-qa.webp":"202612465000","assets/game-daily-trophy.webp":"202612469000","assets/gift-palace.mp4":"202612336000","assets/gift-palace-hero.webp":"202612336000","assets/frame-pink.webp":"202612324000","assets/frame-pink-anim.webp":"202612324000","assets/frame-fire-real.webp":"202612324000","assets/frame-fire-real-anim.webp":"202612324000","assets/gift-blueroses-alpha.mp4":"202612370000","assets/gift-boxer-alpha.mp4":"202612370000","assets/gift-boxer-icon.webp":"202612370000","assets/gift-boxer.webp":"202612370000","assets/gift-bra-alpha.mp4":"202612370000","assets/gift-cake-alpha.mp4":"202612370000","assets/gift-candy-alpha.mp4":"202612370000","assets/gift-ferrari-alpha.mp4":"202612370000","assets/gift-halwa-alpha.mp4":"202612370000","assets/gift-kabsa-alpha.mp4":"202612370000","assets/gift-loverskiss-alpha.mp4":"202612370000","assets/gift-loverskiss-icon.webp":"202612370000","assets/gift-loverskiss.webp":"202612370000","assets/gift-matcha-alpha.mp4":"202612370000","assets/gift-palace-alpha.mp4":"202612370000","assets/gift-pearl-alpha.mp4":"202612370000","assets/gift-sound-boxer.m4a":"202612370000","assets/gift-sound-loverskiss.m4a":"202612370000","assets/gift-sound-sport.m4a":"202612370000","assets/gift-sound-v60.m4a":"202612370000","assets/gift-sound-yacht.m4a":"202612370000","assets/gift-sport-alpha.mp4":"202612370000","assets/gift-sport-icon.webp":"202612370000","assets/gift-sport.webp":"202612370000","assets/gift-v60-alpha.mp4":"202612370000","assets/gift-v60-icon.webp":"202612370000","assets/gift-v60.webp":"202612370000","assets/gift-yacht-alpha.mp4":"202612370000","assets/gift-yacht-icon.webp":"202612370000","assets/gift-yacht.webp":"202612370000","assets/frame-rose.webp":"202612420000","assets/frame-rose-anim.webp":"202612420000","assets/frame-royal.webp":"202612420000","assets/frame-royal-anim.webp":"202612420000","assets/frame-ruby.webp":"202612420000","assets/frame-ruby-anim.webp":"202612420000","assets/batman-city.webp":"202612487000","assets/desert-night.webp":"202612487000","assets/rose-twilight.webp":"202612487000","assets/banner-lantern.webp":"202612491000","assets/banner-pink.webp":"202612491000","assets/banner-hearts.webp":"202612491000","assets/banner-firewave.webp":"202612491000","assets/banner-roses.webp":"202612493000","assets/banner-batcity.webp":"202612493000","assets/banner-mooncloud.webp":"202612493000","assets/banner-wavebolt.webp":"202612493000","assets/banner-palms.webp":"202612493000","assets/level-01.webp":"202612558000","assets/level-02.webp":"202612558000","assets/level-03.webp":"202612558000","assets/level-04.webp":"202612558000","assets/level-05.webp":"202612558000","assets/level-06.webp":"202612558000","assets/level-07.webp":"202612558000","assets/level-08.webp":"202612558000","assets/level-09.webp":"202612558000","assets/level-10.webp":"202612558000","assets/level-11.webp":"202612558000","assets/level-12.webp":"202612558000","assets/level-13.webp":"202612558000","assets/level-14.webp":"202612558000","assets/level-15.webp":"202612558000","assets/level-16.webp":"202612558000","assets/level-17.webp":"202612558000","assets/level-18.webp":"202612558000","assets/level-19.webp":"202612558000","assets/level-20.webp":"202612558000","assets/level-21.webp":"202612558000","assets/level-22.webp":"202612558000","assets/level-23.webp":"202612558000","assets/level-24.webp":"202612558000","assets/level-25.webp":"202612558000","assets/level-26.webp":"202612558000","assets/level-27.webp":"202612558000","assets/level-28.webp":"202612558000","assets/level-29.webp":"202612558000","assets/level-30.webp":"202612558000","assets/level-31.webp":"202612558000","assets/level-32.webp":"202612558000","assets/level-33.webp":"202612558000","assets/level-34.webp":"202612558000","assets/level-35.webp":"202612558000","assets/level-36.webp":"202612558000","assets/level-37.webp":"202612558000","assets/level-38.webp":"202612558000","assets/level-39.webp":"202612558000","assets/level-40.webp":"202612558000","assets/level-41.webp":"202612558000","assets/level-42.webp":"202612558000","assets/level-43.webp":"202612558000","assets/level-44.webp":"202612558000","assets/level-45.webp":"202612558000","assets/level-46.webp":"202612558000","assets/level-47.webp":"202612558000","assets/level-48.webp":"202612558000","assets/level-49.webp":"202612558000","assets/level-50.webp":"202612558000","assets/level-51.webp":"202612558000","assets/level-52.webp":"202612558000","assets/level-53.webp":"202612558000","assets/level-54.webp":"202612558000","assets/level-55.webp":"202612558000","assets/level-56.webp":"202612558000","assets/level-57.webp":"202612558000","assets/level-58.webp":"202612558000","assets/level-59.webp":"202612558000","assets/level-60.webp":"202612558000"};
+var MANIFEST={"assets/gift-sound8-warrior.mp3":-1,"assets/gift-sound7-warrior.mp3":-1,"assets/gift-sound4-warrior.mp3":-1,"assets/gift-sound3-warrior.mp3":-1,"assets/game-bingo.webp":-1,"assets/gift-badge-1m.webp":-1,"assets/gift-badge-10m.webp":-1,"assets/gift-badge-100m.webp":-1,"assets/gift-sound2-warrior.mp3":-1,"assets/gift-heart.mp4":23,"assets/gift-rose.mp4":19,"assets/gift-kiss.mp4":29,"assets/gift-batman.mp4":50,"assets/gift-cat.mp4":32,"assets/gift-cat-alpha.mp4":8,"assets/small-heart.mp4":2,"assets/small-kiss.mp4":2,"assets/small-rose.mp4":2,"assets/small-cat.mp4":3,"assets/small-batman.mp4":3,"assets/small-dance.mp4":4,"assets/small-poop.mp4":4,"assets/small-hammer.mp4":5,"assets/small-bra.mp4":4,"assets/small-palace.mp4":7,"assets/avatar-batman.webp":-1,"assets/avatar-batwoman.webp":-1,"assets/castle-night.webp":2,"assets/castle.webp":7,"assets/frame-batman-anim.webp":9,"assets/frame-batman.webp":-1,"assets/frame-batwoman-anim.webp":11,"assets/frame-batwoman.webp":2,"assets/frame-fire-real-anim.webp":26,"assets/frame-fire-real.webp":2,"assets/frame-ice-anim.webp":12,"assets/frame-ice.webp":2,"assets/frame-pink-anim.webp":22,"assets/frame-pink.webp":2,"assets/frame-snow-anim.webp":11,"assets/frame-snow.webp":-1,"assets/game-challenge.webp":-1,"assets/game-qa.webp":-1,"assets/game-wyr.webp":-1,"assets/game-trivia.webp":-1,"assets/gift-batman-cut.webp":-1,"assets/gift-batman-icon.webp":-1,"assets/gift-batman.webp":-1,"assets/gift-bra-alpha.mp4":7,"assets/gift-bra-cut.webp":3,"assets/gift-bra-icon.webp":-1,"assets/gift-bra.webp":-1,"assets/gift-cat-cut.webp":2,"assets/gift-cat-icon.webp":-1,"assets/gift-cat.webp":-1,"assets/gift-dance-cut.webp":-1,"assets/gift-dance-icon.webp":2,"assets/gift-dance.mp4":106,"assets/gift-dance.webp":-1,"assets/gift-fireworks-cut.webp":2,"assets/gift-fireworks-icon.webp":-1,"assets/gift-fireworks.webp":2,"assets/gift-hammer-alpha.mp4":25,"assets/gift-hammer-cut.webp":-1,"assets/gift-hammer-icon.webp":-1,"assets/gift-hammer.webp":-1,"assets/gift-heart-cut.webp":-1,"assets/gift-heart-icon.webp":-1,"assets/gift-heart.webp":-1,"assets/gift-kiss-cut.webp":2,"assets/gift-kiss-icon.webp":-1,"assets/gift-kiss.webp":-1,"assets/gift-palace-cut.webp":-1,"assets/gift-palace-hero.webp":1,"assets/gift-palace-icon.webp":-1,"assets/gift-palace.mp4":26,"assets/gift-palace.webp":-1,"assets/gift-poop-alpha.mp4":19,"assets/gift-poop-cut.webp":-1,"assets/gift-poop-icon.webp":-1,"assets/gift-poop.webp":-1,"assets/gift-rose-cut.webp":2,"assets/gift-rose-icon.webp":-1,"assets/gift-rose.webp":-1,"assets/kharj-palms.webp":5,"assets/mood-busy.webp":-1,"assets/mood-hadi.webp":-1,"assets/mood-hug.webp":-1,"assets/mood-mabsout.webp":-1,"assets/mood-mushtaq.webp":-1,"assets/mood-none.webp":-1,"assets/mood-rayeq.webp":-1,"assets/mood-sleepy.webp":-1,"assets/mood-thinking.webp":-1,"assets/rose-sea.webp":7,"assets/salalah-sea.webp":3,"assets/gift-bra.mp4":41,"assets/gift-dance-alpha.mp4":98,"assets/gift-heart-alpha.mp4":22,"assets/gift-kiss-alpha.mp4":26,"assets/entry-bg.webp":5,"assets/gift-sound-heart.mp3":-1,"assets/gift-sound-kiss.mp3":-1,"assets/gift-sound-rose.mp3":2,"assets/gift-sound-cat.mp3":-1,"assets/gift-sound-batman.mp3":2,"assets/gift-sound-fireworks.mp3":-1,"assets/gift-sound-poop.mp3":-1,"assets/gift-sound-palace.mp3":-1,"assets/gift-sound-bra.mp3":-1,"assets/gift-sound2-heart.mp3":-1,"assets/gift-sound2-kiss.mp3":2,"assets/gift-sound2-rose.mp3":2,"assets/gift-sound2-cat.mp3":-1,"assets/gift-sound2-batman.mp3":2,"assets/gift-sound2-fireworks.mp3":-1,"assets/gift-sound2-poop.mp3":-1,"assets/gift-sound2-palace.mp3":2,"assets/gift-sound2-bra.mp3":-1,"assets/gift-sound3-heart.mp3":2,"assets/gift-sound3-kiss.mp3":-1,"assets/gift-sound3-rose.mp3":2,"assets/gift-sound3-cat.mp3":2,"assets/gift-sound3-batman.mp3":2,"assets/gift-sound3-fireworks.mp3":2,"assets/gift-sound3-poop.mp3":2,"assets/gift-sound3-palace.mp3":2,"assets/gift-sound3-bra.mp3":2,"assets/gift-sound4-batman.mp3":2,"assets/gift-sound4-bra.mp3":2,"assets/gift-sound4-heart.mp3":2,"assets/gift-sound4-palace.mp3":2,"assets/gift-sound4-poop.mp3":2,"assets/gift-sound5-rose.mp3":2,"assets/gift-sound5-cat.mp3":2,"assets/gift-sound6-cat.mp3":2,"assets/gift-sound7-cat.mp3":2,"assets/app-logo-cut.webp":-1,"assets/gift-sound8-kiss.mp3":-1,"assets/gift-sound9-rose.mp3":2,"assets/gift-blueroses-hero.webp":-1,"assets/gift-blueroses-icon.webp":-1,"assets/gift-blueroses.mp4":23,"assets/gift-blueroses.webp":-1,"assets/gift-cake-hero.webp":-1,"assets/gift-cake-icon.webp":-1,"assets/gift-cake.mp4":38,"assets/gift-cake.webp":-1,"assets/gift-candy-hero.webp":-1,"assets/gift-candy-icon.webp":-1,"assets/gift-candy.mp4":34,"assets/gift-candy.webp":-1,"assets/gift-ferrari-hero.webp":-1,"assets/gift-ferrari-icon.webp":-1,"assets/gift-ferrari.mp4":26,"assets/gift-ferrari.webp":-1,"assets/gift-grandfireworks-hero.webp":-1,"assets/gift-grandfireworks-icon.webp":-1,"assets/gift-grandfireworks.mp4":30,"assets/gift-grandfireworks-v2.mp4":9,"assets/gift-grandfireworks.webp":-1,"assets/gift-halwa-hero.webp":-1,"assets/gift-halwa-icon.webp":-1,"assets/gift-halwa.mp4":26,"assets/gift-halwa.webp":-1,"assets/gift-kabsa-hero.webp":-1,"assets/gift-kabsa-icon.webp":-1,"assets/gift-kabsa.mp4":33,"assets/gift-kabsa.webp":-1,"assets/gift-matcha-hero.webp":-1,"assets/gift-matcha-icon.webp":-1,"assets/gift-matcha.mp4":19,"assets/gift-matcha.webp":-1,"assets/gift-pearl-hero.webp":-1,"assets/gift-pearl-icon.webp":-1,"assets/gift-pearl.mp4":36,"assets/gift-pearl.webp":-1,"assets/gift-sound-blueroses.m4a":-1,"assets/gift-sound-cake.m4a":-1,"assets/gift-sound-candy.m4a":-1,"assets/gift-sound-ferrari.m4a":-1,"assets/gift-sound-grandfireworks.m4a":-1,"assets/gift-sound-halwa.m4a":-1,"assets/gift-sound-kabsa.m4a":-1,"assets/gift-sound-matcha.m4a":-1,"assets/gift-sound-pearl.m4a":-1,"assets/gift-blueroses-alpha.mp4":12,"assets/gift-boxer-alpha.mp4":8,"assets/gift-boxer-icon.webp":-1,"assets/gift-boxer.webp":-1,"assets/gift-cake-alpha.mp4":13,"assets/gift-candy-alpha.mp4":12,"assets/gift-ferrari-alpha.mp4":9,"assets/gift-halwa-alpha.mp4":10,"assets/gift-kabsa-alpha.mp4":11,"assets/gift-loverskiss-alpha.mp4":6,"assets/gift-loverskiss-icon.webp":-1,"assets/gift-loverskiss.webp":-1,"assets/gift-matcha-alpha.mp4":7,"assets/gift-palace-alpha.mp4":2,"assets/gift-pearl-alpha.mp4":12,"assets/gift-sound-boxer.m4a":-1,"assets/gift-sound-loverskiss.m4a":-1,"assets/gift-sound-sport.m4a":1,"assets/gift-sound-v60.m4a":-1,"assets/gift-sound-yacht.m4a":-1,"assets/gift-sport-alpha.mp4":5,"assets/gift-sport-icon.webp":-1,"assets/gift-sport.webp":-1,"assets/gift-v60-alpha.mp4":6,"assets/gift-v60-icon.webp":-1,"assets/gift-v60.webp":-1,"assets/gift-yacht-alpha.mp4":8,"assets/gift-yacht-icon.webp":-1,"assets/gift-yacht.webp":-1,"assets/frame-rose.webp":3,"assets/frame-rose-anim.webp":24,"assets/frame-royal.webp":3,"assets/frame-royal-anim.webp":26,"assets/frame-ruby.webp":3,"assets/frame-ruby-anim.webp":22,"assets/game-secret.webp":4,"assets/game-daily-trophy.webp":9,"assets/batman-city.webp":6,"assets/desert-night.webp":7,"assets/rose-twilight.webp":9,"assets/banner-lantern.webp":-1,"assets/banner-pink.webp":2,"assets/banner-hearts.webp":-1,"assets/banner-firewave.webp":2,"assets/banner-roses.webp":2,"assets/banner-batcity.webp":-1,"assets/banner-mooncloud.webp":-1,"assets/banner-wavebolt.webp":2,"assets/banner-palms.webp":2,"assets/pfbg-palace.webp":4,"assets/banner-pfpalace.webp":4,"assets/banner-pfroses.webp":3,"assets/banner-pfstars.webp":2,"assets/pfbg-roses.webp":3,"assets/pfbg-stars.webp":3,"assets/frame-turquoise-wave.webp":2,"assets/frame-turquoise-wave-anim.webp":70,"assets/frame-crystal-hearts.webp":2,"assets/frame-crystal-hearts-anim.webp":62,"assets/frame-blue-flame.webp":2,"assets/frame-blue-flame-anim.webp":63,"assets/pfbg-winter-sea.webp":2,"assets/pfbg-winter-sea.mp4":44,"assets/pfbg-amalfi.webp":5,"assets/pfbg-amalfi.mp4":50,"assets/pfbg-coffee-roses.webp":4,"assets/pfbg-coffee-roses.mp4":41,"assets/banner-pfwinter.webp":-1,"assets/banner-pfwinter.mp4":13,"assets/banner-pfamalfi.webp":3,"assets/banner-pfamalfi.mp4":23,"assets/banner-pfcoffee.webp":2,"assets/banner-pfcoffee.mp4":20,"assets/gift-warrior.mp4":12,"assets/gift-warrior.webp":-1,"assets/gift-warrior-icon.webp":-1,"assets/gift-sound-warrior.mp3":-1};
 var cache={};
 var TYPES={m4a:"audio/mp4",mp3:"audio/mpeg",mp4:"video/mp4",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",json:"application/json",webmanifest:"application/manifest+json"};
 function typeOf(u){var e=(u.split(".").pop()||"").toLowerCase();return TYPES[e]||"application/octet-stream";}
@@ -10273,7 +10290,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612695000";
+var MAJLIS_BUILD = "202612696000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -11631,12 +11648,12 @@ var PFBGS = {
     banner:"pfroses"},
   stars:{name:"نجوم كحلية", dark:1, img:"assets/pfbg-stars.webp?v=a1",
     banner:"pfstars"},
-  wintersea:{name:"بحر الشتاء", dark:1, img:"assets/pfbg-winter-sea.webp?v=a1",
-    video:"assets/pfbg-winter-sea.mp4?v=a1", banner:"pfwinter"},
-  amalfi:{name:"أمالفي الغروب", img:"assets/pfbg-amalfi.webp?v=a1",
-    video:"assets/pfbg-amalfi.mp4?v=a1", banner:"pfamalfi"},
-  coffeeroses:{name:"قهوة وورود", dark:1, img:"assets/pfbg-coffee-roses.webp?v=a1",
-    video:"assets/pfbg-coffee-roses.mp4?v=a1", banner:"pfcoffee"}
+  wintersea:{name:"بحر الشتاء", dark:1, img:"assets/pfbg-winter-sea.webp?v=a2",
+    video:"assets/pfbg-winter-sea.mp4?v=a2", banner:"pfwinter"},
+  amalfi:{name:"أمالفي الغروب", img:"assets/pfbg-amalfi.webp?v=a2",
+    video:"assets/pfbg-amalfi.mp4?v=a2", banner:"pfamalfi"},
+  coffeeroses:{name:"قهوة وورود", dark:1, img:"assets/pfbg-coffee-roses.webp?v=a2",
+    video:"assets/pfbg-coffee-roses.mp4?v=a2", banner:"pfcoffee"}
 };
 var PFGB_ORDER = ["palace","roses","stars","wintersea","amalfi",
   "coffeeroses"];
@@ -12067,7 +12084,7 @@ function myMemberNumbers(){
   return {p:myBalance(),
     pt:guest ? (guest.pointsTs || 0) : pointsTsOf(me),
     g:giftSummary(guest ? guest.gifts : giftLedgerOf(me)),
-    bg:dispPbg(me),
+    bg:dispPbgRaw(me),
     bgt:guest ? (guest.pbgTs || 0) : pbgTsOf(me)};
 }
 function memberNumbersDiffer(cur, nums){
@@ -13115,12 +13132,12 @@ var BANNERS = {
   pfroses:{name:"ورود وردية", img:"assets/banner-pfroses.webp?v=a1",
     ink:"dark"},
   pfstars:{name:"نجوم كحلية", img:"assets/banner-pfstars.webp?v=a1"},
-  pfwinter:{name:"بحر الشتاء", img:"assets/banner-pfwinter.webp?v=a1",
-    video:"assets/banner-pfwinter.mp4?v=a1"},
-  pfamalfi:{name:"أمالفي الغروب", img:"assets/banner-pfamalfi.webp?v=a1",
-    video:"assets/banner-pfamalfi.mp4?v=a1"},
-  pfcoffee:{name:"قهوة وورود", img:"assets/banner-pfcoffee.webp?v=a1",
-    video:"assets/banner-pfcoffee.mp4?v=a1"}
+  pfwinter:{name:"بحر الشتاء", img:"assets/banner-pfwinter.webp?v=a2",
+    video:"assets/banner-pfwinter.mp4?v=a2"},
+  pfamalfi:{name:"أمالفي الغروب", img:"assets/banner-pfamalfi.webp?v=a2",
+    video:"assets/banner-pfamalfi.mp4?v=a2"},
+  pfcoffee:{name:"قهوة وورود", img:"assets/banner-pfcoffee.webp?v=a2",
+    video:"assets/banner-pfcoffee.mp4?v=a2"}
 };
 function cleanBanner(v){ return BANNERS[v] ? v : ""; }
 /* الخلفيات مرتبطة (his order 2026-12-31): the profile
@@ -13154,31 +13171,176 @@ function storeBanner(id, v, ts){
 }
 /* animated background loops (بحر الشتاء / أمالفي الغروب /
    قهوة وورد): a muted looping <video> in the exact same
-   rectangle as the still artwork, resting on its poster until
-   it is actually on screen. The file is resolved through the
-   publish loader only when first seen, so a long الساحة feed
-   never downloads or decodes every banner at once; leaving
-   the screen pauses it where it stands. Reduced motion keeps
-   the still poster. */
-var assetVideoIO = null;
+   rectangle as the still artwork, with that still — the
+   video's own first frame — painted immediately underneath
+   it. The video stays transparent until it is truly
+   playing and fades back to the still on any stall, so the
+   background is coloured from the first instant and can
+   never flash white or black while it loads, while another
+   clip takes its decoder, or at the loop seam (his report
+   2027-01-01). Only the few backgrounds actually on screen
+   load and play — the profile/preview first, then the
+   nearest arena banners, three at most — so a long الساحة
+   feed never sets a dozen decoders fighting over the same
+   loop, which was the flicker and the black-and-white.
+   A background hidden under another page pauses too.
+   Reduced motion keeps the still alone. */
+var assetVideoIO = null, assetVideoRefreshAt = 0;
 function assetVideoHtml(cls, src, poster){
   if(!src || (typeof frameReduced !== "undefined" && frameReduced))
     return '<img class="' + cls + '" src="' + poster +
       '" alt="" aria-hidden="true" draggable="false">';
-  return '<video class="' + cls + ' asset-video" ' +
-    'data-asset-video="' + src + '" data-asset-poster="' + poster +
-    '" muted loop playsinline preload="metadata" ' +
-    'aria-hidden="true" tabindex="-1"></video>';
+  var eager = cls !== "banner-img";
+  return '<span class="' + cls + ' asset-bg" aria-hidden="true">' +
+    '<img class="asset-poster" src="' + poster + '" alt="" ' +
+      'draggable="false" decoding="async" ' +
+      (eager ? 'fetchpriority="high"' : 'loading="lazy"') + '>' +
+    '<video class="asset-video" data-asset-video="' + src +
+      '" data-asset-poster="' + poster + '" muted loop ' +
+      'playsinline preload="auto" disablepictureinpicture ' +
+      'tabindex="-1"></video></span>';
 }
 function pfbgArtHtml(pb, cls){
   if(!pb) return "";
   return assetVideoHtml(cls, pb.video, pb.img);
 }
+function assetVideoPriority(v){
+  var c = v.parentNode ? v.parentNode.className : "";
+  if(/pf-bg-img|pfbg-art|seat-mini-bg/.test(c)) return 3;
+  if(/banner-img/.test(c)) return 1;
+  return 2;
+}
+/* a background standing under another page is not on screen,
+   however much of the viewport its rectangle still covers:
+   the arena banners under حسابي, the profile under خلفية
+   الملف or منشوراتي, everything under الإعدادات */
+function assetVideoCovered(v){
+  var layers = [["pfbgSheet",6],["composePage",6],
+    ["accountSheet",6],["settingsSheet",6],["frameSheet",6],
+    ["moodSheet",6],["themeSheet",6],["nameSheet",6],
+    ["storeSheet",6],["arenaNotifSheet",6],["giftSheet",6],
+    ["onlineSheet",6],["gamePickSheet",6],
+    ["levelInfoSheet",6],["postPage",5],["pfPostsPage",5],
+    ["pfGiftsPage",5],["seatMiniSheet",4],["profileSheet",3],
+    ["dmSheet",1]];
+  var own = 0;
+  layers.forEach(function(l){
+    var el = document.getElementById(l[0]);
+    if(el && el.contains(v) && l[1] > own) own = l[1];
+  });
+  return layers.some(function(l){
+    if(l[1] <= own) return false;
+    var el = document.getElementById(l[0]);
+    return !!(el && el.classList.contains("show") &&
+      !el.contains(v));
+  });
+}
+function assetVideoWanted(v){
+  return !!(v && v.isConnected &&
+    v.dataset.assetInView === "1" && !document.hidden &&
+    !(typeof giftPlaying !== "undefined" && giftPlaying) &&
+    !assetVideoCovered(v));
+}
+function assetVideoLimit(){
+  try{
+    if(navigator.connection && navigator.connection.saveData)
+      return 1;
+  }catch(e){}
+  var postPlaying = false;
+  document.querySelectorAll(".post-media-item.playing video")
+    .forEach(function(v){ if(!v.paused) postPlaying = true; });
+  return postPlaying ? 1 : 3;
+}
+function pauseAssetVideo(v){
+  v.classList.remove("is-playing");
+  if(!v.paused) v.pause();
+}
 function playAssetVideo(v){
-  if(!v || !v.isConnected || document.hidden) return;
+  if(!assetVideoWanted(v) || !v.getAttribute("src")) return;
   v.muted = true; v.defaultMuted = true; v.playsInline = true;
-  var pr = v.play();
-  if(pr && pr.catch) pr.catch(function(){});
+  try{ v.disableRemotePlayback = true; }catch(e){}
+  if(!v.paused && v.readyState >= 2){
+    v.classList.add("is-playing");
+    return;
+  }
+  var pr = null;
+  try{ pr = v.play(); }catch(e){
+    v.classList.remove("is-playing");
+    return;
+  }
+  if(pr && pr.catch) pr.catch(function(){
+    v.classList.remove("is-playing");
+  });
+}
+function loadAssetVideo(v){
+  if(v.getAttribute("src")){ playAssetVideo(v); return; }
+  if(v.dataset.assetLoading) return;
+  var failedAt = +v.dataset.assetFailedAt || 0;
+  if(failedAt && Date.now() - failedAt < 12000) return;
+  v.dataset.assetLoading = "1";
+  resolveAssetUrl(v.getAttribute("data-asset-video"))
+    .then(function(url){
+      delete v.dataset.assetLoading;
+      if(!v.isConnected || !url) return;
+      if(v.getAttribute("src") !== url){
+        v.src = url;
+        v.load();
+      }
+      refreshAssetVideos();
+    }).catch(function(){
+      delete v.dataset.assetLoading;
+      v.dataset.assetFailedAt = String(Date.now());
+      setTimeout(refreshAssetVideos, 12500);
+    });
+}
+function unloadAssetVideo(v){
+  pauseAssetVideo(v);
+  if(v.getAttribute("src")){
+    v.removeAttribute("src");
+    try{ v.load(); }catch(e){}
+  }
+}
+/* one scheduler for every animated background: the visible
+   profile/preview first, then the most-visible arena
+   banners, three playing at most; the rest rest on their
+   still, coloured and calm, until they are needed. Buffers
+   are kept for the chosen few plus the two most recently
+   seen, and released beyond that so paused decoders cannot
+   pile up behind the feed */
+function refreshAssetVideos(){
+  if(assetVideoRefreshAt) return;
+  assetVideoRefreshAt = setTimeout(function(){
+    assetVideoRefreshAt = 0;
+    var all = Array.prototype.slice.call(
+      document.querySelectorAll("video[data-asset-video]"));
+    if(!all.length) return;
+    var wanted = all.filter(assetVideoWanted);
+    wanted.sort(function(a, b){
+      var d = assetVideoPriority(b) - assetVideoPriority(a);
+      if(d) return d;
+      d = (+b.dataset.assetRatio || 0) -
+        (+a.dataset.assetRatio || 0);
+      if(d) return d;
+      d = (b.classList.contains("is-playing") ? 1 : 0) -
+        (a.classList.contains("is-playing") ? 1 : 0);
+      if(d) return d;
+      return all.indexOf(a) - all.indexOf(b);
+    });
+    var selected = wanted.slice(0, assetVideoLimit());
+    all.forEach(function(v){
+      if(selected.indexOf(v) >= 0) loadAssetVideo(v);
+      else pauseAssetVideo(v);
+    });
+    all.filter(function(v){
+      return v.getAttribute("src") &&
+        selected.indexOf(v) < 0;
+    }).sort(function(a, b){
+      return (+b.dataset.assetSeenAt || 0) -
+        (+a.dataset.assetSeenAt || 0);
+    }).forEach(function(v, i){
+      if(i >= 2) unloadAssetVideo(v);
+    });
+  }, 0);
 }
 function ensureAssetVideoIO(){
   if(assetVideoIO || !window.IntersectionObserver)
@@ -13190,27 +13352,15 @@ function ensureAssetVideoIO(){
         assetVideoIO.unobserve(v);
         return;
       }
-      v.dataset.assetInView = en.isIntersecting ? "1" : "";
-      if(en.isIntersecting){
-        if(v.getAttribute("src")) playAssetVideo(v);
-        else if(!v.dataset.assetLoading){
-          v.dataset.assetLoading = "1";
-          resolveAssetUrl(v.getAttribute("data-asset-video"))
-            .then(function(url){
-              delete v.dataset.assetLoading;
-              if(!v.isConnected) return;
-              if(url && v.getAttribute("src") !== url){
-                v.src = url;
-                v.load();
-              }
-              if(v.dataset.assetInView) playAssetVideo(v);
-            }).catch(function(){
-              delete v.dataset.assetLoading;
-            });
-        }
-      }else if(!v.paused) v.pause();
+      v.dataset.assetInView =
+        en.isIntersecting ? "1" : "";
+      v.dataset.assetRatio =
+        String(en.intersectionRatio || 0);
+      if(en.isIntersecting)
+        v.dataset.assetSeenAt = String(Date.now());
     });
-  }, {rootMargin:"90px", threshold:0.04});
+    refreshAssetVideos();
+  }, {rootMargin:"280px 0px", threshold:[0, 0.04, 0.3, 0.7]});
   return assetVideoIO;
 }
 function hydrateAssetVideos(root){
@@ -13225,40 +13375,146 @@ function hydrateAssetVideos(root){
     if(v.dataset.assetReady) return;
     v.dataset.assetReady = "1";
     v.muted = true; v.defaultMuted = true; v.playsInline = true;
-    var poster = v.getAttribute("data-asset-poster");
-    if(poster) resolveAssetUrl(poster).then(function(url){
-      if(url && v.isConnected) v.poster = url;
-    }).catch(function(){});
+    try{ v.disableRemotePlayback = true; }catch(e){}
+    v.addEventListener("playing", function(){
+      delete v.dataset.assetAttempts;
+      delete v.dataset.assetFailedAt;
+      if(v._assetFadeTimer){
+        clearTimeout(v._assetFadeTimer);
+        v._assetFadeTimer = 0;
+      }
+      v.dataset.assetSeenAt = String(Date.now());
+      if(assetVideoWanted(v)) v.classList.add("is-playing");
+      else pauseAssetVideo(v);
+    });
+    v.addEventListener("canplay", refreshAssetVideos);
+    /* the loop seam seeks without always firing playing
+       again: seeked/timeupdate put the moving picture back
+       over its still the moment it is truly moving */
+    ["seeked", "timeupdate"].forEach(function(ev){
+      v.addEventListener(ev, function(){
+        if(assetVideoWanted(v) && !v.paused &&
+           v.readyState >= 2){
+          if(v._assetFadeTimer){
+            clearTimeout(v._assetFadeTimer);
+            v._assetFadeTimer = 0;
+          }
+          v.classList.add("is-playing");
+        }
+      });
+    });
+    /* a momentary stall or the loop seam keeps the last
+       moving frame standing — fading to the still on every
+       hiccup was itself a flicker, a jump back to the first
+       frame and forth. Only a stall that truly lasts, or a
+       background no longer wanted on screen, fades back to
+       the coloured still underneath */
+    ["waiting", "stalled", "seeking", "pause", "emptied"]
+      .forEach(function(ev){
+        v.addEventListener(ev, function(){
+          if(!assetVideoWanted(v)){
+            v.classList.remove("is-playing");
+            return;
+          }
+          if(v._assetFadeTimer) return;
+          v._assetFadeTimer = setTimeout(function(){
+            v._assetFadeTimer = 0;
+            if(v.paused || v.readyState < 2)
+              v.classList.remove("is-playing");
+          }, 700);
+        });
+      });
     v.addEventListener("error", function(){
-      if(!v.isConnected || !poster) return;
-      var img = document.createElement("img");
-      img.className = v.className.replace(/\s*asset-video\b/, "");
-      img.alt = ""; img.setAttribute("aria-hidden", "true");
-      img.draggable = false;
-      resolveAssetUrl(poster).then(function(url){
-        img.src = url || poster;
-      }).catch(function(){ img.src = poster; });
-      v.parentNode.replaceChild(img, v);
-    }, true);
+      v.classList.remove("is-playing");
+      if(!v.getAttribute("src")) return;
+      var attempts = (+v.dataset.assetAttempts || 0) + 1;
+      v.dataset.assetAttempts = String(attempts);
+      v.dataset.assetFailedAt = String(Date.now() - 10000);
+      if(attempts < 3){
+        if(v.getAttribute("src")){
+          v.removeAttribute("src");
+          try{ v.load(); }catch(e){}
+        }
+        setTimeout(refreshAssetVideos, 2500);
+      }else if(v.parentNode){
+        /* the still underneath stands alone, coloured —
+           never a black rectangle where the loop failed */
+        v.parentNode.removeChild(v);
+      }
+    });
     var io = ensureAssetVideoIO();
     if(io) io.observe(v);
     else{
       v.dataset.assetInView = "1";
-      resolveAssetUrl(v.getAttribute("data-asset-video"))
-        .then(function(url){
-          if(url && v.isConnected){ v.src = url; playAssetVideo(v); }
-        }).catch(function(){});
+      v.dataset.assetRatio = "1";
     }
   });
+  if(vids.length) refreshAssetVideos();
 }
-document.addEventListener("visibilitychange", function(){
-  document.querySelectorAll("video[data-asset-video]")
-    .forEach(function(v){
-      if(document.hidden){ if(!v.paused) v.pause(); }
-      else if(v.dataset.assetInView && v.getAttribute("src"))
-        playAssetVideo(v);
+/* a repaint must never restart a playing background: the
+   very same wrapper node — still, video, buffer and place
+   in the loop — is carried across the innerHTML rebuild
+   and put back where its placeholder stands */
+function assetBgKey(w){
+  var v = w.querySelector("video[data-asset-video]");
+  return w.className + "|" +
+    (v ? v.getAttribute("data-asset-video") : "");
+}
+function captureAssetBgs(root){
+  var map = {};
+  if(root && root.querySelectorAll)
+    root.querySelectorAll(".asset-bg").forEach(function(w){
+      var k = assetBgKey(w);
+      (map[k] = map[k] || []).push(w);
     });
-});
+  return map;
+}
+function restoreAssetBgs(root, captured){
+  if(root && captured && root.querySelectorAll)
+    root.querySelectorAll(".asset-bg").forEach(function(w){
+      var list = captured[assetBgKey(w)];
+      var old = list && list.shift();
+      if(old && old !== w && w.parentNode)
+        w.parentNode.replaceChild(old, w);
+    });
+  hydrateAssetVideos(root);
+  refreshAssetVideos();
+}
+/* my own animated background is resolved ahead of time, so
+   حسابي and my arena heads open already moving */
+function prewarmAssetVideo(src){
+  if(!src) return;
+  if(typeof window.__asset === "function"){
+    resolveAssetUrl(src).catch(function(){});
+    return;
+  }
+  /* served as plain files there is no loader to resolve
+     through: pull the clip into the phone's cache now, so
+     the video element later starts from the device instead
+     of the network */
+  try{
+    fetch(src, {cache:"force-cache"})
+      .then(function(r){ return r && r.blob ? r.blob() : null; })
+      .catch(function(){});
+  }catch(e){}
+}
+function prewarmOwnAnimatedBg(){
+  try{
+    if(typeof dispPbg !== "function" ||
+       typeof me === "undefined" || !me) return;
+    var pb = PFBGS[dispPbg(me)];
+    if(!pb || !pb.video) return;
+    prewarmAssetVideo(pb.video);
+    var b = BANNERS[pb.banner];
+    if(b) prewarmAssetVideo(b.video);
+  }catch(e){}
+}
+document.addEventListener("visibilitychange",
+  refreshAssetVideos);
+document.addEventListener("click", function(){
+  setTimeout(refreshAssetVideos, 80);
+  setTimeout(refreshAssetVideos, 450);
+}, true);
 /* the banner picture stands inside the head, never a CSS
    background: in the publish copy CSS url(assets/…) comes up
    empty, while an img/video src resolves through the loader
@@ -13716,8 +13972,31 @@ function snapPbgBest(snap, peer, known){
    no stamped copy at all keeps its old separate banner */
 function snapBannerBest(snap, peer, known, fallbackBanner){
   var p = snapPbgBest(snap, peer, known);
-  if(p.stamped) return bannerForPbg(p.v);
-  return bannerForPbg(p.v) || cleanBanner(fallbackBanner);
+  var banner = p.stamped ? bannerForPbg(p.v)
+    : (bannerForPbg(p.v) || cleanBanner(fallbackBanner));
+  /* the linked arena cut obeys the same level-20 gate as
+     the profile background it mirrors: chosen before the
+     gate, it stands removed from every post — old ones
+     too — until the account reaches 20, then returns */
+  if(/^pf/.test(banner)){
+    var xp = null;
+    [peer && peer.xp, known && known.xp, snap && snap.xp]
+      .forEach(function(v){
+        v = cleanXp(v);
+        if(v !== null && (xp === null || v > xp)) xp = v;
+      });
+    var acct = validDmId(snap && snap.acct) ||
+      (peer && (validDmId(peer.acct) || validDmId(peer.dm))) || "";
+    if(acct && typeof knownXpForAcct === "function"){
+      var kv = knownXpForAcct(acct);
+      if(kv !== null && (xp === null || kv > xp)) xp = kv;
+    }
+    if(xp === null || levelOfXp(xp) <
+        (typeof PFBG_UNLOCK_LEVEL !== "undefined"
+          ? PFBG_UNLOCK_LEVEL : 20))
+      return "";
+  }
+  return banner;
 }
 function snapLiveIdentity(snap, fallback){
   fallback = fallback || {};
@@ -13820,9 +14099,13 @@ function seatLiveIdentity(id, fallback){
       if(row && (row.bgt || 0) > bestTs){
         best = cleanPbg(row.bg); bestTs = row.bgt || 0;
       }
-      if(bestTs > 0 || best) return bannerForPbg(best);
-      return (bannerTsOf(id) > 0 || bannerOf(id))
-        ? bannerOf(id) : cleanBanner(fallback.banner);
+      var seatBanner = (bestTs > 0 || best)
+        ? bannerForPbg(best)
+        : ((bannerTsOf(id) > 0 || bannerOf(id))
+          ? bannerOf(id) : cleanBanner(fallback.banner));
+      /* level-20 gate, as on the profile itself */
+      if(/^pf/.test(seatBanner) && !pbgLevelOk(id)) return "";
+      return seatBanner;
     })(),
     mood:(moodTsOf(id) > 0 || storedMood(id))
       ? storedMood(id) : cleanBio(fallback.mood),
@@ -14496,15 +14779,22 @@ function dispFrame(id){
 function dispBanner(id){
   var linked = bannerForPbg(dispPbg(id));
   if(linked) return linked;
+  /* a خلفية الملف chosen before the level-20 gate stands
+     removed — profile and its linked arena cut alike —
+     until the account reaches 20; the old separate banner
+     copy must not bring the same artwork back meanwhile */
   var seatP = seatPersonId(id);
-  if(seatP) return bannerOf(seatP);
-  if(isGuestSeatId(id)){
+  var fallback = "";
+  if(seatP) fallback = bannerOf(seatP);
+  else if(isGuestSeatId(id)){
     var pg = peerGuestForId(id);
-    return pg ? cleanBanner(pg.banner) : "";
+    fallback = pg ? cleanBanner(pg.banner) : "";
   }
-  if(id === "owner") return bannerOf(me);
-  if(id === me && guest) return cleanBanner(guest.banner);
-  return bannerOf(id);
+  else if(id === "owner") fallback = bannerOf(me);
+  else if(id === me && guest) fallback = cleanBanner(guest.banner);
+  else fallback = bannerOf(id);
+  if(/^pf/.test(fallback) && !pbgLevelOk(id)) return "";
+  return fallback;
 }
 /* the account's خلفية الملف, resolved live like every other
    identity field: mine from my own record, a present account
@@ -14512,7 +14802,7 @@ function dispBanner(id){
    remembers of them or the retained members registry —
    whichever copy is stamped newest wins, so removing it
    really removes it everywhere */
-function dispPbg(id){
+function dispPbgRaw(id){
   var seatP = seatPersonId(id);
   if(seatP){
     /* newest stamped copy wins, mirror or registry row, so
@@ -14547,6 +14837,33 @@ function dispPbg(id){
   if(id === "owner") return pbgOf(me);
   if(id === me && guest) return cleanPbg(guest.pbg);
   return pbgOf(id);
+}
+/* خلفية الملف تُفتح عند المستوى 20 — for every account, not
+   only the picker: a background chosen before the gate (فرح
+   at 18 with ورود وردية, his order 2027-01-01 «تنحذف
+   خلفيتها لين توصل 20») stands removed from the profile,
+   the seat card and الساحة until the account reaches 20,
+   then her own chosen artwork returns by itself. The choice
+   itself is never erased: presence, the members registry
+   and the account record keep carrying it raw
+   (dispPbgRaw), so reaching 20 restores exactly what she
+   picked, on every phone, with nothing to re-choose. An
+   account whose experience this phone does not know yet
+   has not proven 20, so the background waits. */
+function pbgLevelOk(id){
+  var xp = null;
+  if(id === me || id === "owner") xp = myXpValue();
+  else if(typeof dispXp === "function") xp = dispXp(id);
+  xp = cleanXp(xp);
+  if(xp === null) return false;
+  return levelOfXp(xp) >=
+    (typeof PFBG_UNLOCK_LEVEL !== "undefined"
+      ? PFBG_UNLOCK_LEVEL : 20);
+}
+function dispPbg(id){
+  var raw = dispPbgRaw(id);
+  if(!raw) return "";
+  return pbgLevelOk(id) ? raw : "";
 }
 function dispMood(id){
   var seatP = seatPersonId(id);
@@ -14765,7 +15082,11 @@ function mergeMyXp(xp, seeded){
   else if(seeded && !myXpSeeded()){
     setMyXp(myXpValue(), true); changed = true;
   }
-  if(changed) paintXpSurfaces();
+  if(changed){
+    paintXpSurfaces();
+    if(typeof maybePfbgGateNotice === "function")
+      maybePfbgGateNotice();
+  }
   return changed;
 }
 /* the icon: the approved 1–200 shield design, drawn as
@@ -15263,12 +15584,42 @@ function hideLevel6Notice(){
    tier celebration to finish, with اختيار خلفية carrying
    him straight to the picker. Queued, so one big gift
    crossing 6 and 20 (or a tier) shows each arrival in order */
-function showLevel6Notice(level, kind){
+function showLevel6Notice(level, kind, bgName, seenVal){
   level6Queue.push({
-    level:Math.max(kind === "pfbg" ? 20 : 6,
-      Math.floor(level) || (kind === "pfbg" ? 20 : 6)),
-    kind:kind === "pfbg" ? "pfbg" : "badges"});
+    level:kind === "pfbgGate"
+      ? Math.max(1, Math.floor(level) || 1)
+      : Math.max(kind === "pfbg" ? 20 : 6,
+          Math.floor(level) || (kind === "pfbg" ? 20 : 6)),
+    kind:(kind === "pfbg" || kind === "pfbgGate")
+      ? kind : "badges",
+    bgName:bgName || "", seenVal:seenVal || ""});
   pumpLevel6Notice();
+}
+/* a background chosen before the level-20 gate stands
+   removed until 20 (فرح at 18, «تنحذف خلفيتها لين توصل
+   20» then «يجيها إشعار»): the account itself is told, once,
+   on the same card — what was removed, where she stands,
+   and that her own chosen artwork returns by itself at 20.
+   Only once her experience is truly settled (seeded), so
+   nobody at 20+ is told wrongly while a merge is landing */
+function maybePfbgGateNotice(){
+  try{
+    if(!me || !myXpSeeded()) return;
+    var raw = dispPbgRaw(me);
+    if(!raw || !PFBGS[raw]) return;
+    var level = levelOfXp(myXpValue());
+    if(level >= (typeof PFBG_UNLOCK_LEVEL !== "undefined"
+        ? PFBG_UNLOCK_LEVEL : 20)) return;
+    var who = guest
+      ? (guest.username || guest.name || "guest") : me;
+    var seenKey = "majlis-pbg-gate-notice";
+    var seenVal = who + ":" + raw;
+    if(localStorage.getItem(seenKey) === seenVal) return;
+    if(level6Queue.some(function(q){
+        return q.kind === "pfbgGate"; })) return;
+    showLevel6Notice(level, "pfbgGate", PFBGS[raw].name,
+      seenVal);
+  }catch(e){}
 }
 function pumpLevel6Notice(){
   if(level6Busy || !level6Queue.length) return;
@@ -15283,9 +15634,25 @@ function pumpLevel6Notice(){
   level6Busy = true;
   level6Level = n.level;
   level6Kind = n.kind;
-  $("l6Title").textContent = "وصلت إلى المستوى " + level6Level;
+  $("l6Title").textContent = level6Kind === "pfbgGate"
+    ? "خلفية الملف تُفتح عند المستوى 20"
+    : "وصلت إلى المستوى " + level6Level;
   $("l6BadgeIcon").innerHTML = levelIconHtml(level6Level);
-  if(level6Kind === "pfbg"){
+  if(level6Kind === "pfbgGate"){
+    /* shown at last: only now is it marked seen, so closing
+       the app before reaching the room or الساحة never
+       swallows the notice */
+    try{
+      if(n.seenVal) localStorage.setItem(
+        "majlis-pbg-gate-notice", n.seenVal);
+    }catch(e){}
+    $("l6UnlockText").textContent =
+      "أُزيلت خلفيتك مؤقتًا — مستواك الآن " + level6Level;
+    $("l6Sub").textContent = "ستعود خلفيتك" +
+      (n.bgName ? " «" + n.bgName + "»" : "") +
+      " كما اخترتها فور وصولك إلى المستوى 20";
+    $("l6View").textContent = "عرض ملفي";
+  }else if(level6Kind === "pfbg"){
     $("l6UnlockText").textContent =
       "فُتحت لك خلفية الملف في ملفك الشخصي";
     $("l6Sub").textContent =
@@ -15324,6 +15691,10 @@ function pumpLevel6Notice(){
          wait; back or تثبيت returns him where he was */
       if(typeof openPfbgPicker === "function")
         openPfbgPicker();
+      return;
+    }
+    if(kind === "pfbgGate"){
+      openProfile(me, $("l6View"));
       return;
     }
     openProfile(me, $("l6View"));
@@ -15692,6 +16063,7 @@ function trySeedXp(){
   else if(level > 1 && level < 6)
     showLevelNotice(dispName(me), level, true,
       guest ? guest.gender === "woman" : me === "farah", true);
+  maybePfbgGateNotice();
 }
 function freeGuestSeatPos(){
   /* only people present right now hold a seat; an offline
@@ -17929,6 +18301,7 @@ function finishProfileRestore(gen){
      real name/photo/points here) */
   if(typeof accountUser !== "undefined" && accountUser) queueAccountSync();
   trySeedXp();
+  maybePfbgGateNotice();
 }
 /* after a timed-out restore, keep re-subscribing (each subscribe
    redelivers the retained copies) until both accounts have landed,
@@ -21099,6 +21472,7 @@ function openSeatMini(id, anchor){
         '<circle cx="12" cy="8" r="3.6"/>' +
         '<path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6"/>' +
         '</svg></span>الملف الشخصي</div>';
+  var seatMiniBgs = captureAssetBgs($("seatMiniBody"));
   $("seatMiniBody").innerHTML =
     '<div class="seat-mini-top">' +
       (pb ? pfbgArtHtml(pb, "seat-mini-bg") : "") +
@@ -21129,7 +21503,7 @@ function openSeatMini(id, anchor){
       '<div class="seat-mini-acts">' + acts + '</div>' +
     '</div>';
   sweepLoadedImgs($("seatMiniBody"));
-  hydrateAssetVideos($("seatMiniBody"));
+  restoreAssetBgs($("seatMiniBody"), seatMiniBgs);
   stripFocusable($("seatMiniBody"));
   openSheet("seatMiniSheet", anchor);
 }
@@ -21462,6 +21836,7 @@ function fillProfile(id){
      keeps its back arrow */
   var asTab = isMe &&
     $("profileSheet").classList.contains("as-tab");
+  var profileBgs = captureAssetBgs($("profileBody"));
   $("profileBody").innerHTML =
     '<div class="pf-head">' +
       (asTab
@@ -21585,7 +21960,7 @@ function fillProfile(id){
     if(gBack) gBack.addEventListener("click", closePfGifts);
   }
   sweepLoadedImgs($("profileBody"));
-  hydrateAssetVideos($("profileBody"));
+  restoreAssetBgs($("profileBody"), profileBgs);
   stripFocusable($("profileBody"));
   $("profileBody").querySelectorAll("[data-prof-act]").forEach(function(b){
     b.addEventListener("click", function(){
@@ -22084,6 +22459,7 @@ function openPfGifts(){
   page.style.boxShadow = "";
   page.scrollTop = 0;
   page.classList.add("show");
+  refreshAssetVideos();
 }
 function closePfGifts(){
   var page = $("pfGiftsPage");
@@ -22091,6 +22467,7 @@ function closePfGifts(){
   page.style.transition = ""; page.style.transform = "";
   page.style.boxShadow = "";
   page.classList.remove("show");
+  refreshAssetVideos();
 }
 /* منشوراتي: only the current account's own posts, bound to
    the account itself (postMine reads the signed-in account,
@@ -22138,11 +22515,13 @@ function renderPfPosts(force){
     return;
   }
   var playingVid = capturePlayingPostVid(page);
+  var pageBgs = captureAssetBgs(page);
   var keepScroll = page.scrollTop;
   pfPostsHtmlSig = html;
   posts.forEach(function(p){ ensurePostMedia(p); });
   healPostPosters(posts);
   page.innerHTML = html;
+  restoreAssetBgs(page, pageBgs);
   sweepLoadedImgs(page);
   stripFocusable(page);
   bindPostActions(page);
@@ -22161,6 +22540,7 @@ function openPfPosts(){
   page.scrollTop = 0;
   page.classList.add("show");
   renderPfPosts(true);
+  refreshAssetVideos();
 }
 function closePfPosts(){
   var page = $("pfPostsPage");
@@ -22169,6 +22549,7 @@ function closePfPosts(){
   page.style.transition = ""; page.style.transform = "";
   page.style.boxShadow = "";
   page.classList.remove("show");
+  refreshAssetVideos();
 }
 /* منشوراتي swipes back right-to-left like الهدايا and the
    profile under it: follows the finger, a clear swipe
@@ -22728,7 +23109,10 @@ function startDeferredGiftPreload(){
   Object.keys(DEFAULT_AVATAR).forEach(function(k){
     var pre = new Image(); pre.src = DEFAULT_AVATAR[k];
   });
-  /* pictures only — no gift clip preloads here any more */
+  /* pictures only — no gift clip preloads here any more;
+     my own animated background alone resolves ahead, so
+     حسابي opens already moving instead of loading then */
+  prewarmOwnAnimatedBg();
 }
 var lazyGiftImagesStarted = false;
 function preloadLazyGiftImages(){
@@ -22819,7 +23203,7 @@ function presentPeople(){
   people.push({key:"self", id:me, pos:mySeatPos, self:true,
     xp:myXpValue(), points:myBalance(),
     gifts:guest ? guest.gifts : giftLedgerOf(me),
-    pbg:dispPbg(me), pbgTs:guest ? (guest.pbgTs || 0) : pbgTsOf(me),
+    pbg:dispPbgRaw(me), pbgTs:guest ? (guest.pbgTs || 0) : pbgTsOf(me),
     modKey:"",
     role:myRole(),
     name:dispName(me), style:myNameStyle(),
@@ -27570,6 +27954,7 @@ function stopGiftShow(){
     clearGiftStage();
     giftPlaying = false;
   }
+  refreshAssetVideos();
 }
 function playGift(key, fromId, instant, targetId, ident, context){
   if(!GIFTS[key]) return;
@@ -27612,6 +27997,9 @@ function pumpGiftQueue(){
      show is dropped, never painted over the new page */
   if(!giftContextVisible(next.context)){ pumpGiftQueue(); return; }
   giftPlaying = true;
+  /* the gift clip owns the decoder while it plays: every
+     animated background rests on its still until it ends */
+  refreshAssetVideos();
   startGift(next.key, next.fromId, next.targetId, next.ident,
     next.context, next.instant);
 }
@@ -27797,6 +28185,7 @@ function finishGift(token){
   clearGiftStage();
   giftPlaying = false;
   pumpGiftQueue();
+  refreshAssetVideos();
   /* قصر unloaded the other clips to keep its decoder: once the
      queue is empty, quietly bring them all back for the next tap */
   if(!giftPlaying) setTimeout(rearmGiftVideos, 500);
@@ -29345,7 +29734,7 @@ function sendAppPresence(force){
     senderGifts:giftSummary(guest ? guest.gifts
       : giftLedgerOf(me)),
     senderMood:dispMood(me),
-    senderPbg:dispPbg(me),
+    senderPbg:dispPbgRaw(me),
     senderPbgTs:guest ? (guest.pbgTs || 0) : pbgTsOf(me),
     senderNameTs:guest ? (guest.nameTs || 0) : nameTsOf(me)},
     gameSenderFields()));
@@ -31847,6 +32236,8 @@ $("imgView").addEventListener("click", function(){ $("imgView").classList.remove
    pushed page with a back chevron */
 var settingsRoomScope = false;
 function openSheet(id, anchor, mode){
+  setTimeout(refreshAssetVideos, 60);
+  setTimeout(refreshAssetVideos, 420);
   if(id === "settingsSheet") settingsRoomScope = (mode === "room" || mode === true);
   /* The gift and games boxes open exactly above the device
      keyboard when it is up: the composer already rides flush on
@@ -32100,7 +32491,7 @@ function openSheet(id, anchor, mode){
   sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = "";
   startKbTracking(900);
 }
-function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover","full-page","room-scope","tab-page","leaving","over-profile","as-tab"); }); if(keep.indexOf("profileSheet") < 0){ if(typeof closePfPosts === "function") closePfPosts(); if(typeof closePfGifts === "function") closePfGifts(); } var n=$("giftNotice"); if(n) n.classList.remove("show"); var pb=$("plusBtn"); if(pb && keep.indexOf("plusSheet") < 0) pb.classList.remove("open"); }
+function closeSheets(keepId){ var keep = Array.isArray(keepId) ? keepId : (keepId ? [keepId] : []); document.querySelectorAll(".sheet-wrap").forEach(function(s){ if(keep.indexOf(s.id) < 0) s.classList.remove("show","page-cover","full-page","room-scope","tab-page","leaving","over-profile","as-tab"); }); if(keep.indexOf("profileSheet") < 0){ if(typeof closePfPosts === "function") closePfPosts(); if(typeof closePfGifts === "function") closePfGifts(); } var n=$("giftNotice"); if(n) n.classList.remove("show"); var pb=$("plusBtn"); if(pb && keep.indexOf("plusSheet") < 0) pb.classList.remove("open"); refreshAssetVideos(); }
 /* closing the gift/games box by tapping outside it (including
    tapping its own button again, which the backdrop covers) must
    not blur the writing field: the box disappears and the device
@@ -32900,6 +33291,7 @@ function paintTabPage(tab){
   if(tab === "room" && !roomEntered) paintRoomLobby();
   paintArenaChrome();
   paintRoomLiveMini();
+  refreshAssetVideos();
 }
 /* the long room capsule: standing on الرسائل / الساحة /
    الإعدادات while still inside the room — presence, seat and
@@ -32999,6 +33391,7 @@ function enterRoom(){
   sendAppPresence(true);
   showSelfEntryNotice();
   showGuestClaimIfNeeded();
+  maybePfbgGateNotice();
 }
 /* tapping الغرفة in the bottom bar while inside: back to the
    الغرفة page and out of the room at once — the leave signal
@@ -35288,6 +35681,7 @@ function renderPosts(force){
     }
   }else{
     var playingVid = capturePlayingPostVid(feed);
+    var feedBgs = captureAssetBgs(feed);
     posts.forEach(function(p){ ensurePostMedia(p); });
     healPostPosters(posts);
     var postsHtml = posts.map(function(p){
@@ -35310,6 +35704,7 @@ function renderPosts(force){
        !feed.firstChild){
       postsHtmlSig = postsHtml;
       feed.innerHTML = postsHtml;
+      restoreAssetBgs(feed, feedBgs);
       sweepLoadedImgs(feed);
       stripFocusable(feed);
       bindPostActions(feed);
@@ -35360,9 +35755,11 @@ function renderPostPage(force){
      rebuilding the replies never destroys a reply being
      typed, its keyboard, or its caret */
   var playingVid = capturePlayingPostVid(body);
+  var bodyBgs = captureAssetBgs(body);
   var keepScroll = scroller ? scroller.scrollTop : 0;
   postPageHtmlSig = html;
   body.innerHTML = html;
+  restoreAssetBgs(body, bodyBgs);
   sweepLoadedImgs(body);
   stripFocusable(body);
   bindPostActions(body);
@@ -35488,6 +35885,7 @@ function closePostPage(){
   /* back to الساحة exactly as he left it — counts refreshed,
      scroll untouched */
   renderPosts();
+  refreshAssetVideos();
 }
 function paintPostComposer(){
   /* the writing place lives on the compose full page now:
@@ -35862,6 +36260,7 @@ function paintComposeHead(){
   var head = $("composeHead");
   if(!head || !me) return;
   var bannerKey = dispBanner(me);
+  var headBgs = captureAssetBgs(head);
   head.className = bannerHeadClass(bannerKey);
   head.innerHTML = bannerImgHtml(bannerKey) +
     '<span class="post-ava" role="button" ' +
@@ -35873,7 +36272,7 @@ function paintComposeHead(){
       myXpValue(), "", "plain", (myRole())) +
     '</span><span class="post-when">الآن</span></span>';
   sweepLoadedImgs(head);
-  hydrateAssetVideos(head);
+  restoreAssetBgs(head, headBgs);
 }
 function paintComposeMode(){
   var editing = !!editingPostId;
@@ -35909,6 +36308,7 @@ function openEditPost(postId){
     !!document.querySelector(
       "#pfPostsPage.show,#postPage.over-profile.show"));
   $("composePage").classList.add("show");
+  refreshAssetVideos();
   var sc = $("composeScroll");
   if(sc) sc.scrollTop = 0;
   renderPostDraft();
@@ -35935,6 +36335,7 @@ function openComposePage(){
   /* settle the full white page box before the keys rise */
   if(typeof syncKeyboard === "function") syncKeyboard();
   $("composePage").classList.add("show");
+  refreshAssetVideos();
   var sc = $("composeScroll");
   if(sc) sc.scrollTop = 0;
   renderPostDraft();
@@ -35949,6 +36350,7 @@ function closeComposePage(){
     if(!v.paused) v.pause();
   });
   page.classList.remove("show", "over-profile");
+  refreshAssetVideos();
   if(editingPostId) leaveEditMode();
   /* the draft stays exactly as he left it, gold dot on the
      write mark; الساحة beneath is untouched */
@@ -37662,6 +38064,7 @@ function paintPfbgs(){
       '</span></div>';
   }).join("") + '</div>';
   var isCur = pfbgPick === cur;
+  var pfbgBgs = captureAssetBgs($("pfbgList"));
   $("pfbgList").innerHTML = preview + strip;
   /* the تثبيت button stands pinned at the page's foot, outside
      the scrolling column, so it is always in sight */
@@ -37671,7 +38074,13 @@ function paintPfbgs(){
     (isCur ? "هذه خلفيتك الحالية"
            : "تثبيت «" + esc(pickOpt.name) + "»") + '</div>';
   sweepLoadedImgs($("pfbgList"));
-  hydrateAssetVideos($("pfbgList"));
+  restoreAssetBgs($("pfbgList"), pfbgBgs);
+  /* the linked arena cut of the picked background resolves
+     behind the preview, so تثبيت lands already moving */
+  if(pb && pb.video && BANNERS[pb.banner])
+    setTimeout(function(){
+      prewarmAssetVideo(BANNERS[pb.banner].video);
+    }, 700);
   stripFocusable($("pfbgList"));
   $("pfbgList").querySelectorAll("[data-pfbg]").forEach(function(btn){
     btn.addEventListener("click", function(){
