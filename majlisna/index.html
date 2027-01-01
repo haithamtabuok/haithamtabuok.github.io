@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612699000">
+<meta name="majlis-build" content="202612700000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -7905,6 +7905,25 @@ body.room-morphing[data-morph-to="settings"]
   position:absolute;bottom:0;inset-inline:var(--topbar-pad);
   height:1px;background:rgba(185,138,62,.28);
   pointer-events:none}
+/* the settings head is pinned (his screenshot 2027-01-02:
+   «الاعدادات اذا مررت للاسفل يطلع من فوق ابيض» — «ثبتيها»):
+   it was part of the scrolling sheet, so pulling the page
+   down rubber-banded the waves band away from the top and
+   plain white opened above it, and scrolling down carried
+   the title away with the rows. Now the head sticks to the
+   top while the rows pass under it, and the sheet no longer
+   bounces past its top — the same pair صفحة الملف والساحة
+   already stand on. The sheet's top padding moves into the
+   head itself (it was cancelled by the head's negative
+   margin), so nothing shifts by a pixel at rest; the white
+   ground under the waves keeps rows from showing through
+   the band's fading foot as they pass beneath it. Both
+   settings pages — الإعدادات and إعدادات الغرفة — alike. */
+#settingsSheet.full-page .sheet,#accountSheet .sheet{
+  padding-top:0;overscroll-behavior:none}
+#settingsSheet.full-page .set-top,#accountSheet .acc-top{
+  position:sticky;top:0;z-index:6;margin-top:0;
+  background-color:#fff}
 
 /* ---------- صفحة الملف الشخصي الكاملة — التصميم الثالث
    (his choice 2026-12-31: «اريد صفحة كاملة تكون خاصة لملف
@@ -8044,6 +8063,12 @@ body:not(.room-inside) #profileSheet.as-tab .sheet,
   border:1.5px solid #fff;box-shadow:0 3px 8px rgba(138,109,31,.35)}
 .pf-bg-lock svg{width:9px;height:9px;stroke:currentColor;fill:none;
   stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* the settings alert rides the gear itself, not only the حسابي
+   tab below: the tab's red dot sent him to حسابي, and the gear
+   there carried no mark to follow into الإعدادات (his
+   screenshot 2027-01-02: «الترس ماعليه علامة») */
+.pf-icon-btn.pf-gear-btn{position:relative}
+.pf-icon-btn.pf-gear-btn .red-dot{top:-2px;inset-inline-end:-2px}
 .pf-hero{position:relative;isolation:isolate;text-align:center;
   margin-top:calc(-1 * var(--topbar-h));
   padding:calc(8px + var(--topbar-h)) 18px 0;
@@ -10390,7 +10415,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612699000";
+var MAJLIS_BUILD = "202612700000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -17446,21 +17471,39 @@ function paintBalance(){
    every time settings opens, and after a retained-profile restore /
    name edit / seat swap, so it never shows a stale name, photo or
    status */
+/* one alert, every step of the path marked with the same red
+   dot: the حسابي tab, the gear standing on حسابي, then the
+   rows inside الإعدادات — so the dot is followed, never hunted */
+function settingsAlertOn(){
+  return guestNeedsPassword() || guestNeedsName() ||
+    guestNeedsUsername() ||
+    (typeof updateKnownBuild === "string" && !!updateKnownBuild);
+}
 function paintGuestBadge(){
   var needPass = guestNeedsPassword(), needName = guestNeedsName(),
       needUser = guestNeedsUsername();
   var need = needPass || needName || needUser;
   var upd = (typeof updateKnownBuild === "string" && !!updateKnownBuild);
+  var alertText = [
+    upd ? "يتوفر تحديث جديد للتطبيق" : "",
+    needUser ? "غيّر اسم المستخدم" : "",
+    needName ? "غيّر اسمك الظاهر" : "",
+    needPass ? "أنشئ كلمة مرور لحسابك" : ""
+  ].filter(Boolean).join(" و");
   var gb = $("settingsBadge");
   if(gb) gb.style.display = (need || upd) ? "" : "none";
   var btn = $("settingsBtn");
   if(btn) btn.setAttribute("aria-label",
-    (need || upd) ? "حسابي — تنبيه: " + [
-      upd ? "يتوفر تحديث جديد للتطبيق" : "",
-      needUser ? "غيّر اسم المستخدم" : "",
-      needName ? "غيّر اسمك الظاهر" : "",
-      needPass ? "أنشئ كلمة مرور لحسابك" : ""
-    ].filter(Boolean).join(" و") : "حسابي");
+    (need || upd) ? "حسابي — تنبيه: " + alertText : "حسابي");
+  /* the gear on حسابي carries the same dot, kept in step here
+     so it clears the moment the last step is done inside
+     الإعدادات, without waiting for the profile to repaint */
+  var gearDot = $("pfGearBadge");
+  if(gearDot) gearDot.style.display = (need || upd) ? "" : "none";
+  var gear = document.querySelector(
+    '#profileBody [data-prof-act="settings"]');
+  if(gear) gear.setAttribute("aria-label",
+    (need || upd) ? "الإعدادات — تنبيه: " + alertText : "الإعدادات");
 }
 function paintSettings(){
   paintGuestBadge();
@@ -22036,7 +22079,7 @@ function fillProfile(id){
               'height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' +
               '</svg></span>') +
           '</div>' +
-          '<div role="button" class="pf-icon-btn" ' +
+          '<div role="button" class="pf-icon-btn pf-gear-btn" ' +
           'data-prof-act="settings" aria-label="الإعدادات">' +
           '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" ' +
           'r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87' +
@@ -22051,7 +22094,10 @@ function fillProfile(id){
           '1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 ' +
           '2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 ' +
           '1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 ' +
-          '1z"/></svg></div></div>'
+          '1z"/></svg>' +
+          '<span class="red-dot" id="pfGearBadge"' +
+          (settingsAlertOn() ? "" : ' style="display:none"') +
+          ' aria-hidden="true"></span></div></div>'
         : '<div class="pf-icon-btn spacer" aria-hidden="true">' +
           '</div>') +
     '</div>' +
