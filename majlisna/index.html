@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612655000">
+<meta name="majlis-build" content="202612656000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3598,7 +3598,16 @@ html.kb-open .yt-card,html.kb-open .yt-bar{max-width:min(318px,84vw)}
    and الخلفيات were closing their parent page and popping
    over the room; every page keeps only its own content, and
    a card closes back onto the page it was opened from) */
-#profileSheet,#onlineSheet,#storeSheet,#arenaNotifSheet,#gamePickSheet{z-index:74}
+#profileSheet,#storeSheet,#arenaNotifSheet{z-index:74}
+/* أعضاء الغرفة and the game-invite picker are card sheets a
+   profile is pushed FROM, so they stand one step under the
+   profile page: at the same 74 their later place in the page
+   put the sheet over the profile, and tapping a name in
+   اونلاين / الأعضاء / مساهمة opened the profile behind the
+   sheet with the sheet still in its place (his video
+   2027-01-01). Under it, going back — arrow or swipe —
+   reveals the list exactly as it was */
+#onlineSheet,#gamePickSheet{z-index:73}
 /* الإعدادات pushed over حسابي stands above the profile page;
    its own cards (frame, حالتي, الخلفيات, خلفية الساحة)
    stand above it in turn, closing back onto it */
@@ -9098,7 +9107,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612655000";
+var MAJLIS_BUILD = "202612656000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -19533,8 +19542,14 @@ function profileBackAction(){
     var found = false;
     document.querySelectorAll(".sheet-wrap.show").forEach(
       function(el){
+        /* the pages a profile is pushed from stand UNDER it
+           (openSheet keeps them shown for the way back), so
+           they never block its swipe — only a card standing
+           over the profile does */
         if(el.id !== "profileSheet" && el.id !== "dmSheet" &&
-           el.id !== "settingsSheet" && el.id !== "accountSheet")
+           el.id !== "settingsSheet" && el.id !== "accountSheet" &&
+           el.id !== "onlineSheet" && el.id !== "arenaNotifSheet" &&
+           el.id !== "gamePickSheet")
           found = true;
       });
     return found;
