@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612722000">
+<meta name="majlis-build" content="202612723000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -5446,11 +5446,15 @@ html.kb-open #giftStage.gift-luma .inner{margin-top:0}
    landed and rested, then slides back out to the right and
    folds its height away so the strips beneath rise
    smoothly into its place. */
-#giftStageNotice{position:fixed;z-index:5;right:0;
+#giftStageNotice{position:fixed;z-index:6;right:0;
   top:calc(env(safe-area-inset-top,0px) + 238px);
   display:flex;flex-direction:column;align-items:flex-end;gap:8px;
   width:max-content;max-width:100vw;pointer-events:none;
-  visibility:visible}
+  /* the stack outlives the picture: it stays visible while its
+     counters climb even after the stage itself has hidden —
+     only the place rules above (room / private page) may
+     withhold it, and they outrank this */
+  visibility:visible !important}
 #giftStage.dm-gift #giftStageNotice{top:37%}
 .gift-side-row{display:flex;align-items:center;gap:7px;
   width:max-content;max-width:100vw;
@@ -11149,7 +11153,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612722000";
+var MAJLIS_BUILD = "202612723000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -29142,8 +29146,18 @@ function playGift(key, fromId, instant, targetId, ident, context, qty){
      every notice before it and counts on its own clock, so
      sending 10 and then 10 again leaves the first 10
      standing above the second (2027-01-02) */
-  spawnGiftSideNotice(key, fromId, targetId, ident, context,
-    instant, qty);
+  /* the counter strip and the picture stand or fall separately:
+     a hiccup building one must never take the other down with
+     it — the send still counts and still shows */
+  try{
+    spawnGiftSideNotice(key, fromId, targetId, ident, context,
+      instant, qty);
+  }catch(e){
+    try{
+      spawnGiftSideNotice(key, fromId, targetId, null, context,
+        instant, qty);
+    }catch(e2){}
+  }
   /* a top gift never waits its turn: it cuts a lesser show
      short and stands at the head of the queue, so its
      bottom-of-screen takeover and lock begin on arrival.
@@ -29179,8 +29193,16 @@ function pumpGiftQueue(){
   /* the gift clip owns the decoder while it plays: every
      animated background rests on its still until it ends */
   refreshAssetVideos();
-  startGift(next.key, next.fromId, next.targetId, next.ident,
-    next.context, next.instant, next.qty);
+  try{
+    startGift(next.key, next.fromId, next.targetId, next.ident,
+      next.context, next.instant, next.qty);
+  }catch(e){
+    /* a show that fails to stand must never wedge the queue:
+       every gift after it would queue behind a picture that
+       never plays and arrive with no effect at all */
+    giftAnimId++; clearGiftStage(); giftPlaying = false;
+    pumpGiftQueue();
+  }
 }
 /* the stacked side notices: every send appends its own row
    under the rows before it. A row lives on its own clock —
@@ -29246,19 +29268,23 @@ function spawnGiftSideNotice(key, fromId, targetId, ident, context, instant, qty
     giftImageSrc(giftCut(g)) + '" alt=""></div>' +
     '<span class="gift-side-count" aria-hidden="true">' +
     '<span class="gift-side-num">1</span><span class="gx">×</span></span>';
-  /* clone the seat's already-decoded picture/frame into the
-     pill — a fresh <img> of the same photo can flash «؟» */
-  var seatImgs = senderGuest ? [] : document.querySelectorAll(
-    '.seat[data-account="' + fromId + '"] .avatar img');
-  var pillImgs = row.querySelectorAll(".gift-notice-ava img");
-  pillImgs.forEach(function(im, i){
-    var src = seatImgs[i] || seatImgs[0];
-    if(src && im.parentNode)
-      im.parentNode.replaceChild(src.cloneNode(false), im);
-  });
-  sweepLoadedImgs(row);
-  hydrateGiftImage(row.querySelector(".gift-notice-icon"), giftCut(g));
+  /* the strip stands first, decoration after: nothing that
+     dresses the pill may keep the counter itself off screen */
   stack.appendChild(row);
+  try{
+    /* clone the seat's already-decoded picture/frame into the
+       pill — a fresh <img> of the same photo can flash «؟» */
+    var seatImgs = senderGuest ? [] : document.querySelectorAll(
+      '.seat[data-account="' + fromId + '"] .avatar img');
+    var pillImgs = row.querySelectorAll(".gift-notice-ava img");
+    pillImgs.forEach(function(im, i){
+      var src = seatImgs[i] || seatImgs[0];
+      if(src && im.parentNode)
+        im.parentNode.replaceChild(src.cloneNode(false), im);
+    });
+    sweepLoadedImgs(row);
+    hydrateGiftImage(row.querySelector(".gift-notice-icon"), giftCut(g));
+  }catch(e){}
   while(stack.children.length > 6){
     var old = stack.firstElementChild;
     if(old._giftTimers) old._giftTimers.forEach(clearTimeout);
@@ -29299,24 +29325,29 @@ function spawnGiftSideNotice(key, fromId, targetId, ident, context, instant, qty
     num.textContent = String(qty);
     if(!reduced) pop();
   }else{
-    var n = 1;
+    /* the number reads off the clock, not off counted ticks:
+       a throttled or coalesced interval on the phone can delay
+       a tick, but it can never make the counter lag, stall
+       short of the sent quantity, or miss its final number */
+    var n = 1, countStart = Date.now();
     num.textContent = "1";
     el.style.setProperty("--gift-count-pop-dur",
       Math.min(340, Math.max(90, step * .9)) + "ms");
     pop();
     row._giftCount = setInterval(function(){
-      n++;
+      var next = Math.min(qty,
+        1 + Math.floor((Date.now() - countStart) / step));
+      if(next <= n) return;
+      n = next;
+      num.textContent = String(n);
       if(n >= qty){
-        n = qty;
         clearInterval(row._giftCount); row._giftCount = 0;
-        num.textContent = String(n);
         el.classList.remove("pop", "final"); void el.offsetWidth;
         el.classList.add("final");
         return;
       }
-      num.textContent = String(n);
-      if(step >= 90) pop();
-    }, step);
+      pop();
+    }, Math.min(step, 120));
   }
   var leaveAt = reduced ? noticeMs : Math.max(0, noticeMs - 380);
   row._giftTimers = [
@@ -29365,7 +29396,14 @@ function clearGiftStage(){
     if(giftGL){ giftGL.gl.clearColor(0,0,0,0); giftGL.gl.clear(giftGL.gl.COLOR_BUFFER_BIT); }
   }
   inner.innerHTML = "";
-  stage.classList.remove("dm-gift");
+  /* the dm-gift class also seats the notice stack in a private
+     conversation: it stays while strips are still counting
+     there, so they never jump to the room's height mid-count;
+     the next send's context (playGift) or leaving the page
+     (stopGiftShow) is what moves it */
+  var noticeStack = $("giftStageNotice");
+  if(!noticeStack || !noticeStack.children.length)
+    stage.classList.remove("dm-gift");
   stage.classList.remove("gift-band");
   stage.classList.remove("gift-cut");
   stage.classList.remove("gift-fade");
@@ -29550,28 +29588,43 @@ function startGift(key, fromId, targetId, ident, context, instant, qty){
   giftKeyRaf = 0;
   var keyCanvas = $("giftKeyCanvas");
   if(keyCanvas) keyCanvas.classList.remove("on");
+  var dur = reduced ? 1700 : (g.dur || (key === "fireworks" ? 6400 : useVideo ? 4200 : 3400));
+  /* a still picture never holds the stage as long as its old
+     clip did — five seconds of float and sparkle is the show */
+  if(!useVideo && key !== "fireworks" && key !== "grandfireworks")
+    dur = Math.min(dur, 5000);
   stage.setAttribute("data-gift", key);
   stage.classList.toggle("gift-band", !!g.band);
   stage.classList.toggle("gift-cut", !!g.cutout);
   stage.classList.remove("gift-fade");
   stage.classList.toggle("gift-luma", !!g.luma);
-  stage.classList.toggle("still", reduced);
-  stage.classList.toggle("still-show", !reduced && !useVideo);
+  /* every gift's picture animation starts from its first frame,
+     even when this send cuts the previous gift short: taking
+     still-show off and putting it back in the same frame never
+     restarted giftStillShow — the old animation kept its clock,
+     changing --gdur jumped it to its end, and its fill held the
+     picture at opacity 0, so heart, kiss and most gifts after
+     the first arrived with no effect at all (2027-01-02:
+     «اغلب الهدايا مايشتغل العداد معهم… تجي بس بدون عداد ولا
+     تاثير»). Cancel whatever animation the inner still carries,
+     let the browser compute it gone, set this gift's duration,
+     and only then stand the show up again. */
+  stage.classList.remove("still", "still-show");
+  if(inner.getAnimations)
+    inner.getAnimations().forEach(function(a){ try{ a.cancel(); }catch(e){} });
   inner.innerHTML = stillSrc
     ? '<img class="hero" src="' + giftImageSrc(stillSrc) +
       '" alt="' + esc(g.name) + '">' : "";
+  inner.style.setProperty("--gdur", dur + "ms");
+  void inner.offsetWidth;
+  stage.classList.toggle("still", reduced);
+  stage.classList.toggle("still-show", !reduced && !useVideo);
   stage.classList.remove("video-on");
   sweepLoadedImgs(inner);
   stage.classList.remove("show"); void stage.offsetWidth; stage.classList.add("show");
   var token = ++giftAnimId;
   if(giftRaf) cancelAnimationFrame(giftRaf);
   clearTimeout(giftTimer); clearTimeout(giftVideoTimer); clearInterval(giftWatch);
-  var dur = reduced ? 1700 : (g.dur || (key === "fireworks" ? 6400 : useVideo ? 4200 : 3400));
-  /* a still picture never holds the stage as long as its old
-     clip did — five seconds of float and sparkle is the show */
-  if(!useVideo && key !== "fireworks" && key !== "grandfireworks")
-    dur = Math.min(dur, 5000);
-  inner.style.setProperty("--gdur", dur + "ms");
   /* resolve the still through the asset store at once; if it
      still lands late, restart its float and hold the stage
      for a full show instead of letting the animation finish
