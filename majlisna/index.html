@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612725000">
+<meta name="majlis-build" content="202612726000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11159,7 +11159,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612725000";
+var MAJLIS_BUILD = "202612726000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -14583,11 +14583,18 @@ function resolveAssetUrl(path){
       return Promise.resolve().then(function(){ return window.__asset(arg); }).then(function(r){
         if(!r) throw new Error("asset empty");
         if(typeof r === "string") return r;
-        if(typeof Blob !== "undefined" && r instanceof Blob) return URL.createObjectURL(r);
         var mime = /\.webp$/i.test(clean) ? "image/webp" :
           /\.png$/i.test(clean) ? "image/png" :
           /\.jpe?g$/i.test(clean) ? "image/jpeg" :
-          /\.mp4$/i.test(clean) ? "video/mp4" : "";
+          /\.mp4$/i.test(clean) ? "video/mp4" :
+          /\.mp3$/i.test(clean) ? "audio/mpeg" :
+          /\.m4a$/i.test(clean) ? "audio/mp4" : "";
+        if(typeof Blob !== "undefined" && r instanceof Blob)
+          /* re-type to the file's own kind: an untyped (or
+             wrongly typed) blob is what iOS refuses, for a
+             gift clip and a picture alike */
+          return URL.createObjectURL(
+            !mime || r.type === mime ? r : new Blob([r], {type:mime}));
         if(r instanceof ArrayBuffer)
           return URL.createObjectURL(new Blob([r], mime ? {type:mime} : undefined));
         if(typeof ArrayBuffer !== "undefined" && ArrayBuffer.isView && ArrayBuffer.isView(r))
@@ -23999,6 +24006,15 @@ function armGiftVideosInTurn(keys){
     chain = chain.then(function(){
       if(typeof giftPlaying !== "undefined" && giftPlaying) return;
       if(giftPalaceExclusive && k !== giftExclusiveKey) return;
+      /* مفرغة gifts share the one keyed element (قلب/مزحة keep
+         their own): arming each of them here only swapped that
+         element's src over and over — nothing stayed buffered,
+         and an in-flight swap could land on a live show. Warm
+         the clip's complete typed blob instead; the send itself
+         points the shared element at the cached blob and plays
+         in the same instant. */
+      if(GIFTS[k] && GIFTS[k].alpha && k !== "heart" && k !== "poop")
+        return resolveGiftSrc(k).catch(function(){});
       var v = giftVideoEl(k);
       if(!v) return;
       v.muted = true; v.defaultMuted = true;
@@ -24048,13 +24064,24 @@ function giftAssetAttempt(arg){
    one blob. The bytes are the original clip untouched: same
    file, same quality, no recompression anywhere. */
 var giftFullBlobCache = {};
-function isFullBlobGift(key){ return key === "bra" || (GIFTS[key] && GIFTS[key].price >= 1000); }
+/* EVERY gift clip, not only the dear ones (2027-01-02,
+   «بعده الفيديو ماشتغل»): the cheaper gifts resolved through
+   giftAssetAttempt, which handed the loader's blob to the
+   player exactly as it arrived — with no video/mp4 type on
+   it. Chrome sniffs that and plays; iOS Safari refuses an
+   untyped blob as a video source, so قلب/قبلة/وردة and every
+   gift under ✦1000 sent, counted and noticed with no video
+   at all, while the full-blob gifts (re-typed in
+   giftBlobToUrl) were the only ones that could play. Now
+   every clip takes the same road: fetched complete and
+   re-typed video/mp4 before any element sees it. */
+function isFullBlobGift(key){ return !!(GIFTS[key] && GIFTS[key].video); }
 function giftBlobToUrl(blob){
   /* a real clip here is megabytes of mp4; anything small or
      non-video is an error page, never a gift — reject it so the
      next attempt (or the next tap) retries instead of playing
      a broken src */
-  if(!blob || !blob.size || blob.size < 500000) throw new Error("gift blob too small");
+  if(!blob || !blob.size || blob.size < 200000) throw new Error("gift blob too small");
   if(blob.type === "text/html" || blob.type === "application/json")
     throw new Error("gift blob not video");
   var typed = blob.type === "video/mp4" ? blob : new Blob([blob], {type:"video/mp4"});
@@ -24070,9 +24097,16 @@ function giftResultToFullBlobUrl(r){
     (typeof r.url === "string" && r.url) ? r.url :
     (typeof r.href === "string" && r.href) ? r.href : "";
   if(!url) throw new Error("asset shape");
-  /* a blob: URL is already the complete file in memory — fetching
-     it back only duplicates megabytes beside the player's buffer */
-  if(url.indexOf("blob:") === 0) return url;
+  /* a blob: URL is already the complete file in memory, but
+     the blob behind it may carry no video/mp4 type — and an
+     untyped blob is exactly what iOS refuses to play. Fetch
+     it back (local, instant) and re-type unless it is
+     already typed right. */
+  if(url.indexOf("blob:") === 0)
+    return fetch(url).then(function(res){ return res.blob(); })
+      .then(function(b){
+        return b.type === "video/mp4" ? url : giftBlobToUrl(b);
+      });
   /* fetch + .blob() resolves only once the ENTIRE body has
      arrived — whether __asset handed back a blob URL or a plain
      path, what comes out is the complete file, never a stream
@@ -24158,6 +24192,20 @@ function armGiftVideo(key, v, waitCap){
        take a decoder) until its show ends and rearmGiftVideos
        brings the rest back */
     if(giftPalaceExclusive && key !== giftExclusiveKey) return v;
+    /* a gift is on stage: arming any OTHER gift must not touch
+       an element or take a decoder until the show ends. Every
+       مفرغة gift except قلب/مزحة shares the one keyed element,
+       so the background preload chain — still walking the
+       catalogue while he sends — used to resolve its next clip
+       mid-show, swap that element's src and load() it, killing
+       the playing gift's video in its first second while its
+       notice and counter carried on (2027-01-02: «ظهر الاشعار
+       والعداد لكل الهدايا بس فيديو الهدايا ماضهر / بعده
+       الفيديو ماشتغل»). The resolve above still warms the
+       clip's blob cache; only the element is left alone, and
+       finishGift's re-arm brings the rest back after. */
+    if(typeof giftPlaying !== "undefined" && giftPlaying &&
+       key !== giftPlayingKey) return v;
     if(v.dataset.giftSrc !== src){
       v.dataset.giftSrc = src;
       v.setAttribute("src", src);
@@ -29070,6 +29118,7 @@ function playGiftSound(key, token, offset, force){
 }
 var giftAnimId = 0, giftRaf = 0, giftKeyRaf = 0, giftTimer = 0, giftWatch = 0, giftVideoTimer = 0;
 var giftPlayerEl = null; /* the video element playing the current gift */
+var giftPlayingKey = ""; /* the gift that owns the stage right now */
 var giftQueue = [], giftPlaying = false, giftShowContext = "";
 /* المحارب الكاسر's lock (2027-01-01, his order above): while
    the million video plays, nobody can write or do anything —
@@ -29416,6 +29465,7 @@ function spawnGiftSideNotice(key, fromId, targetId, ident, context, instant, qty
   ];
 }
 function clearGiftStage(){
+  giftPlayingKey = "";
   unlockGift();
   giftPalaceExclusive = false; giftExclusiveKey = "";
   var stage = $("giftStage"), inner = $("giftInner"), canvas = $("giftCanvas");
@@ -29618,6 +29668,7 @@ function startGift(key, fromId, targetId, ident, context, instant, qty){
     giftPlaying = false; pumpGiftQueue(); return;
   }
   giftShowContext = context === "dm" ? "dm" : "room";
+  giftPlayingKey = key;
   if(isTopGift(key)) lockGift(key); else unlockGift();
   /* no gift picture floats out of the sender's seat/name — the
      full-page video is the whole show */
@@ -29844,33 +29895,43 @@ function startGift(key, fromId, targetId, ident, context, instant, qty){
         }
       }
     }, 250);
-    var keyLoopStarted = false;
+    var keyLoopStarted = false, lastKeyCt = -1;
     function startKeyLoop(){
       if(keyLoopStarted || !keyCanvas) return;
       keyLoopStarted = true;
       keyCanvas.classList.add("on");
+      /* driven by rAF on the clip's own clock, compositing only
+         when the frame actually changed (24fps of real work):
+         requestVideoFrameCallback is not fired by iOS for a
+         source element standing at opacity:0, so a loop waiting
+         on it composited its first frame and then never moved
+         again — the gift stood as a still, or as nothing once
+         the still faded under video-on. rAF always runs while
+         the stage stands, and the clock check keeps it honest. */
       var keyLoop = function(){
         if(token !== giftAnimId) return;
-        var ok = false;
-        var alphaMode = g.tight ? 2 : (g.softAlpha ? 1 : 0);
-        try{ ok = drawKeyedGiftFrame(player, keyCanvas, alphaMode, !!g.luma, !!g.feather); }catch(e){ ok = false; }
-        if(!ok){
-          try{ ok = drawKeyedGiftFrame2D(player, keyCanvas, !!g.luma, alphaMode); }catch(e){ ok = false; }
+        var ct = player.currentTime || 0;
+        if(ct !== lastKeyCt){
+          lastKeyCt = ct;
+          var ok = false;
+          var alphaMode = g.tight ? 2 : (g.softAlpha ? 1 : 0);
+          try{ ok = drawKeyedGiftFrame(player, keyCanvas, alphaMode, !!g.luma, !!g.feather); }catch(e){ ok = false; }
+          if(!ok){
+            try{ ok = drawKeyedGiftFrame2D(player, keyCanvas, !!g.luma, alphaMode); }catch(e){ ok = false; }
+          }
+          if(!ok){
+            /* last resort is still the moving clip itself, feathered */
+            keyCanvas.classList.remove("on");
+            player.classList.add("on");
+            return;
+          }
         }
-        if(!ok){
-          /* last resort is still the moving clip itself, feathered */
-          keyCanvas.classList.remove("on");
-          player.classList.add("on");
-          return;
-        }
-        /* one composite per decoded video frame (24fps), never
-           a busy 60fps loop — full quality, no wasted battery */
-        if(player.requestVideoFrameCallback) player.requestVideoFrameCallback(keyLoop);
-        else giftKeyRaf = requestAnimationFrame(keyLoop);
+        giftKeyRaf = requestAnimationFrame(keyLoop);
       };
       keyLoop();
     }
     function showGiftPlayer(){
+      if(token !== giftAnimId) return;
       stage.classList.add("video-on");
       if(keyed) startKeyLoop();
       else player.classList.add("on");
