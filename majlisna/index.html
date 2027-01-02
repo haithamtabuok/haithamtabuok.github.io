@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612726000">
+<meta name="majlis-build" content="202612727000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11159,7 +11159,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612726000";
+var MAJLIS_BUILD = "202612727000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -18454,6 +18454,7 @@ function applyMillionGrant(){
    kbPanelH are the system keyboard's height (the visual-viewport
    inset), measured frame by frame in syncKeyboard. */
 var kbOpen = false, kbTarget = null, kbKind = "";
+var lastKbCloseAt = 0; /* a deliberate dismissal, told apart from a tap blur */
 var kbVisualH = 0, kbPanelH = 0;
 function setTypingKindClass(kind){
   document.documentElement.classList.toggle("reply-typing",
@@ -18852,6 +18853,7 @@ function openKb(el, kind){
 }
 function closeKb(){
   var prev = kbTarget;
+  lastKbCloseAt = Date.now();
   kbOpen = false; kbTarget = null; kbKind = "";
   setTypingKindClass("");
   document.documentElement.classList.remove("kb-open", "game-typing");
@@ -18902,6 +18904,7 @@ function kbEnter(){
       gameDraftOverride = ""; gameDraft = "";
       setFieldText(el, "");
       sendChat({text:cv.slice(0, 1000)});
+      keepGameKeyboardAfterSend(true);
       return;
     }
     if(activeGame && activeGame.type === "secret"){
@@ -18918,6 +18921,7 @@ function kbEnter(){
     gameDraftOverride = ""; gameDraft = "";
     setFieldText(el, "");
     submitAnswer(v);
+    keepGameKeyboardAfterSend(true);
   }else if(el._f.onEnter) el._f.onEnter();
 }
 /* tapping anywhere outside the writing place and its own bar
@@ -33193,9 +33197,51 @@ function bindGameTap(el, fn){
     actedAt = Date.now();
     fn();
   });
+  /* pointerdown preventDefault alone does not stop iOS
+     blurring the writing field when the button is tapped —
+     the answer sent, then the keyboard fell (2027-01-02:
+     «اذا نلعب الالعاب واكتب ورسلت الكيبورد يختفي ثبتيه»).
+     mousedown preventDefault is what keeps the field's focus
+     under the room and private send arrows; same here. */
+  el.addEventListener("mousedown", function(e){ e.preventDefault(); });
   el.addEventListener("click", function(){
     if(Date.now() - actedAt < 700) return;
     fn();
+  });
+}
+/* after a written answer is sent the keyboard stands pinned
+   for the next question, exactly as after a room/private
+   send: focus is handed straight back to the same writing
+   place, and re-handed over the next few hundred ms in case
+   the tap's blur lands after the send. Only when he was
+   actually typing, only while a writing place for an
+   unanswered question stands, and never over a deliberate
+   dismissal (closeKb after the send) or the finished/result
+   screen, where renderGame dismisses the keys once. */
+function gameTypingNow(){
+  var slot = $("gameAnswerSlot");
+  return (kbOpen && kbKind === "game") ||
+    !!(slot && slot._inp && document.activeElement === slot._inp);
+}
+function keepGameKeyboardAfterSend(wasTyping){
+  if(!wasTyping) return;
+  var stamp = Date.now();
+  [0, 60, 160, 320].forEach(function(ms){
+    setTimeout(function(){
+      if(lastKbCloseAt > stamp) return;
+      if(!activeGame || activeGame.state !== "playing" ||
+         activeGame.done) return;
+      var slot = $("gameAnswerSlot");
+      if(!slot || !slot._inp || !slot.isConnected) return;
+      if(gameAnswerPair().mine !== undefined) return;
+      kbOpen = true; kbKind = "game"; kbTarget = slot;
+      document.documentElement.classList.add("kb-open", "game-typing");
+      if(document.activeElement !== slot._inp){
+        try{ slot._inp.focus({preventScroll:true}); }
+        catch(e){ slot._inp.focus(); }
+      }
+      renderField(slot);
+    }, ms);
   });
 }
 /* the card updates in parts, never whole while it can help it
@@ -33598,8 +33644,19 @@ function renderGame(){
     /* only the middle moved — the other player's circles or
        score, or my next question over the same writing place:
        the foot, its field, its focus and the keyboard stand
-       exactly as they were, nothing rebuilt, nothing rebound */
+       exactly as they were, nothing rebuilt, nothing rebound.
+       If the send tap's blur took the focus anyway, hand it
+       straight back: he was typing, the next question stands
+       in the same place, and the keyboard stays pinned. */
     gameAnswerEl = $("gameAnswerSlot");
+    if(wasGameTyping && kbAllowed === "game" && gameAnswerEl &&
+       gameAnswerEl._inp &&
+       document.activeElement !== gameAnswerEl._inp){
+      kbOpen = true; kbKind = "game"; kbTarget = gameAnswerEl;
+      document.documentElement.classList.add("kb-open", "game-typing");
+      try{ gameAnswerEl._inp.focus({preventScroll:true}); }
+      catch(e){ gameAnswerEl._inp.focus(); }
+    }
     clearGameTyping();
     positionGameCard();
     return;
@@ -33656,12 +33713,14 @@ function renderGame(){
   bindGameTap(send, function(){
     var v = slot ? fieldText(slot) : gameDraft;
     if(v.trim()){
-      /* same writing place, cleared in place, keyboard still up
-         for the next question — renderGame dismisses it once
+      /* same writing place, cleared in place, keyboard pinned
+         up for the next question — renderGame dismisses it once
          if the next screen has no writing place */
+      var wasTyping = gameTypingNow();
       gameDraftOverride = ""; gameDraft = "";
       if(slot) setFieldText(slot, "");
       submitAnswer(v);
+      keepGameKeyboardAfterSend(wasTyping);
     }else{
       toast("اكتب إجابتك أولًا، ثم اضغط «إرسال إجابتي».");
       if(slot) openKb(slot, "game");
@@ -33669,6 +33728,7 @@ function renderGame(){
   });
   bindGameTap($("gameDone"), function(){
     var slotEl = $("gameAnswerSlot");
+    var wasTyping = gameTypingNow();
     var v = ((kbOpen && kbKind === "game" && kbTarget)
       ? fieldText(kbTarget)
       : slotEl ? fieldText(slotEl) : gameDraft).trim();
@@ -33678,6 +33738,7 @@ function renderGame(){
       sendChat({text:v.slice(0, 1000)});
     }
     submitAnswer("done");
+    keepGameKeyboardAfterSend(wasTyping);
   });
   clearGameTyping();
   positionGameCard();
@@ -33702,10 +33763,12 @@ function approveConfessionWriting(){
     if(slot) openKb(slot, "game");
     return;
   }
+  var wasTyping = gameTypingNow();
   gameDraftOverride = "";
   gameDraft = "";
   if(slot) setFieldText(slot, "");
   submitAnswer(1, {secretText:v});
+  keepGameKeyboardAfterSend(wasTyping);
 }
 /* Game page geometry (Haitham, 2026-12-31: «الصفحة تكون
    ثابته وماتتحرك. اللعبة صفحة كاملة بدون مربع، ثابتة ما
