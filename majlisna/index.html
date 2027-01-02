@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<meta name="majlis-build" content="202612723000">
+<meta name="majlis-build" content="202612724000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -5097,25 +5097,31 @@ body:has(#settingsSheet.show) #toast{
    the moon — true motion, never still pictures. Over it rides
    the gift notice: sender right, gift icon inside at the left. Each
    video's edges feather into the page with a radial mask. */
-/* z 69: above the app (seats/chat/composer) but below every
-   sheet (70), modal (75), image viewer (85) and
-   toast (88) — the gift box and its notice always render above
-   a playing gift, never hidden behind the video */
+/* z 72: above the app (seats/chat/composer) and above the
+   gift box with its full-screen backdrop (70) — that backdrop
+   stood over the stage and hid the notice and the gift's
+   effect alike (2027-01-02: «فيه شي يخفي الاشعار والفيديو
+   مايضهر حق الهدية») — but below the tab bar (73), profile
+   (74), modal (75), image viewer (85) and toast (88). The
+   stage takes no touches, so the box under it stays tappable
+   for the next send while the gift plays over it */
 /* while the device keyboard is up the stage shrinks with the
    visual viewport like the app (syncKeyboard), so no gift —
    video, canvas or still — ever covers the keys; the gift itself
    also lifts a little so its subject stays in the visible area */
-#giftStage{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:69;display:block;visibility:hidden;pointer-events:none;overflow:hidden}
+#giftStage{position:absolute;top:0;left:0;right:0;height:var(--full-h);z-index:72;display:block;visibility:hidden;pointer-events:none;overflow:hidden}
 html.kb-open #giftStage .gift-vid,html.kb-open #giftKeyCanvas,
 html.kb-open .gift-key-src{margin-top:-9lvh}
 html.kb-open #giftStage .inner{margin-top:calc(var(--gw) / var(--ga) * -.5 - 9lvh)}
 #giftStage.show{visibility:visible}
-/* the side-notice stack stands outside the show's own
-   visibility: a notice keeps counting and resting below the
-   ones before it even after its gift's picture ends or the
-   next send cuts that picture short (2027-01-02: «ارسل 10
-   وبعدها 10 وال10 الاولى اختفت») */
-#giftStage:not(.show),#giftStage:not(.show)>*:not(#giftStageNotice){
+/* the side-notice stack is the stage's sibling, never its
+   child: a notice keeps counting and resting below the ones
+   before it even after its gift's picture ends or the next
+   send cuts that picture short (2027-01-02: «ارسل 10 وبعدها
+   10 وال10 الاولى اختفت»), and nothing about the stage —
+   hidden, dm-marked, or mid-restart — can take the stack
+   down with it (2027-01-02: «فيه شي يخفي الاشعار») */
+#giftStage:not(.show),#giftStage:not(.show)>*{
   visibility:hidden !important}
 /* a gift show belongs to its own place alone (2026-12-31:
    «الهدية تظهر فوق الساحة وتغطي المنشورات»): a room gift
@@ -5124,8 +5130,8 @@ html.kb-open #giftStage .inner{margin-top:calc(var(--gw) / var(--ga) * -.5 - 9lv
    other page, whatever state the player is in */
 body:not(.room-inside) #giftStage:not(.dm-gift),
 body:not(:has(#dmSheet.show.in-conv)) #giftStage.dm-gift,
-body:not(.room-inside) #giftStage:not(.dm-gift) #giftStageNotice,
-body:not(:has(#dmSheet.show.in-conv)) #giftStage.dm-gift #giftStageNotice,
+body:not(.room-inside) #giftStageNotice:not(.dm-gift),
+body:not(:has(#dmSheet.show.in-conv)) #giftStageNotice.dm-gift,
 body:not(.room-inside) #levelNotice{
   visibility:hidden !important}
 #giftCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
@@ -5446,16 +5452,11 @@ html.kb-open #giftStage.gift-luma .inner{margin-top:0}
    landed and rested, then slides back out to the right and
    folds its height away so the strips beneath rise
    smoothly into its place. */
-#giftStageNotice{position:fixed;z-index:6;right:0;
+#giftStageNotice{position:fixed;z-index:74;right:0;
   top:calc(env(safe-area-inset-top,0px) + 238px);
   display:flex;flex-direction:column;align-items:flex-end;gap:8px;
-  width:max-content;max-width:100vw;pointer-events:none;
-  /* the stack outlives the picture: it stays visible while its
-     counters climb even after the stage itself has hidden —
-     only the place rules above (room / private page) may
-     withhold it, and they outrank this */
-  visibility:visible !important}
-#giftStage.dm-gift #giftStageNotice{top:37%}
+  width:max-content;max-width:100vw;pointer-events:none}
+#giftStageNotice.dm-gift{top:37%}
 .gift-side-row{display:flex;align-items:center;gap:7px;
   width:max-content;max-width:100vw;
   animation:giftSideNoticeIn .58s cubic-bezier(.16,1.16,.3,1) both}
@@ -8064,7 +8065,7 @@ body:has(#arenaNotifSheet.show) #arenaPage{
    outside the room, never on #app, so the room keeps its
    theme variables whole even while it shrinks into its
    capsule over a white page. */
-body:not(.room-inside)>:not(#app):not(#splash):not(#giftStage),
+body:not(.room-inside)>:not(#app):not(#splash):not(#giftStage):not(#giftStageNotice),
 #settingsSheet,#accountSheet,#dmSheet,#arenaPage,#gamesPage,
 #postPage,#composePage,#arenaNotifSheet,#roomLobby,#entry,
 #installGate{
@@ -10724,7 +10725,7 @@ body:has(#levelInfoSheet.show) #modal{z-index:80}
 
 <div id="reactPop"></div>
 <div id="imgView"><img id="imgViewImg" alt="صورة مكبرة"></div>
-<div id="giftStage"><div id="giftShadow" aria-hidden="true"></div><canvas id="giftCanvas"></canvas><video id="giftVideo" muted playsinline preload="none" aria-label="هدية"></video><video id="giftVideoPoop" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoHeart" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoKiss" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><canvas id="giftKeyCanvas" width="1080" height="1920" aria-hidden="true"></canvas><div class="inner" id="giftInner"></div><div id="giftStageNotice" role="status" aria-live="polite"></div></div>
+<div id="giftStage"><div id="giftShadow" aria-hidden="true"></div><canvas id="giftCanvas"></canvas><video id="giftVideo" muted playsinline preload="none" aria-label="هدية"></video><video id="giftVideoPoop" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoHeart" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><video id="giftVideoKiss" class="gift-key-src" muted playsinline preload="auto" aria-hidden="true"></video><canvas id="giftKeyCanvas" width="1080" height="1920" aria-hidden="true"></canvas><div class="inner" id="giftInner"></div></div><div id="giftStageNotice" role="status" aria-live="polite"></div>
 
 <div id="storeDone"><div class="backdrop" id="storeDoneBackdrop"></div><div class="store-done-card">
   <div class="store-check"><svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg></div>
@@ -11153,7 +11154,7 @@ try{
    connection, presence, entry, preloads — runs outside the
    installed full-page app */
 if(!window.__majlisInstallGate){
-var MAJLIS_BUILD = "202612723000";
+var MAJLIS_BUILD = "202612724000";
 /* asset URLs carry a STABLE stamp (?v=a1), never the build number:
    bumping it every update threw away the whole phone cache and
    re-downloaded every picture/video after each update (the long
@@ -27692,8 +27693,13 @@ function sendDm(text){
 /* ---------- private gifts ---------- */
 function playDmGift(key, mine, m, qty){
   if(!GIFTS[key]) return;
-  var stage = $("giftStage");
-  if(stage) stage.classList.add("dm-gift");
+  /* never dm-mark the stage here: a private gift landing
+     while he stands in the room (its conversation closed)
+     stamped dm-gift on the room stage, and the place rules
+     then hid the room's notice stack and gift effect alike
+     (2027-01-02: «فيه شي يخفي الاشعار والفيديو مايضهر حق
+     الهدية»). playGift sets the class exactly, and only for
+     a show that will really stand in its place */
   var ident, fromId, targetId;
   if(mine){
     var peer = dmOpenConv || {};
@@ -29141,6 +29147,15 @@ function playGift(key, fromId, instant, targetId, ident, context, qty){
      not hide the room's stacked notices */
   var stageEl = $("giftStage");
   if(stageEl) stageEl.classList.toggle("dm-gift", context === "dm");
+  var noticeEl = $("giftStageNotice");
+  if(noticeEl) noticeEl.classList.toggle("dm-gift", context === "dm");
+  /* the show stands in the room: say so on the body too, so
+     the place rules can never withhold a room gift whose
+     room-inside mark lagged the tab state */
+  if(context === "room"){
+    document.body.classList.add("room-inside");
+    document.body.dataset.tab = "room";
+  }
   /* the side notice belongs to the send itself, not to the
      picture's turn in the queue: it stands at once under
      every notice before it and counts on its own clock, so
@@ -29221,6 +29236,7 @@ function clearGiftSideNotices(){
     if(row._giftCount) clearInterval(row._giftCount);
   });
   stack.innerHTML = "";
+  stack.classList.remove("dm-gift");
 }
 function spawnGiftSideNotice(key, fromId, targetId, ident, context, instant, qty){
   var g = GIFTS[key], stack = $("giftStageNotice");
@@ -29402,8 +29418,10 @@ function clearGiftStage(){
      the next send's context (playGift) or leaving the page
      (stopGiftShow) is what moves it */
   var noticeStack = $("giftStageNotice");
-  if(!noticeStack || !noticeStack.children.length)
+  if(!noticeStack || !noticeStack.children.length){
     stage.classList.remove("dm-gift");
+    if(noticeStack) noticeStack.classList.remove("dm-gift");
+  }
   stage.classList.remove("gift-band");
   stage.classList.remove("gift-cut");
   stage.classList.remove("gift-fade");
